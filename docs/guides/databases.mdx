@@ -17,20 +17,16 @@ a database:
 This sets up PostgreSQL. The others work the same way.
 
 <Steps>
-<Step title="Create the service">
-  Choose **New Service → Container Image**, enter `postgres:18-alpine`, name it
-  `shop-db` and choose the node of the application that will use it.
-</Step>
-<Step title="Set the password">
-  Add the variables of the image under **Service Settings → Environment
-  Variables**, see the table below.
-</Step>
-<Step title="Set the port">
-  Under **Networking & Ports**, set **App Port** to `5432`.
-</Step>
-<Step title="Deploy">
-  Click **Deploy Now**.
-</Step>
+  <Step title="Create the service">
+    Choose **New Service → Container Image**, enter `postgres:18-alpine`, name it `shop-db` and
+    choose the node of the application that will use it.
+  </Step>
+  <Step title="Set the password">
+    Add the variables of the image under **Service Settings → Environment Variables**, see the table
+    below.
+  </Step>
+  <Step title="Set the port">Under **Networking & Ports**, set **App Port** to `5432`.</Step>
+  <Step title="Deploy">Click **Deploy Now**.</Step>
 </Steps>
 
 The database is not open to the outside. Its port is published on `127.0.0.1`
@@ -38,13 +34,13 @@ only, where programs on the node reach it. Other services on the node use its
 [name](#connect-to-it). Do not add a port mapping without a **Host IP**, because
 that opens the port to [everyone](/guides/ports#what-is-open-to-everyone).
 
-| Image | App Port | Variables |
-| :--- | :--- | :--- |
-| `postgres` | 5432 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` |
-| `mysql` | 3306 | `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` |
-| `mariadb` | 3306 | `MARIADB_ROOT_PASSWORD`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD` |
-| `redis`, `valkey` | 6379 | `REDIS_PASSWORD`. Tako starts the server with this password |
-| `mongo` | 27017 | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` |
+| Image             | App Port | Variables                                                                       |
+| :---------------- | :------- | :------------------------------------------------------------------------------ |
+| `postgres`        | 5432     | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`                             |
+| `mysql`           | 3306     | `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`         |
+| `mariadb`         | 3306     | `MARIADB_ROOT_PASSWORD`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD` |
+| `redis`, `valkey` | 6379     | `REDIS_PASSWORD`. Tako starts the server with this password                     |
+| `mongo`           | 27017    | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`                      |
 
 Most images read these variables only on the first start, while the volume is
 still empty. Changing a password there later does not change it in the database.

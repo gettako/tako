@@ -6,12 +6,12 @@ description: "Back up the data of your services on a schedule."
 Both kinds need an admin, run on a schedule in UTC, and can go to S3. [Add a
 bucket](/guides/backups#add-an-s3-bucket) first.
 
-| | Database backup | Volume backup |
-| :--- | :--- | :--- |
-| Contains | A dump, made with the tools of the database | All files of a volume |
-| The service meanwhile | Keeps running | Keeps running |
-| Good for | PostgreSQL, MySQL, MariaDB, Redis, Valkey, MongoDB | Uploads and other files, large databases |
-| Kept | For a number of days | A number of backups |
+|                       | Database backup                                    | Volume backup                            |
+| :-------------------- | :------------------------------------------------- | :--------------------------------------- |
+| Contains              | A dump, made with the tools of the database        | All files of a volume                    |
+| The service meanwhile | Keeps running                                      | Keeps running                            |
+| Good for              | PostgreSQL, MySQL, MariaDB, Redis, Valkey, MongoDB | Uploads and other files, large databases |
+| Kept                  | For a number of days                               | A number of backups                      |
 
 ## Databases
 

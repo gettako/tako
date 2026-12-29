@@ -28,91 +28,98 @@ programs that do not run in Docker. Do this on every node.
   ip route get 1.1.1.1
   ```
 
-  It is the word after `dev`, such as `eth0`. The rules need the program `nft`.
-  If `nft --version` finds nothing, install it:
+It is the word after `dev`, such as `eth0`. The rules need the program `nft`.
+If `nft --version` finds nothing, install it:
 
-  ```bash
-  sudo apt-get install -y nftables || sudo dnf install -y nftables
-  ```
+```bash
+sudo apt-get install -y nftables || sudo dnf install -y nftables
+```
+
 </Step>
+
 <Step title="Write the list">
   Save this as `/etc/public-ports.nft`. Put in the name of your interface, and
   the ports that everyone may reach.
 
-  ```text /etc/public-ports.nft
-  table inet public_ports
-  delete table inet public_ports
+```text /etc/public-ports.nft
+table inet public_ports
+delete table inet public_ports
 
-  table inet public_ports {
-    chain prerouting {
-      type filter hook prerouting priority mangle; policy accept;
+table inet public_ports {
+  chain prerouting {
+    type filter hook prerouting priority mangle; policy accept;
 
-      iifname != "eth0" accept
-      ct state established,related accept
+    iifname != "eth0" accept
+    ct state established,related accept
 
-      # Open to everyone: SSH and your websites
-      tcp dport { 22, 80, 443 } accept
+    # Open to everyone: SSH and your websites
+    tcp dport { 22, 80, 443 } accept
 
-      # Answers of DHCP, for servers that get their address this way
-      udp dport { 68, 546 } accept
+    # Answers of DHCP, for servers that get their address this way
+    udp dport { 68, 546 } accept
 
-      meta l4proto { tcp, udp } drop
-    }
+    meta l4proto { tcp, udp } drop
   }
-  ```
+}
+```
 
-  Check three things:
+Check three things:
 
-  - **SSH.** If yours is not on port 22, change the number, or you lock yourself
-    out.
-  - **A master with nodes** needs 50051 too, see [below](#open-more-ports).
-  - **Other ports** that people use, such as a mail or game server.
+- **SSH.** If yours is not on port 22, change the number, or you lock yourself
+  out.
+- **A master with nodes** needs 50051 too, see [below](#open-more-ports).
+- **Other ports** that people use, such as a mail or game server.
+
 </Step>
+
 <Step title="Try it for two minutes">
-  The first command takes the rules away again after two minutes, in case you
-  lock yourself out:
+The first command takes the rules away again after two minutes, in case you
+lock yourself out:
 
-  ```bash
-  sudo systemd-run --unit=undo-public-ports --on-active=2min \
-    nft delete table inet public_ports
-  sudo nft -f /etc/public-ports.nft
-  ```
+```bash
+sudo systemd-run --unit=undo-public-ports --on-active=2min \
+  nft delete table inet public_ports
+sudo nft -f /etc/public-ports.nft
+```
 
-  Now open a **second** SSH connection and one of your websites. If one of them
-  fails, wait until the two minutes are over and correct the list.
+Now open a **second** SSH connection and one of your websites. If one of them
+fails, wait until the two minutes are over and correct the list.
+
 </Step>
+
 <Step title="Keep it">
   Save this as `/etc/systemd/system/public-ports.service`:
 
-  ```ini /etc/systemd/system/public-ports.service
-  [Unit]
-  Description=Close all public ports that are not listed
-  DefaultDependencies=no
-  Wants=network-pre.target
-  Before=network-pre.target shutdown.target
-  Conflicts=shutdown.target
+```ini /etc/systemd/system/public-ports.service
+[Unit]
+Description=Close all public ports that are not listed
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
 
-  [Service]
-  Type=oneshot
-  RemainAfterExit=yes
-  ExecStart=/usr/sbin/nft -f /etc/public-ports.nft
-  ExecReload=/usr/sbin/nft -f /etc/public-ports.nft
-  ExecStop=/usr/sbin/nft delete table inet public_ports
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/public-ports.nft
+ExecReload=/usr/sbin/nft -f /etc/public-ports.nft
+ExecStop=/usr/sbin/nft delete table inet public_ports
 
-  [Install]
-  WantedBy=sysinit.target
-  ```
+[Install]
+WantedBy=sysinit.target
+```
 
-  Then stop the undo and turn the rules on, now and at every start:
+Then stop the undo and turn the rules on, now and at every start:
 
-  ```bash
-  sudo systemctl stop undo-public-ports.timer
-  sudo systemctl daemon-reload
-  sudo systemctl enable --now public-ports
-  ```
+```bash
+sudo systemctl stop undo-public-ports.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now public-ports
+```
 
-  If the two minutes were over before, the first command says that there is no
-  such timer. That is fine.
+If the two minutes were over before, the first command says that there is no
+such timer. That is fine.
+
 </Step>
 </Steps>
 
@@ -125,9 +132,9 @@ v0.7.0, and looked from another machine over IPv4 and IPv6. The ports stayed
 closed after a restart of Docker, of Tako and of the server.
 
 <Warning>
-  Do not put these rules into `/etc/nftables.conf`. On Debian and Ubuntu that
-  file begins with `flush ruleset`, which also deletes the rules of Docker.
-  Containers then cannot reach the internet.
+  Do not put these rules into `/etc/nftables.conf`. On Debian and Ubuntu that file begins with
+  `flush ruleset`, which also deletes the rules of Docker. Containers then cannot reach the
+  internet.
 </Warning>
 
 ## Check it from outside
@@ -152,12 +159,12 @@ Change the list in `/etc/public-ports.nft`, then load it:
 sudo systemctl reload public-ports
 ```
 
-| To allow | Write |
-| :--- | :--- |
-| One more port for everyone | `tcp dport { 22, 80, 443, 25565 } accept` |
-| A UDP port | `udp dport 51820 accept` |
+| To allow                       | Write                                                            |
+| :----------------------------- | :--------------------------------------------------------------- |
+| One more port for everyone     | `tcp dport { 22, 80, 443, 25565 } accept`                        |
+| A UDP port                     | `udp dport 51820 accept`                                         |
 | A port for some addresses only | `ip saddr { 198.51.100.7, 198.51.100.8 } tcp dport 50051 accept` |
-| The same over IPv6 | `ip6 saddr 2001:db8::7 tcp dport 50051 accept` |
+| The same over IPv6             | `ip6 saddr 2001:db8::7 tcp dport 50051 accept`                   |
 
 Every line has to stand above the last one, `drop`. On a master, allow 50051
 either for everyone or for the addresses of your nodes.

@@ -88,19 +88,19 @@ up in an image. Any other `env_file` has to be in the repository.
 
 ## Files and folders
 
-| In the file | What it is |
-| :--- | :--- |
-| `./nginx.conf:/etc/nginx/nginx.conf:ro` | A file from the repository |
-| `./data:/data` | A folder on the node that stays over deploys, updates and restarts |
-| `db-data:/var/lib/postgresql` | A named volume. The better choice for a database |
+| In the file                             | What it is                                                         |
+| :-------------------------------------- | :----------------------------------------------------------------- |
+| `./nginx.conf:/etc/nginx/nginx.conf:ro` | A file from the repository                                         |
+| `./data:/data`                          | A folder on the node that stays over deploys, updates and restarts |
+| `db-data:/var/lib/postgresql`           | A named volume. The better choice for a database                   |
 
 Folders are kept in `/opt/tako/data/agent/compose/tako-app-<service>/`, also
 when the service is deleted. If your Dockerfile copies the whole repository, add
 such a folder to `.dockerignore`.
 
-<Nightly /> The **Overview** lists the volumes that the containers really mount,
-with their size. If one is unexpectedly empty after you changed the file, the
-data is still in the volume with the old name.
+<Nightly /> The **Overview** lists the volumes that the containers really mount, with their size. If
+one is unexpectedly empty after you changed the file, the data is still in the volume with the old
+name.
 
 ## What a stack cannot do
 

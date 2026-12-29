@@ -3,7 +3,7 @@ title: "Caught requests"
 description: "Find out what Fugu caught, and switch off a rule that is wrong."
 ---
 
-import FuguExperimental from "/snippets/fugu-experimental.mdx"
+import FuguExperimental from "/snippets/fugu-experimental.mdx";
 
 <FuguExperimental />
 
@@ -56,11 +56,11 @@ what was in it.
 
 A shield in the access log marks an attack. A click shows what Fugu found.
 
-| Shield                | Meaning                                                    |
-| :-------------------- | :--------------------------------------------------------- |
-| Red                   | An attack, or any request of a banned address, was blocked |
-| Red with a mark       | An attack passed, because the service is in Monitor mode   |
-| Grey                  | May be an attack                                           |
+| Shield          | Meaning                                                    |
+| :-------------- | :--------------------------------------------------------- |
+| Red             | An attack, or any request of a banned address, was blocked |
+| Red with a mark | An attack passed, because the service is in Monitor mode   |
+| Grey            | May be an attack                                           |
 
 Tako compares the log of Fugu with the log of Traefik. Grey is for requests
 that look the same in both: one address sent several of them at the same moment,
@@ -123,7 +123,7 @@ be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
 | Stored                                               | Never stored                                                 |
 | :--------------------------------------------------- | :----------------------------------------------------------- |
 | Time, address of the visitor, method, host and path  | Bodies                                                       |
-| The query and user agent, if a rule matched                         | Values of `password`, `token`, `code` and similar parameters |
+| The query and user agent, if a rule matched          | Values of `password`, `token`, `code` and similar parameters |
 | The rules that matched, with the names of the fields | What the fields contained                                    |
 | The result, and how long the check took              | Cookies and auth headers                                     |
 

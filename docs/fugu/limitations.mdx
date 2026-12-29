@@ -4,7 +4,7 @@ sidebarTitle: "Limitations"
 description: "What Fugu lets through, and which honest requests it refuses."
 ---
 
-import FuguExperimental from "/snippets/fugu-experimental.mdx"
+import FuguExperimental from "/snippets/fugu-experimental.mdx";
 
 <FuguExperimental />
 
@@ -15,16 +15,16 @@ or does wrong. It is experimental, so there may be more.
 
 Start in Monitor, and look at the list before you choose Block.
 
-| Request                                                                                                                                | Rules    | What you can do                                              |
-| :------------------------------------------------------------------------------------------------------------------------------------- | :------- | :----------------------------------------------------------- |
-| More than 10,000 fields in one JSON body or form                                                                                       | Standard | Send smaller parts. It cannot be skipped                     |
-| More than 1,000 fields                                                                                                                 | Strict   | Send smaller parts, or use Standard. It cannot be skipped    |
-| Bodies of types such as `text/plain`, `application/octet-stream`, `application/vnd.api+json`, `application/graphql` or `application/x-protobuf` | Strict   | Skip rule `native_rule:920420` for the path                  |
-| Bodies sent with `Content-Encoding: gzip`                                                                                              | Strict   | Send them uncompressed                                       |
-| Text that contains SQL or HTML, as in a blog editor                                                                                    | Strict   | Skip the rules that matched, for that field                  |
-| Text, a form, JSON or XML of more than 32 KB                                                                                           | Strict   | Use Standard for that service. File uploads may be larger    |
-| Text, a form, JSON or XML below 32 KB, when the CPU is too small or busy to check it in 150 ms                                         | Strict   | Send smaller parts, add CPU, or use Standard                 |
-| An upload with a long text field                                                                                                       | Strict   | Use Standard for that service                                |
+| Request                                                                                                                                         | Rules    | What you can do                                           |
+| :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- | :-------------------------------------------------------- |
+| More than 10,000 fields in one JSON body or form                                                                                                | Standard | Send smaller parts. It cannot be skipped                  |
+| More than 1,000 fields                                                                                                                          | Strict   | Send smaller parts, or use Standard. It cannot be skipped |
+| Bodies of types such as `text/plain`, `application/octet-stream`, `application/vnd.api+json`, `application/graphql` or `application/x-protobuf` | Strict   | Skip rule `native_rule:920420` for the path               |
+| Bodies sent with `Content-Encoding: gzip`                                                                                                       | Strict   | Send them uncompressed                                    |
+| Text that contains SQL or HTML, as in a blog editor                                                                                             | Strict   | Skip the rules that matched, for that field               |
+| Text, a form, JSON or XML of more than 32 KB                                                                                                    | Strict   | Use Standard for that service. File uploads may be larger |
+| Text, a form, JSON or XML below 32 KB, when the CPU is too small or busy to check it in 150 ms                                                  | Strict   | Send smaller parts, add CPU, or use Standard              |
+| An upload with a long text field                                                                                                                | Strict   | Use Standard for that service                             |
 
 ## Attacks it lets through
 

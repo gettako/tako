@@ -9,25 +9,25 @@ After the installation:
 
 - [ ] Give the console a [domain with HTTPS](/quickstart).
 - [ ] Turn on a [passkey or two-factor
-  authentication](/guides/team#protect-your-account) for every admin.
+      authentication](/guides/team#protect-your-account) for every admin.
 - [ ] Keep a [copy of `/opt/tako/.env`](#what-is-encrypted) outside the server.
 - [ ] Turn on [snapshots](/guides/backups) to S3.
 - [ ] Look for [ports that are open to
-  everyone](/guides/ports#what-is-open-to-everyone) and close those you do not
-  need.
+      everyone](/guides/ports#what-is-open-to-everyone) and close those you do not
+      need.
 - [ ] Allow only ports 80, 443, 22 and, on a master with nodes, 50051 in the
-  firewall of your provider, or [on the server](/guides/firewall) if it has
-  none.
+      firewall of your provider, or [on the server](/guides/firewall) if it has
+      none.
 
 ## Which ports are open
 
-| Port | Where | Open to | For |
-| :--- | :--- | :--- | :--- |
-| 80, 443 | Every node with Traefik | Everyone | Your websites and the console |
-| 50051 | Master | Only the master itself, until you [open it](/guides/nodes#add-a-node) | Agents of other nodes |
-| 3000 | Master | Only the master itself | The console, before it has a domain |
-| 8080 | Master | Only the master itself | The API. The console passes requests on to it |
-| Your own | The node of the service | Everyone, unless it has a Host IP | [Port mappings](/guides/ports#publish-another-port) and ports in Compose files |
+| Port     | Where                   | Open to                                                               | For                                                                            |
+| :------- | :---------------------- | :-------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| 80, 443  | Every node with Traefik | Everyone                                                              | Your websites and the console                                                  |
+| 50051    | Master                  | Only the master itself, until you [open it](/guides/nodes#add-a-node) | Agents of other nodes                                                          |
+| 3000     | Master                  | Only the master itself                                                | The console, before it has a domain                                            |
+| 8080     | Master                  | Only the master itself                                                | The API. The console passes requests on to it                                  |
+| Your own | The node of the service | Everyone, unless it has a Host IP                                     | [Port mappings](/guides/ports#publish-another-port) and ports in Compose files |
 
 A node needs no open port for Tako, and Tako never uses SSH.
 
@@ -59,10 +59,9 @@ To limit who can connect as well, use the first of these that fits:
    nodes](/guides/firewall#open-more-ports).
 
 <Warning>
-  UFW does not block the ports of containers. Docker passes them on before it,
-  so a port stays open although UFW lists it as closed. This goes for every
-  published port, not only this one. [Firewall](/guides/firewall) shows rules
-  that work.
+  UFW does not block the ports of containers. Docker passes them on before it, so a port stays open
+  although UFW lists it as closed. This goes for every published port, not only this one.
+  [Firewall](/guides/firewall) shows rules that work.
 </Warning>
 
 Check from a server that is not a node:
@@ -93,9 +92,8 @@ The secret for this is `TAKO_AUTH_SECRET` in `/opt/tako/.env`. The installer
 makes a random one, and only root can read the file.
 
 <Warning>
-  If you lose this secret, nothing that was encrypted can be read again, and a
-  snapshot alone cannot bring back a master. Keep a copy of the file in a
-  password manager.
+  If you lose this secret, nothing that was encrypted can be read again, and a snapshot alone cannot
+  bring back a master. Keep a copy of the file in a password manager.
 </Warning>
 
 Tako does not start with a missing secret, or with one from an example.

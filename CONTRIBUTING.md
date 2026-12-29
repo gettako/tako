@@ -38,7 +38,7 @@ Documentation changes go in `docs/` (pages are `.mdx`; navigation is `docs/docs.
 - **Go**: Version 1.27+ (see `go.mod`)
 - **Bun**: for the console (package manager and test runner)
 - **Docker**: Version 24+ & Docker Compose v2
-- **Protocol Buffer Tools** (*only needed when modifying `.proto`*):
+- **Protocol Buffer Tools** (_only needed when modifying `.proto`_):
   - `protoc`
   - `protoc-gen-go` (`go install google.golang.org/protobuf/cmd/protoc-gen-go@latest`)
   - `protoc-gen-go-grpc` (`go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest`)
@@ -134,12 +134,14 @@ It scans the Go modules with `govulncheck` and the console with `bun audit`, the
 ## Coding Standards
 
 ### Go (`server/` and `agent/`)
+
 - Format code with standard `gofmt` or `goimports`.
 - Do not ignore errors. Wrap errors with clear context using `fmt.Errorf("action description: %w", err)`.
 - Use Go concurrency primitives (`sync.Mutex`, channels, `context.Context`) cleanly without leaking goroutines.
 - Write unit tests for new logic (`*_test.go`).
 
 ### TypeScript & React (`console/`)
+
 - Format with `bun run format` (oxfmt); `bun run format:check` must pass.
 - Strictly type props, API responses, and hooks. Avoid `any`.
 - Keep components focused and reusable.
@@ -147,6 +149,7 @@ It scans the Go modules with `govulncheck` and the console with `bun audit`, the
 - Verify components render cleanly in dark and light modes.
 
 ### Documentation (`README.md`, `docs/`, `CHANGELOG.md`)
+
 - Keep documentation synchronized with active codebase implementations.
 - Add a line to `CHANGELOG.md` under **Unreleased** for anything a user or operator would notice.
 - Write documentation in clear English.
@@ -167,6 +170,7 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 ```
 
 ### Types:
+
 - `feat`: A new feature
 - `fix`: A bug fix
 - `docs`: Documentation updates

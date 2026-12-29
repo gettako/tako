@@ -90,7 +90,7 @@ preflight_port_check() {
       echo -e "${RED}  - Port ${port} is already in use by:${NC}" >&2
       while IFS= read -r line; do
         echo "      ${line}" >&2
-      done <<< "$listener"
+      done <<<"$listener"
     fi
   done
 
@@ -129,12 +129,15 @@ check_master_reachable() {
 set_grpc_bind() {
   local dir="$1" bind="$2"
   sed "s|^\( *- \"\).*:50051\"\$|\1${bind}:50051\"|" "${dir}/docker-compose.yml" | write_private "${dir}/docker-compose.yml"
-  { grep -v '^TAKO_GRPC_BIND=' "${dir}/.env" || true; env_line TAKO_GRPC_BIND "$bind"; } | write_private "${dir}/.env"
+  {
+    grep -v '^TAKO_GRPC_BIND=' "${dir}/.env" || true
+    env_line TAKO_GRPC_BIND "$bind"
+  } | write_private "${dir}/.env"
 }
 
 # Traefik service of a worker compose file (indented for the top-level services: map).
 traefik_service_block() {
-  cat << 'EOF'
+  cat <<'EOF'
   traefik:
     image: traefik:v3.8.3
     container_name: tako-traefik
@@ -159,15 +162,15 @@ EOF
 add_traefik_to_compose() {
   local compose="$1" block
   block="$(traefik_service_block)"
-  awk -v blk="$block" '{ print } /^services:/ && !done { print blk; done = 1 }' "$compose" | sed '/TAKO_INGRESS=disabled/d' > "${compose}.new" \
-    && mv "${compose}.new" "$compose"
+  awk -v blk="$block" '{ print } /^services:/ && !done { print blk; done = 1 }' "$compose" | sed '/TAKO_INGRESS=disabled/d' >"${compose}.new" &&
+    mv "${compose}.new" "$compose"
 }
 
 # Writes the console route file Traefik mounts. The server fills in the router once a console domain is
 # set, so a file that is already there may hold that domain and is kept.
 write_console_route() {
   [[ -f "$1" ]] && return 0
-  cat << 'EOF' > "$1"
+  cat <<'EOF' >"$1"
 http:
   services:
     tako-console:
@@ -181,17 +184,17 @@ EOF
 print_console_address() {
   local ip="$1" bind="$2" port="${2##*:}"
   case "$bind" in
-    127.* | localhost:* | "[::1]:"*)
-      echo -e "Console Dashboard : ${BOLD}http://localhost:${port}${NC}, through an SSH tunnel from your computer:"
-      echo -e "                    ${BOLD}ssh -L ${port}:${bind} ${SUDO_USER:-root}@${ip}${NC}"
-      echo -e "                    To open it without the tunnel, set a domain in Settings > Cluster Domain."
-      ;;
-    0.0.0.0:* | "[::]:"*)
-      echo -e "Console Dashboard : ${BOLD}http://${ip}:${port}${NC}"
-      ;;
-    *)
-      echo -e "Console Dashboard : ${BOLD}http://${bind}${NC}"
-      ;;
+  127.* | localhost:* | "[::1]:"*)
+    echo -e "Console Dashboard : ${BOLD}http://localhost:${port}${NC}, through an SSH tunnel from your computer:"
+    echo -e "                    ${BOLD}ssh -L ${port}:${bind} ${SUDO_USER:-root}@${ip}${NC}"
+    echo -e "                    To open it without the tunnel, set a domain in Settings > Cluster Domain."
+    ;;
+  0.0.0.0:* | "[::]:"*)
+    echo -e "Console Dashboard : ${BOLD}http://${ip}:${port}${NC}"
+    ;;
+  *)
+    echo -e "Console Dashboard : ${BOLD}http://${bind}${NC}"
+    ;;
   esac
 }
 
@@ -218,7 +221,7 @@ write_agent_compose() {
   else
     traefik_block="$(traefik_service_block)"
   fi
-  write_private "$out" << EOF
+  write_private "$out" <<EOF
 services:
 ${traefik_block}
 
@@ -316,7 +319,10 @@ fetch_tako_images() {
 
 record_channel() {
   local dir="$1" channel="$2" version="${3:-}"
-  { echo "channel=${channel}"; [[ -z "$version" ]] || echo "version=${version}"; } > "${dir}/channel"
+  {
+    echo "channel=${channel}"
+    [[ -z "$version" ]] || echo "version=${version}"
+  } >"${dir}/channel"
 }
 
 # ==============================================================================
@@ -329,7 +335,7 @@ TAKO_CLI_MARK="# managed by the Tako installer"
 
 # Installs `tako`, a thin wrapper that runs tako-server's subcommands inside the master container.
 install_tako_cli() {
-  cat > "$TAKO_CLI_PATH" <<'CLI'
+  cat >"$TAKO_CLI_PATH" <<'CLI'
 #!/usr/bin/env bash
 # managed by the Tako installer
 exec docker exec -it tako-server /app/tako-server "$@"
@@ -355,7 +361,7 @@ uninstall_run() {
 # Refuse to rm -rf anything that does not look like a Tako directory.
 safe_rm_dir() {
   local dir="${1%/}"
-  if [[ -z "$dir" || "$dir" != /* || "$(awk -F/ '{print NF-1}' <<< "$dir")" -lt 2 || "$dir" != *tako* ]]; then
+  if [[ -z "$dir" || "$dir" != /* || "$(awk -F/ '{print NF-1}' <<<"$dir")" -lt 2 || "$dir" != *tako* ]]; then
     echo -e "${RED}[ERROR] Refusing to delete suspicious path: '${1}'${NC}" >&2
     return 1
   fi
@@ -365,15 +371,23 @@ safe_rm_dir() {
 detect_install_mode() {
   local compose="${TAKO_DIR}/docker-compose.yml"
   if [[ -f "$compose" ]] && grep -q 'container_name: tako-server' "$compose"; then
-    echo master; return
+    echo master
+    return
   fi
   if [[ -f "$compose" ]] && grep -q 'container_name: tako-agent' "$compose"; then
-    echo worker; return
+    echo worker
+    return
   fi
   local names
   names="$(docker ps -a --format '{{.Names}}' 2>/dev/null || true)"
-  if grep -qx 'tako-server' <<< "$names"; then echo master; return; fi
-  if grep -qx 'tako-agent' <<< "$names"; then echo worker; return; fi
+  if grep -qx 'tako-server' <<<"$names"; then
+    echo master
+    return
+  fi
+  if grep -qx 'tako-agent' <<<"$names"; then
+    echo worker
+    return
+  fi
   echo none
 }
 
@@ -505,8 +519,8 @@ prompt_input() {
   local input=""
 
   if have_tty; then
-    echo -en "${BOLD}${prompt_text} [${default_val}]: ${NC}" > /dev/tty
-    read -r input < /dev/tty || true
+    echo -en "${BOLD}${prompt_text} [${default_val}]: ${NC}" >/dev/tty
+    read -r input </dev/tty || true
   fi
 
   if [[ -z "$input" ]]; then
@@ -522,9 +536,9 @@ prompt_secret() {
   local input=""
 
   if have_tty; then
-    echo -en "${BOLD}${prompt_text}: ${NC}" > /dev/tty
-    IFS= read -rs input < /dev/tty || true
-    echo "" > /dev/tty
+    echo -en "${BOLD}${prompt_text}: ${NC}" >/dev/tty
+    IFS= read -rs input </dev/tty || true
+    echo "" >/dev/tty
   fi
 
   if [[ -z "$input" ]]; then
@@ -558,7 +572,7 @@ env_value() {
 
 # Writes stdin to a file only root can read, also when the file is there with other permissions.
 write_private() {
-  (umask 077 && cat > "$1.new")
+  (umask 077 && cat >"$1.new")
   mv "$1.new" "$1"
 }
 
@@ -588,7 +602,7 @@ write_agent_env() {
 
 # Writes the docker-compose.yml of the master. Its secrets stay in .env, next to it.
 write_server_compose() {
-  write_private "$1" << EOF
+  write_private "$1" <<EOF
 services:
   server:
 $(tako_image_lines server server/Dockerfile "${TAKO_SRC_DIR:-}")
@@ -705,87 +719,87 @@ TAKO_VERSION_TAG="${TAKO_VERSION:-}"
 # Parse command line flags
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --agent|-a)
-      IS_AGENT=1
-      shift
-      ;;
-    --token|-t)
-      AGENT_TOKEN="$2"
-      shift 2
-      ;;
-    --ca-fingerprint)
-      CA_FINGERPRINT="$2"
-      shift 2
-      ;;
-    --master|-m)
-      MASTER_URL="$2"
-      shift 2
-      ;;
-    --branch|-b)
-      TAKO_BRANCH="$2"
-      REQUESTED_CHANNEL=nightly
-      shift 2
-      ;;
-    --nightly)
-      REQUESTED_CHANNEL=nightly
-      shift
-      ;;
-    --version)
-      TAKO_VERSION_TAG="$2"
-      shift 2
-      ;;
-    --repo|-r)
-      TAKO_REPO="$2"
-      shift 2
-      ;;
-    --dir|-d)
-      TAKO_DIR="$2"
-      shift 2
-      ;;
-    --email|-e)
-      ADMIN_EMAIL="$2"
-      shift 2
-      ;;
-    --password|-p)
-      ADMIN_PASSWORD="$2"
-      shift 2
-      ;;
-    --expose-grpc)
-      EXPOSE_GRPC=1
-      shift
-      ;;
-    --skip-port-check)
-      SKIP_PORT_CHECK=1
-      shift
-      ;;
-    --no-traefik)
-      NO_TRAEFIK=1
-      shift
-      ;;
-    --enable-traefik)
-      ENABLE_TRAEFIK=1
-      IS_AGENT=1
-      shift
-      ;;
-    --uninstall)
-      UNINSTALL=1
-      shift
-      ;;
-    --purge)
-      PURGE=1
-      shift
-      ;;
-    --yes|-y)
-      ASSUME_YES=1
-      shift
-      ;;
-    --dry-run)
-      DRY_RUN=1
-      shift
-      ;;
-    *)
-      shift
-      ;;
+  --agent | -a)
+    IS_AGENT=1
+    shift
+    ;;
+  --token | -t)
+    AGENT_TOKEN="$2"
+    shift 2
+    ;;
+  --ca-fingerprint)
+    CA_FINGERPRINT="$2"
+    shift 2
+    ;;
+  --master | -m)
+    MASTER_URL="$2"
+    shift 2
+    ;;
+  --branch | -b)
+    TAKO_BRANCH="$2"
+    REQUESTED_CHANNEL=nightly
+    shift 2
+    ;;
+  --nightly)
+    REQUESTED_CHANNEL=nightly
+    shift
+    ;;
+  --version)
+    TAKO_VERSION_TAG="$2"
+    shift 2
+    ;;
+  --repo | -r)
+    TAKO_REPO="$2"
+    shift 2
+    ;;
+  --dir | -d)
+    TAKO_DIR="$2"
+    shift 2
+    ;;
+  --email | -e)
+    ADMIN_EMAIL="$2"
+    shift 2
+    ;;
+  --password | -p)
+    ADMIN_PASSWORD="$2"
+    shift 2
+    ;;
+  --expose-grpc)
+    EXPOSE_GRPC=1
+    shift
+    ;;
+  --skip-port-check)
+    SKIP_PORT_CHECK=1
+    shift
+    ;;
+  --no-traefik)
+    NO_TRAEFIK=1
+    shift
+    ;;
+  --enable-traefik)
+    ENABLE_TRAEFIK=1
+    IS_AGENT=1
+    shift
+    ;;
+  --uninstall)
+    UNINSTALL=1
+    shift
+    ;;
+  --purge)
+    PURGE=1
+    shift
+    ;;
+  --yes | -y)
+    ASSUME_YES=1
+    shift
+    ;;
+  --dry-run)
+    DRY_RUN=1
+    shift
+    ;;
+  *)
+    shift
+    ;;
   esac
 done
 
@@ -794,7 +808,10 @@ if [[ "$UNINSTALL" == "1" ]]; then
     echo -e "${RED}[ERROR] The uninstaller must be run as root (or via sudo).${NC}" >&2
     exit 1
   fi
-  command -v docker &>/dev/null || { echo -e "${RED}[ERROR] Docker is not installed; nothing to uninstall.${NC}" >&2; exit 1; }
+  command -v docker &>/dev/null || {
+    echo -e "${RED}[ERROR] Docker is not installed; nothing to uninstall.${NC}" >&2
+    exit 1
+  }
   tako_uninstall
   exit $?
 fi
@@ -884,19 +901,22 @@ OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
 
 case "$ARCH" in
-  x86_64) ARCH="amd64" ;;
-  aarch64|arm64) ARCH="arm64" ;;
-  *)
-    echo -e "${RED}[ERROR] Unsupported architecture: $ARCH${NC}"
-    exit 1
-    ;;
+x86_64) ARCH="amd64" ;;
+aarch64 | arm64) ARCH="arm64" ;;
+*)
+  echo -e "${RED}[ERROR] Unsupported architecture: $ARCH${NC}"
+  exit 1
+  ;;
 esac
 
 echo -e "${GREEN}✓ Host detected:${NC} OS=$OS, Arch=$ARCH"
 
 # 1a. Enable Traefik on an existing worker (no enrollment token needed: the agent keeps its identity).
 if [[ "$ENABLE_TRAEFIK" == "1" ]]; then
-  command -v docker &>/dev/null || { echo -e "${RED}[ERROR] Docker is not installed.${NC}" >&2; exit 1; }
+  command -v docker &>/dev/null || {
+    echo -e "${RED}[ERROR] Docker is not installed.${NC}" >&2
+    exit 1
+  }
   WORKER_COMPOSE="${TAKO_DIR}/docker-compose.yml"
   if ! grep -qs 'container_name: tako-agent' "$WORKER_COMPOSE"; then
     echo -e "${RED}[ERROR] No worker install found in ${TAKO_DIR}. Install the worker first (with --no-traefik if ports 80/443 are taken).${NC}" >&2
@@ -941,18 +961,21 @@ fi
 
 # 2. Git Check & Auto-Installation (nightly builds from a clone; stable only pulls images)
 if [[ "$CHANNEL" == "stable" ]]; then
-  command -v curl &> /dev/null || { echo -e "${RED}[ERROR] curl is required to find the latest release. Install it, or pass --version vX.Y.Z.${NC}"; exit 1; }
-elif ! command -v git &> /dev/null; then
+  command -v curl &>/dev/null || {
+    echo -e "${RED}[ERROR] curl is required to find the latest release. Install it, or pass --version vX.Y.Z.${NC}"
+    exit 1
+  }
+elif ! command -v git &>/dev/null; then
   echo -e "${YELLOW}Git not found. Installing git...${NC}"
-  if command -v apt-get &> /dev/null; then
+  if command -v apt-get &>/dev/null; then
     apt-get update -qq && apt-get install -y -qq git
-  elif command -v yum &> /dev/null; then
+  elif command -v yum &>/dev/null; then
     yum install -y git
-  elif command -v dnf &> /dev/null; then
+  elif command -v dnf &>/dev/null; then
     dnf install -y git
-  elif command -v pacman &> /dev/null; then
+  elif command -v pacman &>/dev/null; then
     pacman -Sy --noconfirm git
-  elif command -v apk &> /dev/null; then
+  elif command -v apk &>/dev/null; then
     apk add --no-cache git
   else
     echo -e "${RED}[ERROR] Please install git manually on your system.${NC}"
@@ -964,10 +987,10 @@ else
 fi
 
 # 3. Docker Check & Auto-Installation
-if ! command -v docker &> /dev/null; then
+if ! command -v docker &>/dev/null; then
   echo -e "${YELLOW}Docker not found. Installing Docker engine...${NC}"
   curl -fsSL https://get.docker.com | sh
-  if command -v systemctl &> /dev/null; then
+  if command -v systemctl &>/dev/null; then
     systemctl enable --now docker
   fi
   echo -e "${GREEN}✓ Docker engine installed successfully.${NC}"
@@ -976,7 +999,7 @@ else
 fi
 
 # Ensure docker compose plugin is available
-if ! docker compose version &> /dev/null; then
+if ! docker compose version &>/dev/null; then
   echo -e "${RED}[ERROR] Docker Compose v2 plugin is required.${NC}"
   exit 1
 fi
@@ -1073,7 +1096,7 @@ else
 fi
 
 # Write Traefik baseline config
-cat << 'EOF' > /etc/tako/traefik/traefik.yml
+cat <<'EOF' >/etc/tako/traefik/traefik.yml
 global:
   checkNewVersion: false
   sendAnonymousUsage: false

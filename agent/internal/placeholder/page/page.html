@@ -1,18 +1,49 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex,nofollow">
-<title>{title}</title>
-<style>{style}</style>
-<body class="isolate flex min-h-svh flex-col bg-sea px-6 font-sans text-base text-ink [word-spacing:.08em] sm:px-[7vw]">
-<svg class="fixed -right-[22vmin] -z-10 size-[115vmin] overflow-visible opacity-15 [mask-image:linear-gradient(to_left,#000_20%,transparent_90%)] portrait:-top-[24vmin] landscape:inset-y-0 landscape:my-auto" viewBox="2.25 2.25 27.5 27.5" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="stroke-arms" d="M12 16v8a4 4 0 0 1-8 0M20 16v8a4 4 0 0 0 8 0"/><path class="stroke-arch" d="M8 22V12a8 8 0 0 1 16 0v10"/></svg>
-<main class="my-auto pt-14 pb-12">
-<h1 class="max-w-3xl text-[clamp(2.75rem,5.6vw,4.5rem)] leading-[1.05] font-semibold tracking-[-.035em] text-balance">{title}</h1>
-<p class="mt-6 max-w-md text-lg text-pretty text-soft">{hint}</p>
-</main>
-<footer class="border-t border-ink/15 pt-6 pb-8">
-<dl class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-12 [&_dd]:font-mono [&_dd]:text-[17px] [&_dd]:break-all [&_dd]:select-all [&_dt]:text-sm [&_dt]:text-soft">{rows}</dl>
-<!--credit--><p class="mt-8 text-sm text-soft">Runs on <a class="font-medium text-ink underline underline-offset-4" href="https://gettako.dev" rel="noreferrer">Tako</a></p><!--/credit-->
-</footer>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>{title}</title>
+  <style>{style}</style>
+  <body
+    class="isolate flex min-h-svh flex-col bg-sea px-6 font-sans text-base text-ink [word-spacing:.08em] sm:px-[7vw]"
+  >
+    <svg
+      class="fixed -right-[22vmin] -z-10 size-[115vmin] overflow-visible opacity-15 [mask-image:linear-gradient(to_left,#000_20%,transparent_90%)] portrait:-top-[24vmin] landscape:inset-y-0 landscape:my-auto"
+      viewBox="2.25 2.25 27.5 27.5"
+      fill="none"
+      stroke-width="3.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path class="stroke-arms" d="M12 16v8a4 4 0 0 1-8 0M20 16v8a4 4 0 0 0 8 0" />
+      <path class="stroke-arch" d="M8 22V12a8 8 0 0 1 16 0v10" />
+    </svg>
+    <main class="my-auto pt-14 pb-12">
+      <h1
+        class="max-w-3xl text-[clamp(2.75rem,5.6vw,4.5rem)] leading-[1.05] font-semibold tracking-[-.035em] text-balance"
+      >
+        {title}
+      </h1>
+      <p class="mt-6 max-w-md text-lg text-pretty text-soft">{hint}</p>
+    </main>
+    <footer class="border-t border-ink/15 pt-6 pb-8">
+      <dl
+        class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-12 [&_dd]:font-mono [&_dd]:text-[17px] [&_dd]:break-all [&_dd]:select-all [&_dt]:text-sm [&_dt]:text-soft"
+      >
+        {rows}
+      </dl>
+      <!--credit-->
+      <p class="mt-8 text-sm text-soft">
+        Runs on
+        <a
+          class="font-medium text-ink underline underline-offset-4"
+          href="https://gettako.dev"
+          rel="noreferrer"
+          >Tako</a
+        >
+      </p>
+      <!--/credit-->
+    </footer>

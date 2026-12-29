@@ -68,12 +68,7 @@
           {
             "group": "Get started",
             "icon": "rocket",
-            "pages": [
-              "introduction",
-              "quickstart",
-              "concepts",
-              "architecture"
-            ]
+            "pages": ["introduction", "quickstart", "concepts", "architecture"]
           },
           {
             "group": "Deploy",
@@ -119,28 +114,17 @@
           {
             "group": "Backups",
             "icon": "box-archive",
-            "pages": [
-              "guides/backups",
-              "guides/service-backups",
-              "guides/restore"
-            ]
+            "pages": ["guides/backups", "guides/service-backups", "guides/restore"]
           },
           {
             "group": "Team and security",
             "icon": "users",
-            "pages": [
-              "guides/team",
-              "guides/security"
-            ]
+            "pages": ["guides/team", "guides/security"]
           },
           {
             "group": "Maintain",
             "icon": "wrench",
-            "pages": [
-              "guides/upgrading",
-              "guides/troubleshooting",
-              "guides/uninstall"
-            ]
+            "pages": ["guides/upgrading", "guides/troubleshooting", "guides/uninstall"]
           }
         ]
       },
@@ -151,22 +135,12 @@
             "group": "Fugu",
             "tag": "Experimental",
             "icon": "shield",
-            "pages": [
-              "fugu",
-              "fugu/how-it-works",
-              "fugu/install",
-              "fugu/protect",
-              "fugu/requests"
-            ]
+            "pages": ["fugu", "fugu/how-it-works", "fugu/install", "fugu/protect", "fugu/requests"]
           },
           {
             "group": "Good to know",
             "icon": "book",
-            "pages": [
-              "fugu/limitations",
-              "fugu/troubleshooting",
-              "fugu/reference"
-            ]
+            "pages": ["fugu/limitations", "fugu/troubleshooting", "fugu/reference"]
           }
         ]
       },
@@ -176,28 +150,17 @@
           {
             "group": "Reference",
             "icon": "list",
-            "pages": [
-              "guides/installer",
-              "guides/configuration"
-            ]
+            "pages": ["guides/installer", "guides/configuration"]
           },
           {
             "group": "Resource use",
             "icon": "gauge",
-            "pages": [
-              "resource-usage",
-              "benchmark"
-            ]
+            "pages": ["resource-usage", "benchmark"]
           },
           {
             "group": "Choosing Tako",
             "icon": "compass",
-            "pages": [
-              "limitations",
-              "comparison",
-              "faq",
-              "tako-pro"
-            ]
+            "pages": ["limitations", "comparison", "faq", "tako-pro"]
           }
         ]
       },
@@ -207,9 +170,7 @@
           {
             "group": "API",
             "icon": "code",
-            "pages": [
-              "api-reference/overview"
-            ]
+            "pages": ["api-reference/overview"]
           },
           {
             "group": "Endpoints",

@@ -10,12 +10,12 @@ gone, unless it was written to a volume.
 
 Open **Service Settings → Storage & Volumes → Add Volume** and enter:
 
-| Field | Meaning | Example |
-| :--- | :--- | :--- |
-| Type | `volume` or `bind` | `volume` |
-| Source | The name of the volume, or a folder of the node for `bind` | `shop-uploads` |
-| Target | The folder inside the container | `/app/uploads` |
-| Read-only | The service can read the files, but not change them | Off |
+| Field     | Meaning                                                    | Example        |
+| :-------- | :--------------------------------------------------------- | :------------- |
+| Type      | `volume` or `bind`                                         | `volume`       |
+| Source    | The name of the volume, or a folder of the node for `bind` | `shop-uploads` |
+| Target    | The folder inside the container                            | `/app/uploads` |
+| Read-only | The service can read the files, but not change them        | Off            |
 
 Save, then deploy. A change applies with the next deploy.
 

@@ -28,13 +28,13 @@ Open **Service Settings → Health Checks**.
   alt="The health check settings of a service, with the path, the port, the interval and the number of retries"
 />
 
-| Setting | Default | Meaning |
-| :--- | :--- | :--- |
-| HTTP Probe Path | None | The page to ask for, such as `/health` |
-| Probe Target Port | App Port | The port to ask on |
-| Interval | 10 seconds | The time between two tests |
-| Timeout | 5 seconds | How long the application may take to answer |
-| Failure Retries | 3 | How many failed tests in a row make it unhealthy |
+| Setting           | Default    | Meaning                                          |
+| :---------------- | :--------- | :----------------------------------------------- |
+| HTTP Probe Path   | None       | The page to ask for, such as `/health`           |
+| Probe Target Port | App Port   | The port to ask on                               |
+| Interval          | 10 seconds | The time between two tests                       |
+| Timeout           | 5 seconds  | How long the application may take to answer      |
+| Failure Retries   | 3          | How many failed tests in a row make it unhealthy |
 
 A good path answers with status 200 when the application can do its work, and
 does little itself. **Test Health Probe Now** asks the running container at once

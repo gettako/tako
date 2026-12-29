@@ -2,20 +2,20 @@ syntax = "proto3";
 
 package tako.v1;
 
-option go_package = "gettako.dev/tako/proto/gen/go/tako/v1;takov1";
-
-import "tako/v1/deployment.proto";
 import "tako/v1/container.proto";
+import "tako/v1/deployment.proto";
+
+option go_package = "gettako.dev/tako/proto/gen/go/tako/v1;takov1";
 
 service AgentService {
   // Enroll is the only RPC served without a client certificate. It trades a
   // one-time enrollment token and a CSR for a node certificate.
-  rpc Enroll (EnrollRequest) returns (CertificateResponse);
-  rpc RenewCertificate (RenewCertificateRequest) returns (CertificateResponse);
-  rpc RegisterNode (RegisterNodeRequest) returns (RegisterNodeResponse);
-  rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
-  rpc CheckMaintenanceBypass (MaintenanceBypassRequest) returns (MaintenanceBypassResponse);
-  rpc StreamTasks (stream AgentTaskResult) returns (stream MasterTask);
+  rpc Enroll(EnrollRequest) returns (CertificateResponse);
+  rpc RenewCertificate(RenewCertificateRequest) returns (CertificateResponse);
+  rpc RegisterNode(RegisterNodeRequest) returns (RegisterNodeResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc CheckMaintenanceBypass(MaintenanceBypassRequest) returns (MaintenanceBypassResponse);
+  rpc StreamTasks(stream AgentTaskResult) returns (stream MasterTask);
 }
 
 message MaintenanceBypassRequest {

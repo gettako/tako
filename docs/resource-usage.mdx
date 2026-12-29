@@ -29,12 +29,12 @@ the firewall, not of Tako.
 
 ## How big should the server be?
 
-| You want to run | Start with |
-| :--- | :--- |
-| Tako and a few small services | 2 GB of RAM. Tako leaves most of it to you |
-| The same with Fugu, Standard | 2 GB, and expect clearly less traffic per CPU: in our test about a third of what Tako served alone |
-| The same with Fugu, Strict | 2 GB, and enough CPU: under heavy traffic, checking takes a whole core |
-| Builds of large frontends | More memory, or build [in your CI](/guides/ci) |
+| You want to run               | Start with                                                                                         |
+| :---------------------------- | :------------------------------------------------------------------------------------------------- |
+| Tako and a few small services | 2 GB of RAM. Tako leaves most of it to you                                                         |
+| The same with Fugu, Standard  | 2 GB, and expect clearly less traffic per CPU: in our test about a third of what Tako served alone |
+| The same with Fugu, Strict    | 2 GB, and enough CPU: under heavy traffic, checking takes a whole core                             |
+| Builds of large frontends     | More memory, or build [in your CI](/guides/ci)                                                     |
 
 Take these as a starting point. Your applications decide the rest.
 **Monitoring** shows what your servers really use.
@@ -64,15 +64,15 @@ server had more than 1 GB free all the time.
 
 <div className="wide-table">
 
-| CPU, memory | Tako alone | Standard | Strict |
-| :--- | :--- | :--- | :--- |
-| Server | 0.15%, 10.8 MiB | 0.18%, 15.3 MiB | 0.16%, 17.6 MiB |
-| Agent | 0.22%, 9.1 MiB | 0.36%, 18.0 MiB | 0.18%, 19.3 MiB |
-| Console | 0.00%, 37.5 MiB | 0.00%, 36.6 MiB | 0.00%, 36.6 MiB |
-| Traefik | 0.00%, 32.5 MiB | 0.09%, 45.1 MiB | 0.07%, 51.6 MiB |
-| Fugu | | 0.01%, 0.7 MiB | 0.01%, 0.8 MiB |
-| CrowdSec | | 0.04%, 214.3 MiB | 0.05%, 98.2 MiB |
-| **Total** | **0.37%, 89.9 MiB** | **0.69%, 330.0 MiB** | **0.47%, 224.1 MiB** |
+| CPU, memory | Tako alone          | Standard             | Strict               |
+| :---------- | :------------------ | :------------------- | :------------------- |
+| Server      | 0.15%, 10.8 MiB     | 0.18%, 15.3 MiB      | 0.16%, 17.6 MiB      |
+| Agent       | 0.22%, 9.1 MiB      | 0.36%, 18.0 MiB      | 0.18%, 19.3 MiB      |
+| Console     | 0.00%, 37.5 MiB     | 0.00%, 36.6 MiB      | 0.00%, 36.6 MiB      |
+| Traefik     | 0.00%, 32.5 MiB     | 0.09%, 45.1 MiB      | 0.07%, 51.6 MiB      |
+| Fugu        |                     | 0.01%, 0.7 MiB       | 0.01%, 0.8 MiB       |
+| CrowdSec    |                     | 0.04%, 214.3 MiB     | 0.05%, 98.2 MiB      |
+| **Total**   | **0.37%, 89.9 MiB** | **0.69%, 330.0 MiB** | **0.47%, 224.1 MiB** |
 
 </div>
 
@@ -122,18 +122,18 @@ console do not touch requests and stayed under 1% together.
 
 <div className="wide-table">
 
-| | Tako alone | Standard | Strict |
-| :--- | :--- | :--- | :--- |
-| Requests | 1,598/s | 595/s | 368/s |
-| Answers | all 200 | all 200 | 200, and two times 503 |
-| Time, median | 5.7 ms | 15.5 ms | 24.4 ms |
-| Time, 95 of 100 below | 11.7 ms | 28.3 ms | 46.8 ms |
-| CPU, total | 51.0% | 104.7% | 135.3% |
-| CPU of Traefik | 50.6% | 37.2% | 25.1% |
-| CPU of Fugu | | 16.2% | 11.7% |
-| CPU of CrowdSec | | 50.8% | 98.1% |
-| CPU of the service | 41.9% | 19.7% | 14.2% |
-| Memory, total | 91.1 MiB | 352.3 MiB | 274.2 MiB |
+|                       | Tako alone | Standard  | Strict                 |
+| :-------------------- | :--------- | :-------- | :--------------------- |
+| Requests              | 1,598/s    | 595/s     | 368/s                  |
+| Answers               | all 200    | all 200   | 200, and two times 503 |
+| Time, median          | 5.7 ms     | 15.5 ms   | 24.4 ms                |
+| Time, 95 of 100 below | 11.7 ms    | 28.3 ms   | 46.8 ms                |
+| CPU, total            | 51.0%      | 104.7%    | 135.3%                 |
+| CPU of Traefik        | 50.6%      | 37.2%     | 25.1%                  |
+| CPU of Fugu           |            | 16.2%     | 11.7%                  |
+| CPU of CrowdSec       |            | 50.8%     | 98.1%                  |
+| CPU of the service    | 41.9%      | 19.7%     | 14.2%                  |
+| Memory, total         | 91.1 MiB   | 352.3 MiB | 274.2 MiB              |
 
 </div>
 
@@ -146,13 +146,13 @@ server was at its limit. We did not find out why for each one.
 
 One minute of the same SQL injection, again and again.
 
-| | Tako alone | Standard | Strict |
-| :--- | :--- | :--- | :--- |
-| Requests | 1,552/s | 569/s | 954/s |
-| Answer | 200 | 200 | **403** |
-| Reached the service | Yes | Yes | **No** |
-| CPU, total | 51.3% | 107.0% | 99.8% |
-| Memory, total | 91.3 MiB | 353.6 MiB | 302.4 MiB |
+|                     | Tako alone | Standard  | Strict    |
+| :------------------ | :--------- | :-------- | :-------- |
+| Requests            | 1,552/s    | 569/s     | 954/s     |
+| Answer              | 200        | 200       | **403**   |
+| Reached the service | Yes        | Yes       | **No**    |
+| CPU, total          | 51.3%      | 107.0%    | 99.8%     |
+| Memory, total       | 91.3 MiB   | 353.6 MiB | 302.4 MiB |
 
 **With Strict, nothing reached the service.** Refusing 954 attacks per second
 took less CPU than serving 368 honest requests. Most of it went to Traefik
@@ -167,12 +167,12 @@ Strict, see [Protect a service](/fugu/protect#rules).
 
 A small Go application, built from its repository without any cache.
 
-| | Tako alone | Standard | Strict |
-| :--- | :--- | :--- | :--- |
-| Time for the build | 77.7 s | 89.5 s | 85.2 s |
-| CPU of Tako, Fugu and Traefik | under 1% | under 1% | under 1% |
-| CPU of the build | not recorded | 185.3% | 173.9% |
-| Most memory of the build | not recorded | 227.9 MiB | 213.2 MiB |
+|                               | Tako alone   | Standard  | Strict    |
+| :---------------------------- | :----------- | :-------- | :-------- |
+| Time for the build            | 77.7 s       | 89.5 s    | 85.2 s    |
+| CPU of Tako, Fugu and Traefik | under 1%     | under 1%  | under 1%  |
+| CPU of the build              | not recorded | 185.3%    | 173.9%    |
+| Most memory of the build      | not recorded | 227.9 MiB | 213.2 MiB |
 
 The build used nearly both cores. While it ran under Strict, at least 756 MiB of
 memory stayed free. A larger application needs more, on every platform that

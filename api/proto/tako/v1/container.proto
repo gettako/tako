@@ -5,10 +5,10 @@ package tako.v1;
 option go_package = "gettako.dev/tako/proto/gen/go/tako/v1;takov1";
 
 service ContainerService {
-  rpc ListContainers (ListContainersRequest) returns (ListContainersResponse);
-  rpc ContainerAction (ContainerActionRequest) returns (ContainerActionResponse);
-  rpc ExecCommand (ExecCommandRequest) returns (ExecCommandResponse);
-  rpc GetContainerLogs (GetContainerLogsRequest) returns (ContainerLogsResponse);
+  rpc ListContainers(ListContainersRequest) returns (ListContainersResponse);
+  rpc ContainerAction(ContainerActionRequest) returns (ContainerActionResponse);
+  rpc ExecCommand(ExecCommandRequest) returns (ExecCommandResponse);
+  rpc GetContainerLogs(GetContainerLogsRequest) returns (ContainerLogsResponse);
 }
 
 message ListContainersRequest {

@@ -124,10 +124,10 @@ It asks for an admin email and password. Save the password; it is shown once. Th
 console answers only on the server itself until you give it a domain, so the
 quickstart starts with a tunnel.
 
-| Port | Where | For |
-| :--- | :--- | :--- |
-| `80`, `443` | Nodes that serve traffic | Your apps |
-| `50051` | Master | Connections from agents, once you add a node |
+| Port        | Where                    | For                                          |
+| :---------- | :----------------------- | :------------------------------------------- |
+| `80`, `443` | Nodes that serve traffic | Your apps                                    |
+| `50051`     | Master                   | Connections from agents, once you add a node |
 
 Next, follow the [quickstart](https://docs.gettako.dev/quickstart) to deploy
 your first app. To add a server, open **Nodes → Connect Node** in the console and

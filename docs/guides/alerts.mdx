@@ -20,11 +20,11 @@ Open **Settings → Notifications** and fill in one or more channels:
   alt="The notification settings with fields for Discord, Slack, Telegram, a webhook and a heartbeat"
 />
 
-| Channel | What you need |
-| :--- | :--- |
-| Discord | The webhook URL of a channel |
-| Slack | An incoming webhook URL |
-| Telegram | The token of a bot and the ID of the chat |
+| Channel             | What you need                              |
+| :------------------ | :----------------------------------------- |
+| Discord             | The webhook URL of a channel               |
+| Slack               | An incoming webhook URL                    |
+| Telegram            | The token of a bot and the ID of the chat  |
 | Webhook <Nightly /> | Any URL of your own, see [below](#webhook) |
 
 Save, then choose **Send Test Alert**. The result shows whether every channel
@@ -41,15 +41,15 @@ certificate that ends within 14 days.
 
 **By rules,** which you can change or turn off on the same page:
 
-| Rule | Sends a message when | Default |
-| :--- | :--- | :--- |
-| Node disk is full | The disk stays above a limit | 85% for 5 minutes |
-| Node memory is full | The memory stays above a limit | 90% for 10 minutes |
-| Node is offline | The agent does not report | 5 minutes |
-| Service is down | No container runs, it keeps restarting, or its health check fails | 5 minutes |
-| Fugu does not protect | [Fugu](/fugu) or CrowdSec is down on a node that has it | 5 minutes |
-| Backup failed | A snapshot, a database or volume backup, or an upload to S3 failed | At once |
-| Backup is overdue | A planned backup did not happen | At once |
+| Rule                  | Sends a message when                                               | Default            |
+| :-------------------- | :----------------------------------------------------------------- | :----------------- |
+| Node disk is full     | The disk stays above a limit                                       | 85% for 5 minutes  |
+| Node memory is full   | The memory stays above a limit                                     | 90% for 10 minutes |
+| Node is offline       | The agent does not report                                          | 5 minutes          |
+| Service is down       | No container runs, it keeps restarting, or its health check fails  | 5 minutes          |
+| Fugu does not protect | [Fugu](/fugu) or CrowdSec is down on a node that has it            | 5 minutes          |
+| Backup failed         | A snapshot, a database or volume backup, or an upload to S3 failed | At once            |
+| Backup is overdue     | A planned backup did not happen                                    | At once            |
 
 You get one message when a problem begins and one when it is over. Tako checks
 every minute and needs three equal results in a row, so a short peak sends
@@ -81,23 +81,23 @@ holds `sha256=` and the HMAC-SHA256 of the body in hex. Compute it over the body
 exactly as it arrived, and refuse the request when it differs:
 
 ```js
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 function isFromTako(rawBody, header, secret) {
-  const expected = "sha256=" + createHmac("sha256", secret).update(rawBody).digest("hex")
+  const expected = "sha256=" + createHmac("sha256", secret).update(rawBody).digest("hex");
   return (
     header?.length === expected.length &&
     timingSafeEqual(Buffer.from(header), Buffer.from(expected))
-  )
+  );
 }
 ```
 
 ## When the master is down
 
 Alerts come from the master, so it cannot tell you that it is down itself.
-<Nightly /> Enter the address of a monitoring service outside your cluster as
-**Heartbeat URL**. Tako calls it every minute, and that service warns you when
-the calls stop.
+
+<Nightly /> Enter the address of a monitoring service outside your cluster as **Heartbeat URL**.
+Tako calls it every minute, and that service warns you when the calls stop.
 
 Let the service wait a few minutes before it warns you, because an update
 restarts the master. The heartbeat works even when all other channels are off.

@@ -68,12 +68,12 @@ flowchart TD
 
 ## Components
 
-| Component | Runs on | Role |
-| :--- | :--- | :--- |
-| `tako-server` | Master | The API on `:8080`, the connection for agents on `:50051`, the database and the scheduler. Written in Go |
-| `tako-console` | Master | The web console on `:3000`. It passes API requests on to the server, so your browser talks to one address only. Built with Next.js |
-| `tako-agent` | Every node | Builds images, starts containers, runs health checks, writes the routes for Traefik, sends metrics and logs. Written in Go |
-| `tako-traefik` | Every node that serves traffic | Receives requests on ports 80 and 443 and gets certificates |
+| Component      | Runs on                        | Role                                                                                                                               |
+| :------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `tako-server`  | Master                         | The API on `:8080`, the connection for agents on `:50051`, the database and the scheduler. Written in Go                           |
+| `tako-console` | Master                         | The web console on `:3000`. It passes API requests on to the server, so your browser talks to one address only. Built with Next.js |
+| `tako-agent`   | Every node                     | Builds images, starts containers, runs health checks, writes the routes for Traefik, sends metrics and logs. Written in Go         |
+| `tako-traefik` | Every node that serves traffic | Receives requests on ports 80 and 443 and gets certificates                                                                        |
 
 All four are containers. The agent talks to Docker through its local socket.
 
@@ -158,12 +158,12 @@ container stops first, because two containers must not write to the same files.
 
 ## When something is down
 
-| What is down | Your applications | Tako |
-| :--- | :--- | :--- |
-| **The master** | Those on other nodes keep serving | No console, no deploys and no alerts until it is back |
-| **The connection of one node** | Keep serving | The node shows as **Offline**. No deploys to it |
-| **Traefik of one node** | Not reachable by domain on that node | Everything else works |
-| **A whole node** | Those on it are down | Tako does not start them elsewhere |
+| What is down                   | Your applications                    | Tako                                                  |
+| :----------------------------- | :----------------------------------- | :---------------------------------------------------- |
+| **The master**                 | Those on other nodes keep serving    | No console, no deploys and no alerts until it is back |
+| **The connection of one node** | Keep serving                         | The node shows as **Offline**. No deploys to it       |
+| **Traefik of one node**        | Not reachable by domain on that node | Everything else works                                 |
+| **A whole node**               | Those on it are down                 | Tako does not start them elsewhere                    |
 
 There is one master and no automatic failover. See [Limitations](/limitations).
 

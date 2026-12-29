@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
 ### Added
+
 - **Rotate the internal CA from Nodes.** Updated agents reconnect with new certificates. Tako shows which nodes are still waiting before the old CA can be retired. (#545)
 - **Preview a service in maintenance.** An admin can open its HTTPS domain with a six-hour link or revoke the link early. Domain passwords and Fugu still apply. Deploy remains the primary service action, with Stop separated from the other buttons. (#557)
 - **Encrypt cluster snapshots on disk and in S3.** Under **Settings → Backups & Snapshots**, save the private key outside the cluster before turning on encryption. New scheduled snapshots use the saved public recipient. Keep the private key to restore its snapshots. (#544)
@@ -34,11 +35,13 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Restore a database backup from the console.** The backup settings of a service list its backups. **Restore** loads one into the same service, after naming the database it overwrites, or into a new copy of the service. A backup that is damaged or of another engine is refused before anything is written, and a failed restore says what state the data is in. Nodes need the new agent. (#546)
 
 ### Fixed
+
 - **A Compose service created through the API with the type `docker_compose` deploys its Compose file.** The API reference named that type, but the server did not know it: it built the `Dockerfile` of the repository, or read it as the Compose file and failed. Services that were created this way work from their next deploy. The reference now lists the types the server knows. (#551)
 
 ## [0.7.0] - 2026-12-28
 
 ### Fixed
+
 - **An image without a shell, `wget` or `curl` can be deployed.** Tako ran its health check inside the container with these tools, so images such as `traefik/whoami`, distroless ones and many `-slim` ones never passed it, however healthy the app was. The agent now makes the check over the network for them, during the deployment. Nodes need the new agent for this. (#510)
 - **The guides say how to let another server join.** A new master accepts agents only from itself, and nothing but the end of the install output said so. `install.sh --expose-grpc` now opens the port on a master that is already installed, without installing it again, and a worker that cannot reach the master stops with the command to run there. Installing a master again keeps the port as it was. The security guide says how to limit the port to your nodes, and that UFW does not block it. (#511)
 - The page of a node shows the CPU and memory of Fugu a few seconds after it started, instead of "Unknown" for up to 30 seconds.
@@ -56,11 +59,13 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **The Live map shows every node when several are in the same place.** Nodes of one country without a city of their own covered each other, so five nodes looked like two. They are now next to each other; their saved location does not change.
 
 ### Added
+
 - **A rate limit for each service.** Set how many requests per second one address may send, and how many at once, under **Service Settings → Domains & Routing**. What goes over it gets a 429 page, or JSON. It is off at first, applies without a redeploy and needs the new agent on the node.
 - **Fugu, an optional web application firewall, as an experiment.** Install it on a node in its new **Fugu** tab, then turn it on for each service: Monitor lists what it would stop, Block stops it. The rules come from CrowdSec, which is installed with it. The **Fugu WAF** page has a chart of the caught requests per hour and lists those of all services with the kind of attack, repeats as one row, without passwords and tokens, **Inspect** shows the full address, the rules, what was tried and how long the check took, a rule that is wrong can be skipped for one path, the node shows what Fugu and CrowdSec used in the last 24 hours, a shield in the list of nodes shows where Fugu runs, the **Live** page marks attacks in the log and in red on the map, and an alert says when a node is not protected. For now it can only be installed on the nightly channel, where each node builds it from its [source](https://github.com/gettako/fugu) and again with every update of Tako. Nodes need the new agent. See the [documentation](https://docs.gettako.dev/fugu) and its limitations.
 - **Tako Pro**, an extra licence that today gives the advanced features of Fugu: reports, a review of false alarms and messages about attacks. Tako stays completely free, and protection does not depend on the licence. Its place is **Settings**, **Tako Pro**. It cannot be bought yet, but an admin can ask for a 14-day trial by email there.
 
 ### Changed
+
 - The **Deployments** page can load older deployments. It ended at the latest 50.
 - **All pages for visitors have one look, and there are more of them.** A domain nobody uses, the first deployment, maintenance and a cancelled password now have a page, next to the two there were. They fit phones, follow the light or dark theme and load nothing. Programs that ask for JSON get JSON. The setting that hides the name Tako covers them all, and those of Fugu. Nodes need the new agent.
 - Fields and selects have the same thin line as the cards and buttons around them.
@@ -68,6 +73,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ## [0.6.5] - 2026-12-26
 
 ### Changed
+
 - **The console has a new look, made for the new logo.** One background, white in light and dark blue in dark, thin lines, calmer pages and Phosphor icons. Light and dark still follow your system or the button in the header. Not tested on a live cluster yet. (#406, #483, #485)
 - **The dashboard lists the setup steps that are left**, read from the state of the cluster, with a button for the next one. You can hide it. Below it are up to four nodes, the recent activity and one line about backups. (#406)
 - **The access log on the Live page is under the map**, over the full width. Its height can be changed, and the filters, the export and **Clear log** are in menus. (#406)
@@ -89,6 +95,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - Buttons have two heights instead of many, larger on a phone. Forms close with the X alone; **Cancel** stays where you confirm something risky. On the page of a project, a status filter with counts replaces the health line. (#487)
 
 ### Fixed
+
 - **Members can no longer reach the files of a node.** A member could mount any folder of a node into a service, or use a Compose stack for it, and so act as root on that node. Compose stacks and mounts of node folders are now for admins only, also through the API, and so is changing what runs in a service that has them. Services that members made this way keep running: check the bind mounts of services you did not create yourself. (#416)
 - **The access log no longer contains sign-in tokens.** Opening a terminal put the token of the session in the address, where Traefik and the server log it, so anyone who could read those logs could take over the session. The terminal now opens with a code that works once, within 30 seconds. The console no longer keeps the token where scripts on the page can read it. If the console asks you to sign in again after the update, that is expected. Scripts that call the API with `?token=` must send an `Authorization` header instead. To make tokens in old logs useless, sign out your other sessions. (#417)
 - **Tako refuses to start with a secret that everyone knows.** Without `TAKO_AUTH_SECRET` a manual Compose install encrypted its passwords and keys with a value from the public source code. It now stops with a message until you set your own. What was saved before stays readable, but treat those passwords and keys as known to others and replace them. Installs made with `install.sh` already have their own secret. Not tested on a live cluster yet. (#418)
@@ -132,7 +139,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **The last admin stays an admin.** A cluster with one admin could change that admin to a member or remove them, and then nobody could manage it. Tako now refuses until someone else is an admin.
 - **Connect node** asks for a token once. When the token could not be made, the dialog asked again without end and flickered. Members no longer see the button, because only admins can add a node.
 - The profile page keeps its open tab after a reload, and Back and Forward follow it.
-- Borders in a dialog are sharp again. Depending on its height a dialog could stop on half a pixel, and every border in it looked thick, most often under *Container Image* when creating a service.
+- Borders in a dialog are sharp again. Depending on its height a dialog could stop on half a pixel, and every border in it looked thick, most often under _Container Image_ when creating a service.
 - **Every delete asks first.** The trash button of a service on the project page deleted the service at once; it now asks for the name, like the service settings. Domains, ports, backup plans, invites, uploaded logos, profile images and node locations ask too. Questions and errors no longer open in a dialog of the browser.
 - A project shows a green check only when all its services are healthy. It was green for 1 of 4 too.
 - **Redeploying a service with a bind mount or volume works when it locks its files.** The new container started while the old one still held them, so the redeploy could fail, and the rollback after it too. Tako now stops the old container first, as it already did for databases, and starts it again if the new one fails. Such a service is down for the moment between the two. Read-only mounts do not count. (#408)
@@ -145,6 +152,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 Creating a service no longer deploys it, and the Compose templates are gone. Database backups run on their schedule, databases show addresses that work, and git submodules are fetched. The images are smaller too. No new features.
 
 **Before you update**
+
 - Take a snapshot. This release adds two database migrations.
 - **Creating a service no longer deploys it.** Click **Deploy Now** on its page. A push deploys it only after that. Services that already ran keep working as before. (#397)
 - A service created earlier that never had a deployment changes from Stopped to Not deployed, and waits for its first deploy too. (#397)
@@ -154,6 +162,7 @@ Creating a service no longer deploys it, and the Compose templates are gone. Dat
 - Scripts that run `docker` inside the agent container stop working. Use the `docker` of the host. (#375)
 
 **Not tested yet**
+
 - Creating a GitHub App, installing it and changing an installation with a real GitHub App (#399). The manifest, the older-app note and the connected installations were checked on a live cluster; the full flow needs a test account or organization.
 - The create modal and the Not Deployed screens at phone width (#396, #397). Light and dark desktop passed on a live cluster.
 - Whether the smaller metrics table stays at its new size over 24 hours (#375). The thinning itself passed on a live cluster.
@@ -161,6 +170,7 @@ Creating a service no longer deploys it, and the Compose templates are gone. Dat
 - The new installer on a server with a real domain and a Let's Encrypt certificate. It was tested in a fresh Ubuntu 24.04 container.
 
 ### Changed
+
 - **Creating a service asks only for its type, source, name and node.** It opens on its own page as Not deployed, without a container or a route. Set its variables, ports, volumes, domains and limits there, then deploy it. (#397)
 - **A push or a tag does not deploy a service before its first deploy.** The node can still be changed until then. (#397)
 - **New services no longer get port 8080, `PORT`, `NODE_ENV` and a 1024 MB limit filled in.** They use port 80 and 512 MB until you change that. The port is under **Networking & Ports**, and the API accepts `ports` on an update. (#397)
@@ -179,9 +189,11 @@ Creating a service no longer deploys it, and the Compose templates are gone. Dat
 - The agent and console images are smaller: 99 MB instead of 128, and 166 MB instead of 212, unpacked on amd64. The agent image no longer has the `docker` command in it. (#375)
 
 ### Removed
+
 - **The Compose templates**, "Web App + Redis Cache" and "REST API + PostgreSQL". A Compose stack comes from GitHub or a public Git URL. Services made from a template keep running. (#396)
 
 ### Fixed
+
 - **Domains of a Compose stack from a repository reach the right container.** Tako sent them to `tako-app-<service>`, which no container is called, and they answered 502 unless you added that name to the compose file. **Add Domain** now offers the running services of the stack and every port they expose. A domain without a chosen container goes to the only service that declares its port, or the App Port when none was chosen; the deploy log says when there is no such service. Update the server and the agents, then deploy the stack again. Like other Compose stacks, these ignore the path of a domain. (#401)
 - **A worker that recycles itself is no longer shown as a crash loop.** The console warned "restarted 160 times" about a container that exits cleanly every hour. It now warns about a crash loop when the health history does, and about single exits with an error or out of memory, without the lifetime count. (#402)
 - **Connecting GitHub needs no setting on GitHub.** After Tako creates the app, the same tab goes on to its install page. It used to open a new tab, which browsers block. Installing the app and changing an installation both return to Tako, also when you open the console over plain HTTP. (#399)
@@ -209,10 +221,12 @@ Cleanup release: it fixes the low-priority bugs of the audit. No new features an
 With it, no bug of the audit is left open: critical, high, medium and low are all closed. Many fixes were also checked on a live cluster; the rest rely on automated tests. The remaining feature requests wait until after 1.0.
 
 **Before you update**
+
 - Update the server and the console together. With an older server, service changes appear up to 15 seconds late.
 - Scripts that delete a user who does not exist get a 404 instead of a success, and unknown roles get a 400. (#369)
 
 ### Changed
+
 - **The disk throughput chart and the swap value of a node are gone.** No node ever reported them. Disk usage stays. (#338)
 - The settings overview calls registries and storage buckets "Configured". It said "Authenticated" and "Storage Ready" without testing them. (#333)
 - Checkboxes, radio buttons and dropdowns follow the theme of the console, not the look of the browser.
@@ -220,6 +234,7 @@ With it, no bug of the audit is left open: critical, high, medium and low are al
 - In the API, `finishedAt` of an update is left out until it ends, and the push webhook always sends lists. An invite with an unknown role makes a member. (#369)
 
 ### Fixed
+
 - **Backup plans and buckets that could not be saved no longer look saved.** The stored ones stay on screen, with the reason. (#329)
 - **A backup kept only on the server is no longer shown as a failure.** (#335)
 - **A running update still shows after you reload or leave the page.** Its button stays locked until the update ends. It looked idle again, as if nothing was running.
@@ -238,6 +253,7 @@ With it, no bug of the audit is left open: critical, high, medium and low are al
 Reliability release: it fixes the medium-priority bugs of the audit. No new features.
 
 **Before you update**
+
 - Take a snapshot. This release adds one database migration, and a rollback restores containers, not the database.
 - Update the server and the console together. An older console cannot show the health history of a service in maintenance.
 - Update the agent on every node. Cancelling a Compose deploy and recovering one after a master restart need it.
@@ -246,6 +262,7 @@ Reliability release: it fixes the medium-priority bugs of the audit. No new feat
 - Scripts that call `POST /audit-logs` get a 405. (#334)
 
 ### Changed
+
 - **A new number of replicas takes effect right away.** Tako redeploys the live version with it; before, nothing happened until the next deploy. Other settings that were saved but not deployed go live with it. (#277)
 - **Compose services refuse CPU and memory limits, more than one replica and autoscaling.** They were saved and shown but never applied. Creating a service with limits still works, but the limits are dropped with a warning. (#245, #277)
 - **Cancelling a Compose deploy, or running out of time, undoes it.** Its new containers used to keep running. The previous version is deployed again, also with automatic rollback off, and a first deploy is removed. Volumes are kept. Nodes need the updated agent. (#253)
@@ -264,6 +281,7 @@ Reliability release: it fixes the medium-priority bugs of the audit. No new feat
 - After a timeout, the master waits up to 150 seconds for the agent to stop the deploy, not 30. (#253)
 
 ### Fixed
+
 - **Saving a settings page that was opened by a direct link no longer deletes what is stored.** Notification webhooks, the backup schedule, the console domain and S3 buckets were at risk. (#362)
 - **Alerts reach every channel once.** One failing channel no longer costs the others a message or a repeat, and the end of an alert is sent again when it did not arrive. A channel that failed for long can get a new alert up to 30 minutes late. (#280, #281, #282)
 - **A failed read no longer looks like an empty list.** Users, invites, registries, snapshots, sessions, passkeys, cron jobs, backup plans, metrics and access logs show the reason, as does an S3 bucket that cannot be read. (#324)
@@ -285,6 +303,7 @@ Reliability release: it fixes the medium-priority bugs of the audit. No new feat
 Reliability release: it fixes the critical and high-priority bugs of an audit of the whole codebase. No new features.
 
 **Before you update**
+
 - Take a snapshot. This release adds two database migrations, and a rollback restores containers, not the database.
 - Turn SSL on for every domain that must keep HTTPS. The setting was ignored and now counts. (#272)
 - Check domains with a port of their own: traffic now goes to that port. (#272)
@@ -294,11 +313,13 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - Update the agent on every node. Most deploy, volume and routing fixes run there.
 
 ### Security
+
 - **The GitHub App could be replaced by a fake one** with a made-up code. Connecting and disconnecting the App now needs an admin and a code that GitHub accepts. (#299)
 - **GitHub webhooks without a configured secret are refused.** They used to be accepted unsigned. If pushes stop deploying, set the webhook secret. (#300)
 - **Anyone signed in could read every setting,** including invitation tokens. Members now get only the settings the console needs for them, without credentials. (#301)
 
 ### Changed
+
 - **A Compose stack no longer starts on an empty volume while its old data lies unused on the node.** After a service was split or created again, its database came up empty. The deploy now stops, names the old volume and says how to use it or start empty. An unused volume of the same name from another stack stops it too. (#242)
 - **A node refuses a second service with the same name.** Containers and routes carry that name, so the two would replace each other. Services that already share a name are not renamed; give one of them another name. (#250)
 - **Each domain uses its own port and SSL setting.** They were ignored. A domain with SSL off loses HTTPS and its redirect on the next deploy or domain change, so check that setting before you update. Port 80 or 443 on a domain means the port of the service unless the service declares it. (#272)
@@ -318,6 +339,7 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - **Alerts for a service that is down last until it runs again.** A service in `error` that has a live deployment now alerts too. (#283)
 
 ### Fixed
+
 - **Deploying or stopping a service could affect one with a longer name.** With `web` and `web-api` on one node, `web` could still remove the routes of `web-api` or recreate its container without its volumes. (#251, #252)
 - **Deploys no longer report success for something else.** A pinned commit that cannot be checked out fails instead of building the branch tip, a route that cannot be written fails the deploy, and a changed Dockerfile setting rebuilds the image. (#249, #263, #268)
 - **Secret variables stay secret and are not lost.** Variables entered while creating a service are stored, a masked value never replaces the real one, and an edit is saved completely or not at all. Duplicate names are refused. (#298, #302, #304, #312, #322)
@@ -330,7 +352,7 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - A failed read of the settings no longer clears GitHub connections or repositories. (#306)
 - A failed GitHub sync shows an error. (#307)
 - Saving the console domain keeps its certificate state and Cloudflare token, and a failed save shows an error. (#309)
-- *Your activity* in the profile lists only your own entries, taken from the latest 200 of the audit log. (#310)
+- _Your activity_ in the profile lists only your own entries, taken from the latest 200 of the audit log. (#310)
 - The console shows why stopping, starting or restarting a service was refused, and says so when a domain change is saved but not live on the node yet. (#256, #257)
 - A failed scheduled snapshot waits an hour before the next try, not a minute. (#287)
 - Saving the backup schedule keeps the time of the last snapshot, and a finished snapshot keeps the edited schedule. (#297, #340)
@@ -358,9 +380,10 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 ## [0.6.0] - 2026-12-22
 
 ### Added
-- **Move a service to another node.** *Service Settings, Danger Zone, Move to node* deploys the running revision on the new node and removes the service from the old one only once that is live; a failed or cancelled move leaves it where it was. Databases, Compose stacks and services with volumes or bind mounts are refused with the reason. The dialog lists the DNS records to change, because a custom domain is down after the move until its record points to the new node. (#151)
+
+- **Move a service to another node.** _Service Settings, Danger Zone, Move to node_ deploys the running revision on the new node and removes the service from the old one only once that is live; a failed or cancelled move leaves it where it was. Databases, Compose stacks and services with volumes or bind mounts are refused with the reason. The dialog lists the DNS records to change, because a custom domain is down after the move until its record points to the new node. (#151)
 - **Service icons.** A service shows its uploaded logo, else the favicon of its primary domain, else the icon of its type. The master fetches and serves the favicon, only from public addresses, so opening the console contacts no service. (#169)
-- **Alert rules.** Notification channels can report node disk and memory, offline nodes, services that are down, and failed or overdue backups, with one message when a rule fires and one when it clears. Rules are under *Settings*. A delivery that a channel refuses is now recorded and shown. (#179)
+- **Alert rules.** Notification channels can report node disk and memory, offline nodes, services that are down, and failed or overdue backups, with one message when a rule fires and one when it clears. Rules are under _Settings_. A delivery that a channel refuses is now recorded and shown. (#179)
 - **Cluster topology.** A third view on the Nodes page shows the master, its workers and the services on each, with offline agents marked. (#164)
 - **Backup age on the dashboard.** The last cluster snapshot and each service's last volume backup are listed with their age and location, and failed, overdue or missing backups are flagged. (#180)
 - **Delete, download and pin cluster snapshots.** Deleting removes every copy. (#166)
@@ -368,11 +391,12 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - **Password protection for a domain.** An admin can put HTTP basic auth in front of a service domain. The service's `sslip.io` addresses take the primary domain's users. (#174)
 - **Check for a newer image.** An image service can be compared with the registry's current image under its tag. Nothing is pulled or deployed. (#172)
 - **Diff when pasting a `.env`.** The preview shows what is added, changed and missing, with secrets masked. Missing variables stay unless you choose to delete them. (#175)
-- **Drain a node.** Before maintenance or removal, *Drain node* keeps new services, deploys and moves off a node and moves the services that can move to a node you pick; the ones that stay are listed with the reason. The node is marked Draining, then Drained, and *Stop draining* returns it to normal. (#221)
+- **Drain a node.** Before maintenance or removal, _Drain node_ keeps new services, deploys and moves off a node and moves the services that can move to a node you pick; the ones that stay are listed with the reason. The node is marked Draining, then Drained, and _Stop draining_ returns it to normal. (#221)
 - **Health history of a service.** The service page shows the uptime and a timeline of the last 24 hours and 7 days with every change, its cause and how long it lasted, and the dashboard says since when a service has been failing. Time the master itself was off counts as unknown, not as uptime. (#222)
 - A link to the GitHub repository in the navigation. (#219)
 
 ### Changed
+
 - **The service terminal is a real shell.** It keeps one session with a PTY, so Tab completion, arrow keys, the working directory and programs like `top` work, and the shell ends when you leave the tab. Nodes need the updated agent; an older one says so. (#163)
 - Snapshot retention no longer depends on the schedule. It defaults to 30 days, also deletes the S3 copy, and always keeps the 3 newest and pinned snapshots. (#166)
 - A raw `.env` that does not parse is refused with the line of the error instead of being saved. (#175)
@@ -383,6 +407,7 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - The docs text sits next to its table of contents, and a code block is one box. (#234)
 
 ### Fixed
+
 - **Services whose names start the same affected each other.** With `web` and `web-api` on one node, stopping, removing or deploying `web` could also remove containers or routes of `web-api`. Nodes need the updated agent. (#210)
 - **Running containers dropped out of the metrics** because Docker's stats call took as long as the agent's timeout. (#171)
 - A restore lost service pins and notes and replaced the snapshot list. (#166)
@@ -394,19 +419,22 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 ## [0.5.0] - 2026-12-21
 
 ### Added
-- **A page for domains with nothing behind them.** A domain attached to a service that has not been deployed, or that is stopped, answers with a plain 503 page that names only the domain, instead of Traefik's bare error. It sends `Retry-After` and `noindex`, and clients that ask for JSON get JSON. Each domain gets its own low-priority route, so a running service always answers first; the console's own domain is left out, and certificates can be ordered before the first deploy. *Settings, Domain* can hide the small Tako credit on the page. (#176)
-- **Nodes are placed automatically.** A node's public IP is looked up in the bundled offline country database on each heartbeat and its pin sits at that country's centre with its flag. Placing or labelling a node by hand makes it manual and the lookup never changes it again, even when its IP changes; *Reset to automatic* in the location dialog undoes that. A private or unknown address gets no pin. (#102)
+
+- **A page for domains with nothing behind them.** A domain attached to a service that has not been deployed, or that is stopped, answers with a plain 503 page that names only the domain, instead of Traefik's bare error. It sends `Retry-After` and `noindex`, and clients that ask for JSON get JSON. Each domain gets its own low-priority route, so a running service always answers first; the console's own domain is left out, and certificates can be ordered before the first deploy. _Settings, Domain_ can hide the small Tako credit on the page. (#176)
+- **Nodes are placed automatically.** A node's public IP is looked up in the bundled offline country database on each heartbeat and its pin sits at that country's centre with its flag. Placing or labelling a node by hand makes it manual and the lookup never changes it again, even when its IP changes; _Reset to automatic_ in the location dialog undoes that. A private or unknown address gets no pin. (#102)
 - **Restart count and last exit on a service.** Image services report each container's restart count, exit code, start time and whether it was OOM-killed. Compose containers are not reported yet, so a Compose service shows none of this. (#171)
 - **Traefik version on a node.** The node's Traefik page shows the version it runs, the upgrade dialog says what changes, and the button is disabled when the node already runs the version this release pins. (#162)
 - **Disk prune works on a node.** The agent now implements the `prune` action the console already dispatched: it removes dangling images and, when asked, unused build cache, never volumes, containers or tagged images. The console shows the space the agent actually freed, and a failed prune is reported as failed with the reason. (#191)
 - **Pin and notes on a service.** A pinned service sorts first in the services list and shows a pin in its card; a free-text note (up to 4000 characters) sits in the service's General settings for warnings other operators should see. Both are stored on the server for the whole cluster and change nothing about deploys, routing or status. (#173)
 
 ### Changed
+
 - **Plain words in the console and docs.** The Nodes page is titled Nodes. Edge node and edge agent are node and agent, telemetry is metrics, control plane is master, and the audit log no longer calls itself immutable, because nothing makes it so. Worker is agent everywhere a user reads it; the `TAKO_NODE_ROLE=worker` value is unchanged. Snapshot copy no longer claims encrypted archives; only the stored S3 credentials are encrypted.
 - Stopping a service removes its own routes so its domains fall back to that page, and starting it restores them. A service whose container crashes still gets Traefik's 502.
 - The page for undeployed domains is a plain white page with the Tako mark, the domain in a monospace font and one line that says either that nothing has been deployed yet or that the site has been stopped. It has no scripts, links or dark variant.
 
 ### Fixed
+
 - **Profile picture upload failed on clusters that had already used schema version 18.** A migration adds the missing `user_avatars` table there. (#165)
 - **A Compose service created with a domain had no route.** The domain now gets its only compose service as target, or the request is refused with the services to choose from. (#182)
 - **A Traefik upgrade the agent never received was reported as done.** An offline agent now answers 409, a rejected dispatch 502, and only an accepted upgrade is audited. (#162)
@@ -418,19 +446,21 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 ## [0.4.0] - 2026-12-21
 
 ### Added
+
 - **Stable installs update from the console.** Update Platform on a stable cluster reads the latest release, resolves its commit, and each node pulls that release's images, recreates its containers in order and checks each one, with the previous release restored if one does not come up. A node only takes an update for its own channel, and its check looks at `ghcr.io` instead of a git remote. A node still on a release whose updater only builds from git needs one manual update first (see Upgrading).
 - **The installer installs stable by default.** `install.sh` pulls the release images from GHCR and no longer clones or builds. `--version vX.Y.Z` pins a release and `--nightly` keeps the source build that follows `main`; running `./install.sh` from a checkout or passing `--branch` is nightly too. The channel is recorded in `/opt/tako/channel`, and the installer refuses to move a node to the other channel. A failed pull stops the install instead of falling back to a build. Builds from source now report the `nightly` channel instead of `dev`, and the console's add-node command carries `--nightly` when the master is not stable.
 - **Stable images on GHCR.** Pushing a `v*` tag builds `ghcr.io/gettako/tako-server`, `tako-agent` and `tako-console` for amd64 and arm64 and publishes them under the tag, built as the `stable` channel with the tag's commit. Nothing is built on ordinary pushes. Run the workflow by hand with a tag name to publish images for a release made earlier.
 
 - **Switch channel from the console.** Update Platform has a Channel choice. Stable to nightly needs a confirmation; nightly to stable is refused when the latest release has an older database schema or agent protocol than the cluster runs, because an older program would open newer data. Either way a snapshot labelled with the channel and build comes first and the move stops if it cannot be taken, every node checks itself, and workers move one at a time with the master last, each restored to its previous channel if it does not come up. Builds now carry a schema version (the newest migration) and a protocol version (`api/proto/version`, guarded by a test over the `.proto` files). The installer's refusal points at the console.
 
-- **Profile pictures.** *Profile, Change* uploads a picture; the browser crops the centre square and scales it to 256x256, and the server accepts PNG or JPEG up to 256 KB and 1024x1024, re-encodes it as JPEG (which drops metadata such as GPS) and keeps it in the database, so it travels with snapshots. Without one, the console draws initials on a colour taken from the user id. The picture shows in the account menu, the profile and the users list. A user removes their own, an admin can remove anyone's. The API is `PUT` and `DELETE /api/v1/auth/avatar` and `GET` and `DELETE /api/v1/auth/users/{id}/avatar`. Nothing is requested from Gravatar or DiceBear. (#165)
-- **Edit a project.** *Edit project* on the project page, and next to delete on the project card and table, changes the name, slug, description and environment. A slug that is taken shows the server's message. Services, containers and domains are not touched. (#158)
+- **Profile pictures.** _Profile, Change_ uploads a picture; the browser crops the centre square and scales it to 256x256, and the server accepts PNG or JPEG up to 256 KB and 1024x1024, re-encodes it as JPEG (which drops metadata such as GPS) and keeps it in the database, so it travels with snapshots. Without one, the console draws initials on a colour taken from the user id. The picture shows in the account menu, the profile and the users list. A user removes their own, an admin can remove anyone's. The API is `PUT` and `DELETE /api/v1/auth/avatar` and `GET` and `DELETE /api/v1/auth/users/{id}/avatar`. Nothing is requested from Gravatar or DiceBear. (#165)
+- **Edit a project.** _Edit project_ on the project page, and next to delete on the project card and table, changes the name, slug, description and environment. A slug that is taken shows the server's message. Services, containers and domains are not touched. (#158)
 - **SQLite size on Settings.** The Control Plane line shows the size of the master's database, the main file plus its write-ahead log. `GET /api/v1/system/database` returns it; nothing is shown when the server does not have the endpoint or the database has no file.
 - **Node OS logos for SUSE Linux Enterprise and NixOS.** Oracle Linux and Amazon Linux have no logo available and keep the generic Linux one. (#159)
 - **Official Tako lockup.** The sidebar, mobile navigation and login show the same logo artwork as the README, light and dark.
 
 ### Changed
+
 - **Passkeys are real WebAuthn credentials.** The server makes a one-use challenge (five minutes) for registration and login, registration verifies the attestation and stores the public key under the user who registered it, and login checks the signature against that key and signs in the credential's owner. No authenticator attachment is requested, so the browser offers password managers such as Bitwarden as well as platform keys and security keys, and the key type choice is gone from the console. Credentials are discoverable, so the login button needs no username, and login requires user verification because it skips the two-factor code. Listing returns only your own passkeys, without credential ids. Passkeys registered before this change held only a credential id and are deleted by the migration; register them again. The relying party is the console's origin, taken from the `Origin` header, so passkeys need HTTPS (or `localhost`). Tested against a software authenticator; not yet tested live with Bitwarden. (#144)
 
 - **New look for the console.** Inter for text, Plus Jakarta Sans for headings, and a self-hosted Iosevka (latin, regular) in place of Geist Mono, never below 12px. Light theme is warm neutrals with a terracotta accent; dark is slate. Corners are square, there are no shadows, and animations use one set of durations and one easing and respect reduced motion. Metrics use tabular numbers. The login keeps two panels, with a plain description of Tako on the left.
@@ -439,6 +469,7 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - **Agent & Engine card on the node page** shows the agent version with how its build compares to the master, the kernel version and the current network rx/tx.
 
 ### Removed
+
 - **Personal access token git connections.** The console let you paste a token for GitHub, GitLab or Gitea and reported the account as connected without checking the token, storing it, or using it to clone. It also wrote two invented repositories into the synced list. The token tab and the GitLab and Gitea choices are gone, and connections of that kind that an older console saved are no longer shown, along with their repositories. The GitHub App is the only way to connect a provider. (#148)
 
 - **Gimmicks and invented numbers in the console.** The login map and latency cards, the fake handshake stages on the loading screen, the node page's Agent Report tab (it repeated the gauges above it), its load average (computed from CPU percent), the hardcoded "Mount /var/lib/docker healthy", "overlay2 pool" and "mTLS 1.3" lines, and the cluster charts' invented fallback values and the synthetic node chart (an empty state is shown instead). The L-shaped corner marks were tried and removed.
@@ -446,6 +477,7 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 - **DiceBear avatars.** The server no longer builds DiceBear URLs for the users list, `/me` and the audit log, and the CSP no longer allows the host. (#165)
 
 ### Fixed
+
 - **Compose from git without a compose path no longer fails to deploy.** Creating a compose service stored the Dockerfile default in the field the agent reads as the compose file path, so the first deploy ran the repository's Dockerfile as a compose file and stopped with "Top-level object must be a mapping". New compose services now keep the field empty and the agent finds `compose.yaml`, `compose.yml`, `docker-compose.yaml` or `docker-compose.yml` itself. Compose services created earlier that still hold the old default are treated as having no path. Dockerfile services are unchanged. A compose service's path can also be cleared again in settings to return to auto-detect; before, an empty value was ignored. (#147)
 - **Passkey login no longer accepts a bare credential id.** `POST /api/v1/auth/passkey/login` compared the posted id with a stored one and issued a session for the first user, with no challenge or signature, so anyone who learned a credential id could sign in as the admin. (#144)
 - **The installer no longer dies without a terminal.** Run from `curl | bash` with no controlling terminal (cron, CI, ssh without `-t`), it failed at the first prompt with `/dev/tty: No such device or address`. The prompts now take their defaults, and a worker install with no terminal says to pass `--master` and `--token` instead of guessing.
@@ -459,9 +491,11 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 ## [0.3.1] - 2026-12-19
 
 ### Added
+
 - **Reset a lost password from the host.** `tako user reset-password <email>` on the master asks for a new password (or prints a random one with `--generate`), signs the account out everywhere and records the reset in the audit log. The installer puts `tako` in `/usr/local/bin`; on an older master use `docker exec -it tako-server /app/tako-server user reset-password <email>`.
 
 ### Fixed
+
 - **A failed image pull is reported as the failure.** With wrong registry credentials the 401 was logged as "pull skipped or offline", the deploy went on to create a container from an image that was not there, and it failed about 35 seconds later with "No such container". Now the deployment fails at once with `pull failed: ...` and the registry's reason. A local copy is used only when the pull fails without registry credentials and the image is already on the node, and the log says so. A container that cannot be created also fails the deploy instead of logging "simulated". (#117)
 - **An autoscale step replaces the live revision instead of adding one.** Every scale step redeployed as a new revision and the previous one stayed up under preview retention, so under sustained autoscaling the node ran several revisions' containers at once, far above `maxReplicas`, and the count did not settle on `replicas`. An autoscale deployment now removes the containers (and per-commit routes) of the revision it replaces once the new replicas carry the traffic, so only the one in-flight revision overlaps during a step. Older revisions kept for rollback from real deploys stay. (#116)
 - **Scaling no longer leaves containers behind.** Each autoscale step redeploys the live revision, but replicas of the previous count were not removed: going from 1 to 2 kept the unsuffixed container, and going from 3 to 2 kept the third replica, so the node ran more containers than `replicas` and `maxReplicas` allowed. After the new replicas are healthy and routed, the agent now removes the revision's containers that are not part of the new set. (#116)
@@ -472,22 +506,26 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 ## [0.3.0] - 2026-12-19
 
 ### Added
-- **Edit a node's label and location in a dialog.** *Actions, Edit label and location* on the node page (or click the location under the node name) opens a dialog with a mini map to click or drag a pin, latitude and longitude fields, and the label shown for the node on the Live map. The label can be set without a position, and *Remove from map* keeps it. Replaces the Map location card on the node page. The API accepts `PUT /api/v1/nodes/{id}/location` with only `city` to change the label, and the node response carries `label`. The node's own name is not editable here: the agent reports its name every time it reconnects, so a rename would not stick.
-- **Visitor countries on Live.** An admin can turn on *Visitor countries* so each request is drawn from the country it came from instead of at the node. The server resolves the country offline from a DB-IP Lite Country database built into the image (CC BY 4.0, credit shown on the map); only the country code is sent to the browser and no address is stored. Off by default, and not offered when the image has no database. `GET /api/v1/ingress/visitor-country` reports the state, and access log entries carry `country` when it is on. Behind a proxy, set Traefik `forwardedHeaders.trustedIPs` so the logged address is the visitor's.
-- **Move a service to another project.** *Service settings, Danger Zone, Move service.* Only the grouping changes: the container is not restarted, and domains, volumes and deployment history stay. The dialog lists the shared variables the service gains, loses or receives with a different value on its next deploy (names only). Admin only, audited as `move_service`. The API is `POST /api/v1/services/{id}/move` with a `GET .../move-preview` for the variable changes. A move is refused when the target project already has a service with the same slug.
-- **Place a node on the map.** A node has no position until you give it one. Click **Place** next to a node listed under "Not on the map" on **Live** and click the map, drag a pin to move it, or type latitude, longitude and an optional city on the node page (**Map location**). *Remove from map* takes it off again. Admin only. The API is `PUT` and `DELETE /api/v1/nodes/{id}/location`, and the node response carries a `location` once one is set. Nothing is derived from the node's IP address.
+
+- **Edit a node's label and location in a dialog.** _Actions, Edit label and location_ on the node page (or click the location under the node name) opens a dialog with a mini map to click or drag a pin, latitude and longitude fields, and the label shown for the node on the Live map. The label can be set without a position, and _Remove from map_ keeps it. Replaces the Map location card on the node page. The API accepts `PUT /api/v1/nodes/{id}/location` with only `city` to change the label, and the node response carries `label`. The node's own name is not editable here: the agent reports its name every time it reconnects, so a rename would not stick.
+- **Visitor countries on Live.** An admin can turn on _Visitor countries_ so each request is drawn from the country it came from instead of at the node. The server resolves the country offline from a DB-IP Lite Country database built into the image (CC BY 4.0, credit shown on the map); only the country code is sent to the browser and no address is stored. Off by default, and not offered when the image has no database. `GET /api/v1/ingress/visitor-country` reports the state, and access log entries carry `country` when it is on. Behind a proxy, set Traefik `forwardedHeaders.trustedIPs` so the logged address is the visitor's.
+- **Move a service to another project.** _Service settings, Danger Zone, Move service._ Only the grouping changes: the container is not restarted, and domains, volumes and deployment history stay. The dialog lists the shared variables the service gains, loses or receives with a different value on its next deploy (names only). Admin only, audited as `move_service`. The API is `POST /api/v1/services/{id}/move` with a `GET .../move-preview` for the variable changes. A move is refused when the target project already has a service with the same slug.
+- **Place a node on the map.** A node has no position until you give it one. Click **Place** next to a node listed under "Not on the map" on **Live** and click the map, drag a pin to move it, or type latitude, longitude and an optional city on the node page (**Map location**). _Remove from map_ takes it off again. Admin only. The API is `PUT` and `DELETE /api/v1/nodes/{id}/location`, and the node response carries a `location` once one is set. Nothing is derived from the node's IP address.
 
 ### Changed
-- **Calmer Live map.** On screens 1280px and wider the access log is a side panel with a *Log* button to hide it and a handle to drag its width (double click resets; both remembered per browser); the map gets the full height. Smaller screens keep the log under the map, and a phone opens on the map. Nodes are dots until you hover or select one (a node that is down keeps its label). Nodes without a position collapse into one "N nodes not on the map" chip. The status and master pills are one, and the legend is a tooltip.
+
+- **Calmer Live map.** On screens 1280px and wider the access log is a side panel with a _Log_ button to hide it and a handle to drag its width (double click resets; both remembered per browser); the map gets the full height. Smaller screens keep the log under the map, and a phone opens on the map. Nodes are dots until you hover or select one (a node that is down keeps its label). Nodes without a position collapse into one "N nodes not on the map" chip. The status and master pills are one, and the legend is a tooltip.
 - **Create Service is one form.** The three-step wizard is gone. The deploy type (Application, Container Image, Compose) is a segmented control under the title, and one scrolling form holds Source, Service and a folded Advanced section (node, CPU and RAM, ports, restart policy, volumes, environment). Advanced shows a one-line summary and opens itself, scrolling to the field, when a check inside it fails. Deploy is always in the footer. Selected cards and toggles keep a 1px border and change its color.
 - The sidebar no longer shows the "Edge Orchestrator" line under the logo, and the platform update dialog is wider.
 - Dependencies are at their latest releases in the server, agent, API module and console (gRPC 1.86, Docker client 28, Next.js 16.5, TypeScript 7.1). The README is rewritten.
 
 ### Removed
+
 - The console no longer calls `ipwho.is` or `api.country.is`. Opening it used to send every node's public IP, and the admin's own IP, to those two services, and the answers were cached in the browser for good. Nodes are no longer placed on the map from their IP address, and when a lookup failed the pin sat at coordinates made up from the IP digits. A node now stays off the map, listed beside it, until it is given a position.
 - Data on **Monitor** and **Live** that was generated instead of measured: access log lines made up when Traefik had none, node latency from a distance formula plus random jitter, the hardcoded gRPC version, client countries chosen by hashing the IP, a default "top origins" split, the system log tab (including an edge failover Tako does not have), the **Block** button that blocked nothing, the Live Telemetry Stream tab, and the "mTLS Verified", "p50 4ms" and "100% Healthy" lines. The topology tab is gone from **Monitor**; the map lives on **Live**. The node page's Ping button, which timed a request to the server rather than to the node, and its invented telemetry log are gone too; the tab now shows the last values the agent reported.
 
 ### Fixed
+
 - **Domain path routing works.** A domain with a `path` now serves only that prefix instead of every request on the host, and `internalPath` is stored and returned. With `internalPath` `/` the prefix is stripped, so `/api/hello` reaches the app as `/hello`; another `internalPath` replaces the prefix. Paths must start with `/`. Docker Compose services ignore paths. (#112)
 - **Auto-rollback restores the target's environment variables.** A rollback deployment used the current, possibly broken, env and failed its health check for the same reason. Deployments now snapshot their env (secrets stay encrypted) and a rollback puts it back. Deployments from before this change have no env snapshot and keep the current env. (#113)
 - **A dead replica leaves the load balancer.** When one replica of a multi-replica service stops or is killed, the agent drops it from the Traefik server list and adds it back when it runs again, so the other replicas serve every request instead of returning 502 for the dead one. (#111)
@@ -500,11 +538,12 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
 ## [0.2.0] - 2026-12-18
 
 ### Added
+
 - Updating one node from its card, from the node page or from the **behind master** badge now runs the same checked update as the whole cluster: preflight, build, restart, verification and rollback, with the result in the **Nodes** page.
 - A node whose update fails or rolls back reports the last lines of its updater log, shown in the update dialog. A worker that rolls itself back is now reported as soon as it is back, not after the 20 minute timeout.
 - The cluster update checks every selected node before it starts (git checkout and `origin` reachable, Docker and Compose answering, build cache readable, about 3 GB free) and refuses with the node and the reason when one fails, touching nothing.
 - The update dialog lists the titles of the commits that will come in (the first 30 when more are waiting, with the rest counted), not only how many.
-- **Update the whole cluster from the console.** *Update Platform → Whole cluster* takes a database snapshot, then, per node, builds the new commit while everything keeps running, restarts the services in order, and checks them: the server answers `/health`, the console stays up, and the agent reaches the master on the new build. Workers go one at a time, the master last. A node that fails its checks gets its previous containers back and the run stops there, so nodes behind it are not touched. Progress and the outcome of each node are shown in the dialog and at `GET /api/v1/system/ota`. A rollback restores containers and the checked-out source, not the database; the snapshot id is shown for that. The update can be limited to chosen nodes, so one node can be tried first. Only the git-build install is supported; there are no registry images yet.
+- **Update the whole cluster from the console.** _Update Platform → Whole cluster_ takes a database snapshot, then, per node, builds the new commit while everything keeps running, restarts the services in order, and checks them: the server answers `/health`, the console stays up, and the agent reaches the master on the new build. Workers go one at a time, the master last. A node that fails its checks gets its previous containers back and the run stops there, so nodes behind it are not touched. Progress and the outcome of each node are shown in the dialog and at `GET /api/v1/system/ota`. A rollback restores containers and the checked-out source, not the database; the snapshot id is shown for that. The update can be limited to chosen nodes, so one node can be tried first. Only the git-build install is supported; there are no registry images yet.
 - Server and agent now carry the git commit, channel and build time they were built from. Agents report them with every heartbeat; node cards show the real build (for example `dev+43ddb30`) and badge an agent that is behind, ahead of or different from the master. The hardcoded `v1.0.0` is gone: a node that does not report a build shows none. Builds started by the installer, the update action or the documented manual command stamp the commit; images built any other way report `dev+unknown`.
 - Updating an agent, Traefik or the platform is refused while deployments are queued, building or deploying, and lists them; the console asks whether to update anyway (`force`). A stopping agent now waits up to five minutes (`TAKO_SHUTDOWN_GRACE`) for running deployments to finish; the agent service sets `stop_grace_period: 6m`.
 - Workers can join with `--no-traefik` when ports 80/443 belong to another platform. The node enrolls and deploys normally, the console marks it "No ingress", and `install.sh --enable-traefik` adds Traefik later without enrolling again. Nodes report their ingress state (active, disabled, degraded) with every heartbeat.
@@ -517,13 +556,16 @@ Reliability release: it fixes the critical and high-priority bugs of an audit of
   verified live, what failed, and what still needs a human.
 
 ### Changed
+
 - On a node installed with `--no-traefik`, adding a domain is refused (HTTP 409, code `no_ingress`) in the API, the service settings and the create dialog, instead of being saved and never routed. Domains already there stay listed, marked **Not routed**, without a TLS or HTTPS badge, and can be removed. A node that has not reported its ingress yet is treated as unknown, not as having none, and a node whose Traefik is down only warns.
 
 ### Removed
+
 - The `certificateType` field of service domains, and the `custom` SSL mode with `custom_cert` and `custom_key` in the console domain settings schema. They were stored or documented but never used: every domain gets a Let's Encrypt certificate, and no custom certificate could be provided.
 - `POST /api/v1/nodes/{id}/update` and the `all`, `agents`, `control-plane`, `server` and `console` targets of `POST /api/v1/system/update`, together with the agent's `update-agent` and `update-control-plane` actions. They restarted services with no checks and no way back. Use `POST /api/v1/system/ota` (optionally with `nodeIds`); `system/update` now only accepts `traefik`. A node that still runs a version from before the checked update cannot start it; update it once with the manual command in the upgrading guide.
 
 ### Fixed
+
 - Compose services no longer stay unhealthy after their node's agent restarts (for example during an update) while their containers run fine. Recovery matched the slug the agent guessed from the container name, which is wrong for Compose names such as `tako-app-<slug>-<service>-1`; the server now matches the container name to the service with the longest slug that prefixes it, and ignores the guess for containers without service labels.
 - `lastOomAt` of an OOM-killed service came back as `0001-01-01T00:00:00Z` instead of the kill time.
 - The service metrics endpoint no longer pads its grid with the latest sample: it returns the real samples of the range with their own timestamps (at most one per step), so old times no longer show current numbers and a container that is gone no longer looks alive.
@@ -561,6 +603,7 @@ on each server dials out to the master, so workers open no inbound
 management ports. State lives in embedded SQLite.
 
 ### Added
+
 - One-command installer for the master and for worker nodes, with port
   preflight checks and localhost-bound console/API/gRPC by default.
 - Mutual TLS for the agent-to-master gRPC connection: internal CA on the
@@ -587,6 +630,7 @@ management ports. State lives in embedded SQLite.
   security, upgrading, managing nodes, and troubleshooting guides.
 
 ### Known limitations
+
 - A domain on a Compose service cannot yet choose which container in the
   stack it routes to.
 - The worker installer expects ports 80/443 for its own Traefik; on a

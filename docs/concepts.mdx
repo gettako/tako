@@ -43,11 +43,11 @@ only a label.
 
 **Service.** One thing that you deploy. There are three types:
 
-| Type | Tako runs |
-| :--- | :--- |
-| **Application** | What it builds from a [Git repository](/guides/git) |
+| Type                | Tako runs                                                                |
+| :------------------ | :----------------------------------------------------------------------- |
+| **Application**     | What it builds from a [Git repository](/guides/git)                      |
 | **Container Image** | An [image](/guides/images) from a registry, such as `postgres:18-alpine` |
-| **Compose** | All containers of a [Compose file](/guides/compose) as one service |
+| **Compose**         | All containers of a [Compose file](/guides/compose) as one service       |
 
 **Replica.** One of several equal containers of a service, on the same node.
 
@@ -74,11 +74,11 @@ without any DNS setup, over plain HTTP.
 
 There are three kinds, and each one covers something else:
 
-| Backup | Covers |
-| :--- | :--- |
-| [Cluster snapshot](/guides/backups) | The settings of Tako: projects, services, users, variables |
-| [Database backup](/guides/service-backups#databases) | The data of one database |
-| [Volume backup](/guides/service-backups#volumes) | The files in one volume |
+| Backup                                               | Covers                                                     |
+| :--------------------------------------------------- | :--------------------------------------------------------- |
+| [Cluster snapshot](/guides/backups)                  | The settings of Tako: projects, services, users, variables |
+| [Database backup](/guides/service-backups#databases) | The data of one database                                   |
+| [Volume backup](/guides/service-backups#volumes)     | The files in one volume                                    |
 
 A cluster snapshot does not contain the data of your applications.
 

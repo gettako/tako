@@ -33,13 +33,14 @@ master.
   A new master accepts agents only from itself. Before you add the first node,
   run this **on the master**:
 
-  ```bash
-  curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
-  ```
+```bash
+curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
+```
 
-  It opens port `50051` and restarts only `tako-server`. If your provider has a
-  firewall, allow `50051/tcp` there. Mutual TLS protects this port. To limit who
-  can connect as well, see [The agent port](/guides/security#the-agent-port).
+It opens port `50051` and restarts only `tako-server`. If your provider has a
+firewall, allow `50051/tcp` there. Mutual TLS protects this port. To limit who
+can connect as well, see [The agent port](/guides/security#the-agent-port).
+
 </Step>
 <Step title="Get the command">
   Open **Nodes → Connect Node**. The dialog shows a command with a token. The
@@ -83,16 +84,16 @@ Open a node for its load, containers, [Traefik files](/guides/traefik) and
 
 **Actions** on this page has:
 
-| Action | What it does |
-| :--- | :--- |
-| Rename <Nightly /> | Gives the node a name for the console. The hostname stays |
+| Action                    | What it does                                                                                   |
+| :------------------------ | :--------------------------------------------------------------------------------------------- |
+| Rename <Nightly />        | Gives the node a name for the console. The hostname stays                                      |
 | Deploy limits <Nightly /> | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
-| Diagnostics <Nightly /> | A report to paste into an issue, without secrets or logs |
-| Drain node | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys |
-| Update agent | [Updates Tako](/guides/upgrading) on this node only |
-| Enroll again | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect |
-| Prune Docker cache | Deletes images without a name and build leftovers. Volumes and containers stay |
-| Remove Node | See [below](#remove-a-node) |
+| Diagnostics <Nightly />   | A report to paste into an issue, without secrets or logs                                       |
+| Drain node                | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys            |
+| Update agent              | [Updates Tako](/guides/upgrading) on this node only                                            |
+| Enroll again              | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect  |
+| Prune Docker cache        | Deletes images without a name and build leftovers. Volumes and containers stay                 |
+| Remove Node               | See [below](#remove-a-node)                                                                    |
 
 The location of a node is only for the [Live map](/guides/live-traffic). Tako
 finds the country from its public IP address, and you can set the place yourself
