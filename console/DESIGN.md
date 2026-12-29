@@ -18,6 +18,12 @@ colors:
   danger: "#b42318"
   on-danger: "#ffffff"
   brand: "#c25a3c"
+  brand-text: "#a84b2e"
+  warn-fill: "#c48a00"
+  cpu: "#c25a3c"
+  memory: "#3862b5"
+  network: "#129aa4"
+  disk: "#7a3a74"
   dark:
     primary: "#f1f5f9"
     on-primary: "#111a2c"
@@ -34,6 +40,12 @@ colors:
     danger: "#f97066"
     on-danger: "#111a2c"
     brand: "#e8805f"
+    brand-text: "#e8805f"
+    warn-fill: "#e0c25a"
+    cpu: "#e8805f"
+    memory: "#5b86e0"
+    network: "#3db3a2"
+    disk: "#a8579a"
 typography:
   figure:
     fontFamily: Inter
@@ -205,7 +217,7 @@ components:
 
 ## Overview
 
-The console follows the Tako brand (tako/ in gettako/brand). Each theme has one background: the sidebar, the page and the cards share it, and a thin line sets them apart. One tint marks what is selected or pointed at. The logo is the strongest color on the screen.
+The console follows the Tako brand (tako/ in gettako/brand). Each theme has one background: the sidebar, the page and the cards share it, and a thin line sets them apart. One tint marks what is selected or pointed at. The logo gives the interface its two colors: the slate of its arch for text and buttons, the rust of its arms for lines.
 
 A card stands like the arch of the mark, round at the top and close to square at its feet. In the navigation a rust line branches from the title of a group to the open page, like an arm of the mark.
 
@@ -217,9 +229,13 @@ Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 The theme is Paper and Night: white in light, the Night page of the brand in dark, with slate for text and buttons. Light or dark follows the system until the toggle in the header is used. There is no choice of other themes.
 
-Rust belongs to the logo, the line in the navigation and the map of the sign-in page. The logo is a slate arch, the color of the text, with two rust arms; on dark surfaces the arch turns off-white and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
+Rust draws lines, as the arms do in the logo: the line in the navigation and the icon it leads to, the links between the master and its workers in the topology and on the Live map, the line under a text link, and the map of the sign-in page. It never fills a button, a label or a meter, where it could pass for a warning. Small text in rust uses `brand-text`. The logo is a slate arch, the color of the text, with two rust arms; on dark surfaces the arch turns off-white and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
 
-Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance.
+Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance. A yellow bar uses `warn-fill`, because the yellow for text looks brown in a bar.
+
+In a chart, each metric keeps one color on every page: CPU rust, memory blue, network teal, disk plum. The four stay apart for color-blind readers in light and dark (every pair was checked in a simulation of color blindness). The name of the metric is always written beside them. A second line in the same chart, such as outgoing traffic, is slate and dashed.
+
+Backgrounds are flat: no gradient, glow, dots or texture behind content, also under the line of a chart.
 
 Text pairs meet WCAG AA in light and dark.
 
@@ -263,7 +279,7 @@ Four things move by themselves:
 - **Navigation:** the current item has the tint, a duotone icon and the rust line that leads to it. Counts sit in a small label at the end.
 - **Tabs:** a tinted tray with the open section filled in the primary color. A switch between views, such as grid and table, has a raised chip instead (`Segmented`). No underlines. Tabs that do not fit fade out at the edge. The sections of the settings are one dropdown below 1024px.
 - **Metrics:** one panel with lines between the figures.
-- **Meters:** round at both ends. The load of a node turns yellow above 60% and red above 80%. Progress and steps stay neutral.
+- **Meters:** round at both ends, with the value beside them. Load is green, yellow above 60% and red above 80%, on every page. Progress is green.
 - **Icons:** Phosphor. Regular for small icons in buttons, tables and menus; duotone for the current item in a navigation and for icons of 20px and up, such as empty views; bold for a check inside a small shape. One library, never a mix.
 - **Dialogs:** every title starts with a 16px icon, red when the action destroys something. What is always needed is visible; the rest is folded under Options, with its current values beside it. The X closes a form, so it has no Cancel; only a question about something risky does. A run lists only the nodes that need a look.
 - **Dashboard row:** up to four node cards, the ones of the nodes page without their actions, set the height. Recent activity is exactly as tall and scrolls. Backups are one line above it.
@@ -272,9 +288,9 @@ Four things move by themselves:
 - **Lists of deployments:** a status dot, a title, and a line below that starts with the status in words. The audit log has no dot: nearly every entry succeeded, so only a failure is named. Filters are one search field and one dropdown.
 - **Tables:** a small screen hides the less important columns and never scrolls sideways. A row takes at most two lines and cuts off long text.
 - **Logs:** one line an entry. On a phone the message has the full width, with its stage or time above it.
-- **Charts:** metrics that explain each other show side by side with one time range, and the pointer marks the same moment in all of them.
+- **Charts:** metrics that explain each other show side by side with one time range, and the pointer marks the same moment in all of them. The area under a line is one flat tone of its color.
 - **Health:** one box for each hour and each day. A box takes the color of the worst state in it, and its tooltip says how long each state lasted.
-- **Topology:** the master on the left, the workers on the right, and the services of each node in its card, grouped by project.
+- **Topology:** the master on the left, the workers on the right, and the services of each node in its card, grouped by project. A rust line links them, a heartbeat on it is green, and a broken link is red and dashed.
 - **Live:** the map has the full width and the log lies under it, one request a line. The header of the log is one line: search, one filter button, and a menu for the rest.
 - **Timeline:** a dot with a halo in the status color, a line down to the next event, then title, detail and time.
 - **Toast:** says what a write did, after the server has answered. Errors stay beside their form.

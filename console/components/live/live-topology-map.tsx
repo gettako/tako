@@ -651,22 +651,6 @@ export function LiveTopologyMap({
               viewBox="0 0 198 100"
               className="pointer-events-none absolute inset-0 h-full w-full select-none"
             >
-              <defs>
-                <filter
-                  id="pulse-glow-green"
-                  x="-50%"
-                  y="-50%"
-                  width="200%"
-                  height="200%"
-                >
-                  <feGaussianBlur stdDeviation="0.4" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-
               {nodeGeoList.map(({ node, geo }, idx) => {
                 // If it is the master node, do not draw connection to itself
                 if (!masterGeo || node.id === masterNode?.id) return null
@@ -679,32 +663,18 @@ export function LiveTopologyMap({
 
                 return (
                   <g key={`link-${node.id}`}>
-                    {/* Background glow curve: subtle and refined */}
                     <path
                       d={pathD}
                       fill="none"
-                      stroke={strokeColor}
-                      strokeWidth={isDead ? "0.45" : "0.36"}
-                      strokeOpacity={isDead ? "0.22" : "0.15"}
-                    />
-
-                    {/* Background main crisp curve: delicate fine line */}
-                    <path
-                      d={pathD}
-                      fill="none"
-                      stroke={strokeColor}
+                      stroke={isDead ? "var(--tk-danger)" : "var(--tk-brand)"}
                       strokeWidth={isDead ? "0.28" : "0.22"}
-                      strokeOpacity={isDead ? "0.7" : "0.55"}
+                      strokeOpacity={isDead ? "0.7" : "0.8"}
                       strokeDasharray={isDead ? "0.8 1.2" : undefined}
                     />
 
                     {/* Animated Stream Packet: precise small beacon */}
                     {!isDead && isStreaming && !reducedMotion && (
-                      <circle
-                        r="0.55"
-                        fill="var(--tk-ok)"
-                        filter="url(#pulse-glow-green)"
-                      >
+                      <circle r="0.55" fill="var(--tk-ok)">
                         <animateMotion
                           path={pathD}
                           dur={`${pulseSeconds(startPoint, endPoint).toFixed(2)}s`}

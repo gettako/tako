@@ -430,12 +430,6 @@ function TopologyCanvas({
         ref={canvasRef}
         data-testid="topology-canvas"
         className="relative h-[58dvh] min-h-96 cursor-grab touch-none overflow-clip bg-background select-none active:cursor-grabbing"
-        style={{
-          backgroundImage:
-            "radial-gradient(var(--border) 1px, transparent 1px)",
-          backgroundSize: `${24 * view.zoom}px ${24 * view.zoom}px`,
-          backgroundPosition: `${view.x}px ${view.y}px`,
-        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
@@ -479,7 +473,7 @@ function TopologyCanvas({
                 const length = linkLength(d)
                 return worker.agentConnected ? (
                   <g key={worker.id}>
-                    <path d={d} className="stroke-muted-foreground/50" />
+                    <path d={d} className="stroke-[var(--tk-brand)]" />
                     <path
                       d={d}
                       strokeWidth={4}

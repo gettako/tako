@@ -10,8 +10,7 @@ import type { FuguHour } from "@/services/fugu.service"
 
 export type FuguPeriod = "1" | "7"
 
-// The amber of the theme is too close to the red for colour-blind readers in the light theme.
-const PASSED = "bg-[#c48a00] dark:bg-amber-500"
+const PASSED = "bg-[var(--tk-warn-fill)]"
 
 const PERIODS: { id: FuguPeriod; label: string }[] = [
   { id: "1", label: "24 hours" },

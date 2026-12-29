@@ -93,7 +93,10 @@ export function MobileNavigation({
                     >
                       <div className="flex items-center gap-2.5">
                         <Icon
-                          className="size-4 shrink-0"
+                          className={cn(
+                            "size-4 shrink-0",
+                            active && "text-[var(--tk-brand)]"
+                          )}
                           weight={active ? "duotone" : "regular"}
                         />
                         <span>{item.name}</span>

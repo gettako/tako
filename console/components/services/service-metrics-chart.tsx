@@ -88,6 +88,7 @@ export function ServiceMetricsChart({
           <MetricChart
             {...chart}
             title="CPU"
+            color="var(--tk-cpu)"
             value={`${shown.cpu}%`}
             note={
               hovered
@@ -100,6 +101,7 @@ export function ServiceMetricsChart({
           <MetricChart
             {...chart}
             title="Memory"
+            color="var(--tk-memory)"
             value={`${shown.memory} MB`}
             note={
               hovered
@@ -112,12 +114,13 @@ export function ServiceMetricsChart({
           <MetricChart
             {...chart}
             title="Network"
+            color="var(--tk-network)"
             value={
               <>
-                <LineKey />
+                <LineKey color="var(--tk-network)" />
                 in {shown.rx}
                 <span className="ml-3">
-                  <LineKey dashed />
+                  <LineKey />
                   out {shown.tx} KB/s
                 </span>
               </>

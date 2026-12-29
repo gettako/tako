@@ -132,28 +132,29 @@ const database = (
 export const STOREFRONT = "storefront"
 
 export const SERVICES: ApiService[] = [
-  service(STOREFRONT, "shop", "singapore-1", 6.4, 418, {
+  service(STOREFRONT, "shop", "singapore-1", 6.4, 236, {
     domains: ["shop.example.com"],
     ports: [3000],
-    replicas: 2,
     healthCheckPath: "/health",
     usage: {
       cpuPercent: 6.4,
-      memoryUsedMb: 418,
-      memoryLimitMb: 1024,
+      memoryUsedMb: 236,
+      memoryLimitMb: 512,
       networkRxKbps: 348,
       networkTxKbps: 1290,
       containerState: "running",
     },
-    containers: [1, 2].map((replica) => ({
-      name: `tako-app-storefront-${replica}`,
-      state: "running",
-      health: "healthy",
-      restartCount: 0,
-      exitCode: 0,
-      startedAt: ago(2 * HOUR),
-      oomKilled: false,
-    })),
+    containers: [
+      {
+        name: "tako-app-storefront",
+        state: "running",
+        health: "healthy",
+        restartCount: 0,
+        exitCode: 0,
+        startedAt: ago(9 * DAY),
+        oomKilled: false,
+      },
+    ],
     lastDeployment: {
       id: "deployment-1",
       serviceId: STOREFRONT,
@@ -165,8 +166,8 @@ export const SERVICES: ApiService[] = [
       url: "https://shop.example.com",
       steps: [],
       durationMs: 74_000,
-      startedAt: ago(2 * HOUR),
-      createdAt: ago(2 * HOUR),
+      startedAt: ago(9 * DAY),
+      createdAt: ago(9 * DAY),
     },
   }),
   service(
@@ -254,7 +255,7 @@ export const NODES: ApiNode[] = [
     publicIp: "203.0.113.24",
     cpuTotalCores: 2,
     memoryTotalMb: 4096,
-    usage: usage(9.3, 1490, 4096, 22.6, 80),
+    usage: usage(24.7, 2790, 4096, 22.6, 80),
     locationCountry: "ID",
     fugu: "running",
   }),
@@ -323,8 +324,8 @@ export const ACTIVITY: ApiAuditLog[] = [
     122,
     "github_push_deploy",
     "service",
-    STOREFRONT,
-    { service: STOREFRONT, branch: "main", commit: "4f2c9ae" },
+    "checkout-worker",
+    { service: "checkout-worker", branch: "main", commit: "4f2c9ae" },
     "GitHub"
   ),
   activity(185, "update_service_env", "service", "api", { service: "api" }),
@@ -391,21 +392,15 @@ export const CLUSTER_METRICS = metrics(61, MINUTE, {
 
 export const STOREFRONT_METRICS = metrics(91, 10 * SECOND, {
   cpu: 6.4,
-  memory: 418,
+  memory: 236,
   rx: 348,
   tx: 1290,
 })
 
 export const STOREFRONT_HEALTH = {
   uptime24h: 100,
-  uptime7d: 99.98,
-  changes: [
-    { state: "running", at: ago(20 * DAY) },
-    { state: "deploying", at: ago(4 * DAY + 3 * HOUR) },
-    { state: "running", at: ago(4 * DAY + 3 * HOUR - 70 * SECOND) },
-    { state: "deploying", at: ago(2 * HOUR) },
-    { state: "running", at: ago(2 * HOUR - 74 * SECOND) },
-  ],
+  uptime7d: 100,
+  changes: [{ state: "running", at: ago(9 * DAY) }],
 }
 
 const VISITORS: [ip: string, country: string][] = [

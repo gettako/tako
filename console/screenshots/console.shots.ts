@@ -48,6 +48,12 @@ async function sampleCluster(page: Page) {
     [`services/${STOREFRONT}`, storefront],
     [`services/${STOREFRONT}/metrics?*`, STOREFRONT_METRICS],
     [`services/${STOREFRONT}/health-history`, STOREFRONT_HEALTH],
+    ["nodes/jakarta-1", NODES.find(({ id }) => id === "jakarta-1")],
+    [
+      "nodes/jakarta-1/traefik/version",
+      { current: "v3.8.3", pinned: "v3.8.3" },
+    ],
+    ["nodes/jakarta-1/traefik/files", []],
     ["metrics?*", CLUSTER_METRICS],
     ["audit-logs?*", ACTIVITY],
     [
@@ -144,7 +150,12 @@ const PAGES: {
   {
     name: "service",
     path: `/projects/shop/services/${STOREFRONT}`,
-    ready: (page) => expect(page.getByText("99.98% up")).toBeVisible(),
+    ready: (page) => expect(page.getByText("100% up").first()).toBeVisible(),
+  },
+  {
+    name: "node",
+    path: "/nodes/jakarta-1",
+    ready: (page) => expect(page.getByText("CPU").first()).toBeVisible(),
   },
   {
     name: "monitor",
@@ -187,4 +198,16 @@ for (const theme of ["light", "dark"] as const) {
       })
     })
   }
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`login, ${theme}`, async ({ page }, { project }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" })
+    await mockApi(page, { authenticated: false })
+    await page.goto("/login")
+    await expect(page.getByLabel("Email")).toBeVisible()
+    await page.screenshot({
+      path: `screenshots/output/${project.name}/login-${theme}.png`,
+    })
+  })
 }

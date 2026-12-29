@@ -28,9 +28,10 @@ export function useChartWidth() {
   return [measure, width] as const
 }
 
-/** One metric over time. The second line, if any, is dashed. */
+/** One metric over time, in its own color. The second line, if any, is dashed and slate. */
 export function MetricChart({
   title,
+  color,
   value,
   note,
   lines,
@@ -40,6 +41,7 @@ export function MetricChart({
   onHover,
 }: {
   title: string
+  color: string
   value: React.ReactNode
   note: string
   lines: number[][]
@@ -48,7 +50,7 @@ export function MetricChart({
   hoverIndex: number | null
   onHover: (index: number | null) => void
 }) {
-  const gradientId = React.useId()
+  const strokes = [color, "var(--color-muted-foreground)"]
   const coords = lines.map((values) =>
     getChartCoordinates(values, 0, max, width)
   )
@@ -80,20 +82,6 @@ export function MetricChart({
           onPointerMove={handleMove}
           onPointerLeave={() => onHover(null)}
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor="var(--color-foreground)"
-                stopOpacity="0.28"
-              />
-              <stop
-                offset="100%"
-                stopColor="var(--color-foreground)"
-                stopOpacity="0"
-              />
-            </linearGradient>
-          </defs>
           {[0, 0.5, 1].map((part) => {
             const y = CHART_PADDING.top + CHART_INNER_HEIGHT * (1 - part)
             return (
@@ -118,14 +106,14 @@ export function MetricChart({
               </g>
             )
           })}
-          {area && <path d={area} fill={`url(#${gradientId})`} />}
+          {area && <path d={area} fill={color} opacity="0.1" />}
           {coords.map((points, line) => (
             <path
               key={line}
               d={buildSmoothChartLine(points, width)}
               fill="none"
-              stroke="var(--color-foreground)"
-              strokeWidth="1.25"
+              stroke={strokes[line]}
+              strokeWidth="1.75"
               strokeLinejoin="round"
               strokeDasharray={line === 0 ? undefined : "4 3"}
             />
@@ -146,6 +134,7 @@ export function MetricChart({
                   cy={points[hoverIndex].y}
                   r="3.5"
                   fill="var(--color-card)"
+                  stroke={strokes[line]}
                   strokeWidth="1.5"
                 />
               ))}
@@ -157,14 +146,16 @@ export function MetricChart({
   )
 }
 
-export function LineKey({ dashed }: { dashed?: boolean }) {
+/** The key of the first line in its color, or of the dashed one. */
+export function LineKey({ color }: { color?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "mr-1 inline-block w-3 border-t border-foreground align-middle",
-        dashed && "border-dashed"
+        "mr-1 inline-block w-3 border-t-2 align-middle",
+        !color && "border-dashed border-muted-foreground"
       )}
+      style={{ borderColor: color }}
     />
   )
 }
