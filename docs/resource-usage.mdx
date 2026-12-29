@@ -1,0 +1,166 @@
+---
+title: "Resource usage"
+description: "CPU and memory use of Tako, Traefik, Fugu and CrowdSec at idle, under traffic, under attack and during a deploy, measured on 29 December 2026."
+---
+
+This page shows what Tako and the optional [Fugu](/fugu) add-on use on one
+small server, in four situations: idle, normal traffic, an attack that Fugu
+rejects, and a deploy. The Tako maintainer measured it on **29 December
+2026** on a clean install of `nightly+5d143b1`, the nightly build of that
+day. Newer releases will give different numbers.
+
+For idle use next to Dokploy, Deplo and Coolify, see the
+[Idle benchmark](/benchmark).
+
+## The short version
+
+- **Tako itself is small.** Server, agent, console and Traefik together used
+  88.4 MiB of RAM at idle. The console is the largest of the four.
+- **Fugu itself is smaller still.** Under 1 MiB of RAM at idle and about
+  1 MiB while rejecting an attack. The memory and CPU that protection costs
+  belong almost entirely to CrowdSec, the engine Fugu runs.
+- **CrowdSec is the biggest consumer in every busy phase.** At idle it held
+  96 MiB. Under normal traffic its AppSec checks used most of the CPU.
+- **An attack that Fugu rejects is cheaper than the same volume of normal
+  traffic**, because rejected requests never reach the application or the
+  full AppSec check. The load moves to Traefik and Fugu instead.
+- **A deploy costs Tako almost nothing.** The compile runs in BuildKit on
+  the host, outside Tako's containers.
+
+## Setup
+
+- **Server:** Onidel Singapore, 2 vCPU, 4 GB RAM, 30 GB disk,
+  Ubuntu 24.04.3 LTS
+- **Install:** clean install from the official installer, nightly channel,
+  master and agent on the same machine. Fugu installed from the console.
+- **Service:** one disposable `traefik/whoami` service behind a domain, with
+  Fugu set to **block** mode and the **strict** profile.
+- **Sampling:** `docker stats` every ~4 seconds for every Tako, Traefik,
+  Fugu and CrowdSec container. CPU is a percentage of **one core**, so
+  200% is both cores fully busy. RAM is the median over the phase unless a
+  peak is named.
+- **Traffic:** generated on the same machine, 10 keep-alive threads through
+  Traefik and Fugu, 60 seconds per phase. Generating traffic on the machine
+  being measured shares its CPU with the load generator, so treat the
+  request rates as indicative, not as a throughput limit.
+
+## Idle
+
+Sixty seconds with nothing deployed against the service and no traffic.
+Total for all six components: **4.5% CPU mean, 185 MiB RAM**. The CPU mean
+includes settling peaks right after Fugu was installed (Traefik spiked to
+15.8% and CrowdSec to 38.0% in single samples); the median CPU of every
+component was 0.27% or less.
+
+<div className="wide-table">
+
+| Component | CPU mean | CPU peak | RAM median | RAM peak |
+| :--- | :--- | :--- | :--- | :--- |
+| Tako server | 0.20% | 0.46% | 11.5 MiB | 11.5 MiB |
+| Tako agent | 0.24% | 0.87% | 10.7 MiB | 10.9 MiB |
+| Tako console | 0.00% | 0.00% | 37.7 MiB | 37.7 MiB |
+| Traefik | 1.13% | 15.8% | 28.5 MiB | 30.6 MiB |
+| Fugu | 0.39% | 5.6% | 0.8 MiB | 1.3 MiB |
+| CrowdSec | 2.56% | 38.0% | 96.0 MiB | 116.0 MiB |
+
+</div>
+
+Tako's own four containers add up to 88.4 MiB. On 23 December 2026 the same
+four, at v0.6.3 and without Fugu, measured 70.8 MiB in the
+[Idle benchmark](/benchmark), with CPU mean 0.32%. CPU is practically
+unchanged (median sum about 0.34% here); the memory difference is mostly
+the console, still the largest Tako container. Fugu and CrowdSec add about
+97 MiB on top, nearly all of it CrowdSec.
+
+## Normal traffic
+
+Sixty seconds of ordinary requests that pass Fugu and reach the service:
+**296 requests per second**, 17,773 answered 200. Total for all six
+components: **120.9% CPU mean, 236 MiB RAM**.
+
+<div className="wide-table">
+
+| Component | CPU mean | CPU peak | RAM median | RAM peak |
+| :--- | :--- | :--- | :--- | :--- |
+| Tako server | 0.11% | 0.38% | 11.8 MiB | 11.9 MiB |
+| Tako agent | 0.68% | 5.6% | 10.4 MiB | 11.0 MiB |
+| Tako console | 0.00% | 0.00% | 37.7 MiB | 37.7 MiB |
+| Traefik | 34.1% | 63.5% | 35.7 MiB | 38.6 MiB |
+| Fugu | 12.2% | 24.1% | 1.4 MiB | 1.6 MiB |
+| CrowdSec | 73.8% | 89.5% | 138.9 MiB | 139.6 MiB |
+
+</div>
+
+The `whoami` application itself used 11.6% CPU mean and 7.0 MiB. It is a
+trivial program; a real application will use more, and that part is yours,
+not Tako's.
+
+What protection costs is visible here: with the strict profile, CrowdSec
+AppSec inspects every request that passes, and that inspection is the
+single largest CPU consumer on the machine, ahead of Traefik. Fugu's own
+share stays small. The Tako server and console do not participate in
+serving traffic at all, which their numbers show.
+
+## Attack rejected by Fugu
+
+Sixty seconds of SQL injection requests against the same service:
+**516 requests per second**, 30,973 answered 403, and the application was
+never reached. Total for all six components: **103.1% CPU mean, 245 MiB
+RAM**.
+
+<div className="wide-table">
+
+| Component | CPU mean | CPU peak | RAM median | RAM peak |
+| :--- | :--- | :--- | :--- | :--- |
+| Tako server | 8.3% | 28.9% | 22.6 MiB | 26.0 MiB |
+| Tako agent | 5.2% | 5.9% | 14.3 MiB | 18.4 MiB |
+| Tako console | 0.00% | 0.00% | 37.7 MiB | 37.7 MiB |
+| Traefik | 67.9% | 101.0% | 40.5 MiB | 43.5 MiB |
+| Fugu | 20.6% | 25.5% | 1.0 MiB | 1.1 MiB |
+| CrowdSec | 1.1% | 8.0% | 128.8 MiB | 139.4 MiB |
+
+</div>
+
+Rejecting is cheaper than serving. At nearly twice the request rate of the
+normal-traffic phase, total CPU was lower, because a rejected request
+skips both the application and the full AppSec inspection. The load moves:
+Traefik and Fugu do the rejecting, and the Tako server and agent rise
+because they ingest and store the attack events. CrowdSec, the expensive
+part under normal traffic, is nearly idle here.
+
+One honest note: across both traffic phases, 3 of roughly 49,000 requests
+were answered 503. That was not investigated in this run, and this page
+does not claim a cause for it.
+
+## Deploy
+
+A git service deployed from nothing: clone 1.4 s, **build 82.6 s**, deploy
+0.07 s, health check 2.7 s, then healthy. Across the whole 96-second
+phase, the Tako, Fugu and Traefik containers together used **1.0% CPU mean
+and 235 MiB RAM** — server 0.35%, agent 0.49%, console 0%, Traefik 0.08%,
+Fugu 0.01%, CrowdSec 0.03%.
+
+The compile itself runs in BuildKit on the host, outside any container
+`docker stats` can see, so its CPU is not in these numbers. A second,
+cache-hit redeploy showed host CPU peaking at 35.3% of the two cores and
+about 1.0 GB of host RAM in use, but a cold compile was not measured at
+host level. Budget build CPU and memory for your application's Dockerfile,
+not for Tako: a heavy build on a 1–2 GB server is the application's cost,
+and it is the same cost on any platform that builds on the server.
+
+## Reading the numbers
+
+- **One machine, one run.** Master, agent, Traefik, Fugu, CrowdSec, the
+  service and the load generator shared 2 vCPUs. A worker node without the
+  master and console carries less; a busier master with many nodes carries
+  more event and heartbeat work. These are orders of magnitude for sizing,
+  not guarantees.
+- **The strict profile is the expensive one.** Normal-traffic CPU is
+  dominated by CrowdSec AppSec inspection under strict. The standard
+  profile inspects less and costs less; it was not measured here.
+- **RAM from `docker stats` includes page cache** the kernel may reclaim
+  under pressure. Treat the MiB figures as working set, not as a hard
+  reservation.
+- **Nightly, not a release.** The build measured was `nightly+5d143b1` on
+  29 December 2026. When this measurement is repeated, the date, build and
+  tables on this page are replaced together.
