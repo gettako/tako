@@ -55,6 +55,11 @@
   "search": {
     "prompt": "Search..."
   },
+  "api": {
+    "playground": {
+      "display": "simple"
+    }
+  },
   "navigation": {
     "tabs": [
       {

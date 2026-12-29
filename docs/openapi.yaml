@@ -7,8 +7,12 @@ info:
     name: Apache 2.0
     identifier: Apache-2.0
 servers:
-- url: /
-  description: Tako master host
+- url: https://{domain}
+  description: The domain of your Tako console
+  variables:
+    domain:
+      default: console.example.com
+      description: The domain of your Tako console
 security:
 - cookieAuth: []
 - bearerAuth: []
