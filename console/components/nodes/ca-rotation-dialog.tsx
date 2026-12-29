@@ -119,9 +119,7 @@ export function CARotationDialog({
           </p>
         )}
         {action.isSuccess && !pending && (
-          <p role="status" className="text-xs">
-            The new CA is active.
-          </p>
+          <output className="text-xs">The new CA is active.</output>
         )}
         <DialogFooter>
           <Button
