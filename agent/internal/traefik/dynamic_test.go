@@ -99,7 +99,7 @@ func TestWriteDynamicConfig_MaintenanceModeStopsTrafficWith503(t *testing.T) {
 		ContainerName:   "tako-app-maint-svc-12345678",
 		Domains:         []string{"maint.example.com"},
 		TargetPort:      8080,
-		EnableTLS:       true,
+		EnableTLS:       false,
 		MaintenanceMode: true,
 	}
 	if err := traefik.WriteDynamicConfig(tempDir, cfgMaint); err != nil {

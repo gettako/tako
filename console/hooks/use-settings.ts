@@ -125,7 +125,8 @@ export function usePinSnapshot() {
 
 export function useRestoreSnapshot() {
   return useMutation({
-    mutationFn: (filename: string) => restoreSnapshot(filename),
+    mutationFn: restoreSnapshot,
+    gcTime: 0,
   })
 }
 

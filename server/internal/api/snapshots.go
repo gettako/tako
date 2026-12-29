@@ -92,6 +92,7 @@ func listAllSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) ([]C
 	for i := range merged {
 		s := &merged[i]
 		seen[s.Filename] = true
+		s.Encrypted = encryptedSnapshot(s.Filename)
 		if s.Source == "" {
 			s.Source = "local"
 		}
@@ -172,7 +173,7 @@ func runningUpdateSnapshot() string {
 // deleteSnapshotCopies removes every copy of s and names the ones that are still there. The catalog
 // entry goes only when no copy is left, so nothing becomes invisible.
 func deleteSnapshotCopies(ctx context.Context, orch *orchestrator.Orchestrator, s ClusterBackupSnapshot) error {
-	if !isSafeSnapshotFilename(s.Filename) {
+	if !isSafeClusterSnapshotFilename(s.Filename) {
 		return fmt.Errorf("invalid snapshot filename: %s", s.Filename)
 	}
 	var failed []error
@@ -248,7 +249,7 @@ func pruneSnapshots(ctx context.Context, orch *orchestrator.Orchestrator, now ti
 // adoptLocalSnapshots adds archives on this server's disk that the catalog lost, so they show up
 // and age out. Older versions dropped entries past the fiftieth and left their files behind.
 func adoptLocalSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) {
-	paths, _ := filepath.Glob(filepath.Join(getBackupDir(), snapshotFilePrefix+"*.tar.gz"))
+	paths, _ := filepath.Glob(filepath.Join(getBackupDir(), snapshotFilePrefix+"*.tar.gz*"))
 	known := map[string]bool{}
 	for _, s := range listStoredSnapshots(ctx, orch) {
 		known[s.Filename] = true
@@ -256,7 +257,10 @@ func adoptLocalSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) {
 	var found []ClusterBackupSnapshot
 	for _, path := range paths {
 		name := filepath.Base(path)
-		stamp := strings.TrimSuffix(strings.TrimPrefix(name, snapshotFilePrefix), ".tar.gz")
+		if !isSafeClusterSnapshotFilename(name) {
+			continue
+		}
+		stamp := strings.TrimSuffix(strings.TrimPrefix(name, snapshotFilePrefix), snapshotArchiveSuffix(name))
 		created, err := time.Parse("2006-01-02-150405", stamp)
 		// A file this young may belong to a snapshot that is still being written.
 		if known[name] || err != nil || time.Since(created) < time.Hour {
@@ -266,8 +270,12 @@ func adoptLocalSnapshots(ctx context.Context, orch *orchestrator.Orchestrator) {
 		if err != nil {
 			continue
 		}
+		id := "local-" + stamp
+		if encryptedSnapshot(name) {
+			id += ".age"
+		}
 		found = append(found, ClusterBackupSnapshot{
-			ID: "local-" + stamp, Filename: name, SizeBytes: fi.Size(),
+			ID: id, Filename: name, SizeBytes: fi.Size(),
 			SizeMb: float64(fi.Size()*100/(1024*1024)) / 100, Status: "completed",
 			CreatedAt: created.Format(time.RFC3339),
 		})
@@ -359,7 +367,7 @@ func handleDownloadSnapshot(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		if !isSafeSnapshotFilename(snap.Filename) || len(snap.Locations) == 0 {
+		if !isSafeClusterSnapshotFilename(snap.Filename) || len(snap.Locations) == 0 {
 			RespondError(w, http.StatusNotFound, "no copy of this snapshot is left")
 			return
 		}
@@ -389,7 +397,7 @@ func handleDownloadSnapshot(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			Action: "download_backup_snapshot", TargetType: "cluster", TargetID: snap.ID, TargetName: snap.Filename,
 			Metadata: map[string]any{"from": snap.Locations[0]},
 		})
-		w.Header().Set("Content-Type", "application/gzip")
+		w.Header().Set("Content-Type", snapshotArchiveMediaType(snap.Filename))
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", snap.Filename))
 		w.Header().Set("Cache-Control", "no-store")
 		if size > 0 {

@@ -7,6 +7,38 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
+Latest pass: 2026-12-29, everything since v0.7.0 on the five-node production
+cluster at `nightly+5a942a9`, after merging #568 (squash), #569 and #571
+(rebase) and updating over the air from `nightly+7279488`. Disposable `lt-`
+services only; production settings were restored and the 23 production services
+ended as they began (20 healthy, 2 not deployed, 1 stopped).
+
+- ✅ Node rename and back, YAML validation with line numbers, diagnostics of a
+  healthy node without secrets, Compose volumes with sizes, a deployment
+  refused by Deploy limits and then deployed, and a `docker_compose` service
+  with a stored Compose file. (#400, #481, #413, #358, #412, #551)
+- ✅ Fugu: retention set from the console, forgetting one address, a manual
+  ban lifted and held over a Fugu restart, check times, a rule skipped for
+  one field only, and published ports reported in `openPorts`.
+  (#548, #525, #547, #531, #527, #541)
+- ⚠️ Fugu health levels read `running` with its since time; stopping CrowdSec
+  was not induced because a production service is fail-closed. (#532)
+- ✅ Signed webhook alert to a real receiver, heartbeat every minute, editing
+  a worker `traefik.yml` with invalid YAML refused, Restart Traefik, the
+  reason of a refused certificate and Try again, and the per-table schema
+  running on the master. (#542, #393, #543)
+- ⚠️ Turning the Traefik access log off for the whole cluster was not done:
+  it would create an admin choice that cannot be undone exactly and restart
+  Traefik on five production nodes twice. (#393)
+- ✅ Restoring a database backup into the same service and into a new copy,
+  and a six-hour maintenance preview link on an HTTPS domain: visitors 503,
+  cookie 200, revoked 503. (#546, #557)
+- ⚠️ An encrypted cluster snapshot was created, wrong keys were refused, and
+  the archive decrypted outside with the right key. Restoring it over the
+  production cluster was not done. (#544)
+- ✅ Docs only: the strict-mode note and the v1 compatibility policy.
+  (#555, #539)
+
 Partial pass, 2026-12-29, #540. One master and two agent processes ran
 locally with disposable state. The old binaries were built from the
 `v0.7.0` tag (`43d2bf27`), and the new binaries from `main` (`fae97749`).
@@ -19,7 +51,7 @@ The test replaced the master binary first, then one worker binary.
 - ⬜ Stable OTA, Docker workloads, ingress and rollback on an installed
   cluster still need a test.
 
-Latest pass: 2026-12-29, #399 on the production cluster, by the operator in a
+Previous pass: 2026-12-29, #399 on the production cluster, by the operator in a
 real browser at the operator's request.
 
 - ✅ The old GitHub App was disconnected in the console and connecting again

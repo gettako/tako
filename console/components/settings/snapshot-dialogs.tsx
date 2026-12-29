@@ -108,13 +108,15 @@ export function DownloadSnapshotDialog({
           <DialogTitle className="flex items-center gap-2">
             <KeyIcon className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">
-              Store this file like a password
+              {snapshot?.encrypted
+                ? "Download encrypted snapshot"
+                : "Store this file like a password"}
             </span>
           </DialogTitle>
           <DialogDescription>
-            It holds the state of the whole cluster and is not encrypted. Secret
-            variables inside it stay encrypted, but service settings, user
-            accounts and other variables can be read.
+            {snapshot?.encrypted
+              ? "Keep the private key for this snapshot to restore it later."
+              : "This unencrypted archive contains service settings, user accounts and other variables. Secret variables stay encrypted."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

@@ -26,6 +26,7 @@ import { ServiceCronsTab } from "@/components/services/service-crons-tab"
 import { ServiceDeploymentsTab } from "@/components/services/service-deployments-tab"
 import { ServiceFuguTab } from "@/components/services/service-fugu-tab"
 import { ServiceLogsTab } from "@/components/services/service-logs-tab"
+import { MaintenanceLinksDialog } from "@/components/services/maintenance-links-dialog"
 import { ServiceOverviewTab } from "@/components/services/service-overview-tab"
 import { ServiceSettingsView } from "@/components/services/service-settings-view"
 import { ServiceTerminalTab } from "@/components/services/service-terminal-tab"
@@ -37,6 +38,7 @@ import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
+import { isAdminRole } from "@/lib/roles"
 import { describeProtection } from "@/lib/fugu"
 import { checkYaml } from "@/services/yaml.service"
 import { cn } from "@/lib/utils"
@@ -73,6 +75,7 @@ export function ServiceDetailView({
     triggerDeploy,
     activeDeployingId,
     updateService,
+    currentUser,
   } = usePlatformData()
 
   const service = services.find((s) => s.id === serviceId)
@@ -97,6 +100,7 @@ export function ServiceDetailView({
   const [restartSuccess, setRestartSuccess] = React.useState(false)
   const [isSwitchingMaintenance, setIsSwitchingMaintenance] =
     React.useState(false)
+  const [showMaintenanceLinks, setShowMaintenanceLinks] = React.useState(false)
   const [actionError, setActionError] = React.useState<string | null>(null)
   const [isStartingDeploy, setIsStartingDeploy] = React.useState(false)
   const [copiedNodeIp, setCopiedNodeIp] = React.useState(false)
@@ -222,6 +226,7 @@ export function ServiceDetailView({
     setIsSwitchingMaintenance(true)
     try {
       await updateService(service.id, { maintenanceMode: enabled })
+      if (!enabled) setShowMaintenanceLinks(false)
     } catch (err) {
       setActionError(
         failureMessage(
@@ -280,7 +285,12 @@ export function ServiceDetailView({
     { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service Settings" },
   ]
 
-  const actions: PageHeaderAction[] = hasContainers
+  const canManageMaintenanceLinks =
+    isRunning &&
+    service.maintenanceMode &&
+    !service.databaseType &&
+    isAdminRole(currentUser.role)
+  const secondaryActions: PageHeaderAction[] = hasContainers
     ? [
         {
           label: isRestarting
@@ -291,11 +301,22 @@ export function ServiceDetailView({
           disabled: isRestarting || !isRunning,
           onClick: () => void handleRestartService(),
         },
-        {
-          label: isRunning ? "Stop Service" : "Start Service",
-          onClick: () => void handleToggleState(),
-          destructive: isRunning,
-        },
+        ...(!isRunning
+          ? [
+              {
+                label: "Start Service",
+                onClick: () => void handleToggleState(),
+              },
+            ]
+          : []),
+        ...(canManageMaintenanceLinks
+          ? [
+              {
+                label: "Maintenance Links",
+                onClick: () => setShowMaintenanceLinks(true),
+              },
+            ]
+          : []),
         // A database has no web route to close.
         ...(!service.databaseType || service.maintenanceMode
           ? [
@@ -310,6 +331,18 @@ export function ServiceDetailView({
           : []),
       ]
     : []
+  const stopAction: PageHeaderAction | undefined =
+    hasContainers && isRunning
+      ? {
+          label: "Stop Service",
+          onClick: () => void handleToggleState(),
+          destructive: true,
+          separatorBefore: true,
+        }
+      : undefined
+  const actions = stopAction
+    ? [...secondaryActions, stopAction]
+    : secondaryActions
 
   const typeLabel =
     service.type === SERVICE_TYPE.DOCKERFILE
@@ -418,22 +451,32 @@ export function ServiceDetailView({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {actions.map((action) => (
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+          {secondaryActions.length > 0 && (
+            <div className="hidden flex-wrap items-center gap-1 sm:flex">
+              {secondaryActions.map((action) => (
+                <Button
+                  key={action.label}
+                  type="button"
+                  variant="ghost"
+                  disabled={action.disabled}
+                  onClick={action.onClick}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {stopAction && (
             <Button
-              key={action.label}
               type="button"
-              variant="outline"
-              disabled={action.disabled}
-              onClick={action.onClick}
-              className={cn(
-                "max-sm:hidden",
-                action.destructive && "text-destructive hover:text-destructive"
-              )}
+              variant="destructive"
+              onClick={stopAction.onClick}
+              className="max-sm:hidden"
             >
-              {action.label}
+              {stopAction.label}
             </Button>
-          ))}
+          )}
 
           <Button
             type="button"
@@ -453,6 +496,14 @@ export function ServiceDetailView({
           )}
         </div>
       </header>
+
+      {canManageMaintenanceLinks && showMaintenanceLinks && (
+        <MaintenanceLinksDialog
+          key={service.id}
+          service={service}
+          onClose={() => setShowMaintenanceLinks(false)}
+        />
+      )}
 
       <TabBar
         label="Service sections"

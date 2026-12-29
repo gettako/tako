@@ -10,8 +10,7 @@ import type { FuguHour } from "@/services/fugu.service"
 
 export type FuguPeriod = "1" | "7"
 
-// The amber of the theme is too close to the red for colour-blind readers in the light theme.
-const PASSED = "bg-[#c48a00] dark:bg-amber-500"
+const PASSED = "bg-[var(--tk-warn-fill)]"
 
 const PERIODS: { id: FuguPeriod; label: string }[] = [
   { id: "1", label: "24 hours" },
@@ -87,7 +86,7 @@ export function FuguHoursChart({
                 key={hour.at.getTime()}
                 onPointerEnter={() => setHovered(i)}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5 md:px-px",
+                  "flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5 px-px",
                   hovered === i && "bg-muted"
                 )}
               >

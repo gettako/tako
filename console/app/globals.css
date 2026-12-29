@@ -75,7 +75,12 @@
   --tk-frame: #ffffff;
   --tk-frame-active: #eef2f6;
   --tk-frame-hover: #eef2f6;
-  --tk-branch: #c25a3c;
+  --tk-brand-text: #a84b2e;
+  --tk-warn-fill: #c48a00;
+  --tk-cpu: var(--tk-brand);
+  --tk-memory: #3862b5;
+  --tk-network: #129aa4;
+  --tk-disk: #7a3a74;
   --tk-arch: 20px 20px 8px 8px;
   --tk-ease: cubic-bezier(0.2, 0, 0, 1);
   --tk-dur-base: 180ms;
@@ -104,7 +109,11 @@
   --tk-frame: #111a2c;
   --tk-frame-active: #1f2a40;
   --tk-frame-hover: #1f2a40;
-  --tk-branch: #e8805f;
+  --tk-brand-text: #e8805f;
+  --tk-warn-fill: #e0c25a;
+  --tk-memory: #5b86e0;
+  --tk-network: #3db3a2;
+  --tk-disk: #a8579a;
 }
 
 :root,
@@ -224,6 +233,15 @@ a[class*="underline-offset"]:not([class*="text-destructive"]) {
   text-decoration-line: underline;
 }
 
+/* The line under a link is an arm of the logo. */
+a:not([class*="text-destructive"]) {
+  text-decoration-color: var(--tk-brand);
+}
+
+::selection {
+  background-color: color-mix(in oklab, var(--tk-brand) 25%, transparent);
+}
+
 /* Outside the layers, so the outline-none of a control does not remove it. */
 :is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
   outline: 1px solid var(--ring);
@@ -287,11 +305,6 @@ a[class*="underline-offset"]:not([class*="text-destructive"]) {
   }
 }
 
-/* The area under a line is one flat tone. */
-linearGradient stop {
-  stop-opacity: 0.1;
-}
-
 @keyframes beam-dash {
   to {
     stroke-dashoffset: -32;
@@ -319,101 +332,37 @@ linearGradient stop {
   @apply bg-muted-foreground/50;
 }
 
-/* Syntax Highlighter (Prism) Light & Dark Mode Tokens */
-@layer components {
-  .syntax-highlighter {
-    @apply font-mono leading-relaxed;
-  }
+/* Compose files, Dockerfiles and logs in the colors of the theme. */
+.syntax-highlighter {
+  @apply font-mono leading-relaxed;
 }
-.syntax-highlighter .token.property,
-.syntax-highlighter .token.keyword,
-.syntax-highlighter .token.instruction,
-.syntax-highlighter .token.tag {
+.syntax-highlighter
+  .token:is(.property, .keyword, .instruction, .tag, .function, .class-name) {
   color: var(--primary);
-  font-weight: 600;
+  font-weight: 500;
 }
-.syntax-highlighter .token.string {
-  color: #047857;
+.syntax-highlighter .token:is(.string, .info) {
+  color: var(--tk-ok);
 }
-.dark .syntax-highlighter .token.string {
-  color: #34d399;
+.syntax-highlighter .token:is(.number, .boolean, .variable, .attr-name) {
+  color: var(--tk-brand-text);
 }
-.syntax-highlighter .token.number,
-.syntax-highlighter .token.boolean {
-  color: #b45309;
-}
-.dark .syntax-highlighter .token.number,
-.dark .syntax-highlighter .token.boolean {
-  color: #fbbf24;
+.syntax-highlighter .token:is(.comment, .punctuation, .operator, .date, .time) {
+  color: var(--tk-fg-muted);
 }
 .syntax-highlighter .token.comment {
-  color: #71717a;
   font-style: italic;
 }
-.dark .syntax-highlighter .token.comment {
-  color: #a1a1aa;
-  font-style: italic;
-}
-.syntax-highlighter .token.punctuation,
-.syntax-highlighter .token.operator {
-  color: #71717a;
-}
-.dark .syntax-highlighter .token.punctuation,
-.dark .syntax-highlighter .token.operator {
-  color: #a1a1aa;
-}
-.syntax-highlighter .token.variable,
-.syntax-highlighter .token.attr-name {
-  color: #6d28d9;
-}
-.dark .syntax-highlighter .token.variable,
-.dark .syntax-highlighter .token.attr-name {
-  color: #c084fc;
-}
-.syntax-highlighter .token.function,
-.syntax-highlighter .token.class-name {
-  color: #0369a1;
-}
-.dark .syntax-highlighter .token.function,
-.dark .syntax-highlighter .token.class-name {
-  color: #38bdf8;
-}
-.syntax-highlighter .token.error,
-.syntax-highlighter .token.important {
-  color: #dc2626;
-  font-weight: 600;
-}
-.dark .syntax-highlighter .token.error,
-.dark .syntax-highlighter .token.important {
-  color: #f87171;
-  font-weight: 600;
+.syntax-highlighter .token:is(.error, .important) {
+  color: var(--tk-danger);
+  font-weight: 500;
 }
 .syntax-highlighter .token.warning {
-  color: #d97706;
-}
-.dark .syntax-highlighter .token.warning {
-  color: #fbbf24;
-}
-.syntax-highlighter .token.info {
-  color: #059669;
-}
-.dark .syntax-highlighter .token.info {
-  color: #34d399;
-}
-.syntax-highlighter .token.date,
-.syntax-highlighter .token.time {
-  color: #64748b;
-}
-.dark .syntax-highlighter .token.date,
-.dark .syntax-highlighter .token.time {
-  color: #94a3b8;
+  color: var(--tk-warn);
 }
 .syntax-highlighter .token.url {
-  color: #2563eb;
+  color: var(--primary);
   text-decoration: underline;
-}
-.dark .syntax-highlighter .token.url {
-  color: #60a5fa;
 }
 
 /* Tables that run edge to edge inside a padded card keep their first and last
@@ -624,11 +573,7 @@ table .text-sm {
   --tk-sketch-1: #eef2f6;
   --tk-sketch-2: #d6dde6;
   --tk-sketch-3: #b6c2d2;
-  background: radial-gradient(
-      color-mix(in oklab, var(--tk-sketch-ink) 45%, transparent) 1px,
-      transparent 1px
-    )
-    0 0 / 12px 12px var(--tk-primary-tint);
+  background-color: var(--tk-primary-tint);
 }
 
 /* Metrics side by side, cut apart by a line at any number of columns. */

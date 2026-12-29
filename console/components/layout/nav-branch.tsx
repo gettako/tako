@@ -15,7 +15,7 @@ export function NavBranch({
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute top-0 left-3.5 w-2.5 rounded-bl-lg border-b-2 border-l-2 border-[var(--tk-branch)]"
+      className="pointer-events-none absolute top-0 left-3.5 w-2.5 rounded-bl-lg border-b-2 border-l-2 border-[var(--tk-brand)]"
       style={{ height: index * (itemHeight + GAP) + itemHeight / 2 + 1 }}
     />
   )

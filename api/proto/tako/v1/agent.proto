@@ -14,7 +14,20 @@ service AgentService {
   rpc RenewCertificate (RenewCertificateRequest) returns (CertificateResponse);
   rpc RegisterNode (RegisterNodeRequest) returns (RegisterNodeResponse);
   rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
+  rpc CheckMaintenanceBypass (MaintenanceBypassRequest) returns (MaintenanceBypassResponse);
   rpc StreamTasks (stream AgentTaskResult) returns (stream MasterTask);
+}
+
+message MaintenanceBypassRequest {
+  string service_slug = 1;
+  string host = 2;
+  string credential = 3;
+  bool redeem = 4;
+}
+
+message MaintenanceBypassResponse {
+  string cookie = 1;
+  int64 expires_at = 2;
 }
 
 message EnrollRequest {

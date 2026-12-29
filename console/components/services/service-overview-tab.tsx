@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import { Meter } from "@/components/nodes/node-load"
 import { ComposeVolumes } from "@/components/services/compose-volumes"
 import { ServiceImageCheck } from "@/components/services/service-image-check"
 import { ServiceHealthHistory } from "@/components/services/service-health-history"
@@ -193,17 +194,7 @@ export function ServiceOverviewTab({
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveCpuPercent}%
           </span>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
-            <div
-              className={cn(
-                "h-full rounded-full",
-                effectiveCpuPercent > 80
-                  ? "bg-destructive"
-                  : "bg-muted-foreground"
-              )}
-              style={{ width: `${Math.min(100, effectiveCpuPercent)}%` }}
-            />
-          </div>
+          <Meter percent={effectiveCpuPercent} />
           <span className="font-mono text-xs text-muted-foreground">
             {cpuNote}
           </span>
@@ -215,15 +206,7 @@ export function ServiceOverviewTab({
             {effectiveMemoryMb}
             <span className="text-base text-muted-foreground"> MB</span>
           </span>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
-            <div
-              className={cn(
-                "h-full rounded-full",
-                memoryPercent > 85 ? "bg-destructive" : "bg-muted-foreground"
-              )}
-              style={{ width: `${memoryPercent}%` }}
-            />
-          </div>
+          <Meter percent={memoryPercent} />
           <span className="font-mono text-xs text-muted-foreground">
             {memoryNote}
           </span>

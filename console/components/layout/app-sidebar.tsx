@@ -113,7 +113,10 @@ export function AppSidebar({ isCollapsed, navBadges }: AppSidebarProps) {
                       )}
                     >
                       <Icon
-                        className="size-4 shrink-0"
+                        className={cn(
+                          "size-4 shrink-0",
+                          active && "text-[var(--tk-brand)]"
+                        )}
                         weight={active ? "duotone" : "regular"}
                       />
                       {!isCollapsed && <span>{item.name}</span>}

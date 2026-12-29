@@ -11,7 +11,6 @@ import {
   buildSmoothChartLine,
   getChartCoordinates,
 } from "@/lib/chart"
-import { cn } from "@/lib/utils"
 
 /** Charts are drawn at their real width, so that the labels keep their size. The ref goes on what is around them. */
 export function useChartWidth() {
@@ -28,9 +27,10 @@ export function useChartWidth() {
   return [measure, width] as const
 }
 
-/** One metric over time. The second line, if any, is dashed. */
+/** One metric over time, in its own color. The second line, if any, is dashed and slate. */
 export function MetricChart({
   title,
+  color,
   value,
   note,
   lines,
@@ -40,6 +40,7 @@ export function MetricChart({
   onHover,
 }: {
   title: string
+  color: string
   value: React.ReactNode
   note: string
   lines: number[][]
@@ -48,7 +49,7 @@ export function MetricChart({
   hoverIndex: number | null
   onHover: (index: number | null) => void
 }) {
-  const gradientId = React.useId()
+  const strokes = [color, "var(--color-muted-foreground)"]
   const coords = lines.map((values) =>
     getChartCoordinates(values, 0, max, width)
   )
@@ -75,25 +76,11 @@ export function MetricChart({
       {last >= 0 && (
         <svg
           viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
-          className="mt-2 h-auto w-full cursor-crosshair touch-pan-y select-none"
+          className="mt-2 h-auto w-full cursor-crosshair touch-pan-y overflow-visible select-none"
           aria-hidden="true"
           onPointerMove={handleMove}
           onPointerLeave={() => onHover(null)}
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor="var(--color-foreground)"
-                stopOpacity="0.28"
-              />
-              <stop
-                offset="100%"
-                stopColor="var(--color-foreground)"
-                stopOpacity="0"
-              />
-            </linearGradient>
-          </defs>
           {[0, 0.5, 1].map((part) => {
             const y = CHART_PADDING.top + CHART_INNER_HEIGHT * (1 - part)
             return (
@@ -118,14 +105,14 @@ export function MetricChart({
               </g>
             )
           })}
-          {area && <path d={area} fill={`url(#${gradientId})`} />}
+          {area && <path d={area} fill={color} opacity="0.1" />}
           {coords.map((points, line) => (
             <path
               key={line}
               d={buildSmoothChartLine(points, width)}
               fill="none"
-              stroke="var(--color-foreground)"
-              strokeWidth="1.25"
+              stroke={strokes[line]}
+              strokeWidth="1.75"
               strokeLinejoin="round"
               strokeDasharray={line === 0 ? undefined : "4 3"}
             />
@@ -146,6 +133,7 @@ export function MetricChart({
                   cy={points[hoverIndex].y}
                   r="3.5"
                   fill="var(--color-card)"
+                  stroke={strokes[line]}
                   strokeWidth="1.5"
                 />
               ))}
@@ -157,14 +145,20 @@ export function MetricChart({
   )
 }
 
-export function LineKey({ dashed }: { dashed?: boolean }) {
+/** The key of the first line in its color, or of the dashed one. */
+export function LineKey({ color }: { color?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "mr-1 inline-block w-3 border-t border-foreground align-middle",
-        dashed && "border-dashed"
-      )}
+      className="mr-1.5 inline-block h-0.5 w-[18px] bg-current align-middle text-muted-foreground"
+      style={
+        color
+          ? { color }
+          : {
+              background:
+                "repeating-linear-gradient(90deg, currentcolor 0 4px, transparent 4px 7px)",
+            }
+      }
     />
   )
 }

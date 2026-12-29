@@ -104,10 +104,15 @@ test("a phone keeps the rarer service actions in a menu", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Deploy Now" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Restart" })).toHaveCount(0)
   await page.getByRole("button", { name: "More actions" }).click()
-  await expect(page.getByRole("menuitem", { name: "Restart" })).toBeVisible()
+  const menu = page.getByRole("menu")
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Restart",
+    "Start Maintenance",
+    "Stop Service",
+  ])
   await expect(
-    page.getByRole("menuitem", { name: "Stop Service" })
-  ).toBeVisible()
+    menu.getByRole("menuitem", { name: "Stop Service" })
+  ).toHaveClass(/text-destructive/)
 })
 
 test("a phone picks a settings section from one list", async ({ page }) => {
