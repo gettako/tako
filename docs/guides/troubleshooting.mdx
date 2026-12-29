@@ -93,7 +93,8 @@ another host port, or find out who has it:
 sudo ss -ltnup | grep :<PORT>
 ```
 
-If it was published, check the firewall of your provider.
+If it was published, check the firewall of your provider and, if you set it up,
+the [list of open ports](/guides/firewall#open-more-ports) on the server.
 
 ## Services
 
@@ -113,7 +114,7 @@ Probe Now**.
 
 Tako keeps the version before running for a quick rollback, so a queue worker or
 a scheduler works in both. [Keep only the newest
-version](/guides/deployments#the-version-before-stays-ready-for-a-rollback).
+version](/guides/deployments#the-old-version-stays-for-rollback).
 
 ## Nodes
 

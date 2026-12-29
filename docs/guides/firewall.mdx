@@ -1,0 +1,172 @@
+---
+title: "Firewall"
+description: "Close the published ports of a server when your provider has no firewall."
+---
+
+UFW and firewalld do not close the ports that Docker publishes. Docker takes the
+packets before those firewalls see them, so a port stays open over IPv4 although
+UFW lists it as closed.
+
+- **Your provider has a firewall?** Use it, and allow only 80, 443, 22 and, on a
+  master with nodes, 50051. It stands in front of the server, so Docker cannot
+  pass it.
+- **It has none?** Use the rules on this page. They drop everything that is not
+  on your list, before Docker gets it.
+
+Tako itself opens few ports. [What is open to
+everyone](/guides/ports#what-is-open-to-everyone) lists them, and how to close a
+single one without a firewall.
+
+## Close all ports but a few
+
+The rules are for all ports of the server, over IPv4 and IPv6, and also for
+programs that do not run in Docker. Do this on every node.
+
+<Steps>
+<Step title="Find the name of the public interface">
+  ```bash
+  ip route get 1.1.1.1
+  ```
+
+  It is the word after `dev`, such as `eth0`. The rules need the program `nft`.
+  If `nft --version` finds nothing, install it:
+
+  ```bash
+  sudo apt-get install -y nftables || sudo dnf install -y nftables
+  ```
+</Step>
+<Step title="Write the list">
+  Save this as `/etc/public-ports.nft`. Put in the name of your interface, and
+  the ports that everyone may reach.
+
+  ```text /etc/public-ports.nft
+  table inet public_ports
+  delete table inet public_ports
+
+  table inet public_ports {
+    chain prerouting {
+      type filter hook prerouting priority mangle; policy accept;
+
+      iifname != "eth0" accept
+      ct state established,related accept
+
+      # Open to everyone: SSH and your websites
+      tcp dport { 22, 80, 443 } accept
+
+      # Answers of DHCP, for servers that get their address this way
+      udp dport { 68, 546 } accept
+
+      meta l4proto { tcp, udp } drop
+    }
+  }
+  ```
+
+  Check three things:
+
+  - **SSH.** If yours is not on port 22, change the number, or you lock yourself
+    out.
+  - **A master with nodes** needs 50051 too, see [below](#open-more-ports).
+  - **Other ports** that people use, such as a mail or game server.
+</Step>
+<Step title="Try it for two minutes">
+  The first command takes the rules away again after two minutes, in case you
+  lock yourself out:
+
+  ```bash
+  sudo systemd-run --unit=undo-public-ports --on-active=2min \
+    nft delete table inet public_ports
+  sudo nft -f /etc/public-ports.nft
+  ```
+
+  Now open a **second** SSH connection and one of your websites. If one of them
+  fails, wait until the two minutes are over and correct the list.
+</Step>
+<Step title="Keep it">
+  Save this as `/etc/systemd/system/public-ports.service`:
+
+  ```ini /etc/systemd/system/public-ports.service
+  [Unit]
+  Description=Close all public ports that are not listed
+  DefaultDependencies=no
+  Wants=network-pre.target
+  Before=network-pre.target shutdown.target
+  Conflicts=shutdown.target
+
+  [Service]
+  Type=oneshot
+  RemainAfterExit=yes
+  ExecStart=/usr/sbin/nft -f /etc/public-ports.nft
+  ExecReload=/usr/sbin/nft -f /etc/public-ports.nft
+  ExecStop=/usr/sbin/nft delete table inet public_ports
+
+  [Install]
+  WantedBy=sysinit.target
+  ```
+
+  Then stop the undo and turn the rules on, now and at every start:
+
+  ```bash
+  sudo systemctl stop undo-public-ports.timer
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now public-ports
+  ```
+
+  If the two minutes were over before, the first command says that there is no
+  such timer. That is fine.
+</Step>
+</Steps>
+
+Containers can still reach the internet, and connections that were open before
+stay open. Tako, Docker and UFW keep working, because the rules are in a table
+of their own.
+
+We tried these steps on Ubuntu 24.04, Debian 12 and Rocky Linux 9 with Tako
+v0.7.0, and looked from another machine over IPv4 and IPv6. The ports stayed
+closed after a restart of Docker, of Tako and of the server.
+
+<Warning>
+  Do not put these rules into `/etc/nftables.conf`. On Debian and Ubuntu that
+  file begins with `flush ruleset`, which also deletes the rules of Docker.
+  Containers then cannot reach the internet.
+</Warning>
+
+## Check it from outside
+
+Run this on another machine, such as your own computer. On the server itself
+every port looks open.
+
+```bash
+for port in 22 80 443 3000 5432; do
+  timeout 5 bash -c "</dev/tcp/<SERVER_IP>/$port" 2>/dev/null &&
+    echo "$port open" || echo "$port closed"
+done
+```
+
+If the server has an IPv6 address, run it with that one too.
+
+## Open more ports
+
+Change the list in `/etc/public-ports.nft`, then load it:
+
+```bash
+sudo systemctl reload public-ports
+```
+
+| To allow | Write |
+| :--- | :--- |
+| One more port for everyone | `tcp dport { 22, 80, 443, 25565 } accept` |
+| A UDP port | `udp dport 51820 accept` |
+| A port for some addresses only | `ip saddr { 198.51.100.7, 198.51.100.8 } tcp dport 50051 accept` |
+| The same over IPv6 | `ip6 saddr 2001:db8::7 tcp dport 50051 accept` |
+
+Every line has to stand above the last one, `drop`. On a master, allow 50051
+either for everyone or for the addresses of your nodes.
+
+If UFW or firewalld runs too, a program outside Docker, such as a mail server,
+needs an entry there as well.
+
+## Turn it off
+
+```bash
+sudo systemctl disable --now public-ports
+```

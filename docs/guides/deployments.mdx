@@ -88,7 +88,7 @@ The service is down until the new container is ready. If the new one fails, the
 old one starts again. When a service only reads a volume, mark it **Read-only**
 and there is no gap.
 
-### The version before stays ready for a rollback
+### The old version stays for rollback
 
 In all other cases, Tako keeps the container of the version before running after
 a deploy. It gets no visitors from your domains, but it is up, so a

@@ -16,7 +16,8 @@ After the installation:
   everyone](/guides/ports#what-is-open-to-everyone) and close those you do not
   need.
 - [ ] Allow only ports 80, 443, 22 and, on a master with nodes, 50051 in the
-  firewall of your provider.
+  firewall of your provider, or [on the server](/guides/firewall) if it has
+  none.
 
 ## Which ports are open
 
@@ -53,11 +54,15 @@ To limit who can connect as well, use the first of these that fits:
 
 2. **The firewall of your provider.** Allow `50051/tcp` only from the addresses
    of your nodes.
+3. **The firewall of the server.** Follow [Firewall](/guides/firewall) on the
+   master, and allow 50051 [for the addresses of your
+   nodes](/guides/firewall#open-more-ports).
 
 <Warning>
   UFW does not block the ports of containers. Docker passes them on before it,
   so a port stays open although UFW lists it as closed. This goes for every
-  published port, not only this one. Use the firewall of your provider.
+  published port, not only this one. [Firewall](/guides/firewall) shows rules
+  that work.
 </Warning>
 
 Check from a server that is not a node:

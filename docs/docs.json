@@ -99,6 +99,7 @@
               "guides/domains",
               "guides/protect-domains",
               "guides/ports",
+              "guides/firewall",
               "guides/maintenance",
               "guides/traefik"
             ]

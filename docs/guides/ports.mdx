@@ -54,8 +54,9 @@ Fugu.
 
 Then deploy the service. Domains keep working.
 
-To make sure that nothing is open by mistake, allow only the ports you need in
-the firewall of your provider. UFW alone does not help, because Docker passes published
+To make sure that nothing is open by mistake, put a firewall in front of Docker:
+the one of your provider, or our [rules for the server](/guides/firewall) if
+your provider has none. UFW alone does not help, because Docker passes published
 ports on before it.
 
 ## Publish another port
@@ -78,7 +79,8 @@ and 443 belong to Traefik.
 
 Ports under `ports:` in a Compose file are published as Docker does it: on all
 addresses, unless you write `127.0.0.1:5432:5432`. For a website use `expose`
-and a [domain](/guides/compose#domains) instead.
+and a [domain](/guides/compose#domains) instead. A [firewall](/guides/firewall)
+closes these ports too.
 
 ## Services that talk to each other
 
