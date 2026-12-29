@@ -31,6 +31,7 @@ disposable database. The installed-cluster checks remain open:
 | --- | --- |
 | Stable OTA from the last 0.x release, with a worker before the master, followed by rollback (#539, #540) | An installed 0.x cluster, the v1 candidate release artifacts and permission to update and roll back the test nodes |
 | Install the released Fugu image and verify policies for field exceptions, manual bans and restarts (#527, #538, #547) | Published and pinned Fugu release artifacts, then a worker running Traefik and CrowdSec |
+| Attribute rare HTTP 503 responses during normal traffic on a saturated host (#576) | A disposable 2-vCPU node and per-request records from Traefik, Fugu and the application. Keep Traefik's origin and downstream statuses for the affected requests |
 | Published Compose ports and the client address behind a proxy (#541) | A worker with a published TCP port and a service behind a CDN or reverse proxy |
 | Restore a scheduled encrypted snapshot to a fresh master (#544) | The candidate build, a test S3 bucket and a disposable replacement master |
 | Rotate the CA while one real worker is offline (#545) | An installed cluster with at least two enrolled workers and permission to disconnect one |
