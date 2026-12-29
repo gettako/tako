@@ -757,7 +757,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 text-primary" />

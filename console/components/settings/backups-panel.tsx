@@ -625,9 +625,9 @@ export function BackupsPanel() {
         open={restoreModalOpen}
         onOpenChange={(open) => !open && !isRestoring && handleCloseRestore()}
       >
-        <DialogContent className="border-amber-500/40 sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-amber-500">
+            <DialogTitle className="flex items-center gap-2 text-destructive">
               <WarningIcon className="size-4 shrink-0" />
               <span>Confirm Cluster Snapshot Restore</span>
             </DialogTitle>
@@ -652,26 +652,27 @@ export function BackupsPanel() {
                 Everyone is signed out, and unused enrollment tokens stop
                 working.
               </p>
-              <div className="pt-2">
-                <label
-                  htmlFor="restore-confirm-input"
-                  className="block text-xs text-muted-foreground"
-                >
-                  Type{" "}
-                  <strong className="font-mono text-foreground">RESTORE</strong>{" "}
-                  to confirm:
-                </label>
-                <Input
-                  id="restore-confirm-input"
-                  type="text"
-                  value={confirmText}
-                  onChange={(e) => setConfirmText(e.target.value)}
-                  placeholder="RESTORE"
-                  className="tk-enter mt-1 font-mono"
-                />
-              </div>
             </DialogDescription>
           </DialogHeader>
+
+          <div>
+            <label
+              htmlFor="restore-confirm-input"
+              className="block text-xs text-muted-foreground"
+            >
+              Type{" "}
+              <strong className="font-mono text-foreground">RESTORE</strong> to
+              confirm:
+            </label>
+            <Input
+              id="restore-confirm-input"
+              type="text"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder="RESTORE"
+              className="tk-enter mt-1 font-mono"
+            />
+          </div>
 
           {selectedSnapshot?.encrypted && (
             <Field>
@@ -719,7 +720,7 @@ export function BackupsPanel() {
                 (selectedSnapshot?.encrypted && !restoreKey.trim())
               }
               onClick={handleConfirmRestore}
-              className="bg-amber-600 text-[var(--tk-panel)] hover:bg-amber-600/90"
+              variant="destructive"
             >
               {isRestoring ? (
                 <>

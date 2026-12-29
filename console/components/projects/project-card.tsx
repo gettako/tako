@@ -7,7 +7,6 @@ import { FolderIcon, StackIcon } from "@phosphor-icons/react"
 import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
 import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
 import { Project } from "@/types/platform"
-import { cn } from "@/lib/utils"
 
 interface ProjectCardProps {
   project: Project
@@ -16,15 +15,6 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
-  const envStyles = {
-    production:
-      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    staging:
-      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    preview:
-      "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-  }[project.environment]
-
   return (
     <div className="tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-colors hover:border-primary/50">
       <div className="min-w-0">
@@ -52,9 +42,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <span
-              className={cn("shrink-0 border px-2 py-0.5 tk-label", envStyles)}
-            >
+            <span className="shrink-0 border border-border bg-muted px-2 py-0.5 tk-label text-muted-foreground">
               {project.environment}
             </span>
             <ProjectActionsMenu

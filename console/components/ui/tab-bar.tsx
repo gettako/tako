@@ -50,7 +50,13 @@ export function TabBar<T extends string>({
               />
             )}
             <span className="relative">{tab.label}</span>
-            {tab.extra && <span className="relative flex">{tab.extra}</span>}
+            {tab.extra && (
+              <span
+                className={cn("relative flex", active && "text-foreground")}
+              >
+                {tab.extra}
+              </span>
+            )}
           </button>
         )
       })}
