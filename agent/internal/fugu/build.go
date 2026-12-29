@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,15 +25,20 @@ const (
 	buildAgain = time.Hour // after a build that failed
 )
 
-// image makes sure that the image of Fugu is here: built from Source, or downloaded without one.
-func (m *Manager) image(ctx context.Context, req Request) error {
+func (m *Manager) image(ctx context.Context, req Request) (string, error) {
+	if req.Release != nil {
+		if req.Source != "" {
+			return "", errors.New("Fugu release and source cannot be used together")
+		}
+		return m.loadRelease(ctx, http.DefaultClient, req.Image, *req.Release)
+	}
 	if req.Source == "" {
-		return m.pull(ctx, req.Image)
+		return req.Image, m.pull(ctx, req.Image)
 	}
 	if _, err := m.docker.ImageInspect(ctx, req.Image); err == nil || !client.IsErrNotFound(err) {
-		return err
+		return req.Image, err
 	}
-	return m.build(ctx, req)
+	return req.Image, m.build(ctx, req)
 }
 
 // build builds the newest commit of main, unless the image is from that commit already.

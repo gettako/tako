@@ -87,8 +87,9 @@ const (
 type Request struct {
 	Remove bool `json:"remove,omitempty"`
 	// Purge also removes the volumes, the images and what is kept beside them.
-	Purge bool   `json:"purge,omitempty"`
-	Image string `json:"image"`
+	Purge   bool          `json:"purge,omitempty"`
+	Image   string        `json:"image"`
+	Release *imageRelease `json:"release,omitempty"`
 	// Source is the Git repository to build Image from. Without it, Image is downloaded.
 	Source      string `json:"source,omitempty"`
 	EngineImage string `json:"engineImage"`
@@ -164,7 +165,8 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 	if err := m.pull(ctx, req.EngineImage); err != nil {
 		return nil, fmt.Errorf("CrowdSec: %w", err)
 	}
-	if err := m.image(ctx, req); err != nil {
+	proxyImage, err := m.image(ctx, req)
+	if err != nil {
 		return nil, fmt.Errorf("Fugu: %w", err)
 	}
 	engine := func() error {
@@ -174,7 +176,7 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 		return nil
 	}
 	proxy := func() error {
-		if err := m.runProxy(ctx, req, key); err != nil {
+		if err := m.runProxy(ctx, req, proxyImage, key); err != nil {
 			return fmt.Errorf("Fugu: %w", err)
 		}
 		return nil
@@ -456,8 +458,8 @@ func (m *Manager) engineReady(ctx context.Context, name string, strict bool) err
 	})
 }
 
-func (m *Manager) runProxy(ctx context.Context, req Request, key string) error {
-	spec := container.Config{Image: req.Image, Env: []string{
+func (m *Manager) runProxy(ctx context.Context, req Request, ref, key string) error {
+	spec := container.Config{Image: ref, Env: []string{
 		"FUGU_APPSEC_URL=http://" + engineName + ":7422/",
 		"FUGU_APPSEC_STRICT_URL=http://" + engineName + ":7423/",
 		"FUGU_APPSEC_KEY=" + key,
