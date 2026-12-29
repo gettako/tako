@@ -74,3 +74,61 @@ test("pins, downloads and deletes cluster snapshots", async ({ page }) => {
   await expect(dialog).toBeHidden()
   await expect(oldRow).toHaveCount(0)
 })
+
+test("saves the public recipient and asks for a private key at restore", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  const identity = "test-only-private-key"
+  const recipient = "test-only-public-recipient"
+  const filename = "tako-cluster-snapshot-new.tar.gz.age"
+  let savedRecipient = ""
+  await page.route("**/api/v1/backups/snapshot-encryption", async (route) => {
+    if (route.request().method() === "PUT") {
+      expect(route.request().postDataJSON()).toEqual({ recipient })
+      savedRecipient = recipient
+    }
+    await route.fulfill({ json: { recipient: savedRecipient } })
+  })
+  await page.route("**/api/v1/backups/snapshot-encryption/key", (route) =>
+    route.fulfill({ json: { identity, recipient } })
+  )
+  await page.route("**/api/v1/backups/snapshots", (route) =>
+    route.fulfill({
+      json: [
+        snapshot("new", { filename, encrypted: true, locations: ["local"] }),
+      ],
+    })
+  )
+  await page.route("**/api/v1/backups/restore", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      snapshotId: "new",
+      identity,
+    })
+    await route.fulfill({ json: { ok: true } })
+  })
+
+  await page.goto("/settings#backups")
+  const panel = page.getByRole("region", { name: "Snapshot encryption" })
+  await panel.getByRole("button", { name: "Generate private key" }).click()
+  await expect(panel.getByLabel("Private key")).toHaveValue(identity)
+  const enable = panel.getByRole("button", { name: "Turn on encryption" })
+  await expect(enable).toBeDisabled()
+  await panel.getByLabel("I saved this key outside the cluster").check()
+  await enable.click()
+  await expect(
+    panel.getByText("On for new cluster snapshots", { exact: false })
+  ).toBeVisible()
+  await expect(panel.getByLabel("Private key")).toHaveCount(0)
+
+  const row = page.getByRole("row", { name: /snapshot-new/ })
+  await expect(row).toContainText("Encrypted")
+  await row.getByRole("button", { name: /^Restore/ }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("textbox", { name: /Type RESTORE/ }).fill("RESTORE")
+  const restore = dialog.getByRole("button", { name: "Confirm Restore" })
+  await expect(restore).toBeDisabled()
+  await dialog.getByLabel("Snapshot private key").fill(identity)
+  await restore.click()
+  await expect(dialog).toBeHidden()
+})

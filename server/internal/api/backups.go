@@ -25,6 +25,7 @@ import (
 	"sync"
 	"time"
 
+	"filippo.io/age"
 	"github.com/go-chi/chi/v5"
 
 	"gettako.dev/tako/internal/orchestrator"
@@ -53,7 +54,8 @@ type ClusterBackupSnapshot struct {
 	// Locations is where a copy exists now: local, s3 or both. Worked out when listing.
 	Locations []string `json:"locations,omitempty"`
 	// Locked says why the snapshot cannot be deleted. Worked out when listing.
-	Locked string `json:"locked,omitempty"`
+	Locked    string `json:"locked,omitempty"`
+	Encrypted bool   `json:"encrypted,omitempty"`
 }
 
 // S3BucketConfig contains connection credentials for S3/MinIO compatible object storage.
@@ -143,19 +145,27 @@ func registerBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Patch("/snapshots/{id}", handlePinSnapshot(orch))
 		r.With(RequireAdmin).Delete("/snapshots/{id}", handleDeleteSnapshot(orch))
 		r.With(RequireAdmin).Get("/snapshots/{id}/download", handleDownloadSnapshot(orch))
+		r.With(RequireAdmin).Get("/snapshot-encryption", handleSnapshotEncryption(orch))
+		r.With(RequireAdmin).Put("/snapshot-encryption", handleSetSnapshotEncryption(orch))
+		r.With(RequireAdmin).Post("/snapshot-encryption/key", handleGenerateSnapshotKey)
 
 		// POST /api/v1/backups/restore
 		r.With(RequireAdmin).Post("/restore", func(w http.ResponseWriter, r *http.Request) {
 			var req struct {
 				SnapshotID string `json:"snapshotId"`
+				Identity   string `json:"identity,omitempty"`
 			}
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.SnapshotID == "" {
+			if err := DecodeJSON(r, &req); err != nil || req.SnapshotID == "" {
 				http.Error(w, `{"error":"invalid request body: snapshotId required"}`, http.StatusBadRequest)
 				return
 			}
 
-			target, err := ExecuteRestore(r.Context(), orch, req.SnapshotID)
+			target, err := executeRestore(r.Context(), orch, req.SnapshotID, req.Identity)
 			if err != nil {
+				if errors.Is(err, errSnapshotKey) {
+					RespondError(w, http.StatusBadRequest, err.Error())
+					return
+				}
 				RespondError(w, http.StatusInternalServerError, "restore failed: "+err.Error())
 				return
 			}
@@ -194,19 +204,36 @@ func createSnapshotArchive(ctx context.Context, orch *orchestrator.Orchestrator,
 	defer snapshotArchiveMu.Unlock()
 
 	backupDir := getBackupDir()
+	recipient, err := snapshotRecipient(ctx, orch)
+	if err != nil {
+		return now, "", "", err
+	}
+	suffix := ".tar.gz"
+	if recipient != nil {
+		suffix = encryptedSnapshotSuffix
+	}
 	var archivePath string
 	for ; ; now = now.Add(time.Second) {
-		archivePath = filepath.Join(backupDir, snapshotFilePrefix+now.Format("2006-01-02-150405")+".tar.gz")
-		if _, err := os.Stat(archivePath); os.IsNotExist(err) {
+		stem := filepath.Join(backupDir, snapshotFilePrefix+now.Format("2006-01-02-150405"))
+		_, plainErr := os.Stat(stem + ".tar.gz")
+		_, encryptedErr := os.Stat(stem + encryptedSnapshotSuffix)
+		if os.IsNotExist(plainErr) && os.IsNotExist(encryptedErr) {
+			archivePath = stem + suffix
 			break
-		} else if err != nil {
-			return now, "", "", fmt.Errorf("failed to create archive: %w", err)
+		}
+		for _, err := range []error{plainErr, encryptedErr} {
+			if err != nil && !os.IsNotExist(err) {
+				return now, "", "", fmt.Errorf("failed to create archive: %w", err)
+			}
 		}
 	}
 
-	tempDBPath := filepath.Join(backupDir, fmt.Sprintf("temp-snap-%d.db", now.UnixMilli()))
-	_ = os.Remove(tempDBPath)
-	defer os.Remove(tempDBPath)
+	tempDir, err := os.MkdirTemp(backupDir, ".snapshot-")
+	if err != nil {
+		return now, "", "", fmt.Errorf("failed to create snapshot scratch directory: %w", err)
+	}
+	defer os.RemoveAll(tempDir)
+	tempDBPath := filepath.Join(tempDir, "tako.db")
 	if _, err := orch.DB().ExecContext(ctx, fmt.Sprintf("VACUUM INTO '%s'", tempDBPath)); err != nil {
 		return now, "", "", fmt.Errorf("sqlite vacuum failed: %w", err)
 	}
@@ -224,7 +251,7 @@ func createSnapshotArchive(ctx context.Context, orch *orchestrator.Orchestrator,
 		return now, "", "", fmt.Errorf("failed to read snapshot db: %w", err)
 	}
 	hasher := sha256.New()
-	if err := writeTarGz(archivePath, now, archiveEntry{"tako.db", fi.Size(), io.TeeReader(src, hasher)}); err != nil {
+	if err := writeSnapshotTarGz(archivePath, now, recipient, archiveEntry{"tako.db", fi.Size(), io.TeeReader(src, hasher)}); err != nil {
 		return now, "", "", fmt.Errorf("failed to write archive: %w", err)
 	}
 	return now, archivePath, databaseChecksumPrefix + hex.EncodeToString(hasher.Sum(nil)), nil
@@ -237,7 +264,11 @@ type archiveEntry struct {
 }
 
 // writeTarGz creates path in one step: it appears only once everything is written and on disk.
-func writeTarGz(path string, modTime time.Time, entries ...archiveEntry) (err error) {
+func writeTarGz(path string, modTime time.Time, entries ...archiveEntry) error {
+	return writeSnapshotTarGz(path, modTime, nil, entries...)
+}
+
+func writeSnapshotTarGz(path string, modTime time.Time, recipient *age.X25519Recipient, entries ...archiveEntry) (err error) {
 	tmp := path + ".partial"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
@@ -249,7 +280,16 @@ func writeTarGz(path string, modTime time.Time, entries ...archiveEntry) (err er
 			_ = os.Remove(tmp)
 		}
 	}()
-	gz := gzip.NewWriter(f)
+	var out io.Writer = f
+	var encrypted io.WriteCloser
+	if recipient != nil {
+		encrypted, err = age.Encrypt(f, recipient)
+		if err != nil {
+			return err
+		}
+		out = encrypted
+	}
+	gz := gzip.NewWriter(out)
 	tw := tar.NewWriter(gz)
 	for _, e := range entries {
 		if err := tw.WriteHeader(&tar.Header{Name: e.name, Mode: 0o644, Size: e.size, ModTime: modTime}); err != nil {
@@ -259,7 +299,11 @@ func writeTarGz(path string, modTime time.Time, entries ...archiveEntry) (err er
 			return err
 		}
 	}
-	if err := errors.Join(tw.Close(), gz.Close(), f.Sync(), f.Close()); err != nil {
+	err = errors.Join(tw.Close(), gz.Close())
+	if encrypted != nil {
+		err = errors.Join(err, encrypted.Close())
+	}
+	if err := errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
@@ -308,6 +352,7 @@ func takeSnapshot(ctx context.Context, orch *orchestrator.Orchestrator, origin, 
 	snapshot := ClusterBackupSnapshot{
 		ID:        snapshotID,
 		Filename:  filename,
+		Encrypted: encryptedSnapshot(filename),
 		SizeBytes: sizeBytes,
 		SizeMb:    float64(int(sizeMb*100)) / 100,
 		Checksum:  checksum,
@@ -377,19 +422,36 @@ func (s ClusterBackupSnapshot) hasDatabaseChecksum() bool {
 
 // extractSnapshotDB writes the database of an archive to dest and returns its checksum.
 func extractSnapshotDB(archivePath, dest string) (string, error) {
+	return extractSnapshotDBWithIdentity(archivePath, dest, nil)
+}
+
+func extractSnapshotDBWithIdentity(archivePath, dest string, identity *age.X25519Identity) (string, error) {
 	archiveFile, err := os.Open(archivePath)
 	if err != nil {
 		return "", fmt.Errorf("snapshot archive not found on disk: %w", err)
 	}
 	defer archiveFile.Close()
 
-	gzReader, err := gzip.NewReader(archiveFile)
+	var source io.Reader = archiveFile
+	if encryptedSnapshot(archivePath) {
+		source, err = decryptSnapshot(source, identity)
+		if err != nil {
+			return "", err
+		}
+	}
+	gzReader, err := gzip.NewReader(source)
 	if err != nil {
 		return "", fmt.Errorf("failed to decompress gzip archive: %w", err)
 	}
 	defer gzReader.Close()
 
-	tarReader := tar.NewReader(gzReader)
+	var input io.Reader = gzReader
+	var bounded *io.LimitedReader
+	if encryptedSnapshot(archivePath) {
+		bounded = &io.LimitedReader{R: gzReader, N: maxSnapshotBytes + (1 << 20)}
+		input = bounded
+	}
+	tarReader := tar.NewReader(input)
 	for {
 		header, err := tarReader.Next()
 		if err == io.EOF {
@@ -412,6 +474,12 @@ func extractSnapshotDB(archivePath, dest string) (string, error) {
 		_, err = io.Copy(io.MultiWriter(outFile, hasher), tarReader)
 		if err := errors.Join(err, outFile.Close()); err != nil {
 			return "", fmt.Errorf("failed to extract db from archive: %w", err)
+		}
+		if bounded != nil {
+			// Read through the encrypted end of the stream before the caller trusts the database.
+			if _, err := io.Copy(io.Discard, bounded); err != nil || bounded.N == 0 {
+				return "", errors.New("the encrypted snapshot is damaged or larger than the restore limit")
+			}
 		}
 		return databaseChecksumPrefix + hex.EncodeToString(hasher.Sum(nil)), nil
 	}
@@ -457,6 +525,10 @@ var restoredTables = []string{
 // database that differs from the recorded checksum is refused before anything changes.
 // When the archive is missing locally and an S3/R2 bucket is configured, it downloads it from S3 first.
 func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapshotID string) (*ClusterBackupSnapshot, error) {
+	return executeRestore(ctx, orch, snapshotID, "")
+}
+
+func executeRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapshotID, key string) (*ClusterBackupSnapshot, error) {
 	if strings.Contains(snapshotID, "..") || strings.Contains(snapshotID, "/") || strings.Contains(snapshotID, `\`) {
 		return nil, fmt.Errorf("invalid snapshot identifier")
 	}
@@ -478,8 +550,12 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		return nil, fmt.Errorf("snapshot %s not found in control plane catalog", snapshotID)
 	}
 
-	if !isSafeSnapshotFilename(target.Filename) {
+	if !isSafeClusterSnapshotFilename(target.Filename) {
 		return nil, fmt.Errorf("invalid snapshot filename: %s", target.Filename)
+	}
+	identity, err := snapshotIdentity(target.Filename, key)
+	if err != nil {
+		return nil, err
 	}
 
 	backupDir := getBackupDir()
@@ -493,10 +569,13 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 		downloaded = true
 	}
 
-	tempRestoreDBPath := filepath.Join(backupDir, fmt.Sprintf("temp-restore-%d.db", time.Now().UTC().UnixNano()))
-	_ = os.Remove(tempRestoreDBPath)
-	defer os.Remove(tempRestoreDBPath)
-	checksum, err := extractSnapshotDB(archivePath, tempRestoreDBPath)
+	tempDir, err := os.MkdirTemp(backupDir, ".restore-")
+	if err != nil {
+		return nil, fmt.Errorf("failed to create restore scratch directory: %w", err)
+	}
+	defer os.RemoveAll(tempDir)
+	tempRestoreDBPath := filepath.Join(tempDir, "tako.db")
+	checksum, err := extractSnapshotDBWithIdentity(archivePath, tempRestoreDBPath, identity)
 	if err == nil && target.hasDatabaseChecksum() && checksum != target.Checksum {
 		err = errors.New("the checksum of the database in the archive is not the recorded one, so the archive was changed or is damaged; nothing was restored")
 	}
@@ -508,6 +587,8 @@ func ExecuteRestore(ctx context.Context, orch *orchestrator.Orchestrator, snapsh
 	}
 
 	catalog := listStoredSnapshots(ctx, orch)
+	snapshotArchiveMu.Lock()
+	defer snapshotArchiveMu.Unlock()
 	kept, err := currentCredentials(ctx, orch)
 	if err != nil {
 		return nil, err
@@ -826,9 +907,9 @@ func checkAndRunScheduledBackup(ctx context.Context, orch *orchestrator.Orchestr
 	return nil
 }
 
-// snapshotScrubbedSettingKeys lists cluster_settings keys that hold external credentials
-// or session/auth secrets and must never be archived into backup snapshots.
+// snapshotScrubbedSettingKeys are settings that stay with the running master during a restore.
 var snapshotScrubbedSettingKeys = []string{
+	snapshotRecipientSetting,
 	"s3_buckets",
 	"backup_s3_config",
 	"s3_config",
@@ -1109,7 +1190,7 @@ func listS3Snapshots(ctx context.Context, bucket *S3BucketConfig) ([]ClusterBack
 	results := make([]ClusterBackupSnapshot, 0, len(parsed.Contents))
 	for _, obj := range parsed.Contents {
 		filename := strings.TrimSpace(obj.Key)
-		if !isSafeSnapshotFilename(filename) || !strings.HasPrefix(filename, snapshotFilePrefix) {
+		if !isSafeClusterSnapshotFilename(filename) || !strings.HasPrefix(filename, snapshotFilePrefix) {
 			continue
 		}
 		sizeMb := float64(obj.Size) / (1024.0 * 1024.0)
@@ -1121,6 +1202,7 @@ func listS3Snapshots(ctx context.Context, bucket *S3BucketConfig) ([]ClusterBack
 		results = append(results, ClusterBackupSnapshot{
 			ID:        "s3-" + strings.TrimSuffix(filename, ".tar.gz"),
 			Filename:  filename,
+			Encrypted: encryptedSnapshot(filename),
 			SizeBytes: obj.Size,
 			SizeMb:    float64(int(sizeMb*100)) / 100,
 			Checksum:  etag,
@@ -1136,7 +1218,7 @@ func listS3Snapshots(ctx context.Context, bucket *S3BucketConfig) ([]ClusterBack
 
 // openSnapshotFromS3 starts the download of an archive. The caller closes it.
 func openSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filename string) (*http.Response, error) {
-	if !isSafeSnapshotFilename(filename) {
+	if !isSafeClusterSnapshotFilename(filename) {
 		return nil, fmt.Errorf("unsafe snapshot filename: %s", filename)
 	}
 	if bucket == nil {
@@ -1217,7 +1299,7 @@ func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, ar
 		return fmt.Errorf("create put request: %w", err)
 	}
 
-	req.Header.Set("Content-Type", "application/gzip")
+	req.Header.Set("Content-Type", snapshotArchiveMediaType(filename))
 	req.Header.Set("Content-Length", fmt.Sprintf("%d", len(data)))
 	signS3Request(req, targetBucket, contentHash, "")
 
