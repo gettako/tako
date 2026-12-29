@@ -37,10 +37,10 @@ container gets its variables only when it is created.
 
 A variable is stored either as a secret or in plain text:
 
-| | Secret | Plain |
-| :--- | :--- | :--- |
-| In the database and in snapshots | Encrypted with AES-256-GCM | Readable |
-| In the console and the API | Dots, never the value | The value |
+|                                  | Secret                     | Plain     |
+| :------------------------------- | :------------------------- | :-------- |
+| In the database and in snapshots | Encrypted with AES-256-GCM | Readable  |
+| In the console and the API       | Dots, never the value      | The value |
 
 In **Raw .env** and **Paste .env**, a line becomes a secret when it contains the
 word `secret`, `key`, `token` or `password`. It stays one when you change its

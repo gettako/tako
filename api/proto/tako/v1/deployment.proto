@@ -5,8 +5,8 @@ package tako.v1;
 option go_package = "gettako.dev/tako/proto/gen/go/tako/v1;takov1";
 
 service DeploymentService {
-  rpc Deploy (DeployRequest) returns (stream DeployLogChunk);
-  rpc StreamLogs (StreamLogsRequest) returns (stream DeployLogChunk);
+  rpc Deploy(DeployRequest) returns (stream DeployLogChunk);
+  rpc StreamLogs(StreamLogsRequest) returns (stream DeployLogChunk);
 }
 
 message DeployRequest {

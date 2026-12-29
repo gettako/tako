@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - 'console/**'
-      - '.github/workflows/console.yml'
+      - "console/**"
+      - ".github/workflows/console.yml"
   pull_request:
     branches: [main]
     paths:
-      - 'console/**'
-      - '.github/workflows/console.yml'
+      - "console/**"
+      - ".github/workflows/console.yml"
 
 jobs:
   test-console:

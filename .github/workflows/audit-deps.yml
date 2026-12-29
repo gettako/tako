@@ -3,7 +3,7 @@ name: Dependency Audit
 # Fails when a dependency has a known vulnerability or is behind its latest stable release.
 on:
   schedule:
-    - cron: '0 3 1 * *'
+    - cron: "0 3 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: 'go.work'
+          go-version-file: "go.work"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

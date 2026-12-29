@@ -173,7 +173,7 @@ func TestPageLoadsNothing(t *testing.T) {
 	if n := strings.Count(body, "url("); n != 2 || n != strings.Count(body, "url(data:font/woff2;base64,") {
 		t.Errorf("%d urls, want the two embedded fonts", n)
 	}
-	if strings.Count(body, "href=") != 1 || !strings.Contains(body, `href="https://gettako.dev" rel="noreferrer"`) {
+	if strings.Count(body, "href=") != 1 || !strings.Contains(strings.Join(strings.Fields(body), " "), `href="https://gettako.dev" rel="noreferrer"`) {
 		t.Error("the one link goes to Tako and does not say where from")
 	}
 }

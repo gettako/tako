@@ -35,18 +35,18 @@ file anew, so keep a note of what you added.
 
 These are for the service `server` on the master.
 
-| Variable | Default | Meaning |
-| :--- | :--- | :--- |
-| `TAKO_AUTH_SECRET` | From the installer | Encrypts the stored secrets. In `.env`. The server does not start without it |
-| `TAKO_ENCRYPTION_KEY` | Empty | Used in place of `TAKO_AUTH_SECRET` when set |
-| `TAKO_CORS_ORIGINS` | Empty | Websites whose pages may call the API with the session of the console, separated by commas |
-| `TAKO_TRUSTED_PROXIES` | Local and private networks | Proxies that may tell the server the address of a visitor, separated by commas |
-| `TAKO_GRPC_SANS` | Empty | More names or addresses for the certificate of the server, separated by commas |
-| `TAKO_BACKUP_DIR` | `/data/backups` | Folder for snapshots inside the container |
-| `TAKO_GEOIP_DB` | `/app/geoip/country.mmdb` | The database for the countries on the Live map |
-| `TAKO_FUGU_EVENT_DAYS` | `14` | See [Fugu reference](/fugu/reference) |
-| `TAKO_FUGU_TRUSTED_PROXIES` | Empty | See [Fugu reference](/fugu/reference#behind-a-cdn) |
-| `TAKO_INITIAL_ADMIN_EMAIL`, `TAKO_INITIAL_ADMIN_PASSWORD` | From the installer | The first admin. Used only while the database is empty |
+| Variable                                                  | Default                    | Meaning                                                                                    |
+| :-------------------------------------------------------- | :------------------------- | :----------------------------------------------------------------------------------------- |
+| `TAKO_AUTH_SECRET`                                        | From the installer         | Encrypts the stored secrets. In `.env`. The server does not start without it               |
+| `TAKO_ENCRYPTION_KEY`                                     | Empty                      | Used in place of `TAKO_AUTH_SECRET` when set                                               |
+| `TAKO_CORS_ORIGINS`                                       | Empty                      | Websites whose pages may call the API with the session of the console, separated by commas |
+| `TAKO_TRUSTED_PROXIES`                                    | Local and private networks | Proxies that may tell the server the address of a visitor, separated by commas             |
+| `TAKO_GRPC_SANS`                                          | Empty                      | More names or addresses for the certificate of the server, separated by commas             |
+| `TAKO_BACKUP_DIR`                                         | `/data/backups`            | Folder for snapshots inside the container                                                  |
+| `TAKO_GEOIP_DB`                                           | `/app/geoip/country.mmdb`  | The database for the countries on the Live map                                             |
+| `TAKO_FUGU_EVENT_DAYS`                                    | `14`                       | See [Fugu reference](/fugu/reference)                                                      |
+| `TAKO_FUGU_TRUSTED_PROXIES`                               | Empty                      | See [Fugu reference](/fugu/reference#behind-a-cdn)                                         |
+| `TAKO_INITIAL_ADMIN_EMAIL`, `TAKO_INITIAL_ADMIN_PASSWORD` | From the installer         | The first admin. Used only while the database is empty                                     |
 
 The installer also sets these, and you should not change them there:
 `TAKO_HTTP_PORT` (8080), `TAKO_GRPC_PORT` (50051), `TAKO_DB_PATH`
@@ -59,25 +59,25 @@ These are for the service `agent` on any node. Variables marked with a star can
 be set in `/opt/tako/.env`. An option of the program does the same as its
 variable.
 
-| Variable | Option | Default | Meaning |
-| :--- | :--- | :--- | :--- |
-| `TAKO_MASTER_URL` * | `--master-url` | From the installer | Address of the master with its port |
-| `TAKO_ENROLL_TOKEN` * | `--token` | Empty | The token for joining. Needed once |
-| `TAKO_CA_FINGERPRINT` * | `--ca-fingerprint` | From the installer | The fingerprint of the master. The agent refuses any other |
-| `TAKO_NODE_NAME` * | `--node-name` | The hostname | Name of the node |
-| `TAKO_PUBLIC_IP` * | `--public-ip` | Found by itself | Public address |
-| `TAKO_IP_ADDRESS` * | `--ip-address` | Found by itself | Private address |
-| `TAKO_METRICS_INTERVAL` * | `--interval` | `3s` | How often the agent reports |
-| `TAKO_DOCKER_PRUNE_INTERVAL` | | `12h` | How often images without a name are deleted |
-| `TAKO_SHUTDOWN_GRACE` | | `5m` | How long a stopping agent waits for deploys |
-| `TAKO_INGRESS` | | | `disabled` on a node without Traefik |
+| Variable                     | Option             | Default            | Meaning                                                    |
+| :--------------------------- | :----------------- | :----------------- | :--------------------------------------------------------- |
+| `TAKO_MASTER_URL` \*         | `--master-url`     | From the installer | Address of the master with its port                        |
+| `TAKO_ENROLL_TOKEN` \*       | `--token`          | Empty              | The token for joining. Needed once                         |
+| `TAKO_CA_FINGERPRINT` \*     | `--ca-fingerprint` | From the installer | The fingerprint of the master. The agent refuses any other |
+| `TAKO_NODE_NAME` \*          | `--node-name`      | The hostname       | Name of the node                                           |
+| `TAKO_PUBLIC_IP` \*          | `--public-ip`      | Found by itself    | Public address                                             |
+| `TAKO_IP_ADDRESS` \*         | `--ip-address`     | Found by itself    | Private address                                            |
+| `TAKO_METRICS_INTERVAL` \*   | `--interval`       | `3s`               | How often the agent reports                                |
+| `TAKO_DOCKER_PRUNE_INTERVAL` |                    | `12h`              | How often images without a name are deleted                |
+| `TAKO_SHUTDOWN_GRACE`        |                    | `5m`               | How long a stopping agent waits for deploys                |
+| `TAKO_INGRESS`               |                    |                    | `disabled` on a node without Traefik                       |
 
 ## Console
 
-| Variable | Default | Meaning |
-| :--- | :--- | :--- |
+| Variable          | Default                   | Meaning                            |
+| :---------------- | :------------------------ | :--------------------------------- |
 | `TAKO_SERVER_URL` | `http://tako-server:8080` | Where the console finds the server |
-| `PORT` | `3000` | The port it listens on |
+| `PORT`            | `3000`                    | The port it listens on             |
 
 ## Run the server without the installer
 

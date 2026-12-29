@@ -4,7 +4,7 @@ sidebarTitle: "How it works"
 description: "The way of a request, and what happens when a part is down."
 ---
 
-import FuguExperimental from "/snippets/fugu-experimental.mdx"
+import FuguExperimental from "/snippets/fugu-experimental.mdx";
 
 <FuguExperimental />
 
@@ -37,12 +37,12 @@ The rules belong to CrowdSec. Fugu writes none of its own.
 
 ## Who does what
 
-| Part         | Does                                                       |
-| :----------- | :--------------------------------------------------------- |
-| **CrowdSec** | Holds the detection rules and gives the verdict            |
-| **Fugu**     | Enforces it, counts repeat attackers and logs              |
-| **Agent**    | Runs both containers, brings them settings and new rules   |
-| **Master**   | Stores your settings and the caught requests               |
+| Part         | Does                                                     |
+| :----------- | :------------------------------------------------------- |
+| **CrowdSec** | Holds the detection rules and gives the verdict          |
+| **Fugu**     | Enforces it, counts repeat attackers and logs            |
+| **Agent**    | Runs both containers, brings them settings and new rules |
+| **Master**   | Stores your settings and the caught requests             |
 
 Requests never pass through the agent or the master. Protection goes on while
 the master is offline.
@@ -63,11 +63,11 @@ The agent looks after both containers and starts them again when they stop.
 
 ## What leaves your server
 
-| Goes to                                                       | When                                      | What they learn                              |
-| :------------------------------------------------------------ | :---------------------------------------- | :------------------------------------------- |
-| CrowdSec, at `cdn-hub.crowdsec.net`, `hub-data.crowdsec.net` and `version.crowdsec.net` | At the first start, then once a day       | The address of your server, the version of CrowdSec and which rules it loads |
-| Docker Hub                                                    | When an image is downloaded               | The address of your server                   |
-| GitHub and `crates.io`, for the source of Fugu                | At the installation and with an update of Tako | The address of your server              |
+| Goes to                                                                                 | When                                           | What they learn                                                              |
+| :-------------------------------------------------------------------------------------- | :--------------------------------------------- | :--------------------------------------------------------------------------- |
+| CrowdSec, at `cdn-hub.crowdsec.net`, `hub-data.crowdsec.net` and `version.crowdsec.net` | At the first start, then once a day            | The address of your server, the version of CrowdSec and which rules it loads |
+| Docker Hub                                                                              | When an image is downloaded                    | The address of your server                                                   |
+| GitHub and `crates.io`, for the source of Fugu                                          | At the installation and with an update of Tako | The address of your server                                                   |
 
 **Nothing about your visitors is sent.** CrowdSec has an online service that
 receives the addresses of attackers from its users. Tako switches it off,
@@ -88,7 +88,7 @@ the blocklists and other CrowdSec data have
 [terms of their own](https://booking.crowdsec.net/crowdsec-eula).
 
 <Note>
-  Do you run servers or sites for clients, and want to use the CrowdSec
-  Console or its blocklists for them? Then read those terms first. You may
-  need a paid plan from CrowdSec, and the free one may not be enough.
+  Do you run servers or sites for clients, and want to use the CrowdSec Console or its blocklists
+  for them? Then read those terms first. You may need a paid plan from CrowdSec, and the free one
+  may not be enough.
 </Note>

@@ -5,13 +5,13 @@ description: "What to do when a deploy fails, a site does not open, a node is of
 
 ## Where to look first
 
-| Problem with | Look at |
-| :--- | :--- |
-| A deploy | The log in the **Deployments** tab |
-| A running service | The **Logs** tab, then the health history on the **Overview** |
-| A domain | The **Overview**: DNS and certificate |
-| A node | `docker logs --tail 100 tako-agent` on that node |
-| The console or the API | `docker logs --tail 100 tako-server` on the master |
+| Problem with           | Look at                                                       |
+| :--------------------- | :------------------------------------------------------------ |
+| A deploy               | The log in the **Deployments** tab                            |
+| A running service      | The **Logs** tab, then the health history on the **Overview** |
+| A domain               | The **Overview**: DNS and certificate                         |
+| A node                 | `docker logs --tail 100 tako-agent` on that node              |
+| The console or the API | `docker logs --tail 100 tako-server` on the master            |
 
 `docker ps --filter name=tako` shows whether the containers of Tako run.
 
@@ -71,13 +71,13 @@ made by Tako v0.6.5 or older. Fix it once:
 
 ### A domain does not open
 
-| You see | Reason |
-| :--- | :--- |
-| The browser cannot find the site | The DNS record is missing or not spread yet |
-| "This domain is not in use" | The domain is not set on a service, or points to another node than the one of its service |
-| A certificate warning | No certificate yet, see [When there is no certificate](/guides/domains#when-there-is-no-certificate) |
-| `502` | The service runs, but does not answer on its port. Check the [App Port](/guides/ports#app-port) |
-| Any other page of Tako | See [What visitors see](/guides/domains#what-visitors-see-when-nothing-answers) |
+| You see                          | Reason                                                                                               |
+| :------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| The browser cannot find the site | The DNS record is missing or not spread yet                                                          |
+| "This domain is not in use"      | The domain is not set on a service, or points to another node than the one of its service            |
+| A certificate warning            | No certificate yet, see [When there is no certificate](/guides/domains#when-there-is-no-certificate) |
+| `502`                            | The service runs, but does not answer on its port. Check the [App Port](/guides/ports#app-port)      |
+| Any other page of Tako           | See [What visitors see](/guides/domains#what-visitors-see-when-nothing-answers)                      |
 
 ### A domain shows "Not routed" or cannot be added
 
@@ -133,6 +133,7 @@ Its applications keep running. On that node:
 
    If it is closed, [open the port](/guides/nodes#add-a-node) on the master and
    in the firewall of your provider.
+
 4. If the log says that the certificate was refused, [enroll the node
    again](/guides/nodes#bring-back-a-node-that-lost-its-certificate).
 

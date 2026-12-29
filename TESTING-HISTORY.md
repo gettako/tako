@@ -95,11 +95,11 @@ v1.8.3.
 Eight saves in 24 seconds, Standard and Strict in turn, while `/.env` was
 requested all the time. Both profiles have to answer 403:
 
-| | `b3793af` | with the fixes |
-|---|---|---|
-| Passed unchecked | 2,479 of 6,165, over 32.3 seconds | 0 of 7,552 |
-| `engine_unavailable` events | 64 | 0 |
-| Settled after the last save | 44 seconds | 22 and 61 seconds |
+|                             | `b3793af`                         | with the fixes    |
+| --------------------------- | --------------------------------- | ----------------- |
+| Passed unchecked            | 2,479 of 6,165, over 32.3 seconds | 0 of 7,552        |
+| `engine_unavailable` events | 64                                | 0                 |
+| Settled after the last save | 44 seconds                        | 22 and 61 seconds |
 
 - ✅ Eight full switches between the profiles with a busy CPU: 0 of 28,296
   attacks passed. One took about 32 seconds to Standard and 62 to Strict. An

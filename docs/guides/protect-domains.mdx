@@ -28,10 +28,10 @@ of an application.
 Turn on **Rate limit** to hold back an address that sends too many requests.
 What goes over the limit gets a `429` page, and your application never sees it.
 
-| Setting | Meaning |
-| :--- | :--- |
-| Requests per second | What one address may keep sending |
-| Burst | How many may come at once, such as a page with its images |
+| Setting             | Meaning                                                   |
+| :------------------ | :-------------------------------------------------------- |
+| Requests per second | What one address may keep sending                         |
+| Burst               | How many may come at once, such as a page with its images |
 
 - **Behind a CDN such as Cloudflare, leave it off,** unless Traefik knows the
   [real visitor addresses](/guides/traefik#real-visitor-addresses). Otherwise

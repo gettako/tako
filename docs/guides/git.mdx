@@ -14,10 +14,10 @@ Port](/guides/ports#app-port).
 
 Without a Dockerfile, Tako writes a simple one for two cases:
 
-| Found in the root | What it does |
-| :--- | :--- |
-| `package.json` | Node.js 26: `npm install --production`, then `npm start`. App Port 3000 |
-| `go.mod` | Go 1.27: builds the main package in the root. App Port 8080 |
+| Found in the root | What it does                                                            |
+| :---------------- | :---------------------------------------------------------------------- |
+| `package.json`    | Node.js 26: `npm install --production`, then `npm start`. App Port 3000 |
+| `go.mod`          | Go 1.27: builds the main package in the root. App Port 8080             |
 
 These are meant for a first try. They have no build step for a frontend, for
 example. For anything else, add a Dockerfile. Tako does not detect other
@@ -38,18 +38,18 @@ Private repositories and deploys on push need a GitHub App. You create your own,
 so the access stays between your GitHub account and your server.
 
 <Steps>
-<Step title="Give the console a domain">
-  GitHub has to reach it. Set the domain under **Settings → Cluster Domain**.
-</Step>
-<Step title="Create the app">
-  Open **Settings → Git Providers → Connect Provider** and choose whether the
-  app belongs to an organization or to your personal account. **Create GitHub
-  App** opens GitHub with everything filled in.
-</Step>
-<Step title="Install it">
-  On GitHub, install the app and choose the repositories it may see. You come
-  back to Tako, and the repositories appear in the list.
-</Step>
+  <Step title="Give the console a domain">
+    GitHub has to reach it. Set the domain under **Settings → Cluster Domain**.
+  </Step>
+  <Step title="Create the app">
+    Open **Settings → Git Providers → Connect Provider** and choose whether the app belongs to an
+    organization or to your personal account. **Create GitHub App** opens GitHub with everything
+    filled in.
+  </Step>
+  <Step title="Install it">
+    On GitHub, install the app and choose the repositories it may see. You come back to Tako, and
+    the repositories appear in the list.
+  </Step>
 </Steps>
 
 **Add account** installs the same app on another account or organization.

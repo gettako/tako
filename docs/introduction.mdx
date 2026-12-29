@@ -24,22 +24,21 @@ Tako is open source under [Apache
 The pictures in these docs show the real console with an invented cluster.
 
 <Warning>
-  Tako is pre-1.0. An update can change behavior or the database. Take a
-  [snapshot](/guides/backups) and read the [release
-  notes](https://github.com/gettako/tako/releases) before you update.
+  Tako is pre-1.0. An update can change behavior or the database. Take a [snapshot](/guides/backups)
+  and read the [release notes](https://github.com/gettako/tako/releases) before you update.
 </Warning>
 
 ## What it does
 
-| | |
-| :--- | :--- |
-| **Deploy** | [Git repositories](/guides/git), [container images](/guides/images) and [Compose stacks](/guides/compose), on every push if you want |
-| **Check first** | A new version gets traffic only after its [health check](/guides/health-checks) passes. If it fails, the old one keeps running |
-| **Serve** | [Domains and HTTPS](/guides/domains) with Traefik and Let's Encrypt, passwords and rate limits |
-| **Watch** | [Metrics](/guides/monitoring), [logs and a terminal](/guides/logs), [live traffic](/guides/live-traffic) and [alerts](/guides/alerts) |
-| **Keep data** | [Databases](/guides/databases), [volumes](/guides/storage) and [backups](/guides/backups) to S3-compatible storage |
-| **Share** | [Roles, invites, passkeys, 2FA](/guides/team) and an audit log |
-| **Block attacks** | [Fugu](/fugu), an optional web application firewall. Experimental |
+|                   |                                                                                                                                       |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| **Deploy**        | [Git repositories](/guides/git), [container images](/guides/images) and [Compose stacks](/guides/compose), on every push if you want  |
+| **Check first**   | A new version gets traffic only after its [health check](/guides/health-checks) passes. If it fails, the old one keeps running        |
+| **Serve**         | [Domains and HTTPS](/guides/domains) with Traefik and Let's Encrypt, passwords and rate limits                                        |
+| **Watch**         | [Metrics](/guides/monitoring), [logs and a terminal](/guides/logs), [live traffic](/guides/live-traffic) and [alerts](/guides/alerts) |
+| **Keep data**     | [Databases](/guides/databases), [volumes](/guides/storage) and [backups](/guides/backups) to S3-compatible storage                    |
+| **Share**         | [Roles, invites, passkeys, 2FA](/guides/team) and an audit log                                                                        |
+| **Block attacks** | [Fugu](/fugu), an optional web application firewall. Experimental                                                                     |
 
 ## What is different about it
 

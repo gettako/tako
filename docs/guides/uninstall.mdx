@@ -8,12 +8,12 @@ description: "Take a node out of the cluster, or remove Tako from a server."
 Open the node, choose **Actions → Remove Node**, and choose what happens to the
 machine:
 
-| | Clean up the machine | Detach only |
-| :--- | :--- | :--- |
-| Containers of your services | Stopped and removed | **Keep running,** but nobody manages them |
-| Agent and Traefik | Removed | Stay |
-| Volumes | Stay, unless you tick **Also delete service volumes and Tako data** | Stay |
-| The services in the console | Deleted | Deleted |
+|                             | Clean up the machine                                                | Detach only                               |
+| :-------------------------- | :------------------------------------------------------------------ | :---------------------------------------- |
+| Containers of your services | Stopped and removed                                                 | **Keep running,** but nobody manages them |
+| Agent and Traefik           | Removed                                                             | Stay                                      |
+| Volumes                     | Stay, unless you tick **Also delete service volumes and Tako data** | Stay                                      |
+| The services in the console | Deleted                                                             | Deleted                                   |
 
 To keep the services, [move them](/guides/move-services#empty-a-node) first. The
 certificate of the node is invalid at once in both cases.
@@ -37,16 +37,15 @@ It keeps your data: `/opt/tako/data`, `/opt/tako/.env`, the certificates and the
 volumes. Run the installer again on the same channel to bring Tako back, then
 deploy your services again.
 
-| Option | Effect |
-| :--- | :--- |
-| `--dry-run` | Only shows what would be removed |
-| `--purge` | Deletes the data too: `/opt/tako`, `/etc/tako/traefik` and the volumes of your services |
-| `--yes` | Does not ask |
+| Option      | Effect                                                                                  |
+| :---------- | :-------------------------------------------------------------------------------------- |
+| `--dry-run` | Only shows what would be removed                                                        |
+| `--purge`   | Deletes the data too: `/opt/tako`, `/etc/tako/traefik` and the volumes of your services |
+| `--yes`     | Does not ask                                                                            |
 
 <Warning>
-  On a master, `--purge` deletes the database and the certificate authority.
-  That cannot be undone. Take a [snapshot](/guides/backups) and a copy of `.env`
-  first.
+  On a master, `--purge` deletes the database and the certificate authority. That cannot be undone.
+  Take a [snapshot](/guides/backups) and a copy of `.env` first.
 </Warning>
 
 ### Before you uninstall a master

@@ -10,11 +10,11 @@ page only for what the console has no setting for.
 
 ## The files
 
-| File on the node | Content | Takes effect |
-| :--- | :--- | :--- |
-| `/etc/tako/traefik/traefik.yml` | Entry points, certificates, access log | After a restart |
-| `/etc/tako/traefik/dynamic/*.yml` | Routes. Tako writes one for each service | At once |
-| `/etc/tako/traefik/acme.json` | The certificates | Do not edit |
+| File on the node                  | Content                                  | Takes effect    |
+| :-------------------------------- | :--------------------------------------- | :-------------- |
+| `/etc/tako/traefik/traefik.yml`   | Entry points, certificates, access log   | After a restart |
+| `/etc/tako/traefik/dynamic/*.yml` | Routes. Tako writes one for each service | At once         |
+| `/etc/tako/traefik/acme.json`     | The certificates                         | Do not edit     |
 
 Edit them in the console: open the node and choose **Traefik Config**. <Nightly
 /> `traefik.yml` of a worker can be changed there too, up to 64 KB, and
@@ -27,10 +27,9 @@ After you changed `traefik.yml`, choose **Restart Traefik**. The sites of the
 node are unreachable for a few seconds.
 
 <Warning>
-  A mistake in `traefik.yml` stops Traefik, and every site on that node is
-  offline until you fix it. **Validate** checks the YAML only, not whether
-  Traefik knows a setting. If Traefik does not come back, the console shows what
-  it said.
+  A mistake in `traefik.yml` stops Traefik, and every site on that node is offline until you fix it.
+  **Validate** checks the YAML only, not whether Traefik knows a setting. If Traefik does not come
+  back, the console shows what it said.
 </Warning>
 
 ## Real visitor addresses
@@ -60,10 +59,10 @@ has a [setting of its own](/fugu/reference#behind-a-cdn) for this.
 ## Turn the access log off
 
 Tako reads the access log of Traefik for the [Live page](/guides/live-traffic).
-<Nightly /> An admin can turn it off for all nodes under **Settings → Overview →
-Traefik access log**. Traefik restarts on one node after the other, and the
-sites on a node are unreachable for a few seconds. A node that is offline gets
-the change when it connects again.
+
+<Nightly /> An admin can turn it off for all nodes under **Settings → Overview → Traefik access
+log**. Traefik restarts on one node after the other, and the sites on a node are unreachable for a
+few seconds. A node that is offline gets the change when it connects again.
 
 This removes the key `accessLog` from `traefik.yml`, also one you wrote
 yourself. Turning it on adds it again.
@@ -85,39 +84,48 @@ Traefik until the end: starting it again is the way back.
 <Step title="Join the node without Traefik">
   Follow [A node without Traefik](/guides/nodes#a-node-without-traefik). The old
   one keeps serving.
+
 </Step>
+
 <Step title="Prepare the routes">
   Tako has the entry points `web` (80) and `websecure` (443) and the certificate
   resolver `letsencrypt`. Change other names in your routes.
 
-  - **Routes in files:** copy the routers, services and middlewares to
-    `/etc/tako/traefik/dynamic/`. The address of a service uses the name of its
-    container, such as `http://my-app:80`.
-  - **Routes in Docker labels:** there is nothing to copy. The container needs
-    the label `traefik.enable=true`.
+- **Routes in files:** copy the routers, services and middlewares to
+  `/etc/tako/traefik/dynamic/`. The address of a service uses the name of its
+  container, such as `http://my-app:80`.
+- **Routes in Docker labels:** there is nothing to copy. The container needs
+  the label `traefik.enable=true`.
+
 </Step>
+
 <Step title="Stop the old Traefik">
   From now on the applications are not reachable, until step 5.
+
 </Step>
+
 <Step title="Connect the containers">
   Every application has to join the network `tako-network`. Do this only now,
   because the old Traefik can lose a container that is in two networks. In a
   Compose file:
 
-  ```yaml
-  services:
-    my-app:
-      networks: [default, tako-network]
-  networks:
-    tako-network:
-      external: true
-  ```
+```yaml
+services:
+  my-app:
+    networks: [default, tako-network]
+networks:
+  tako-network:
+    external: true
+```
+
 </Step>
+
 <Step title="Start Tako's Traefik">
 
-  ```bash
-  curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
-  ```
+```bash
+curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
+```
+
 </Step>
 </Steps>
 

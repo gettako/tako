@@ -21,17 +21,17 @@ December 2026. Check their pages for the current state.
 
 <div className="wide-table">
 
-| | Tako | Coolify v4 | Dokploy |
-| :--- | :--- | :--- | :--- |
-| **Built with** | Go and Next.js | PHP and Laravel | TypeScript and Next.js |
-| **How it reaches a server** | An agent connects out, mutual TLS | SSH from the master | Docker Swarm between the servers |
-| **Open ports on a server** | None for management | 22 | 2377, 7946, 4789 |
-| **Its own data** | One SQLite file | PostgreSQL and Redis | PostgreSQL |
-| **Traefik** | One on every server | One on every server | One, with Swarm |
-| **Builds from** | Dockerfile, Compose, images | Also Nixpacks and Buildpacks | Also Nixpacks and Buildpacks |
-| **App catalog** | No | Yes, large | Yes |
-| **One app on several servers** | No | No, without a load balancer | Yes, with Swarm |
-| **Memory at idle,** fresh installation | 70.8 MiB | 479.7 MiB | 203.4 MiB |
+|                                        | Tako                              | Coolify v4                   | Dokploy                          |
+| :------------------------------------- | :-------------------------------- | :--------------------------- | :------------------------------- |
+| **Built with**                         | Go and Next.js                    | PHP and Laravel              | TypeScript and Next.js           |
+| **How it reaches a server**            | An agent connects out, mutual TLS | SSH from the master          | Docker Swarm between the servers |
+| **Open ports on a server**             | None for management               | 22                           | 2377, 7946, 4789                 |
+| **Its own data**                       | One SQLite file                   | PostgreSQL and Redis         | PostgreSQL                       |
+| **Traefik**                            | One on every server               | One on every server          | One, with Swarm                  |
+| **Builds from**                        | Dockerfile, Compose, images       | Also Nixpacks and Buildpacks | Also Nixpacks and Buildpacks     |
+| **App catalog**                        | No                                | Yes, large                   | Yes                              |
+| **One app on several servers**         | No                                | No, without a load balancer  | Yes, with Swarm                  |
+| **Memory at idle,** fresh installation | 70.8 MiB                          | 479.7 MiB                    | 203.4 MiB                        |
 
 </div>
 

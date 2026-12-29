@@ -4,25 +4,25 @@ sidebarTitle: "Troubleshooting"
 description: "What an answer or a message of Fugu means, and what to do."
 ---
 
-import FuguExperimental from "/snippets/fugu-experimental.mdx"
+import FuguExperimental from "/snippets/fugu-experimental.mdx";
 
 <FuguExperimental />
 
-| You see                                                       | Reason and remedy                                                                                                                                                     |
-| :------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An honest request gets `403`                                  | A rule matched. Find it in [Caught requests](/fugu/requests) and skip the rule                                                                                        |
-| Every request of one person gets `403`                        | The address is banned. The **Fugu** tab of the service shows for how long. **Lift** there ends it                                                                     |
-| Requests are still blocked after the uninstallation           | It is not over until the **Fugu** tab of the node says **Not installed**. Compare the request ID and time on the page: a page from before stays open until you reload it |
-| Every visitor is banned at once                               | You are behind a CDN and Fugu counts it as one visitor. See [Behind a CDN](/fugu/reference#behind-a-cdn)                                                              |
-| `503` with "This request could not be checked"                | CrowdSec was too slow or is down. With Strict it is often a long body: use Standard for that service                                                                  |
-| `502`                                                         | Fugu cannot reach your service. Check that it runs                                                                                                                    |
-| `421`                                                         | Fugu does not know the service yet. Save its settings again                                                                                                           |
-| Attacks pass, and the list shows them as "Would be blocked"   | The service is in Monitor mode                                                                                                                                        |
-| Attacks pass, and the list is empty                           | The mode is Off, no rule matches, or the address is on the list that is never checked                                                                                 |
-| "Fugu was not installed"                                      | The message names the cause, such as a build that failed. Nothing is left running. Remove the cause and install it again                                             |
-| The node says **CrowdSec down**, **Fugu down** or **Degraded** | The message below it names the cause. The agent keeps trying to repair it                                                                                             |
-| "The last update failed, so the rules before it stay in use"  | CrowdSec could not be reached or the new rules did not work. The agent tries again                                                                                    |
-| A service that refuses unchecked requests cannot be moved     | The other node has no Fugu. Install it there first                                                                                                                    |
+| You see                                                        | Reason and remedy                                                                                                                                                        |
+| :------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An honest request gets `403`                                   | A rule matched. Find it in [Caught requests](/fugu/requests) and skip the rule                                                                                           |
+| Every request of one person gets `403`                         | The address is banned. The **Fugu** tab of the service shows for how long. **Lift** there ends it                                                                        |
+| Requests are still blocked after the uninstallation            | It is not over until the **Fugu** tab of the node says **Not installed**. Compare the request ID and time on the page: a page from before stays open until you reload it |
+| Every visitor is banned at once                                | You are behind a CDN and Fugu counts it as one visitor. See [Behind a CDN](/fugu/reference#behind-a-cdn)                                                                 |
+| `503` with "This request could not be checked"                 | CrowdSec was too slow or is down. With Strict it is often a long body: use Standard for that service                                                                     |
+| `502`                                                          | Fugu cannot reach your service. Check that it runs                                                                                                                       |
+| `421`                                                          | Fugu does not know the service yet. Save its settings again                                                                                                              |
+| Attacks pass, and the list shows them as "Would be blocked"    | The service is in Monitor mode                                                                                                                                           |
+| Attacks pass, and the list is empty                            | The mode is Off, no rule matches, or the address is on the list that is never checked                                                                                    |
+| "Fugu was not installed"                                       | The message names the cause, such as a build that failed. Nothing is left running. Remove the cause and install it again                                                 |
+| The node says **CrowdSec down**, **Fugu down** or **Degraded** | The message below it names the cause. The agent keeps trying to repair it                                                                                                |
+| "The last update failed, so the rules before it stay in use"   | CrowdSec could not be reached or the new rules did not work. The agent tries again                                                                                       |
+| A service that refuses unchecked requests cannot be moved      | The other node has no Fugu. Install it there first                                                                                                                       |
 
 ## Look closer
 

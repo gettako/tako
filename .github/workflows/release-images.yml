@@ -6,11 +6,11 @@ name: Release images
 
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to build, for example v0.3.1'
+        description: "Existing release tag to build, for example v0.3.1"
         required: true
 
 permissions:

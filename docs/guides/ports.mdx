@@ -17,10 +17,10 @@ inside the container cannot be reached.
 
 The App Port itself is not open to the outside:
 
-| Service | Who reaches the App Port directly |
-| :--- | :--- |
+| Service                                      | Who reaches the App Port directly                  |
+| :------------------------------------------- | :------------------------------------------------- |
 | Application or image, created in the console | Nobody. Visitors come through a domain and Traefik |
-| [Database](/guides/databases) | Only programs on the node, at `127.0.0.1` |
+| [Database](/guides/databases)                | Only programs on the node, at `127.0.0.1`          |
 
 ## What is open to everyone
 
@@ -64,12 +64,12 @@ ports on before it.
 For anything that is not a website, such as a game server or DNS, add a port
 mapping:
 
-| Field | Meaning |
-| :--- | :--- |
-| Host Port | The port on the node |
-| Container Port | The port inside the container |
-| Protocol | TCP or UDP |
-| Host IP | Who can reach it. Empty is everyone, `127.0.0.1` is only the node itself |
+| Field          | Meaning                                                                  |
+| :------------- | :----------------------------------------------------------------------- |
+| Host Port      | The port on the node                                                     |
+| Container Port | The port inside the container                                            |
+| Protocol       | TCP or UDP                                                               |
+| Host IP        | Who can reach it. Empty is everyone, `127.0.0.1` is only the node itself |
 
 One host port can belong to one service only. If it is taken, Tako leaves that
 mapping out, keeps the others and names it in the log of the deploy. Ports 80

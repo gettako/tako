@@ -4,7 +4,7 @@ sidebarTitle: "Install"
 description: "Install Fugu on a node, keep its rules up to date, and remove it."
 ---
 
-import FuguExperimental from "/snippets/fugu-experimental.mdx"
+import FuguExperimental from "/snippets/fugu-experimental.mdx";
 
 <FuguExperimental />
 
@@ -38,16 +38,14 @@ when both need it.
 ## Install it on a node
 
 <Steps>
-  <Step title="Open the node">
-    Go to **Nodes**, open the node and choose the **Fugu** tab.
-  </Step>
+  <Step title="Open the node">Go to **Nodes**, open the node and choose the **Fugu** tab.</Step>
   <Step title="Install">
-    Choose **Install Fugu**. The agent builds Fugu, downloads
-    CrowdSec and starts the two containers.
+    Choose **Install Fugu**. The agent builds Fugu, downloads CrowdSec and starts the two
+    containers.
   </Step>
   <Step title="Wait for Running">
-    The tab then shows the CPU and memory both containers use, with a chart of
-    the last 24 hours. It starts again when the master restarts.
+    The tab then shows the CPU and memory both containers use, with a chart of the last 24 hours. It
+    starts again when the master restarts.
   </Step>
 </Steps>
 
@@ -98,7 +96,7 @@ This can take a minute, also when you close the page. Until the tab says **Not
 installed**, requests are still checked and bans hold. Bans end with it and do
 not come back with a new installation.
 
-| Option                     | What happens                                                                                                                            |
-| :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| **Keep settings and data** | Installing Fugu again brings back the settings of each service, so those in Block mode block attacks again at once                       |
-| **Delete everything**      | Also deletes the settings and caught requests of all services on the node, and both images. This cannot be undone                   |
+| Option                     | What happens                                                                                                       |
+| :------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| **Keep settings and data** | Installing Fugu again brings back the settings of each service, so those in Block mode block attacks again at once |
+| **Delete everything**      | Also deletes the settings and caught requests of all services on the node, and both images. This cannot be undone  |

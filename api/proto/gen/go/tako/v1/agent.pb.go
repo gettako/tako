@@ -1492,7 +1492,7 @@ var File_tako_v1_agent_proto protoreflect.FileDescriptor
 
 const file_tako_v1_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x13tako/v1/agent.proto\x12\atako.v1\x1a\x18tako/v1/deployment.proto\x1a\x17tako/v1/container.proto\"\x89\x01\n" +
+	"\x13tako/v1/agent.proto\x12\atako.v1\x1a\x17tako/v1/container.proto\x1a\x18tako/v1/deployment.proto\"\x89\x01\n" +
 	"\x18MaintenanceBypassRequest\x12!\n" +
 	"\fservice_slug\x18\x01 \x01(\tR\vserviceSlug\x12\x12\n" +
 	"\x04host\x18\x02 \x01(\tR\x04host\x12\x1e\n" +
@@ -1720,8 +1720,8 @@ func file_tako_v1_agent_proto_init() {
 	if File_tako_v1_agent_proto != nil {
 		return
 	}
-	file_tako_v1_deployment_proto_init()
 	file_tako_v1_container_proto_init()
+	file_tako_v1_deployment_proto_init()
 	file_tako_v1_agent_proto_msgTypes[12].OneofWrappers = []any{
 		(*MasterTask_Deploy)(nil),
 		(*MasterTask_Exec)(nil),

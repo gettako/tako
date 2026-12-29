@@ -27,10 +27,10 @@ hours or 24 hours.
   alt="The Monitoring page with CPU, memory, disk and network charts of the cluster"
 />
 
-| Kept | For |
-| :--- | :--- |
-| Every sample | 6 hours |
-| One average for each minute | 7 days |
+| Kept                        | For     |
+| :-------------------------- | :------ |
+| Every sample                | 6 hours |
+| One average for each minute | 7 days  |
 
 ## Services
 
@@ -65,13 +65,13 @@ The **Overview** has a row of boxes for the last 24 hours and one for the last 7
 days. A box takes the color of the worst state in that hour or day. Below are
 all changes, with time and cause.
 
-| State | Meaning |
-| :--- | :--- |
-| **Running** | The containers run and pass their health check |
-| **Restarting** | A container waits for a restart, or restarted three times within five minutes |
-| **Unhealthy** | The [health check](/guides/health-checks) fails |
-| **Down** | No container runs, the last deploy failed with nothing older serving, or the node is offline |
-| **Unknown** | The master itself was off for more than five minutes |
+| State          | Meaning                                                                                      |
+| :------------- | :------------------------------------------------------------------------------------------- |
+| **Running**    | The containers run and pass their health check                                               |
+| **Restarting** | A container waits for a restart, or restarted three times within five minutes                |
+| **Unhealthy**  | The [health check](/guides/health-checks) fails                                              |
+| **Down**       | No container runs, the last deploy failed with nothing older serving, or the node is offline |
+| **Unknown**    | The master itself was off for more than five minutes                                         |
 
 Good to know:
 

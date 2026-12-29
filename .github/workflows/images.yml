@@ -7,18 +7,18 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - '*/Dockerfile'
-      - '.dockerignore'
-      - 'console/.dockerignore'
-      - 'agent/go.mod'
-      - 'agent/go.sum'
-      - 'server/go.mod'
-      - 'server/go.sum'
-      - 'api/proto/go.mod'
-      - 'console/package.json'
-      - 'console/bun.lock'
-      - 'console/next.config.ts'
-      - '.github/workflows/images.yml'
+      - "*/Dockerfile"
+      - ".dockerignore"
+      - "console/.dockerignore"
+      - "agent/go.mod"
+      - "agent/go.sum"
+      - "server/go.mod"
+      - "server/go.sum"
+      - "api/proto/go.mod"
+      - "console/package.json"
+      - "console/bun.lock"
+      - "console/next.config.ts"
+      - ".github/workflows/images.yml"
 
 permissions:
   contents: read
