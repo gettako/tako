@@ -217,7 +217,7 @@ Dials: ENERGY 2, RHYTHM 2, MOTION 1.
 
 The theme is Paper and Night: white in light, the Night page of the brand in dark, with slate for text and buttons. Light or dark follows the system until the toggle in the header is used. There is no choice of other themes.
 
-Rust belongs to the logo, the line in the navigation and the map of the sign-in page. The logo is a maroon arch with two rust arms; on dark surfaces the arch turns cream and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
+Rust belongs to the logo, the line in the navigation and the map of the sign-in page. The logo is a slate arch, the color of the text, with two rust arms; on dark surfaces the arch turns off-white and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
 
 Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance.
 
