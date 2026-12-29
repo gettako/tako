@@ -18,6 +18,9 @@ master, never the other way around.
   alt="Animation: the agent on each node dials out to the master over mTLS, so no SSH is needed. A deploy from the console goes to node 1, which builds the app, passes the health check and switches traffic to the new container. When the master is down, visitors still reach the apps on both nodes through Traefik."
 />
 
+Work goes from the console to the server and on to the agent of a node. Your
+visitors take another way: they go straight to the Traefik of the node.
+
 <Accordion title="The same as a diagram">
 
 ```mermaid

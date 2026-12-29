@@ -317,7 +317,7 @@ pre code,
 
 @media (max-width: 640px) {
   #content :is(th, td) {
-    min-width: 6.5rem !important;
+    min-width: 5.75rem !important;
   }
 }
 
