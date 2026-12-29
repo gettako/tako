@@ -384,10 +384,17 @@ export function metrics(
 }
 
 export const CLUSTER_METRICS = metrics(61, MINUTE, {
-  cpu: 8.4,
-  memory: 9280,
+  cpu: 9.2,
+  memory: 12_900,
   rx: 2600,
   tx: 7400,
+})
+
+export const JAKARTA_METRICS = metrics(61, MINUTE, {
+  cpu: 21,
+  memory: 2720,
+  rx: 1100,
+  tx: 3200,
 })
 
 export const STOREFRONT_METRICS = metrics(91, 10 * SECOND, {

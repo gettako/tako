@@ -11,7 +11,6 @@ import {
   buildSmoothChartLine,
   getChartCoordinates,
 } from "@/lib/chart"
-import { cn } from "@/lib/utils"
 
 /** Charts are drawn at their real width, so that the labels keep their size. The ref goes on what is around them. */
 export function useChartWidth() {
@@ -77,7 +76,7 @@ export function MetricChart({
       {last >= 0 && (
         <svg
           viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
-          className="mt-2 h-auto w-full cursor-crosshair touch-pan-y select-none"
+          className="mt-2 h-auto w-full cursor-crosshair touch-pan-y overflow-visible select-none"
           aria-hidden="true"
           onPointerMove={handleMove}
           onPointerLeave={() => onHover(null)}
@@ -149,13 +148,20 @@ export function MetricChart({
 /** The key of the first line in its color, or of the dashed one. */
 export function LineKey({ color }: { color?: string }) {
   return (
-    <span
+    <svg
       aria-hidden="true"
-      className={cn(
-        "mr-1 inline-block w-3 border-t-2 align-middle",
-        !color && "border-dashed border-muted-foreground"
-      )}
-      style={{ borderColor: color }}
-    />
+      width="18"
+      height="2"
+      className="mr-1.5 inline-block align-middle"
+    >
+      <line
+        x2="18"
+        y1="1"
+        y2="1"
+        stroke={color ?? "var(--color-muted-foreground)"}
+        strokeWidth="2"
+        strokeDasharray={color ? undefined : "4 3"}
+      />
+    </svg>
   )
 }

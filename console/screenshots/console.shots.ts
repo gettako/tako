@@ -4,6 +4,7 @@ import { MOCK_USER, mockApi } from "../e2e/fixtures/mock-api"
 import {
   ACTIVITY,
   CLUSTER_METRICS,
+  JAKARTA_METRICS,
   FUGU_EVENTS,
   fuguHours,
   NODES,
@@ -55,6 +56,7 @@ async function sampleCluster(page: Page) {
     ],
     ["nodes/jakarta-1/traefik/files", []],
     ["metrics?*", CLUSTER_METRICS],
+    ["metrics?nodeId=jakarta-1&*", JAKARTA_METRICS],
     ["audit-logs?*", ACTIVITY],
     [
       "backups/status",

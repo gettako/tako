@@ -86,7 +86,7 @@ export function FuguHoursChart({
                 key={hour.at.getTime()}
                 onPointerEnter={() => setHovered(i)}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5 md:px-px",
+                  "flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5 px-px",
                   hovered === i && "bg-muted"
                 )}
               >
