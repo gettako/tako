@@ -33,6 +33,7 @@ import {
   describeChecks,
   describeRule,
   fuguSettings,
+  FUGU_PROFILES,
   parseAllowList,
 } from "@/lib/fugu"
 import { formatSpan } from "@/lib/health-history"
@@ -59,16 +60,8 @@ const MODES: { id: FuguMode; label: string; hint: string }[] = [
 ]
 
 const PROFILES: { id: FuguProfile; label: string; hint: string }[] = [
-  {
-    id: "standard",
-    label: "Standard",
-    hint: "Known holes in popular software. It does not stop ordinary SQL injection.",
-  },
-  {
-    id: "strict",
-    label: "Strict",
-    hint: "Adds the OWASP Core Rule Set. It also stops more honest requests, so try it with Monitor first.",
-  },
+  { id: "standard", ...FUGU_PROFILES.standard },
+  { id: "strict", ...FUGU_PROFILES.strict },
 ]
 
 const FAIL_POLICIES = [

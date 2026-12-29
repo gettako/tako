@@ -6,11 +6,23 @@ import type {
   FuguHealth,
   FuguHour,
   FuguNode,
+  FuguProfile,
   FuguRule,
   FuguSettings,
   ServiceFugu,
   SkippedRule,
 } from "@/services/fugu.service"
+
+export const FUGU_PROFILES = {
+  standard: {
+    label: "Standard",
+    hint: "Blocks attacks on known software vulnerabilities. Ordinary SQL injection and cross-site scripting can still pass.",
+  },
+  strict: {
+    label: "Strict",
+    hint: "Adds OWASP rules for SQL injection and cross-site scripting. It uses more CPU and can block legitimate requests.",
+  },
+} satisfies Record<FuguProfile, { label: string; hint: string }>
 
 const EVENT_LABELS: Record<string, { label: string; refused?: boolean }> = {
   blocked: { label: "Blocked", refused: true },

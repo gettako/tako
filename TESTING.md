@@ -57,6 +57,7 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it, partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | The full address of an attack, and Inspect | |
 | Fugu | The warning text in the console, and a published port answering from the internet. `openPorts` and the direct host port passed (2026-12-29, `nightly+5a942a9`) | #541 |
+| Fugu | Compare the console's Standard and Strict descriptions with the measured behaviour on a disposable service. The benchmark recorded the profile difference before the console wording changed. | #574 |
 | Fugu | Deleting all from one address while one node is offline. Retention from the console and forgetting one address passed (2026-12-29, `nightly+5a942a9`) | #548 |
 | Fugu | The levels of health: stop the CrowdSec container on a node, with and without visitors, and start it again | #532 |
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |

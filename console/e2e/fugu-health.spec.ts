@@ -67,3 +67,37 @@ test("a service says that its requests pass unchecked", async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByRole("link", { name: /^Open Fugu on/ })).toBeVisible()
 })
+
+test("the service overview and Rules picker explain Fugu coverage", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  await page.route("**/api/v1/services/*/fugu", (route) =>
+    route.fulfill({
+      json: {
+        mode: "block",
+        profile: "standard",
+        failClosed: false,
+        ban: "",
+        allow: [],
+        exclusions: [],
+        bans: [],
+        node: fugu("running"),
+      },
+    })
+  )
+  await page.route("**/api/v1/fugu/events*", (route) =>
+    route.fulfill({ json: [] })
+  )
+  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+  const coverage = page.getByText(
+    /SQL injection and cross-site scripting can still pass/
+  )
+  await expect(coverage).toBeVisible()
+  await page.getByRole("link", { name: "Fugu Standard" }).click()
+  await expect(coverage).toBeVisible()
+  await page.getByRole("button", { name: "Strict", exact: true }).click()
+  await expect(
+    page.getByText(/uses more CPU and can block legitimate requests/)
+  ).toBeVisible()
+})

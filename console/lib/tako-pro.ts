@@ -64,7 +64,7 @@ export function describeLicence(
     new Date(expiresAt).getTime() + DAY - now.getTime() <= 30 * DAY || over
   const notes: string[] = []
   if (phase === "ended") {
-    notes.push("Old reports stay, and Fugu still protects your services.")
+    notes.push("Old reports and your Fugu settings stay.")
   } else if (phase === "grace" && status.until) {
     const last = new Date(new Date(status.until).getTime() - DAY)
     notes.push(`Reports and alerts go on until ${day(last)}.`)
