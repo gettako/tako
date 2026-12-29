@@ -1,0 +1,50 @@
+name: Console screenshots
+
+# Takes the pictures of the console for the README, the docs and gettako.dev. The cluster in them
+# is invented, see console/screenshots/sample-data.ts.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'console/screenshots/**'
+      - 'console/playwright.screenshots.config.ts'
+      - '.github/workflows/screenshots.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Take screenshots
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: console
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Take Screenshots
+        run: bun run screenshots
+
+      - name: Upload Screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: console-screenshots
+          path: console/screenshots/output
+          retention-days: 7
