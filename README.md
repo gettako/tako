@@ -50,8 +50,8 @@
   and rate limits where you want them.
 - **Shows what is going on:** build and runtime logs, metrics, a web terminal,
   and alerts to Discord, Slack, Telegram or a webhook.
-- **Keeps your data:** managed databases, encrypted environment variables and
-  backups to S3-compatible storage.
+- **Keeps your data:** databases with their own volumes and health checks,
+  encrypted secrets and backups to S3-compatible storage.
 - **Works for a team:** roles, invites, passkeys, 2FA and an audit log.
 - **Blocks attacks, if you want it:** [Fugu](https://github.com/gettako/fugu), an
   optional web application firewall. Experimental, on the nightly channel.
@@ -93,7 +93,7 @@
   </tr>
 </table>
 
-<p align="center"><sub>A real cluster. Addresses, domains and some names are hidden.</sub></p>
+<p align="center"><sub>The real console with an invented cluster.</sub></p>
 
 ## Why Tako
 
@@ -102,7 +102,9 @@
   sit behind NAT.
 - **Nothing extra to operate.** State is one SQLite database. There is no
   PostgreSQL or Redis to run.
-- **Fits small servers.** 1 CPU and 1 GB of RAM are enough for the master.
+- **Fits small servers.** Tako itself used about 90 MiB of RAM at idle on a server
+  with 2 vCPU and 2 GB, [measured](https://docs.gettako.dev/resource-usage) on
+  29 December 2026.
 
 It uses Docker, not Kubernetes, and has a single master. Read the
 [limitations](https://docs.gettako.dev/limitations) and the
@@ -118,17 +120,17 @@ Rocky Linux and Arch are tested. The installer sets up Docker for you.
 curl -fsSL https://gettako.dev/install.sh | bash
 ```
 
-It asks for an admin email and password, then prints the address of the
-console. Save the password; it is shown once.
+It asks for an admin email and password. Save the password; it is shown once. The
+console answers only on the server itself until you give it a domain, so the
+quickstart starts with a tunnel.
 
 | Port | Where | For |
 | :--- | :--- | :--- |
 | `80`, `443` | Nodes that serve traffic | Your apps |
-| `3000` | Master | The console, until it has a domain |
-| `50051` | Master | Connections from agents |
+| `50051` | Master | Connections from agents, once you add a node |
 
 Next, follow the [quickstart](https://docs.gettako.dev/quickstart) to deploy
-your first app. To add a server, open **Nodes → Add Node** in the console and
+your first app. To add a server, open **Nodes → Connect Node** in the console and
 run the command it shows.
 
 Later: [update Tako](https://docs.gettako.dev/guides/upgrading) from the
