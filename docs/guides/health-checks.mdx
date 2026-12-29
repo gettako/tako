@@ -1,0 +1,78 @@
+---
+title: "Health checks and rollback"
+description: "Let Tako test a new version before visitors see it, and go back to an old one."
+---
+
+## What a health check does
+
+When a deploy starts a new container, Tako asks it for a page. Only when that
+works does traffic go to the new container. If it does not, the deploy fails,
+the new container is removed and the running version stays online.
+
+**Without a path, there is no test.** A container counts as healthy as soon as
+it runs, even if the application inside is still starting or already broken. Set
+a path for every service that visitors use.
+
+## Set it up
+
+Open **Service Settings → Health Checks**.
+
+<img
+  className="block dark:hidden"
+  src="/images/health-check-light.png"
+  alt="The health check settings of a service, with the path, the port, the interval and the number of retries"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/health-check-dark.png"
+  alt="The health check settings of a service, with the path, the port, the interval and the number of retries"
+/>
+
+| Setting | Default | Meaning |
+| :--- | :--- | :--- |
+| HTTP Probe Path | None | The page to ask for, such as `/health` |
+| Probe Target Port | App Port | The port to ask on |
+| Interval | 10 seconds | The time between two tests |
+| Timeout | 5 seconds | How long the application may take to answer |
+| Failure Retries | 3 | How many failed tests in a row make it unhealthy |
+
+A good path answers with status 200 when the application can do its work, and
+does little itself. **Test Health Probe Now** asks the running container at once
+and shows the answer.
+
+The probe runs inside the container with `wget` or `curl`. When the image has
+neither, or no shell, the agent asks over the network during the deploy.
+Afterwards it can then only see whether the container runs.
+
+## After the deploy
+
+The check goes on while the service runs. An unhealthy service is marked in the
+console and sends an [alert](/guides/alerts) after five minutes. Tako does not
+restart a container because its check fails. Docker restarts a container only
+when its program ends.
+
+## Automatic rollback
+
+When a deploy fails after it already stopped the old container, as with a
+[database or a volume](/guides/deployments#when-the-old-container-stops-first),
+Tako starts the last healthy version again. The deployment is shown as failed,
+and its log says what went wrong.
+
+## Roll back by hand
+
+1. Open the **Deployments** tab of the service.
+2. Choose an earlier deployment in the history that was live once.
+3. Click **Rollback** and confirm.
+
+This brings back what that deployment ran with: the image, the ports, the health
+check, the volumes and the environment variables. It does not bring back data.
+If the newer version changed the tables of your database, the old version has to
+cope with that.
+
+The container of the version before is usually [still
+there](/guides/deployments#the-version-before-stays-for-a-while), so going back
+one version is quick. For an older one the image is built or pulled again if the
+node no longer has it.
+
+A rollback does not change your repository. The next push deploys the newest
+commit again.

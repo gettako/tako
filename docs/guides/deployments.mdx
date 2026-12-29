@@ -1,274 +1,159 @@
 ---
 title: "Deployments"
-description: "Deploy from Git or a pre-built image, manage environment variables, and roll back safely."
+description: "Create a service, deploy it, follow the log and stop or cancel it."
 ---
 
-## How deployments work
+import { Nightly } from "/snippets/nightly.jsx";
 
-You can deploy a service from source in a Git repository, from a Compose stack, or from a pre-built image in a public or private registry.
+## Choose what to deploy
 
-### Create, configure, deploy
+| You have | Service type | Read |
+| :--- | :--- | :--- |
+| Code on GitHub or another Git server | Application | [Git repositories](/guides/git) |
+| An image that is already built | Container Image | [Container images](/guides/images) |
+| Several containers in a Compose file | Compose | [Compose stacks](/guides/compose) |
+| PostgreSQL, MySQL, Redis, MongoDB | Container Image | [Databases](/guides/databases) |
 
-Creating a service asks for its type, source, name and node, and only registers it. It shows as **Not deployed**: it has no container and no route.
+## Create a service
 
-Set its environment variables, port, volumes, domains and limits in **Service Settings**, then click **Deploy Now**. Until that first deploy:
+1. Open **Projects**, choose a project, or create one with **Create Project**.
+2. Click **New Service** and choose the type. Only admins can create a Compose
+   service.
+3. Enter the source and a name, and choose the node.
+4. Click **Create Service**.
 
-- a push or a tag does not deploy the service, even when it matches the deploy trigger;
-- you can choose another node under **Service Settings → General**. Afterwards use **Move to node**.
+<img
+  className="block dark:hidden"
+  src="/images/create-service-light.png"
+  alt="The dialog to create a service, with its type, the repository and branch, the name and the target node"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/create-service-dark.png"
+  alt="The dialog to create a service, with its type, the repository and branch, the name and the target node"
+/>
 
----
+This only registers the service. It shows as **Not deployed** and has no
+container and no address yet. Set up what it needs under **Service Settings**:
 
-## Deploy from a Git repository
+- [App Port](/guides/ports#app-port): the port your application listens on. The
+  default is 80
+- [Environment variables](/guides/environment)
+- [Volumes](/guides/storage), if it keeps files
+- [Domains](/guides/domains)
+- [Health check](/guides/health-checks)
+- [CPU and memory limits](/guides/scaling)
 
-The agent clones the repository on the target node and builds the Dockerfile there.
+Until the first deploy, a push to GitHub does not start one, and you can still
+choose another node under **General**. Later, you [move the
+service](/guides/move-services) instead.
 
-### Setup
+## Deploy
 
-1. Navigate to your project in the Tako Console and click **New Service**.
-2. Choose **Application**, then a source:
-   - **GitHub**: pick the account and repository.
-   - **Public URL**: a standard HTTPS Git URL (e.g., `https://github.com/org/repo.git`).
-3. Set the branch, the name and the node, and click **Create Service**. Tako builds the `Dockerfile` in the root of the repository.
-   - **Private repositories**: Connect the GitHub App in **Settings → Git Providers** and install it on the account or organization that owns the repository. Tako clones with a short-lived installation token; there is no personal access token or deploy key to attach.
-   - **Submodules**: Fetched with the repository, nested ones included. A private submodule needs the same owner as the repository and access for the GitHub App. A submodule that cannot be fetched fails the deployment; set `update = none` for it in `.gitmodules` if the build does not need it.
-4. Configure the service, then click **Deploy Now**.
+Click **Deploy Now**. The **Deployments** tab shows the steps and the log:
 
-### What happens during a build
+<img
+  className="block dark:hidden"
+  src="/images/deployment-light.png"
+  alt="The Deployments tab of a service with the steps of the current deployment, its log and the history"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/deployment-dark.png"
+  alt="The Deployments tab of a service with the steps of the current deployment, its log and the history"
+/>
 
-When a Git deployment is triggered:
+| Step | What happens |
+| :--- | :--- |
+| **Queued** | The deploy waits for its turn. One service has one deploy at a time |
+| **Clone** | The agent gets the code. Only with a repository |
+| **Build** | Docker builds the image on the node. Only with a repository |
+| **Push/Load image** | The image is pulled from the registry, or the built one is taken |
+| **Deploy** | The new container starts next to the running one |
+| **Health check** | Tako tests the new container |
+| **Live** | Your domains go to the new container |
 
-1. `tako-agent` checks out the target repository and captures the exact commit hash and author metadata.
-2. The agent executes a localized Docker build with cache optimizations.
-3. The new container is named after the service and short commit hash (`tako-app-<service>-<commit>`), so releases sit side by side until the health check passes.
+A deploy may take 15 minutes at most. A deploy that is still running can be
+cancelled in the **Deployments** tab, and the running version stays.
 
-A service with a volume or bind mount it can write to is different: Tako stops the running container before the new one starts, as both use the same files. The service is down until the new one is ready. If the new one fails, the old one is started again. Mark a mount read-only if the service only reads it, and it keeps running during a deploy.
+### When the old container stops first
+
+Two containers must not write to the same files. So Tako stops the running
+container before it starts the new one when the service
+
+- is a database, or
+- has a [volume](/guides/storage) that it can write to.
+
+The service is down until the new container is ready. If the new one fails, the
+old one starts again. When a service only reads a volume, mark it **Read-only**
+and there is no gap.
+
+### The version before stays for a while
+
+In all other cases, the container of the version before keeps running after a
+deploy. It has a preview address of its own, `<commit>-<service>-<ip>.sslip.io`,
+and it makes a rollback quick. The next deploy removes it.
+
+This has two effects:
+
+- The service uses the memory of two containers.
+- **A worker that takes jobs from a queue runs twice**, in the new and in the
+  old version.
+
+To keep only the newest version, add the [environment
+variable](/guides/environment) `TAKO_PREVIEW_RETENTION` with the value `1` to
+the service. It holds from the next deploy on.
 
 ### Free disk and memory
 
-A node that runs out of disk or memory during a build can take its running services down with it. So the agent checks first, and a deployment does not start with less than 1 GB of disk or 100 MB of memory free. Memory counts free swap too. The log of the deployment says how much is free and how much is needed, and the running version stays as it is.
+<Nightly /> A node that runs full during a build can take its services down with
+it. So a deploy does not start with less than 1 GB of disk or 100 MB of memory
+free, swap included. The log says how much is there and how much is needed.
 
-**Nodes → a node → Actions → Deploy limits** changes both numbers for that node. 0 turns a check off. The check cannot know how much a build will use, so raise the limits on a node that builds large images.
+Change both numbers for a node under **Actions → Deploy limits** on its page. 0
+turns a check off. Tako cannot know how much a build will need, so raise the
+limits on a node that builds large images. A rollback always starts.
 
-A rollback and a change of the number of replicas always start.
+## Deploy again
 
-### Connecting to a database
+| What | Result |
+| :--- | :--- |
+| **Push to GitHub** | Deploys the new commit, see [Git repositories](/guides/git#deploy-on-every-push) |
+| **Deploy Now** | Gets the newest commit or image and deploys it |
+| **Change environment variables** | Saving them deploys a running service again |
+| **Restart** | Restarts the containers without a build |
+| [From CI](/guides/ci) | A request to the API |
 
-The overview of a database service shows how to reach it. Services on the same node use `tako-app-<service>`, a name that stays the same across deploys. The node itself uses `127.0.0.1`, so from your computer open an SSH tunnel first. A database is reachable from other machines only if you publish it to the host. The password is in the environment variables of the service.
+When the commit was built on the node before, Tako uses that image again.
 
-Volumes that the image declares for itself, such as `/data/configdb` of MongoDB, stay with the service across deploys, next to the volume with its data.
+## Stop a service
 
-A deploy stops the running database before the new container starts, as both use the same data. If the new one fails, the old one is started again.
+**Stop Service** in the header stops the containers. Its volumes, settings and
+domains stay, and visitors see a page that says the site has been stopped.
+**Start Service** brings it back.
 
-A new major version of PostgreSQL does not open the data of an older one, so the deploy fails and the old version keeps running. Without a version the service follows the latest one: set the version when you create it. To upgrade, restore a [backup](/guides/backups) into a new service.
+To keep the containers running but show a message to visitors, use [maintenance
+mode](/guides/maintenance).
 
-### Several Compose files in one repository
+## Delete a service
 
-A Compose service deploys the file set as **Compose file path** in its settings. Left empty, Tako uses the first of `docker-compose.yml`, `docker-compose.yaml`, `compose.yml` and `compose.yaml` in the repository root. Set the path whenever a repository holds more than one stack.
+**Service Settings → Danger Zone → Delete Service** stops and removes the
+containers and deletes the settings and metrics of the service. The files in its
+volumes stay on the node.
 
-If the file found that way is a different stack than the one stored for the service, the deploy is refused and names the file that matches, so one stack cannot replace another. When a deploy drops services that were running, its log lists them before their containers are removed.
+A project can be deleted once no services are left in it.
 
-### Files and folders next to a Compose file
+## Keep order
 
-A path such as `./nginx.conf:/etc/nginx/nginx.conf:ro` mounts the file from the repository. A folder such as `./data:/data` is kept on the node in `/opt/tako/data/agent/compose/tako-app-<service>/`, over deploys, updates and restarts, and stays there when the service is deleted. For a database, a named volume is the better choice. If the Dockerfile copies the whole repository, add such a folder to `.dockerignore`, or its files end up in the image.
+- **Pin and notes**, under **General**, keeps a service at the top of the lists
+  and shows a note to everyone who opens it.
+- **Move to another project** changes the group only. The containers keep
+  running.
+- **The icon** is the favicon of the primary domain. Upload a PNG, JPEG or SVG
+  of up to 1 MB under **General** to use your own. The master fetches favicons
+  from public addresses only.
+- **Cmd K** or **Ctrl K** opens a search for pages, projects, services and
+  nodes.
 
-The **Overview** of a Compose service lists the volumes its containers really mount, with the size of each. If an empty one is there after a change of the file, the data is still in the volume of the old name.
-
-If the repository has no compose file, Tako uses the one stored with the service. Its paths start in the root of the repository too.
-
-`env_file: .env` gets the environment variables of the service. Tako writes the file only while the containers are created, so it does not end up in an image. Any other `env_file` has to be in the repository.
-
-### Routing domains in a Compose stack
-
-Open **Service Settings → Domains & Routing → Add Domain** and pick the **Target Container** (a service from your compose file) and the **Target Port** for each domain. Two domains of one stack can point at different services, for example `app.example.com` to `app:3000` and `admin.example.com` to `worker:4000`. For a service with no `expose` or `ports` in the compose file, type the port it listens on. When the compose file is only in the repository, the list shows the running services, so deploy the stack first. Tako attaches the chosen service to `tako-network`.
-
-A node installed with `--no-traefik` cannot route domains, so adding one there is refused (HTTP 409, code `no_ingress`) and the add button is disabled with the reason. Domains that were already there stay listed as **Not routed**. See [Managing Nodes](/guides/nodes).
-
-Domains created before targets existed keep their old behavior until you re-add them with a target. Adding or removing a domain updates Traefik without a redeploy. If a domain targets a service that was removed from the compose file, the next deploy fails with an error naming that service.
-
----
-
-## Deploy a pre-built image
-
-For teams with existing CI/CD pipelines (e.g., GitHub Actions building images and pushing to GHCR), deploying pre-built images provides the fastest and most reproducible workflow.
-
-### Public registries
-
-Specify standard container image references:
-
-```text
-nginx:alpine
-redis:7-alpine
-ghcr.io/org/api:v1.2.0
-```
-
-### Using Private Registries (GHCR, Docker Hub, Quay, Harbor, …)
-
-To deploy from a private registry:
-
-1. Go to **Settings → Docker Registries** in the Tako Console.
-2. Click **Add Registry** and select your provider:
-   - **GitHub Container Registry (`ghcr.io`)**: Provide your GitHub username and a token with `read:packages` scope.
-   - **Docker Hub (`docker.io`)**: Provide your Docker ID and Access Token.
-   - **Custom Registry**: Provide the registry URL, username, and password or token. Any registry that accepts username/password (or token) authentication works; cloud registries that need short-lived IAM credentials are not supported directly.
-3. In your service configuration, reference the full image name (`ghcr.io/your-org/private-service:v1.0.0`). Tako automatically injects the authenticated pull credentials during deployment.
-
-### Checking for a newer image
-
-**Check for update** on an image service's overview asks the registry which image your tag points to now and compares it with the one that is running. Nothing is pulled or redeployed. When they differ, the service shows **Update available** until you deploy it. An image pinned to a digest cannot be checked, because it never changes.
-
----
-
-## Environment variables
-
-Values are encrypted at rest (AES-256-GCM) before they are stored in
-SQLite, registry credentials included, and injected into the container
-when it is created. To set many at once, choose **Paste .env** in the
-service's environment settings. You see what would be added and changed
-before applying it, and variables that are not in the paste stay unless
-you choose to delete them.
-
----
-
-## Ports and domains
-
-Routing goes through Traefik on each node. Set the port your application
-listens on inside the container (for example `3000` for Next.js, `8080`
-for Go) as **App Port** under **Service Settings → Networking & Ports**.
-Without one Tako uses port 80. For direct TCP access, such as PostgreSQL on `5432`, you can also
-bind an explicit host port; if that port is already taken on the node,
-Tako drops only that binding, keeps the other published ports, and names
-the dropped binding in the deploy log. HTTP and HTTPS traffic is routed
-by domain name, so web services do not need host ports at all.
-
-### What visitors see when Tako answers
-
-When no service answers for a domain, Tako shows a page that says why. None of them names your
-node, project or container.
-
-| Page | Status | When |
-| --- | --- | --- |
-| This domain is not in use | `404` | The domain points to the node, but no service has it |
-| Nothing is here yet | `503` | The service was never deployed, or its first deployment failed |
-| This site is being deployed | `503` | The first deployment is running. Later ones keep the old version online |
-| This site has been stopped | `503` | You stopped the service |
-| This site is under maintenance | `503` | Maintenance mode is on |
-| Too many requests | `429` | The visitor went over the [rate limit](#limit-requests) |
-| This site needs a password | `401` | The visitor cancelled the [password](#password-protect-a-domain) |
-
-A program that asks for `application/json` gets the same as JSON, with `status`, `state`, `error`
-and `domain`. To leave the name Tako off, turn off **Show Tako on the pages for visitors** in the
-domain settings. This covers the pages of [Fugu](/fugu) too.
-
-Errors of your app are not replaced, except a `429` while a rate limit is on. A container that does not answer still gives Traefik's plain
-`502`, because it looks the same as a `502` that your app sent.
-
-### Preview a service during maintenance
-
-An admin can open **Maintenance Links** in the service header after starting
-maintenance. Choose an HTTPS domain and create a link. Open it to preview the
-service on that domain while visitors still see the maintenance page. Domain
-passwords, Fugu and rate limits still apply.
-
-The link is a credential. Share it only with people who need to preview the
-service. The browser removes the credential from the address when it opens the
-link. In **Maintenance Links**, you can see when each link expires or revoke it
-to end access immediately. Each link lasts six hours at most, and ending
-maintenance ends every link for that service. The audit log records creation,
-revocation and use without recording the link.
-
-### Password-protect a domain
-
-An admin can put a username and password in front of a domain: open
-**Service Settings → Domains & Routing → Set password** and add one or more
-users. Traefik asks for the credentials before a request reaches your app,
-and strips them, so the app never sees them. The change applies without a
-redeploy.
-
-- The `sslip.io` addresses Tako adds itself, previews of older deployments
-  included, take the primary domain's users. If the primary domain is open
-  and already serves the whole app, they stay open too.
-- Tako stores bcrypt hashes and cannot show a password again. Set a new one
-  if it is lost.
-- `sslip.io` addresses and domains without TLS are plain HTTP, so the
-  password travels unencrypted there.
-- A published host port bypasses Traefik, and the password with it.
-- A visitor who cancels gets a page that says a password is needed. After a wrong password it is the
-  plain text `401 Unauthorized`. A domain that already had a password gets the page with the next
-  deploy, or when you change its users.
-- The node's agent must be up to date. Tako refuses to protect a domain on a
-  node that would leave it open.
-
-### Limit requests
-
-An admin can hold back an address that sends too many requests: open
-**Service Settings → Domains & Routing → Rate limit** and turn it on.
-
-- **Requests per second** is what an address may keep sending.
-- **Burst** is how many may come at once, such as a page with its images.
-
-What goes over it gets a `429`, and your app never sees it. The change applies
-without a redeploy, and guessing a password counts too.
-
-- **Behind a CDN such as Cloudflare, leave it off.** Tako sees the addresses of
-  the CDN, so all visitors would share a few limits. Use the limit of the CDN.
-- An office or a mobile network can share one address. An IPv6 address counts
-  with its whole `/64` network.
-- Domains with their own path, port or password count apart from the others.
-- A `429` that your app sends gets the page of Tako while the limit is on, as
-  Traefik cannot tell the two apart.
-- A few addresses are held back this way, not a large attack from many.
-
-### Service icon
-
-Tako shows the favicon of a service's primary domain next to its name. The
-master fetches the largest icon the site offers after a deploy and when the
-primary domain changes, and stores it, so your browser never contacts the
-service for it. To use your own logo, upload a PNG, JPEG or SVG of up to 1 MB
-under **Service Settings → General**. Logos and favicons are part of cluster
-snapshots.
-
-The master only fetches from public addresses, on ports 80 and 443. A domain
-that resolves to a private address keeps the service type icon until you
-upload a logo.
-
----
-
-## Health checks and rollbacks
-
-Every deployment executes an automated verification routine:
-
-1. **Isolated Preview**: The new container starts on an internal port and generates a temporary dynamic preview route.
-2. **Probing**: The container's health check runs inside the container (an HTTP probe of your configured path, e.g. `/health`). If the image has no shell with `wget` or `curl`, the agent makes the request over the network instead. Configure the path, interval and timeout in the service settings; without a health check path, a started container is treated as healthy.
-3. **Switchover**: Once the health check passes, the agent updates the Traefik route so the domain points at the new container.
-4. **Automatic Rollback**: If the new container fails health verification within the configurable timeout period, the preview container is terminated, the previous healthy container continues serving traffic, and the deployment is marked as `FAILED`.
-
----
-
-## Trigger a deployment from CI
-
-If the repository is connected through the GitHub App in **Settings → Git Providers**, pushes to the tracked branch deploy automatically, and so do tags that match the service's tag pattern when its trigger is set to tags. A tag deploy records the tag on the deployment and leaves the service's configured branch alone. The GitHub App's webhook points at `/api/v1/webhooks/github` on your console domain; an app created by an older version that still points at `/api/webhooks/github` is corrected the next time repositories are synced. You can also trigger a deployment from any CI system with the REST API. Authenticate with the bearer token returned by `POST /api/v1/auth/login` — note this is a login session token, not a long-lived API key, so treat it like a password and expect to refresh it:
-
-```bash
-curl -X POST "https://console.yourdomain.com/api/v1/services/<SERVICE_ID>/deploy" \
-  -H "Authorization: Bearer <API_TOKEN>" \
-  -H "Content-Type: application/json"
-```
-
-### GitHub Actions example
-
-```yaml
-name: Deploy to Tako
-on:
-  push:
-    branches: [main]
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Trigger Tako Deployment
-        run: |
-          curl -X POST "${{ secrets.TAKO_SERVER_URL }}/api/v1/services/${{ secrets.TAKO_SERVICE_ID }}/deploy" \
-            -H "Authorization: Bearer ${{ secrets.TAKO_SESSION_TOKEN }}" \
-            -H "Content-Type: application/json"
-```
+Finished deployments that are not live are deleted from the history after 90
+days.

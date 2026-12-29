@@ -1,0 +1,48 @@
+---
+title: "Limits and replicas"
+description: "Limit the CPU and memory of a service, and run several containers of it."
+---
+
+Open **Service Settings → CPU & Memory**.
+
+## CPU and memory
+
+| Limit | Default | When the service reaches it |
+| :--- | :--- | :--- |
+| CPU | 1 vCPU | It gets slower |
+| Memory | 512 MB | The kernel ends it, and Docker starts it again |
+
+Limits apply to each container, and cannot be higher than what the node has. The
+page shows how much of the node they take. New limits apply to the running
+container at once, without a deploy. A container gets no swap on top of its
+memory limit.
+
+If a service was ended because of its memory, the **Overview** says how often in
+the last 24 hours. Raise the limit, or look for a leak. See
+[Monitoring](/guides/monitoring#memory-limits).
+
+A [Compose stack](/guides/compose) has no limits here. Set them in its file.
+
+## Replicas
+
+**Container Replicas** starts several equal containers on the same node. Traefik
+spreads the requests over them. This helps when one process cannot use all CPUs,
+or when one container should be able to fail without a gap.
+
+Before you use more than one:
+
+- The application must not keep sessions or files inside the container.
+- Two containers must be able to use its volumes at the same time.
+- A [cron job](/guides/cron) runs in one of them only.
+
+Replicas do not protect you when the node is down, because all of them are on
+it. To spread a service over several nodes, create it once on each node and put
+a load balancer in front. See
+[Limitations](/limitations#no-load-balancing-across-nodes).
+
+## Autoscaling
+
+Tako can change the number of replicas by itself, by CPU or memory use. For now
+this is set through the [API](/api-reference/overview) only, with the field
+`autoScaling` of a service. It looks at the use every 15 seconds and waits 60
+seconds between two changes. It does not work for Compose stacks.

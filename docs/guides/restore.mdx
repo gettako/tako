@@ -1,0 +1,131 @@
+---
+title: "Restore"
+description: "Bring back a database, a volume, the settings of Tako, or a lost master."
+---
+
+import { Nightly } from "/snippets/nightly.jsx";
+
+| What happened | Go to |
+| :--- | :--- |
+| Data in a database is lost or wrong | [A database](#a-database) |
+| Files in a volume are lost or wrong | [A volume](#a-volume) |
+| A bad deploy | [Roll back](/guides/health-checks#roll-back-by-hand), no backup needed |
+| A project, service or user was deleted by mistake | [The settings of Tako](#the-settings-of-tako) |
+| The server of the master is gone | [A lost master](#a-lost-master) |
+
+Every restore needs an admin.
+
+## A database
+
+<Nightly /> Open **Service Settings → Backups & S3 Storage** and choose
+**Restore** at a backup. You can load it into:
+
+- **A new service.** A copy of the service with the same image and variables
+  gets the backup. The original is not touched. Use this to check a backup, or
+  to take single rows out of it. Volumes, ports and domains are not copied.
+- **This service.** The backup replaces the data. You type the name of the
+  service to confirm. Stop everything that writes to the database first.
+
+The restore goes on when you close the page, for up to an hour. If it fails, the
+message says what state the data is in:
+
+| Database | How data is replaced | After a failure |
+| :--- | :--- | :--- |
+| PostgreSQL | All in one step. Tables made after the backup stay | As before |
+| MySQL, MariaDB | Table by table. Tables made after the backup stay | Part old, part restored |
+| MongoDB | Collection by collection. Newer collections and the users stay | Part old, part restored |
+| Redis, Valkey | All keys at once. Needs memory for a second copy | As before, unless it stops while copying |
+
+A dump with all databases of a MySQL server goes back only into its own service,
+because it also replaces the users.
+
+**Without the console:** take the dump out of the archive and load it with the
+tool of the database, such as `psql`, `mysql` or `mongorestore --archive`. For
+Redis, put `dump.rdb` into its data folder before it starts.
+
+## A volume
+
+1. Open **Volume Backups** and choose **Restore** at a backup.
+2. Confirm.
+
+Tako checks the backup, stops the service, replaces all files of the volume and
+starts the service again. Files that were added after the backup are gone
+afterwards.
+
+## The settings of Tako
+
+Open **Settings → Backups & Snapshots**, choose **Restore** at a snapshot and
+type `RESTORE`. An encrypted snapshot also asks for its private key.
+
+Then restart Tako, so that every part reads the restored state:
+
+```bash
+cd /opt/tako && docker compose restart
+```
+
+| | |
+| :--- | :--- |
+| **Comes back** | Projects, services with their variables and history, users with their passwords, other settings |
+| **Stays as it is now** | The nodes, credentials of S3, DNS, GitHub and notifications, two-factor secrets, passkeys |
+| **Ends** | All sessions. Everyone signs in again |
+
+Containers that run now keep running. A restore changes what Tako knows, not
+what is on the nodes. Deploy the services that changed since the snapshot.
+
+## A lost master
+
+You need a snapshot, and the `TAKO_AUTH_SECRET` from the `/opt/tako/.env` of the
+old master.
+
+<Steps>
+<Step title="Install Tako with the old secret">
+  On the new server, as root:
+
+  ```bash
+  curl -fsSL https://gettako.dev/install.sh | TAKO_AUTH_SECRET='<OLD_SECRET>' bash
+  ```
+
+  Install the same version or a newer one. Do not skip the secret: with another
+  one, Tako cannot read the certificates in the snapshot, and the server does
+  not start after the restore.
+</Step>
+<Step title="Restore the snapshot">
+  Sign in and add your S3 bucket again. The snapshots in it appear in the list.
+  Restore the newest as [above](#the-settings-of-tako), and restart Tako.
+
+  Then sign in with an account from the snapshot.
+</Step>
+<Step title="Lead the nodes to the new server">
+  Open the port for agents with [`--expose-grpc`](/guides/nodes#add-a-node).
+  Then point the DNS name of the master at the new server, or [change the
+  address](/guides/nodes#when-the-address-of-the-master-changes) on each node.
+  The nodes need no new token.
+</Step>
+<Step title="Finish">
+  Point the domain of the console at the new server. Enter the credentials of
+  GitHub and notifications again. Check that every node is **Online**.
+</Step>
+</Steps>
+
+Services that ran on the old master itself are listed, but their containers and
+volumes are gone. Deploy them again and restore their backups.
+
+**Without the old secret,** nothing that was encrypted can be read. Start with a
+new installation, enroll every node again and enter all secrets again.
+
+### Without a bucket, from a file
+
+If you only have the file of a snapshot, copy it to the new master:
+
+```bash
+cd /opt/tako
+docker compose stop server
+
+# Only for a file that ends in .age
+age --decrypt -i saved-key.txt -o snapshot.tar.gz snapshot.tar.gz.age
+
+tar -xzf snapshot.tar.gz
+rm -f data/sqlite/tako.db-wal data/sqlite/tako.db-shm
+cp tako.db data/sqlite/tako.db
+docker compose up -d
+```

@@ -1,8 +1,9 @@
 import { HardDrivesIcon } from "@phosphor-icons/react"
 
 import { FieldError, FieldLabel } from "@/components/ui/field"
+import { NodeRoleBadge } from "@/components/nodes/node-role-badge"
 import { cn } from "@/lib/utils"
-import { NODE_ROLE, type ClusterNode } from "@/types/platform"
+import { type ClusterNode } from "@/types/platform"
 
 import { choiceClass, type SectionProps } from "./shared"
 
@@ -58,16 +59,7 @@ export function NodePicker({
                     {node.name}
                   </span>
                 </div>
-                <span
-                  className={cn(
-                    "shrink-0 border px-1.5 py-0.5 tk-label",
-                    node.role === NODE_ROLE.MASTER
-                      ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                      : "border-border bg-muted text-muted-foreground"
-                  )}
-                >
-                  {node.role}
-                </span>
+                <NodeRoleBadge role={node.role} />
               </div>
               <div className="mt-1.5 text-xs text-muted-foreground">
                 {node.draining ? "Draining" : node.location.name}

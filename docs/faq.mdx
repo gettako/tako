@@ -1,73 +1,111 @@
 ---
 title: "FAQ"
-description: "Short answers to the questions people ask before installing Tako."
+description: "Short answers to common questions."
 ---
 
-## Do I need more than one server?
+## Before you install
 
-No. One server runs the master, the console and your applications. Add
-agent nodes when you want more machines; see [Nodes](/guides/nodes).
+### Do I need more than one server?
 
-## What does the master need?
+No. One server runs Tako and your applications. [Add nodes](/guides/nodes) when
+you need them.
 
-1 CPU and 1 GB RAM is enough for the master itself; your applications need
-whatever they need on top. Ubuntu, Debian, Rocky Linux and Arch are the
-tested families, on x86_64 or arm64. The full list is in the
-[Quickstart](/quickstart#requirements). For scale: the whole master stack
-idles at about 160 MiB on the maintainer's production cluster; see
-[Resource usage](/architecture#resource-usage).
+### How big does the server have to be?
 
-## Which ports have to be open?
+The smallest one we have measured has 2 vCPU and 2 GB of RAM. Tako used about 90
+MiB of memory there at idle. A server with 1 GB may work for small things, but
+has not been measured. Builds need the most: a large frontend build can use more
+than a small server has. See [Resource usage](/resource-usage).
 
-`80/tcp` and `443/tcp` on nodes that serve traffic, and `50051/tcp` on the
-master once you add agent nodes. The console stays on the master's own
-loopback address until you give it a domain; see the
-[Quickstart](/quickstart#2-open-the-console). Agent nodes need no inbound
-management port: the agent dials out to the master over mutual TLS.
+### Which systems work?
 
-## Does Tako use SSH to manage my servers?
+Linux on x86_64 or arm64. Ubuntu, Debian, Rocky Linux and Arch are tested.
+Windows and macOS cannot be nodes.
 
-No. A small Go agent on each server connects out to the master. There are
-no SSH keys stored on the master and no port 22 to expose. See
-[Architecture](/architecture).
+### Which ports have to be open?
 
-## What can I deploy?
+80 and 443 for your sites, and 50051 on the master when you add nodes. See
+[Security](/guides/security#which-ports-are-open).
 
-GitHub repositories through a GitHub App, Dockerfiles, Compose stacks and
-pre-built images, including private registries. Releases are
-health-checked, with automatic rollback when a check fails. See
-[Deployments](/guides/deployments).
+### Does Tako use SSH?
 
-## Where does the state live?
+No. An agent on each server connects to the master. No SSH key is stored
+anywhere.
 
-In an embedded SQLite database on the master. There is no PostgreSQL or
-Redis to run next to Tako, and backups are single-file snapshots you can
-send to S3-compatible storage. See [Backups](/guides/backups).
+### Is it ready for production?
 
-## Is it production-ready?
+It runs the production services of its maintainer. It is also pre-1.0 and has
+one master without failover. Read the [limitations](/limitations), take
+snapshots, and decide for yourself.
 
-Tako is pre-1.0 and actively developed. It runs the maintainer's own
-production services across four nodes, but expect breaking changes: take a
-snapshot before every update and read the
-[changelog](https://github.com/gettako/tako/blob/main/CHANGELOG.md). The
-trade-offs are stated plainly in [Limitations](/limitations).
+### What does it cost?
 
-## How does it compare with Coolify or Dokploy?
+Nothing. Tako is open source under [Apache
+2.0](https://github.com/gettako/tako/blob/main/LICENSE). [Tako Pro](/tako-pro)
+is planned as an extra licence for reports and support. Nothing that is free
+today will move to it.
 
-Short version: Tako is smaller, agents dial out instead of being managed
-over SSH, and there is no external database to operate. The long version
-is the [Comparison](/comparison), and the [idle benchmark](/benchmark) has
-measured memory, CPU and disk use.
+## Using it
 
-## What does it cost?
+### What can I deploy?
 
-Nothing. Tako is free and open source under
-[Apache 2.0](https://github.com/gettako/tako/blob/main/LICENSE). You pay
-only for your own servers.
+[Git repositories](/guides/git) with a Dockerfile, [images](/guides/images) and
+[Compose stacks](/guides/compose). There is no catalog of ready-made apps, but
+most of them publish an image or a Compose file.
 
-## Where do I get help?
+### Do I need a Dockerfile?
 
-Start with [Troubleshooting](/guides/troubleshooting). Bugs and feature
-requests go to [GitHub issues](https://github.com/gettako/tako/issues);
-security reports are private, as described in
+Yes, apart from very simple Node.js and Go projects. See [What the repository
+needs](/guides/git#what-the-repository-needs).
+
+### Can I deploy from GitLab?
+
+From a public repository on any Git server, by hand. Private repositories and
+deploys on push work with GitHub only.
+
+### Are there downtimes when I deploy?
+
+No, when the service has no volume it can write to. The old version serves until
+the new one is healthy. A database or a service with a writable volume is
+[stopped first](/guides/deployments#when-the-old-container-stops-first).
+
+### Do I get a preview for every pull request?
+
+No. Every deployed version has a preview address of its own, but pull requests
+are not deployed.
+
+### What happens when the master is down?
+
+Applications on the other nodes keep serving. You cannot deploy until it is
+back. See [Architecture](/architecture#when-something-is-down).
+
+### Can I use my own Traefik, Nginx or Cloudflare?
+
+Cloudflare in front works, see [Behind a
+proxy](/guides/domains#behind-cloudflare-or-another-proxy). Tako's own Traefik
+has to run on ports 80 and 443 of every node that serves sites.
+
+### Where is everything stored?
+
+In one SQLite file on the master. See [Backups](/guides/backups).
+
+## Other tools
+
+### How does it compare with Coolify or Dokploy?
+
+It is smaller, uses no SSH and needs no database of its own. It has no app
+catalog and no build detection. See the [Comparison](/comparison) and the [idle
+benchmark](/benchmark).
+
+### What is Fugu?
+
+An optional web application firewall that blocks attacks before they reach a
+service. It is experimental and on the nightly channel for now. See
+[Fugu](/fugu).
+
+## Help
+
+Start with [Troubleshooting](/guides/troubleshooting). Questions, bugs and
+wishes go to the [issues on GitHub](https://github.com/gettako/tako/issues),
+security problems to the address in
 [SECURITY.md](https://github.com/gettako/tako/blob/main/SECURITY.md).

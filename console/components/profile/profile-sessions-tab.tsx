@@ -169,7 +169,7 @@ export function ProfileSessionsTab() {
         {/* Current Active Session Card */}
         {currentSession && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div className="flex items-center gap-2.5">
                 <div className="text-primary">
                   {getDeviceIcon(currentSession.device, currentSession.browser)}
@@ -190,8 +190,8 @@ export function ProfileSessionsTab() {
                 </div>
               </div>
 
-              <div className="text-right font-mono text-xs text-muted-foreground">
-                <p className="flex items-center justify-end gap-1 font-medium text-foreground">
+              <div className="font-mono text-xs text-muted-foreground max-sm:pl-7 sm:text-right">
+                <p className="flex items-center gap-1 font-medium text-foreground sm:justify-end">
                   <BroadcastIcon className="size-3 text-emerald-500" />
                   <span>{currentSession.lastActive}</span>
                 </p>
@@ -220,14 +220,14 @@ export function ProfileSessionsTab() {
               {otherSessions.map((session) => (
                 <div
                   key={session.id}
-                  className="flex items-center justify-between p-3.5 transition-colors hover:bg-muted/20"
+                  className="flex items-center justify-between gap-3 p-3.5 transition-colors hover:bg-muted/20"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div className="text-muted-foreground">
                       {getDeviceIcon(session.device, session.browser)}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-x-2">
                         <span className="text-xs font-medium text-foreground">
                           {session.device}
                         </span>
@@ -235,7 +235,7 @@ export function ProfileSessionsTab() {
                           {session.browser}
                         </span>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-3 font-mono text-xs text-muted-foreground">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 font-mono text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <GlobeIcon className="size-3" />
                           <span>{session.location}</span>

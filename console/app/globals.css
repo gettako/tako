@@ -576,6 +576,11 @@ table .text-sm {
   background-color: var(--tk-primary-tint);
 }
 
+/* A filled dot or bar: the yellow for text looks brown as a fill. */
+.bg-amber-500 {
+  background-color: var(--tk-warn-fill);
+}
+
 /* Metrics side by side, cut apart by a line at any number of columns. */
 .tk-metrics {
   overflow: clip;

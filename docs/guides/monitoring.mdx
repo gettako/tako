@@ -1,26 +1,20 @@
 ---
 title: "Monitoring"
-description: "Node metrics, live logs, ingress access logs and health checks in Tako."
+description: "See the load of your nodes and services, and how healthy a service was."
 ---
 
-Tako has basic built-in monitoring so you do not need a separate
-metrics stack to answer "is it up, and what is it doing?" It is not a
-replacement for Prometheus/Grafana if you need long retention or
-custom queries and alert rules.
+Tako measures nodes and services by itself. It answers whether something is up
+and what it does right now. For long histories or queries of your own, use a
+tool such as Prometheus next to it.
 
-Times in the console are in the time zone of your browser. The lines of a deployment log and the schedules of crons and backups are in UTC.
+Times in the console are in the time zone of your browser. Logs of a deploy and
+all schedules are in UTC.
 
-## Node metrics
+## Nodes
 
-Each agent streams CPU, RAM, disk and network metrics to the master
-every few seconds. In the console:
-
-- **Nodes** shows a live card per node.
-- Opening a node shows history charts for the last 15 minutes, 1 hour,
-  6 hours or 24 hours.
-
-Every sample is kept for 6 hours, then one average per minute for 7 days.
-Older metrics are deleted.
+**Monitoring** shows the CPU, memory, disk and network of the whole cluster. The
+page of a node shows the same for one node, for the last 15 minutes, 1 hour, 6
+hours or 24 hours.
 
 <img
   className="block dark:hidden"
@@ -33,19 +27,16 @@ Older metrics are deleted.
   alt="The Monitoring page with CPU, memory, disk and network charts of the cluster"
 />
 
-If a node stops reporting, the master marks it **Offline** after about
-15 seconds and records an audit event. Running containers on that node
-keep serving; only management and new deployments to it pause.
+| Kept | For |
+| :--- | :--- |
+| Every sample | 6 hours |
+| One average for each minute | 7 days |
 
-## Service metrics and memory limits
+## Services
 
-The service page shows CPU, memory and network of the last 15 minutes, from the container's own samples at the times they were taken. The master keeps these samples in memory, so they start again after an update or a restart. When a container is gone the numbers stop; they are not carried forward.
-
-If the kernel kills a service for exceeding its memory limit (OOM kill), Docker restarts the container and the service looks healthy again. Tako records each kill: the service overview shows how many happened in the last 24 hours and when the last one was, the API returns `oomKills` and `lastOomAt` on the service, and the audit log gets a `service_oom_killed` entry. If it keeps happening, raise the memory limit under **Settings** or look for a leak.
-
-## Health history
-
-The overview of a service shows its last 24 hours and 7 days: the uptime, and every change between running, restarting, unhealthy, down, stopped and deploying, with its time and cause. Each box stands for one hour or one day and takes the color of the worst state in it; its tooltip says how long each state lasted. The dashboard says since when a service has been failing.
+The **Overview** of a service shows its CPU, memory and network for the last 15
+minutes. The master keeps these numbers in memory, so they start again after it
+restarts.
 
 <img
   className="block dark:hidden"
@@ -58,164 +49,44 @@ The overview of a service shows its last 24 hours and 7 days: the uptime, and ev
   alt="The overview of a service with its health per hour and per day, and its CPU, memory and network"
 />
 
-- Tako checks every 10 seconds and stores changes only, for seven days. A restart that was over between two checks is still recorded, with the times Docker reports.
-- **Restarting** means a container is waiting to be restarted, or restarted three times within five minutes. It ends when the container has stayed up for five minutes. A worker that exits on purpose now and then is recorded as a short restart.
-- Uptime is the time running out of the time running, restarting, unhealthy or down. Stopping a service, deploying it or putting it into maintenance does not lower it.
-- With several containers, one that is restarting or unhealthy is enough for the whole service to count as such.
-- **Down** means the last deploy failed with nothing older serving, no container is running, or the node is offline. Containers on an offline node may still serve; Tako cannot see them.
-- If the master itself was off for more than five minutes, that time is **Unknown** and does not count.
+### Memory limits
 
-## Logs
+When a service uses more than its [memory limit](/guides/scaling), the kernel
+ends it and Docker starts it again. It looks healthy a moment later, so Tako
+counts these events. The **Overview** shows how many there were in the last 24
+hours, and the [audit log](/guides/team#audit-log) has an entry
+`service_oom_killed`.
 
-- **Build and runtime logs** stream live in the service view during and
-  after a deployment. The **Logs** tab shows the last lines of a container;
-  for a Compose stack, pick the container there.
-- **Ingress access logs** from Traefik are parsed by the server and
-  shown in the console's live traffic view, with status-code breakdowns
-  and slow requests highlighted. The same data is available via
-  `GET /api/v1/ingress/access-logs`, and as a stream via
-  `GET /api/v1/events/access-logs`.
+If it happens again and again, raise the limit or look for a memory leak.
 
-### Turn the access log off
+## Health history
 
-The access log is on until an admin turns it off under **Settings → Overview → Traefik access log**. Off removes the `accessLog` key from `traefik.yml` on every node, an access log you set up there yourself included. On adds `accessLog` with `format: json` where the key is missing, and keeps one that is there. Nothing else in the file changes.
+The **Overview** has a row of boxes for the last 24 hours and one for the last 7
+days. A box takes the color of the worst state in that hour or day. Below are
+all changes, with time and cause.
 
-Traefik restarts on each node, one node after the other, and the sites on a node are unreachable for a few seconds. A node that is offline gets the change when it connects again. With the log off, the Live page and the access logs of services show no traffic, and the Live page says so.
+| State | Meaning |
+| :--- | :--- |
+| **Running** | The containers run and pass their health check |
+| **Restarting** | A container waits for a restart, or restarted three times within five minutes |
+| **Unhealthy** | The [health check](/guides/health-checks) fails |
+| **Down** | No container runs, the last deploy failed with nothing older serving, or the node is offline |
+| **Unknown** | The master itself was off for more than five minutes |
 
-## Health checks
+Good to know:
 
-A service can define a health check path (for example `/health`),
-interval, timeout and retries in its settings. The check runs inside
-the container as an HTTP probe. During a deployment, traffic only
-switches to the new container after the check passes; if it never
-passes, the deployment fails and the previous release keeps serving.
+- **Uptime** counts only the time in which the service should run. Stopping it,
+  a deploy and maintenance do not lower it.
+- With several containers, one bad one is enough for the whole service to count
+  as such.
+- A service on an offline node counts as down, although it may still serve. Tako
+  cannot see it.
+- Tako looks every 10 seconds. A restart between two looks is still recorded.
 
-An image without a shell, or with neither `wget` nor `curl`, cannot run
-that probe. The agent then makes the same request over the network during
-the deployment. After it, Tako only sees whether the container runs.
+## The dashboard
 
-Without a health check path, a container that starts is treated as
-healthy — set one for anything you care about.
+The dashboard brings together what needs attention: nodes that are offline,
+services that fail and since when, domains with a certificate problem, and
+backups that are late.
 
-## Live map and visitor countries
-
-**Live** shows each node where you placed it (drag its pin, or set latitude
-and longitude on the node page) and pulses for the requests the node serves,
-taken from the real Traefik access log. Nothing on the page is simulated. Of
-many requests in one second the map shows a few. Errors pulse yellow.
-
-With [Fugu](/fugu), attacks pulse red and have a shield in the log, see
-[Caught requests](/fugu/requests#on-the-live-page).
-
-<img
-  className="block dark:hidden"
-  src="/images/live-light.png"
-  alt="The Live page: a map with the nodes, and the access log under it"
-/>
-<img
-  className="hidden dark:block"
-  src="/images/live-dark.png"
-  alt="The Live page: a map with the nodes, and the access log under it"
-/>
-
-The access log is under the map. Its filters, the export and **Clear log** are in the menus of its header. Health checks, requests from private addresses and requests to the console itself are hidden until you turn that filter off.
-
-By default a request pulses at the node that served it. An admin can turn on
-**Visitor countries** on the Live page to draw each request from the visitor's
-country instead. This needs the country database that is built into the
-server image (DB-IP Lite, CC BY 4.0). The lookup runs on the server, offline;
-only the country code reaches the browser and no address is stored. The
-button does not appear when the image has no database.
-
-Behind Cloudflare or a load balancer, the address Traefik logs is the
-proxy's. Set `forwardedHeaders.trustedIPs` on the Traefik entry points to
-the proxy ranges so Traefik logs the real visitor address, otherwise every
-request resolves to the proxy's country, or to none.
-
-## Domain certificates
-
-Tako reads the certificate Traefik actually serves for each HTTPS domain,
-by connecting to Traefik on the service's node. A healthy certificate is
-read every six hours, anything else every five minutes. The service page
-shows the issuer, the expiry date and the days left, and says so when:
-
-- the certificate has 14 days or less left, or has expired;
-- Traefik should have renewed it already and has not;
-- no certificate was issued, so Traefik serves its default one.
-
-Below that it says why, such as a DNS record that points elsewhere, a closed
-port `80` or a rate limit of Let's Encrypt, with the message from Traefik's log
-of the last day. When you fixed the cause, **Try again** asks for the
-certificate again:
-
-- One that is missing is asked for at once, and nothing goes offline.
-- One that was not renewed needs a restart of Traefik, which takes all sites
-  on the node offline for a few seconds. Without it, Traefik tries once a day.
-
-Let's Encrypt counts failed tries, so fix the cause first. After a rate limit
-only waiting helps.
-
-The dashboard lists every domain in one of these states.
-
-## Alerts
-
-Tako sends messages to Discord, Slack, Telegram or any URL. Configure the channels
-under **Settings → Notifications** and use **Send Test Alert** to check
-them. A test with no channel configured fails instead of reporting success.
-
-Deployment results (live, failed and rolled back) are always sent. So is a
-certificate that comes within 14 days of expiry, once, and again if it
-expires, with the reason when Traefik logged one. The other alerts are rules you can change or turn off on the same
-page:
-
-| Rule                | Fires when                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Node disk is full   | Disk use stays at 85% or more for 5 minutes                                                                        |
-| Node memory is full | Memory use stays at 90% or more for 10 minutes                                                                     |
-| Node is offline     | The agent has not reported for 5 minutes                                                                           |
-| Service is down     | For 5 minutes, a service has no running container, keeps restarting or fails its health check                      |
-| Backup failed       | A cluster snapshot, volume backup or database backup failed, or the S3 upload of a snapshot or database backup did |
-| Backup is overdue   | A scheduled backup did not happen                                                                                  |
-
-Tako checks once a minute. A rule needs three readings in a row to fire and
-three to clear, so one spike sends nothing. You get one message when it
-fires and one when it clears. If the same thing fires again within an hour of
-the last message, Tako waits until the hour is over and only then sends it,
-if the problem is still there.
-
-When a node goes offline you get one alert for the node, not one for each
-service on it. Services in maintenance mode or stopped on purpose do not fire.
-
-If a channel refuses a message, Tako sends it to that channel again, first after
-a minute and then less and less often, up to every 30 minutes. The page shows
-which channel and why until a delivery works again.
-
-### Webhook
-
-**Webhook URL** gets a `POST` with JSON for every message:
-
-```json
-{
-  "event": "alert",
-  "title": "Node alpha is offline",
-  "body": "Offline for more than 5 minutes.",
-  "sentAt": "2026-12-29T08:00:00Z"
-}
-```
-
-`event` is `alert`, `deployment` or `test`. A deployment has no `body`, but
-`service`, `status`, `branch`, `commit`, `durationMs`, `url` and `error`. Any
-`2xx` answer counts as delivered.
-
-With a **Signing Secret**, the header `X-Tako-Signature` holds `sha256=` and the
-HMAC-SHA256 of the body in hex. Compute it over the body as it arrived, before
-parsing it, and refuse a message whose signature differs.
-
-### When the master is down
-
-Alerts run on the master, so it cannot report that it is down itself. Enter the
-address of a monitoring service outside the cluster as **Heartbeat URL**. Tako
-calls it with `GET` every minute, and that service warns you when the calls
-stop. They also stop when Tako cannot check the alert rules. The heartbeat does
-not depend on the other channels being on. Let the service wait a few minutes
-before it warns you, because an update restarts the master.
+To be told about it without looking, set up [alerts](/guides/alerts).

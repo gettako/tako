@@ -415,7 +415,7 @@ export function AuditLogsView() {
         open={selectedEntry !== null}
         onOpenChange={(open) => !open && setSelectedEntry(null)}
       >
-        <DialogContent className="flex max-h-[85vh] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+        <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
           <DialogHeader className="shrink-0 border-b border-border p-5 pr-12 pb-4">
             <DialogTitle className="flex items-center gap-2">
               <ScrollIcon className="size-4 shrink-0 text-primary" />

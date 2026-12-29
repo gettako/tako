@@ -42,6 +42,9 @@ import {
   type ServiceType,
 } from "@/types/platform"
 
+/** Stands for a node without a country. `Flag` draws a globe for it. */
+export const UNKNOWN_FLAG = "/images/flags/UN.png"
+
 export function formatRelativeTime(value?: string | null): string {
   if (!value) return "Never"
   const date = new Date(value)
@@ -183,7 +186,7 @@ export function adaptNode(node: ApiNode): ClusterNode {
     ? {
         code: "CUSTOM",
         name: node.label || placed.city || "Custom location",
-        flag: "/images/flags/UN.png",
+        flag: UNKNOWN_FLAG,
         city: node.label || placed.city || undefined,
         lat: placed.latitude,
         lng: placed.longitude,
@@ -202,14 +205,14 @@ export function adaptNode(node: ApiNode): ClusterNode {
         ? {
             code: "LOCAL",
             name: node.label || "Local Network",
-            flag: "/images/flags/UN.png",
+            flag: UNKNOWN_FLAG,
             country: "Local Network",
             city: node.label || undefined,
           }
         : {
             code: "UNKNOWN",
             name: node.label || "Location not set",
-            flag: "/images/flags/UN.png",
+            flag: UNKNOWN_FLAG,
             city: node.label || undefined,
           }
 

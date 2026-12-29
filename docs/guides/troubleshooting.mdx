@@ -1,109 +1,208 @@
 ---
 title: "Troubleshooting"
-description: "Fixes for the problems seen most often: nodes offline, enrollment failures, unhealthy services, port conflicts."
+description: "What to do when a deploy fails, a site does not open, a node is offline or you cannot sign in."
 ---
 
 ## Where to look first
 
-On any node:
+| Problem with | Look at |
+| :--- | :--- |
+| A deploy | The log in the **Deployments** tab |
+| A running service | The **Logs** tab, then the health history on the **Overview** |
+| A domain | The **Overview**: DNS and certificate |
+| A node | `docker logs --tail 100 tako-agent` on that node |
+| The console or the API | `docker logs --tail 100 tako-server` on the master |
 
-```bash
-docker ps --filter name=tako
-docker logs --tail 100 tako-agent
-```
+`docker ps --filter name=tako` shows whether the containers of Tako run.
 
-On the master, the server and console logs are in the same compose project:
+## Deploys
 
-```bash
-cd /opt/tako && docker compose logs -f server
-```
+### The health check fails
 
-For an issue on GitHub, open the node in the console and choose **Actions → Diagnostics**. The report has the versions, the connection of the agent, disk, memory, Docker, the containers of Tako, certificates, and whether the node reaches the registries and GitHub. It has no environment variables, secrets or logs, but it does name your containers and domains: read it before you post it.
+The log says `Health check FAILED`, with the last output of the container. Usual
+reasons:
 
-## A node shows Offline
+- **The application listens on another port.** Set [App
+  Port](/guides/ports#app-port) to the right one.
+- **It listens on `localhost` only.** It has to listen on `0.0.0.0`.
+- **It stops at once.** An environment variable is missing, or it cannot reach
+  its database. The output in the log tells.
+- **It needs longer to start.** Raise the interval or the number of retries
+  under [Health Checks](/guides/health-checks).
+- **The path does not answer with 200.** Some applications send a redirect or
+  ask for a sign-in there.
 
-The master marks a node offline after about 15 seconds without a heartbeat. Running containers on it keep serving.
+### The build fails or gets killed
 
-1. Check the agent is running: `docker ps --filter name=tako-agent`.
-2. Read its log: `docker logs --tail 100 tako-agent`.
-3. Check the node can reach the master on `50051`: `timeout 5 bash -c '</dev/tcp/<MASTER_IP>/50051' && echo open`. If not, [open the port on the master](/guides/nodes#add-an-agent-node) and in the firewall of your provider.
-4. If the log says the certificate is rejected, the node was removed or its certificate expired. Re-enroll it: [Managing Nodes](/guides/nodes#re-enroll-a-node).
+A build that ends with `Killed` or exit code 137 ran out of memory. Add swap to
+the server, use a bigger one, or build the image [in your CI](/guides/ci).
 
-## The agent loops with "CA fingerprint missing"
+A deploy that takes longer than 15 minutes is stopped.
 
-The agent has no certificate and no fingerprint to enroll with.
+### Not started: this node has ... free
 
-- **On an agent node:** open the node in the console, choose **Actions → Enroll again** and run the command. It includes `--ca-fingerprint`.
-- **On the master after updating from an older install:** the agent should enroll itself from the bootstrap directory. Restart the stack (`cd /opt/tako && docker compose up -d`) so the server writes the token first, and check that the server and agent share `/etc/tako/traefik/dynamic`.
+The node has too little disk or memory, and the deploy did not start, to protect
+what runs. Free space with **Actions → Prune Docker cache** on the page of the
+node, or change the [deploy limits](/guides/deployments#free-disk-and-memory).
 
-## Enrollment fails
+### A push does not deploy
 
-- The token is single use and valid for an hour. Generate a new one.
-- A token created for one node cannot enroll another.
-- Repeated attempts from one address are rate limited. Wait a minute.
-- The fingerprint must come from the same master you connect to.
+1. Was the service deployed once by hand? The first deploy is always yours.
+2. Does the console have a domain with HTTPS? GitHub has to reach it.
+3. Look at **Service Settings → General → Deploy Triggers**: the branch, the
+   watch paths, or the tag pattern may not match. Skipped pushes are in the
+   history.
+4. On GitHub, open the settings of your app and its **Advanced** tab. The recent
+   deliveries show the answer of Tako. `404` means a wrong address: it has to
+   end in `/api/v1/webhooks/github`. `401` means that the secret does not match,
+   so disconnect the app in Tako and connect it again.
 
-## The agent install fails with "port 80/443 is already in use"
+### GitHub shows an error page after you install or change the app
 
-Another proxy owns the ports. Stop it, or install the agent without Traefik: add `--no-traefik` to the install command. The node joins and deploys normally but does not route domains until you run `install.sh --enable-traefik` after the ports are free. Do not use `--skip-port-check` for this: Traefik would fail to bind right after. See [Managing Nodes](/guides/nodes).
+The change is saved. GitHub only fails to bring you back. This happens with apps
+made by Tako v0.6.5 or older. Fix it once:
 
-## A node shows "No ingress" or "Ingress down"
-
-- **No ingress**: the agent node was installed with `--no-traefik`. Run `curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik` when ports `80` and `443` are free.
-- **Ingress down**: `tako-traefik` is not running. Check `docker logs tako-traefik` on the node; a bind error on `:80` or `:443` means another process has the port (`sudo ss -ltnup | grep -E ':(80|443)\b'`).
-
-## A domain shows "Not routed" or cannot be added
-
-The service runs on a node without Traefik (**No ingress**), so Tako cannot route a domain there. Enable Traefik on the node (`curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik`), or route the hostname in the ingress that owns ports `80` and `443`. Domains that were added before stay listed and can be removed.
-
-## A service keeps restarting but looks healthy
-
-Check the service overview for an out-of-memory warning, or the audit log for `service_oom_killed`. The kernel kills a process that exceeds the memory limit and Docker restarts the container. Raise the limit in the service settings. See [Monitoring](/guides/monitoring).
-
-## Push or tag deploys do not start
-
-Open the GitHub App's **Advanced** tab on GitHub and check recent deliveries. A `404` means the webhook URL is wrong: it must end in `/api/v1/webhooks/github`. Apps created by an older version are corrected the next time repositories are synced (**Settings → Git Providers**). `401 invalid signature` means the secret does not match; reconnect the app.
-
-## GitHub shows an error page after you install or change the app
-
-The change itself is saved; the account and its repositories show up in **Settings → Git Providers**. GitHub only fails to bring you back to Tako. Apps created with v0.6.5 or older have a Setup URL that can cause this. GitHub does not let Tako change it, so set it once:
-
-1. Open **Settings → Git Providers** in Tako and click **Open app settings**. Without that note, find the app on GitHub under **Settings → Developer settings → GitHub Apps** of the account that owns it.
-2. Under **Post installation**, set the **Setup URL** to `https://<your-console-domain>/settings`, with nothing after it.
+1. Open **Settings → Git Providers → Open app settings** in Tako.
+2. Under **Post installation**, set the **Setup URL** to
+   `https://<YOUR_CONSOLE_DOMAIN>/settings`, with nothing after it.
 3. Select **Redirect on update** and save.
 
-## A service stays unhealthy
+## Sites
 
-When a node goes offline its services are marked unhealthy. They return to healthy on the first heartbeat that reports a running container for them. If one does not:
+### A domain does not open
 
-1. Confirm the node is **Online**.
-2. Open the service and check the container is running and its health check passes.
-3. Check the health check path and port in the service settings.
+| You see | Reason |
+| :--- | :--- |
+| The browser cannot find the site | The DNS record is missing or not spread yet |
+| "This domain is not in use" | The domain is not set on a service, or points to another node than the one of its service |
+| A certificate warning | No certificate yet, see [When there is no certificate](/guides/domains#when-there-is-no-certificate) |
+| `502` | The service runs, but does not answer on its port. Check the [App Port](/guides/ports#app-port) |
+| Any other page of Tako | See [What visitors see](/guides/domains#what-visitors-see-when-nothing-answers) |
 
-## A published port is not reachable
+### A domain shows "Not routed" or cannot be added
 
-If a host port is already in use on the node, the deploy log shows `host port conflict` and names the binding that was dropped. The other ports stay published. Free the port, or choose another host port, and redeploy.
+The node has no Traefik. See [A node without
+Traefik](/guides/nodes#a-node-without-traefik).
 
-To see what is using a port: `sudo ss -ltnup | grep :<PORT>`.
+### A published port cannot be reached
 
-## The console cannot be reached after an update
+The log of the deploy names a port that was left out because it is taken. Choose
+another host port, or find out who has it:
 
-The console restarts during a master update and takes a minute or two. If it stays down, check `cd /opt/tako && docker compose ps` and the server logs.
+```bash
+sudo ss -ltnup | grep :<PORT>
+```
 
-## Removing a node fails with "agent is offline"
+If it was published, check the firewall of your provider.
 
-Cleaning up a machine needs its agent online. Detach the node instead, then run `install.sh --uninstall` on the machine. See [Uninstall](/guides/uninstall).
+## Services
 
-## You forgot the admin password
+### A service restarts again and again
+
+Look at the **Logs** tab for the reason, and at the **Overview** for a note
+about memory. If the kernel ended it because of its [memory
+limit](/guides/scaling), raise the limit or look for a leak.
+
+### A service stays unhealthy
+
+Services on a node that was offline are healthy again soon after it is back. If
+one is not, test its [health check](/guides/health-checks) with **Test Health
+Probe Now**.
+
+### A job runs twice
+
+The version before may [still
+run](/guides/deployments#the-version-before-stays-for-a-while).
+
+## Nodes
+
+### A node shows Offline
+
+Its applications keep running. On that node:
+
+1. See whether the agent runs: `docker ps --filter name=tako-agent`. If not,
+   `cd /opt/tako && docker compose up -d`.
+2. Read its log: `docker logs --tail 100 tako-agent`.
+3. Test the way to the master:
+
+   ```bash
+   timeout 5 bash -c '</dev/tcp/<MASTER_IP>/50051' && echo open || echo closed
+   ```
+
+   If it is closed, [open the port](/guides/nodes#add-a-node) on the master and
+   in the firewall of your provider.
+4. If the log says that the certificate was refused, [enroll the node
+   again](/guides/nodes#bring-back-a-node-that-lost-its-certificate).
+
+### A new node does not join
+
+- The token works once and for an hour. Get a new command from the console.
+- A token from **Enroll again** works only for that one node.
+- The command has to come from the same master.
+- After several tries from one address, wait a minute.
+- "CA fingerprint missing" means that the command was incomplete. Copy it again.
+
+### Port 80/443 is already in use
+
+Another web server has the ports. Stop it, or [join without
+Traefik](/guides/nodes#a-node-without-traefik). Do not use `--skip-port-check`
+for this: Traefik could not start.
+
+### Ingress down
+
+Traefik does not run on that node. Its log says why:
+
+```bash
+docker logs --tail 50 tako-traefik
+```
+
+Often another program took port 80 or 443, or there is a mistake in
+`traefik.yml`.
+
+### A node cannot be removed because it is offline
+
+Choose **Detach only**, then clean up on the machine itself, see
+[Uninstall](/guides/uninstall).
+
+## Console
+
+### The console does not open
+
+After an update, give it two minutes. Then look on the master:
+
+```bash
+cd /opt/tako
+docker compose ps
+docker compose logs --tail 50 server console
+```
+
+Without a domain, it answers only through the [tunnel](/quickstart). With a
+domain, check that the DNS record points to the master.
+
+### You forgot the admin password
 
 On the master, run:
 
 ```bash
-tako user reset-password admin@example.com
+tako user reset-password you@example.com
 ```
 
-It asks for the new password twice (at least 8 characters), signs that account out everywhere, removes its passkeys, and records the reset in the audit log. Add `--generate` to get a random password printed once instead. The `tako` command is installed by the installer; on a master installed before it existed, run the same thing directly:
+It asks for the new password twice, signs the account out everywhere and removes
+its passkeys. Add `--generate` to get a random one.
+
+If the command is not there, because Tako was installed a long time ago:
 
 ```bash
-docker exec -it tako-server /app/tako-server user reset-password admin@example.com
+docker exec -it tako-server /app/tako-server user reset-password you@example.com
 ```
+
+## Ask for help
+
+Search the [issues](https://github.com/gettako/tako/issues), or open a new one.
+Add the version from the bottom of the menu, what you did and what happened.
+**Actions → Diagnostics** on the page of a node, on the nightly channel, makes a
+report for this. It holds no secrets and no logs, but the names of your
+containers and domains. Read it before you post it.
+
+Report security problems
+[privately](/guides/security#report-a-security-problem).

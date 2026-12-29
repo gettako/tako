@@ -10,7 +10,8 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx"
 
 ## Environment of the master
 
-Add these to `/opt/tako/.env` on the master and restart it.
+Add these to the service `server` in `/opt/tako/docker-compose.yml` on the master, as
+described in [Change a variable](/guides/configuration#change-a-variable).
 
 | Variable                       | Default | Meaning                                                                            |
 | :----------------------------- | :------ | :--------------------------------------------------------------------------------- |
@@ -24,8 +25,8 @@ The master keeps 100,000 caught requests at most, and 20,000 for each service.
 A CDN such as Cloudflare hides the address of the visitor. Two settings bring
 it back:
 
-1. Traefik has to trust the CDN, so that it passes `X-Forwarded-For` on:
-   [`forwardedHeaders.trustedIPs`](https://doc.traefik.io/traefik/routing/entrypoints/#forwarded-headers).
+1. Traefik has to trust the CDN, so that it passes `X-Forwarded-For` on, see [Real
+   visitor addresses](/guides/traefik#real-visitor-addresses).
 2. `TAKO_FUGU_TRUSTED_PROXIES` names the same networks for Fugu.
 
 Until both are set, Fugu takes the CDN for one visitor. Do not use bans then.

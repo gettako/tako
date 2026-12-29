@@ -59,7 +59,7 @@ export function CodeHighlighter({
       )}
     >
       {showCopy && (
-        <div className="absolute top-2.5 right-2.5 z-10">
+        <div className="flex justify-end px-2.5 pt-2.5 sm:absolute sm:top-2.5 sm:right-2.5 sm:z-10 sm:p-0">
           <Button
             type="button"
             size="sm"

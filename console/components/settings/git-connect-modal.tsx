@@ -203,7 +203,7 @@ export function GitConnectModal({
                 <FieldError id="git-target-org-error" className="text-xs">
                   {errors.targetOrg}
                 </FieldError>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">
                   The App will be registered in your organization settings
                   (github.com/organizations/{targetOrg || "org"}
                   /settings/apps/new).

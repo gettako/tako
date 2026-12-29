@@ -1,9 +1,12 @@
 ---
 title: "Nodes"
-description: "Add, re-enroll, rename and remove agent nodes."
+description: "Add servers to the cluster, look after them and remove them."
 ---
 
-The **Topology** view of the **Nodes** page shows the master, its workers and the services on each of them:
+import { Nightly } from "/snippets/nightly.jsx";
+
+One server is a complete setup. Add another when you need more room, another
+location, or a separate machine for a client.
 
 <img
   className="block dark:hidden"
@@ -16,106 +19,121 @@ The **Topology** view of the **Nodes** page shows the master, its workers and th
   alt="The topology of a cluster: the master on the left, the workers on the right, with the services of each node"
 />
 
-## Add an agent node
+The page **Nodes** shows them as cards, as a table, or as this topology.
 
-A new master accepts agents only from itself. Before the first agent node, run this on the master:
+## Add a node
 
-```bash
-curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
-```
+The new server needs Linux, root access, and a way out to the master on port
+`50051`. If it will serve websites, ports 80 and 443 have to be free on it and
+open in the firewall. It needs no open port for Tako, and no SSH key goes to the
+master.
 
-It opens port `50051` on all addresses and restarts only `tako-server`; your services keep running. If your provider has a firewall, allow `50051/tcp` there. Mutual TLS protects the port; to limit who can connect as well, see [Security](/guides/security#the-agent-port). You can also add `--expose-grpc` when you install the master.
+<Steps>
+<Step title="Open the master for agents, once">
+  A new master accepts agents only from itself. Before you add the first node,
+  run this **on the master**:
 
-Then open **Nodes → Connect node** and run the command on the new server:
+  ```bash
+  curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
+  ```
 
-```bash
-curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
-  --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
-```
+  It opens port `50051` and restarts only `tako-server`. If your provider has a
+  firewall, allow `50051/tcp` there. Mutual TLS protects this port. To limit who
+  can connect as well, see [The agent port](/guides/security#the-agent-port).
+</Step>
+<Step title="Get the command">
+  Open **Nodes → Connect Node**. The dialog shows a command with a token. The
+  token works once and expires after an hour.
+</Step>
+<Step title="Run it on the new server">
+  Paste the command there as root. It installs Docker if needed, the agent and
+  Traefik. After a few seconds the node shows as **Online**.
+</Step>
+</Steps>
 
-The token works once and expires after an hour. Generate a new one if it expires or fails. The fingerprint identifies your master's CA; do not reuse one from a different cluster.
+<img
+  className="block dark:hidden"
+  src="/images/connect-node-light.png"
+  alt="The Connect node dialog with the install command, its token and the fingerprint of the master"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/connect-node-dark.png"
+  alt="The Connect node dialog with the install command, its token and the fingerprint of the master"
+/>
 
-## Join an agent node without Traefik
+The fingerprint in the command makes sure that the agent talks to your master
+and to no other. A command from one cluster does not work in another.
 
-Use this when ports `80` and `443` are held by another platform that you are migrating away from. Add `--no-traefik` to the install command:
+## Look after a node
 
-```bash
-curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent --no-traefik \
-  --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
-```
+Open a node for its load, containers, [Traefik files](/guides/traefik) and
+[Fugu](/fugu/install):
 
-The installer skips the port `80`/`443` check and installs only the agent. The node enrolls and deploys services as usual, but **domains and HTTPS are not routed on it**: the console marks it **No ingress**, and Tako refuses to add a domain to a service on it (HTTP 409, code `no_ingress`). Domains that were there before stay listed as **Not routed** and can be removed. `--no-traefik` is only for agent nodes; the master always runs Traefik.
+<img
+  className="block dark:hidden"
+  src="/images/node-light.png"
+  alt="The page of a node with its CPU, memory and disk use and charts of the last 15 minutes"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/node-dark.png"
+  alt="The page of a node with its CPU, memory and disk use and charts of the last 15 minutes"
+/>
 
-Route files for your domains are still written, so once Traefik starts they take effect. After the other platform has released the ports and you have moved your stacks over:
+**Actions** on this page has:
+
+| Action | What it does |
+| :--- | :--- |
+| Rename <Nightly /> | Gives the node a name for the console. The hostname stays |
+| Deploy limits <Nightly /> | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
+| Diagnostics <Nightly /> | A report to paste into an issue, without secrets or logs |
+| Drain node | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys |
+| Update agent | [Updates Tako](/guides/upgrading) on this node only |
+| Enroll again | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect |
+| Prune Docker cache | Deletes images without a name and build leftovers. Volumes and containers stay |
+| Remove Node | See [below](#remove-a-node) |
+
+The location of a node is only for the [Live map](/guides/live-traffic). Tako
+finds the country from its public IP address, and you can set the place yourself
+with **Edit location**.
+
+## When a node is offline
+
+After about 15 seconds without a sign from the agent, the node shows as
+**Offline**. Its containers keep serving. You cannot deploy to it until it is
+back. See [Troubleshooting](/guides/troubleshooting#a-node-shows-offline).
+
+### Bring back a node that lost its certificate
+
+This happens when the folder `/opt/tako/data/agent` was deleted, or when a node
+was offline until its certificate of 90 days ran out.
+
+1. Open the node and choose **Actions → Enroll again**.
+2. Run the command on that server. Its Traefik can keep running.
+
+It comes back as the same node, with its services. Do not use **Connect Node**
+for this, because that adds a new one. If that already happened,
+[remove](/guides/uninstall#remove-a-node-in-the-console) the second one with
+**Detach only** and enroll the old one again.
+
+## A node without Traefik
+
+If another program uses ports 80 and 443 on a server, such as a platform you are
+moving away from, add `--no-traefik` to the command from the dialog. The agent
+joins and can deploy, but domains and HTTPS do not work on that node. It shows
+**No ingress**, and Tako refuses to add a domain there. The master always runs
+Traefik.
+
+When the ports are free, run this on the node:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
 ```
 
-This adds Traefik to the node and restarts the agent container. It does not need a token: the agent keeps its identity and data. The node shows **No ingress** until the agent reports Traefik as running, a few seconds later. If Traefik cannot bind `80`/`443`, the command fails and prints the Traefik log; the node shows **Ingress down**.
-
-Uninstalling works the same as for any agent node.
-
-## Move routes from another Traefik
-
-An agent node can take over apps that run behind your own Traefik. They keep running outside Tako; only the proxy in front of them changes. Tako reads route files from `/etc/tako/traefik/dynamic`, not from `/etc/traefik` on the host, so your old files stay as they are.
-
-The apps are not reachable between steps 3 and 5. Prepare steps 1 and 2 first, and keep the old Traefik until the end: starting it again is the way back.
-
-1. Join the node with `--no-traefik`, as above. The old Traefik keeps serving.
-2. Check the names in your routes. Tako has the entrypoints `web` (80) and `websecure` (443) and the certificate resolver `letsencrypt`. A route that uses another name does not work until you change it.
-   - **Routes in files**: copy the files with the routers, services and middlewares to `/etc/tako/traefik/dynamic/`. Give a file a name that no Tako service has, because the route of a service is stored as `<service>.yml`. A service URL must use the container name, such as `http://my-app:80`.
-   - **Routes in Docker labels**: there is nothing to copy. The container needs the label `traefik.enable=true`.
-3. Stop the old Traefik.
-4. Connect every app container to the network `tako-network`. Do this after step 3: the old Traefik can lose the route of a container that is in two networks. In a Compose file, keep the networks the app already has:
-
-   ```yaml
-   services:
-     my-app:
-       networks: [default, tako-network]
-   networks:
-     tako-network:
-       external: true
-   ```
-
-5. Start Tako's Traefik:
-
-   ```bash
-   curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
-   ```
-
-Leave `acme.json` where it is. Tako requests new certificates, which works once the domains point to this node and port `80` is open; until then a browser warns about the certificate. What is set in the old `traefik.yml` itself, such as plugins, other entrypoints and DNS challenges, does not move with the routes.
-
-These apps are not in the console. To deploy and update them with Tako, create a service for each one and remove the old route when its domain is set there.
-
-## Change Traefik's configuration
-
-**Traefik Config** on the page of a node edits the Traefik files of that node, a worker's too. A route file in `/etc/tako/traefik/dynamic` takes effect when it is saved. `traefik.yml` is read when Traefik starts: save it, then **Restart Traefik**. The sites on the node are unreachable for a few seconds, and Tako checks that Traefik keeps running.
-
-<Warning>
-A mistake in `traefik.yml` stops Traefik on that node, and every site on it is offline until the file is fixed. **Validate** finds broken YAML, not a setting Traefik does not know. When Traefik does not come back, the restart shows what Traefik said: fix the file and restart again.
-</Warning>
-
-On a worker, `traefik.yml` can be at most 64 KB, and the agent needs this release.
-
-## What a node needs
-
-- Docker (the installer sets it up) and outbound access to the master on `50051`, which you [open on the master](#add-an-agent-node) first.
-- `80` and `443` free and open if the node serves web traffic. If another proxy owns them, join the node [without Traefik](#join-an-agent-node-without-traefik).
-- No inbound management port and no SSH key on the master.
-
-## Re-enroll a node
-
-A worker that lost its state (`/opt/tako/data/agent`) or whose certificate is no longer accepted needs a fresh token. The console shows it as offline.
-
-1. Open the node in **Nodes** and choose **Actions → Enroll again**.
-2. Run the command on the server of that node. Its Traefik can keep running.
-
-The machine comes back as the same node, and its services stay on it. Do not use **Connect node** here: that token is for a new node.
-
-If the machine already came back as a second node, use [**Remove node → Detach only**](/guides/uninstall) on the second one, the one without your services. Then enroll the offline one again.
-
-Certificates renew automatically at two thirds of their 90 days, as long as the node is online. A node that stayed offline past expiry must be re-enrolled.
+It needs no token. If Traefik cannot start, the command shows its log, and the
+node shows **Ingress down**. To take routes with you, see [Move from another
+Traefik](/guides/traefik#move-from-another-traefik).
 
 ## Rotate the internal CA
 
@@ -135,55 +153,20 @@ agent port to your nodes during the transition. The old authority is
 trusted until you retire it. Restoring an older snapshot of the same
 installation keeps the current authority.
 
-## Change the master's address
+## When the address of the master changes
 
-Agents connect to the address in `TAKO_MASTER_URL`. If the master's IP or DNS name changes, an admin reissues the server certificate with the new name (the API call needs an admin session):
+On each node, change `TAKO_MASTER_URL` in `/opt/tako/.env`, then run:
 
 ```bash
-curl -X POST http://<MASTER>:8080/api/v1/nodes/server-cert/regenerate \
-  -H "Content-Type: application/json" \
-  -H "Cookie: tako_session=<SESSION>" \
-  -d '{"hosts": ["master.example.com", "203.0.113.10"]}'
+cd /opt/tako && docker compose up -d agent
 ```
 
-Set `TAKO_GRPC_SANS` on the master too, so the name is included whenever the server starts. Then update `TAKO_MASTER_URL` on each agent node and restart its agent. The CA does not change, so agents do not need a new token.
-
-## Move a service to another node
-
-An admin can move a service under **Service Settings → Danger Zone → Move to
-node**. Tako deploys the running revision on the new node, waits until it is
-healthy, and only then removes the containers and routes from the old one. If
-the deploy fails or is cancelled, the service keeps running where it was.
-Domains, environment variables and deployment history stay with the service.
-
-- Only services without state can move. Databases, Compose stacks and
-  services with a volume or bind mount are refused, because their data would
-  stay behind.
-- Both nodes must be online. A service with domains needs a node with ingress.
-- Traffic reaches a node through DNS. The dialog lists the domains that do
-  not point to the new node yet. They stop working when the move completes,
-  until you change their A records, so lower the TTL beforehand.
-- The service gets a new `sslip.io` address, since that contains the node's IP.
-
-## Empty a node
-
-Before maintenance, or before you remove a node, an admin can choose
-**Drain node** on its page, under **Actions**. From then on nothing new is deployed to it: new
-services, redeploys, rollbacks, pushes and moves to it are refused, and its
-services are not autoscaled. The console marks it **Draining** wherever it is
-listed.
-
-Pick a node for its services to move to. Tako moves every service that
-[can move](#move-a-service-to-another-node), two at a time, and lists the ones
-that stay with the reason. Use **Move services** again for another target, or
-after you have dealt with what stayed.
-
-What stays keeps running. The node shows **Drained** once no service is left on
-it and the old containers are gone, so it can be switched off or removed. **Stop
-draining** returns it to normal. Moves that have already started still finish.
+Agents recognize the master by its fingerprint and not by its address, so they
+need no new token. If you use a DNS name for the master from the start, you only
+have to change its record.
 
 ## Remove a node
 
-Choose between detaching the node and cleaning up the machine. The options, what they delete, and the manual command for an offline machine are in [Uninstall](/guides/uninstall).
-
-Removing a node revokes its certificate at once and closes its open connection.
+[Move its services away](/guides/move-services#empty-a-node) first, if you want
+to keep them. Then choose **Remove Node**, either with a clean-up of the machine
+or as **Detach only**. [Uninstall](/guides/uninstall) explains both.

@@ -1,0 +1,79 @@
+---
+title: "Ports"
+description: "Set the port of your application, publish other ports, and close the ones nobody should reach."
+---
+
+Everything on this page is under **Service Settings → Networking & Ports**. A
+change applies with the next deploy.
+
+## App Port
+
+**App Port** is the port your application listens on inside its container, such
+as 3000 for Next.js. Traefik sends the requests of your domains there, and the
+health check uses it. The default is 80.
+
+The application has to listen on `0.0.0.0`. One that listens on `127.0.0.1`
+inside the container cannot be reached.
+
+<Warning>
+  Tako also publishes the App Port on all addresses of the node when a service
+  was created in the console. A service with App Port 3000 then answers on
+  `http://<NODE_IP>:3000` too, past your domain, its password and its rate
+  limit. Only the App Port of a service that was created through the API with a
+  domain, or with the type `database`, stays closed.
+</Warning>
+
+### Close the App Port
+
+The console has no switch for it. There are three ways:
+
+- **Bind it to the node only.** Add a port mapping with the App Port as
+  **Container Port**, any free **Host Port** and the **Host IP** `127.0.0.1`. It
+  takes the place of the open one.
+- **Use the API.** Set `publishToHost` to `false`:
+
+  ```bash
+  curl -X PATCH "https://console.example.com/api/v1/services/<SERVICE_ID>" \
+    -H "Authorization: Bearer <TOKEN>" \
+    -H "Content-Type: application/json" \
+    -d '{"publishToHost": false}'
+  ```
+
+- **Use the firewall of your provider** to allow only 80, 443 and what you need.
+  A firewall on the server itself, such as UFW, does not block published ports,
+  because Docker passes them on before it.
+
+Deploy the service afterwards. Domains keep working in all three cases.
+
+## Publish another port
+
+For anything that is not a website, such as a game server or DNS, add a port
+mapping:
+
+| Field | Meaning |
+| :--- | :--- |
+| Host Port | The port on the node |
+| Container Port | The port inside the container |
+| Protocol | TCP or UDP |
+| Host IP | Who can reach it. Empty is everyone, `127.0.0.1` is only the node itself |
+
+One host port can belong to one service only. If it is taken, Tako leaves that
+mapping out, keeps the others and names it in the log of the deploy. Ports 80
+and 443 belong to Traefik.
+
+## Ports in a Compose file
+
+Ports under `ports:` in a Compose file are published as Docker does it: on all
+addresses, unless you write `127.0.0.1:5432:5432`. For a website use `expose`
+and a [domain](/guides/compose#domains) instead.
+
+## Services that talk to each other
+
+- **In one Compose stack,** containers reach each other by the names in the
+  file.
+- **A database** is reachable from services on the same node as
+  `tako-app-<service>`, see [Databases](/guides/databases#connect-to-it).
+- **Other services** have no fixed internal name, because the name of the
+  container changes with every version. Use the domain of the service, or put
+  both in one Compose stack.
+- **Between nodes** there is no private network. Use domains.

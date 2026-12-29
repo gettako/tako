@@ -25,8 +25,9 @@ Tako warns you before the installation when less than 512 MB of memory is
 free. You can go on, but your services may run out of memory.
 
 Fugu and CrowdSec run all the time, even while no service uses them. In our
-test with ordinary requests they used up to 165 MB together with Standard and
-up to 325 MB with Strict. Under attack they need more, so Tako limits Fugu to
+[test](/resource-usage) on a server with 2 GB, Tako and Fugu together used up to
+354 MiB with Standard and up to 302 MiB with Strict, compared with 91 MiB for Tako
+alone. CrowdSec also takes CPU: up to one core with Strict. Tako limits Fugu to
 1 GB, and CrowdSec to 512 MB, or 768 MB with Strict. A container that reaches
 its limit starts again instead of taking the memory of your services.
 

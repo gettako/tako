@@ -469,7 +469,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
         open={!!selectedCron}
         onOpenChange={(open) => !open && setSelectedCron(null)}
       >
-        <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col">
+        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <TerminalIcon className="size-4 text-primary" />

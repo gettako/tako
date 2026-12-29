@@ -1,0 +1,130 @@
+---
+title: "Traefik"
+description: "Change the configuration of Traefik, restart it, and move routes from another Traefik."
+---
+
+import { Nightly } from "/snippets/nightly.jsx";
+
+Tako runs its own Traefik on every node and writes its routes. You need this
+page only for what the console has no setting for.
+
+## The files
+
+| File on the node | Content | Takes effect |
+| :--- | :--- | :--- |
+| `/etc/tako/traefik/traefik.yml` | Entry points, certificates, access log | After a restart |
+| `/etc/tako/traefik/dynamic/*.yml` | Routes. Tako writes one for each service | At once |
+| `/etc/tako/traefik/acme.json` | The certificates | Do not edit |
+
+Edit them in the console: open the node and choose **Traefik Config**. <Nightly
+/> `traefik.yml` of a worker can be changed there too, up to 64 KB, and
+**Validate** finds mistakes in the YAML.
+
+A route of your own goes into a new file in the `dynamic` folder. Do not give it
+the name of a service, because Tako writes `<service>.yml` itself.
+
+After you changed `traefik.yml`, choose **Restart Traefik**. The sites of the
+node are unreachable for a few seconds.
+
+<Warning>
+  A mistake in `traefik.yml` stops Traefik, and every site on that node is
+  offline until you fix it. **Validate** checks the YAML only, not whether
+  Traefik knows a setting. If Traefik does not come back, the console shows what
+  it said.
+</Warning>
+
+## Real visitor addresses
+
+Behind Cloudflare or a load balancer, Traefik sees the address of that proxy
+instead of your visitor. Add the networks of the proxy to both entry points in
+`traefik.yml`, then restart Traefik:
+
+```yaml
+entryPoints:
+  web:
+    address: ":80"
+    forwardedHeaders:
+      trustedIPs: ["203.0.113.0/24"]
+  websecure:
+    address: ":443"
+    forwardedHeaders:
+      trustedIPs: ["203.0.113.0/24"]
+    http:
+      tls:
+        certResolver: letsencrypt
+```
+
+Your provider publishes its networks. Keep the rest of the file as it is. Fugu
+has a [setting of its own](/fugu/reference#behind-a-cdn) for this.
+
+## Turn the access log off
+
+Tako reads the access log of Traefik for the [Live page](/guides/live-traffic).
+<Nightly /> An admin can turn it off for all nodes under **Settings → Overview →
+Traefik access log**. Traefik restarts on one node after the other, and the
+sites on a node are unreachable for a few seconds. A node that is offline gets
+the change when it connects again.
+
+This removes the key `accessLog` from `traefik.yml`, also one you wrote
+yourself. Turning it on adds it again.
+
+## Update Traefik
+
+A Tako release is tested with one version of Traefik. If a node has an older
+one, update it under **Settings → Overview → Update Tako → Traefik**.
+Certificates and routes stay.
+
+## Move from another Traefik
+
+A server that already runs a Traefik can join Tako without moving its
+applications first. They keep running outside Tako, and only the proxy in front
+of them changes. Between steps 3 and 5 they are not reachable. Keep the old
+Traefik until the end: starting it again is the way back.
+
+<Steps>
+<Step title="Join the node without Traefik">
+  Follow [A node without Traefik](/guides/nodes#a-node-without-traefik). The old
+  one keeps serving.
+</Step>
+<Step title="Prepare the routes">
+  Tako has the entry points `web` (80) and `websecure` (443) and the certificate
+  resolver `letsencrypt`. Change other names in your routes.
+
+  - **Routes in files:** copy the routers, services and middlewares to
+    `/etc/tako/traefik/dynamic/`. The address of a service uses the name of its
+    container, such as `http://my-app:80`.
+  - **Routes in Docker labels:** there is nothing to copy. The container needs
+    the label `traefik.enable=true`.
+</Step>
+<Step title="Stop the old Traefik">
+  From now on the applications are not reachable, until step 5.
+</Step>
+<Step title="Connect the containers">
+  Every application has to join the network `tako-network`. Do this only now,
+  because the old Traefik can lose a container that is in two networks. In a
+  Compose file:
+
+  ```yaml
+  services:
+    my-app:
+      networks: [default, tako-network]
+  networks:
+    tako-network:
+      external: true
+  ```
+</Step>
+<Step title="Start Tako's Traefik">
+
+  ```bash
+  curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
+  ```
+</Step>
+</Steps>
+
+Leave the old `acme.json` where it is. Tako asks for new certificates once the
+domains point to this node and port 80 is open. Until then browsers warn about
+the certificate. Plugins, other entry points and DNS challenges of the old
+`traefik.yml` do not move.
+
+These applications are not in the console. To manage them with Tako, create a
+service for each one, and remove the old route when you add its domain there.

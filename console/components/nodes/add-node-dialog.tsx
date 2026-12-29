@@ -114,9 +114,9 @@ export function AddNodeDialog({
 
         <div className="space-y-4 py-2">
           <div>
-            <div className="flex items-center justify-between pb-1.5 font-mono text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 pb-1.5 font-mono text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5 font-medium text-foreground">
-                <TerminalIcon className="size-3.5" />
+                <TerminalIcon className="size-3.5 shrink-0" />
                 {node
                   ? "Run on the server of this node:"
                   : "Run on your Linux host with Docker installed:"}

@@ -231,7 +231,7 @@ The theme is Paper and Night: white in light, the Night page of the brand in dar
 
 Rust draws lines, as the arms do in the logo: the line in the navigation and the icon it leads to, the links between the master and its workers in the topology and on the Live map, the line under a text link, and the map of the sign-in page. It never fills a button, a label or a meter, where it could pass for a warning. Small text in rust uses `brand-text`. The logo is a slate arch, the color of the text, with two rust arms; on dark surfaces the arch turns off-white and the rust lighter. The primary color is close to the text color, so a text link is always underlined.
 
-Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance. A yellow bar uses `warn-fill`, because the yellow for text looks brown in a bar.
+Green, yellow and red mean ok, warning and danger, and nothing else. An operator has to see a failed service at a glance. A yellow dot or bar uses `warn-fill`, because the yellow for text looks brown as a fill. An environment, a role or a type of service is no status, so it stays neutral.
 
 In a chart, each metric keeps one color on every page: CPU rust, memory blue, network teal, disk plum. The four stay apart for color-blind readers in light and dark (every pair was checked in a simulation of color blindness). The name of the metric is always written beside them. A second line in the same chart, such as outgoing traffic, is slate and dashed.
 

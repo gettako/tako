@@ -61,30 +61,86 @@
         "tab": "Guides",
         "groups": [
           {
-            "group": "Getting Started",
+            "group": "Get started",
             "icon": "rocket",
-            "pages": ["introduction", "quickstart", "architecture"]
-          },
-          {
-            "group": "Operations",
-            "icon": "server",
             "pages": [
-              "guides/deployments",
-              "guides/nodes",
-              "guides/monitoring",
-              "guides/backups",
-              "guides/security",
-              "guides/upgrading",
-              "guides/configuration",
-              "guides/troubleshooting",
-              "guides/uninstall"
+              "introduction",
+              "quickstart",
+              "concepts",
+              "architecture"
             ]
           },
           {
-            "group": "Deep Dive",
-            "icon": "compass",
-            "pages": ["faq", "limitations", "comparison", "benchmark", "resource-usage"]
+            "group": "Deploy",
+            "icon": "box",
+            "pages": [
+              "guides/deployments",
+              "guides/git",
+              "guides/images",
+              "guides/compose",
+              "guides/databases",
+              "guides/environment",
+              "guides/storage",
+              "guides/health-checks",
+              "guides/scaling",
+              "guides/cron",
+              "guides/ci"
+            ]
           },
+          {
+            "group": "Domains and traffic",
+            "icon": "globe",
+            "pages": [
+              "guides/domains",
+              "guides/protect-domains",
+              "guides/ports",
+              "guides/maintenance",
+              "guides/traefik"
+            ]
+          },
+          {
+            "group": "Run the cluster",
+            "icon": "server",
+            "pages": [
+              "guides/nodes",
+              "guides/move-services",
+              "guides/monitoring",
+              "guides/live-traffic",
+              "guides/logs",
+              "guides/alerts"
+            ]
+          },
+          {
+            "group": "Backups",
+            "icon": "box-archive",
+            "pages": [
+              "guides/backups",
+              "guides/service-backups",
+              "guides/restore"
+            ]
+          },
+          {
+            "group": "Team and security",
+            "icon": "users",
+            "pages": [
+              "guides/team",
+              "guides/security"
+            ]
+          },
+          {
+            "group": "Maintain",
+            "icon": "wrench",
+            "pages": [
+              "guides/upgrading",
+              "guides/troubleshooting",
+              "guides/uninstall"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Fugu",
+        "groups": [
           {
             "group": "Fugu",
             "tag": "Experimental",
@@ -94,30 +150,69 @@
               "fugu/how-it-works",
               "fugu/install",
               "fugu/protect",
-              "fugu/requests",
+              "fugu/requests"
+            ]
+          },
+          {
+            "group": "Good to know",
+            "icon": "book",
+            "pages": [
               "fugu/limitations",
               "fugu/troubleshooting",
               "fugu/reference"
             ]
-          },
-          {
-            "group": "Tako Pro",
-            "tag": "Planned",
-            "icon": "star",
-            "pages": ["tako-pro"]
-          },
-          {
-            "group": "API",
-            "icon": "code",
-            "pages": ["api-reference/overview"]
           }
         ]
       },
       {
-        "tab": "API Endpoints",
-        "openapi": "openapi.yaml"
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Reference",
+            "icon": "list",
+            "pages": [
+              "guides/installer",
+              "guides/configuration"
+            ]
+          },
+          {
+            "group": "Resource use",
+            "icon": "gauge",
+            "pages": [
+              "resource-usage",
+              "benchmark"
+            ]
+          },
+          {
+            "group": "Choosing Tako",
+            "icon": "compass",
+            "pages": [
+              "limitations",
+              "comparison",
+              "faq",
+              "tako-pro"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API",
+        "groups": [
+          {
+            "group": "API",
+            "icon": "code",
+            "pages": [
+              "api-reference/overview"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "icon": "plug",
+            "openapi": "openapi.yaml"
+          }
+        ]
       }
     ]
   },
-  "description": "Self-hosted deploy platform. Agents dial out, one embedded database, HTTPS by default."
+  "description": "Self-hosted deploy platform for your own servers."
 }

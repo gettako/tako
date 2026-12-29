@@ -1,0 +1,88 @@
+---
+title: "Deploy from CI"
+description: "Start a deploy from GitHub Actions or another CI system."
+---
+
+You need this page only when something other than a push should start the
+deploy, for example after your tests pass, or when your CI builds the image. For
+a plain deploy on every push, [connect GitHub](/guides/git#connect-github) and
+leave CI out of it.
+
+## Deploy when tests pass
+
+The simplest way needs no API. Set the service to [deploy on a
+tag](/guides/git#deploy-on-every-push), such as `v*`, and let CI push that tag
+when the tests are green.
+
+## Use the API
+
+Tako has no API keys yet. A script signs in with an email and a password and
+gets a token that lasts 24 hours. So:
+
+1. **Create an account for CI** under **Settings → Team**. A
+   [member](/guides/team#roles) can deploy. Leave two-factor authentication off
+   for it, because a script cannot enter the code, and give it a long random
+   password.
+2. **Find the ID of the service.** It is the last part of the address when you
+   open the service in the console.
+3. **Store the password** as a secret in your CI.
+
+The console needs [its own domain](/quickstart), so that CI can reach it.
+
+### GitHub Actions
+
+This workflow builds an image, pushes it to the GitHub registry and deploys
+exactly that image:
+
+```yaml
+name: Deploy
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+  API: https://console.example.com/api/v1
+  SERVICE: <SERVICE_ID>
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: docker build -t "$IMAGE" . && docker push "$IMAGE"
+
+      - name: Deploy
+        env:
+          TAKO_EMAIL: ${{ secrets.TAKO_EMAIL }}
+          TAKO_PASSWORD: ${{ secrets.TAKO_PASSWORD }}
+        run: |
+          TOKEN=$(jq -n '{email: env.TAKO_EMAIL, password: env.TAKO_PASSWORD}' |
+            curl -fsS -X POST "$API/auth/login" -H "Content-Type: application/json" -d @- |
+            jq -r .token)
+          echo "::add-mask::$TOKEN"
+
+          curl -fsS -X PATCH "$API/services/$SERVICE" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"image\": \"$IMAGE\"}"
+
+          curl -fsS -X POST "$API/services/$SERVICE/deploy" \
+            -H "Authorization: Bearer $TOKEN"
+```
+
+The service has to be a **Container Image** service. For a private image, [add
+the registry](/guides/images#private-registries) first. Names of images are
+lowercase, so write the name out if your repository has capital letters.
+
+For a service that builds from a repository, leave out the build and the
+`PATCH`, and only send the last request.
+
+The request returns as soon as the deploy is queued. A workflow that ends green
+does not mean that the new version is live. [Alerts](/guides/alerts) tell you
+the result.
