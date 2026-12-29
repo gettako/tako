@@ -383,9 +383,10 @@ export function ServiceSettingsView({
     null
   )
   const [testingHealth, setTestingHealth] = React.useState(false)
-  const [healthTestResult, setHealthTestResult] = React.useState<string | null>(
-    null
-  )
+  const [healthTestResult, setHealthTestResult] = React.useState<{
+    ok: boolean
+    message: string
+  } | null>(null)
 
   // Service Backup state (Multi-backup plans)
   const backupsQuery = useServiceBackups(service.id)
@@ -740,13 +741,18 @@ export function ServiceSettingsView({
         path: healthPath,
         port: Number.parseInt(healthPort, 10) || 80,
       })
-      setHealthTestResult(res.message || "Health probe succeeded.")
+      setHealthTestResult({
+        ok: res.ok,
+        message: res.message || "Health probe succeeded.",
+      })
     } catch (err: unknown) {
-      setHealthTestResult(
-        err instanceof Error
-          ? err.message
-          : "Health probe failed to contact container port."
-      )
+      setHealthTestResult({
+        ok: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : "Health probe failed to contact container port.",
+      })
     } finally {
       setTestingHealth(false)
     }
@@ -1333,7 +1339,7 @@ export function ServiceSettingsView({
                         CPU Allocation per Container
                       </span>
                     </div>
-                    <span className="font-mono text-xs font-semibold text-primary">
+                    <span className="shrink-0 font-mono text-xs font-semibold text-primary">
                       {specs.cpuLimit > 0
                         ? `Limit: ${specs.cpuLimit} vCPU`
                         : "No limit"}
@@ -1370,12 +1376,12 @@ export function ServiceSettingsView({
                 <div className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <HardDrivesIcon className="size-4 text-emerald-500" />
+                      <HardDrivesIcon className="size-4 text-primary" />
                       <span className="text-xs font-bold text-foreground">
                         Memory (RAM) Allocation per Container
                       </span>
                     </div>
-                    <span className="font-mono text-xs font-semibold text-emerald-500">
+                    <span className="shrink-0 font-mono text-xs font-semibold text-primary">
                       {specs.memoryLimitMb > 0
                         ? `Limit: ${specs.memoryLimitMb} MB`
                         : "No limit"}
@@ -1466,7 +1472,7 @@ export function ServiceSettingsView({
                       </div>
                       <div>
                         <span>RAM limit share:</span>{" "}
-                        <span className="font-bold text-emerald-500">
+                        <span className="font-bold text-primary">
                           {(
                             ((specs.memoryLimitMb * specs.replicas) /
                               (targetNode.totalMemoryGb * 1024)) *
@@ -1906,7 +1912,7 @@ export function ServiceSettingsView({
                         <span className="text-muted-foreground">→</span>
                         <span>
                           Container:{" "}
-                          <strong className="text-emerald-500">
+                          <strong className="text-primary">
                             {pm.container}
                           </strong>
                         </span>
@@ -2019,7 +2025,7 @@ export function ServiceSettingsView({
                 description="Define HTTP or TCP health checks run by the agent on the node."
               />
 
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between gap-4 text-xs">
                 <div>
                   <div className="font-semibold text-foreground">
                     Enable Periodic Health Checks
@@ -2035,13 +2041,15 @@ export function ServiceSettingsView({
                   onClick={() => setHealthEnabled(!healthEnabled)}
                   className={cn(
                     "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border border-input p-px transition-colors",
-                    healthEnabled ? "bg-emerald-500" : "bg-muted"
+                    healthEnabled ? "bg-primary" : "bg-muted"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-4 transform rounded-full bg-foreground transition-transform",
-                      healthEnabled ? "translate-x-4" : "translate-x-0"
+                      "pointer-events-none inline-block size-4 transform rounded-full transition-transform",
+                      healthEnabled
+                        ? "translate-x-4 bg-primary-foreground"
+                        : "translate-x-0 bg-foreground"
                     )}
                   />
                 </button>
@@ -2136,8 +2144,16 @@ export function ServiceSettingsView({
                     </div>
 
                     {healthTestResult && (
-                      <div className="border border-emerald-500/30 bg-emerald-500/10 p-2.5 font-mono text-xs text-emerald-400">
-                        {healthTestResult}
+                      <div
+                        role={healthTestResult.ok ? "status" : "alert"}
+                        className={cn(
+                          "border p-2.5 font-mono text-xs",
+                          healthTestResult.ok
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                            : "border-destructive/30 bg-destructive/10 text-destructive"
+                        )}
+                      >
+                        {healthTestResult.message}
                       </div>
                     )}
                   </div>

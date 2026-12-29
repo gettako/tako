@@ -285,7 +285,7 @@ export function BackupsPanel() {
         <form onSubmit={handleSaveSchedule} noValidate className="space-y-4">
           <FieldGroup className="gap-4">
             {/* Enable Automated Backups Toggle */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-semibold text-foreground">
                   Automated Cluster State Snapshots
