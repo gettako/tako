@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: API specification for Tako, a self-hosted application deployment platform.
   license:
-    name: MIT
-    identifier: MIT
+    name: Apache 2.0
+    identifier: Apache-2.0
 servers:
 - url: /
   description: Tako master host
