@@ -14,8 +14,8 @@ servers:
       default: console.example.com
       description: The domain of your Tako console
 security:
-- cookieAuth: []
 - bearerAuth: []
+- cookieAuth: []
 paths:
   /health:
     get:
