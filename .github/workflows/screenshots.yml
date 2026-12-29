@@ -13,7 +13,7 @@ on:
       - '.github/workflows/screenshots.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   screenshots:
@@ -41,10 +41,13 @@ jobs:
       - name: Take Screenshots
         run: bun run screenshots
 
-      - name: Upload Screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: console-screenshots
-          path: console/screenshots/output
-          retention-days: 7
+      # One commit on a branch of its own, so that old pictures do not pile up. They are looked at
+      # there before they are copied to docs/images.
+      - name: Push to the console-screenshots branch
+        working-directory: console/screenshots/output
+        run: |
+          git init -q
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Console screenshots of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/console-screenshots

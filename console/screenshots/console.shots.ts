@@ -132,7 +132,8 @@ const PAGES: {
   {
     name: "dashboard",
     path: "/dashboard",
-    ready: (page) => expect(page.getByText("frankfurt-1")).toBeVisible(),
+    ready: (page) =>
+      expect(page.getByText("frankfurt-1").first()).toBeVisible(),
   },
   {
     name: "topology",
