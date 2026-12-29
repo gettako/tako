@@ -1,0 +1,110 @@
+---
+title: "Compose stacks"
+description: "Deploy several containers from one Compose file."
+---
+
+import { Nightly } from "/snippets/nightly.jsx";
+
+A **Compose** service runs all containers of a Compose file as one stack, on one
+node. Only an admin can create or change one, because a Compose file can mount
+any folder of the node.
+
+## Where the file comes from
+
+**From a repository.** Tako uses the first file it finds in the root:
+`docker-compose.yml`, `docker-compose.yaml`, `compose.yml` or `compose.yaml`.
+For another name or folder, set **Compose file path** under **Service Settings →
+General**. Always set it when the repository holds more than one stack.
+
+**From the console.** Write or paste it in the **Docker Compose** tab of the
+service. If the service has a repository without a Compose file, paths in the
+stored file start in the root of that repository. <Nightly /> **Validate**
+checks the YAML without saving.
+
+If the file that Tako finds belongs to a different stack than the one that runs,
+the deploy is refused and names the file that fits. A deploy that removes
+services lists them in its log first.
+
+## A complete example
+
+```yaml
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://app:${DB_PASSWORD}@db:5432/app
+    expose:
+      - "3000"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:
+```
+
+Set `DB_PASSWORD` under **Service Settings → Environment Variables**. The `app`
+container reaches the database as `db`, because containers of one stack find
+each other by the name of their service.
+
+## Domains
+
+A domain needs to know which container it is for:
+
+1. Open **Service Settings → Domains & Routing → Add Domain**.
+2. Choose the **Target Container**, such as `app`, and the **Target Port**, such
+   as `3000`.
+
+Two domains of one stack can go to different containers. If the port is not in
+the file under `expose` or `ports`, type it. If the file is only in the
+repository, deploy the stack once, and its containers appear in the list.
+
+You do not need to publish ports 80 or 443 in the file, and you should not.
+Traefik already uses them.
+
+If you remove a service from the file while a domain still points to it, the
+next deploy stops with an error that names it.
+
+## Environment variables
+
+Variables of the service are available as `${NAME}` in the file. To pass all of
+them to a container, use:
+
+```yaml
+services:
+  app:
+    env_file: .env
+```
+
+Tako writes this `.env` only while the containers are created. It does not end
+up in an image. Any other `env_file` has to be in the repository.
+
+## Files and folders
+
+| In the file | What it is |
+| :--- | :--- |
+| `./nginx.conf:/etc/nginx/nginx.conf:ro` | A file from the repository |
+| `./data:/data` | A folder on the node that stays over deploys, updates and restarts |
+| `db-data:/var/lib/postgresql` | A named volume. The better choice for a database |
+
+Folders are kept in `/opt/tako/data/agent/compose/tako-app-<service>/`, also
+when the service is deleted. If your Dockerfile copies the whole repository, add
+such a folder to `.dockerignore`.
+
+<Nightly /> The **Overview** lists the volumes that the containers really mount,
+with their size. If one is unexpectedly empty after you changed the file, the
+data is still in the volume with the old name.
+
+## What a stack cannot do
+
+- [Limits and replicas](/guides/scaling) of the console do not apply. Set
+  `mem_limit` and `cpus` in the file.
+- It cannot be [moved to another node](/guides/move-services).
+- A path on a domain is not passed on. Give each container a domain of its own.

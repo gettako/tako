@@ -1,0 +1,53 @@
+---
+title: "Container images"
+description: "Run an image from a public or private registry."
+---
+
+A **Container Image** service runs an image that was built somewhere else, such
+as by your CI or by the authors of a program. Nothing is built on the node.
+
+Enter the image as you would for `docker pull`:
+
+```text
+traefik/whoami
+postgres:18-alpine
+ghcr.io/your-org/api:v1.2.0
+```
+
+Use a tag with a version. With `latest` you cannot see which version runs, and a
+deploy can bring a change you did not expect.
+
+## Private registries
+
+1. Open **Settings → Docker Registries → Connect Registry**.
+2. Enter the address of the registry, a username and a password or token:
+
+   | Registry | Server URL | Token |
+   | :--- | :--- | :--- |
+   | GitHub Container Registry | `ghcr.io` | A token with `read:packages` |
+   | Docker Hub | `docker.io` | An access token |
+   | Another one | Its hostname | Its password or token |
+
+3. Use the full name of the image in the service, with the address of the
+   registry.
+
+Tako picks the login by the address in the name. To choose one yourself, set
+**Private Container Registry** under **Service Settings → General**. Logins are
+stored encrypted.
+
+Registries that hand out a new password every few hours, such as Amazon ECR, are
+not supported directly.
+
+## Update to a newer image
+
+**Check for update** on the **Overview** asks the registry which image your tag
+stands for now, and compares it with the one that runs. Nothing is downloaded.
+If they differ, the service shows **Update available**.
+
+Every deploy pulls the image again. If the registry cannot be reached and the
+image is on the node already, Tako uses that one and says so in the log.
+
+An image that you name by its digest (`@sha256:...`) never changes, so there is
+nothing to check.
+
+To deploy a new version from your build, see [Deploy from CI](/guides/ci).

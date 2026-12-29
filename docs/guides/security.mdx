@@ -1,86 +1,151 @@
 ---
 title: "Security"
-description: "How agents authenticate, what is encrypted, who can do what, and what to lock down."
+description: "Which ports to open, how servers and secrets are protected, and what to check on your side."
 ---
 
-## Agent connections
+## Checklist
 
-Agents connect to the master over mutual TLS. Each side proves who it is, and the master checks every call against the node's certificate.
+After the installation:
 
-- The master runs its own certificate authority. It is created on first start and its key is stored encrypted in the database.
-- A new agent node enrolls once with a single-use token that expires after an hour, and gets a certificate that lasts 90 days. The agent renews it on its own.
-- The agent pins the CA fingerprint from the console install command. It will not talk to a master that presents a different CA.
-- Removing a node in the console invalidates its certificate immediately.
+- [ ] Give the console a [domain with HTTPS](/quickstart).
+- [ ] Turn on a [passkey or two-factor
+  authentication](/guides/team#protect-your-account) for every admin.
+- [ ] Keep a [copy of `/opt/tako/.env`](#what-is-encrypted) outside the server.
+- [ ] Turn on [snapshots](/guides/backups) to S3.
+- [ ] Close the [App Port](/guides/ports#close-the-app-port) of services that
+  should only be reached through their domain, databases above all.
+- [ ] Allow only ports 80, 443, 22 and, on a master with nodes, 50051 in the
+  firewall of your provider.
 
-The full flow is in [Architecture](/architecture#agent-security).
+## Which ports are open
 
-## What is encrypted at rest
+| Port | Where | Open to | For |
+| :--- | :--- | :--- | :--- |
+| 80, 443 | Every node with Traefik | Everyone | Your websites and the console |
+| 50051 | Master | Only the master itself, until you [open it](/guides/nodes#add-a-node) | Agents of other nodes |
+| 3000 | Master | Only the master itself | The console, before it has a domain |
+| 8080 | Master | Only the master itself | The API. The console passes requests on to it |
+| Your own | The node of the service | Everyone | [App Ports](/guides/ports#app-port) and port mappings |
 
-Environment variable values, registry passwords, webhook secrets, the GitHub App private key and secrets, and the CA key are encrypted with AES-256-GCM before they are written to the database. The key comes from `TAKO_ENCRYPTION_KEY`, or from `TAKO_AUTH_SECRET` when that is not set. The installer generates `TAKO_AUTH_SECRET` and keeps it in `/opt/tako/.env`, next to the first admin password. Only root can read that file, and `docker-compose.yml` refers to it. An older installation has both values in `docker-compose.yml` as well: updating closes that file to everybody but root, and running the installer again takes them out.
-
-<Warning>
-  If that secret changes or is lost, stored secrets and the CA key cannot be decrypted. Keep a copy of `.env` next to your [snapshots](/guides/backups). Reinstalling over kept data reuses the existing secret.
-</Warning>
-
-The server does not start when the secret is missing or is a value from an example, because anyone could then read the secrets in a copy of the database. Set a random one and start it again: what was stored before stays readable, and is encrypted with the new secret the next time it is saved. Replace those secrets, since older snapshots still hold them.
-
-## People and sessions
-
-- Accounts have one of two roles, and the API enforces both:
-  - An `admin` can do everything. Through the terminal, bind mounts and Compose stacks, an admin has root on every node.
-  - A `member` creates, configures, deploys and deletes services, and sees the logs and metrics. A member cannot get at the files of a node: only an admin can create a service with a host bind mount or a Compose stack, or change its source, image, variables, volumes, node or crons. Members can still deploy, stop, start and restart such a service. The terminal, and changes to nodes, settings, registries, backups and users, need an admin too. So does removing a domain that an admin protected with a password, or the service it belongs to.
-- Only an admin can mount a volume that belongs to another service on the node, or change what runs in a service that does. That covers the volumes of databases and Compose stacks, also after they are deleted, and any volume another service mounts. Tako does not know a volume that a stack names itself, or one that no service uses any more, so a member can still mount those, to read, change and delete what is in them. A member can also change and delete the services themselves. Do not give the role to someone you do not trust with that data.
-- Console sessions use an HTTP-only cookie that lasts 24 hours. The server keeps only a hash of each session token, so signing in again is not needed after a restart or an update. Revoke one session, or all but the current one, under **Settings**; a revoked session stops working at once. Restoring a snapshot replaces the users and signs everyone out.
-- The API takes a session from that cookie or from an `Authorization` header, never from a URL, because URLs are logged. Requests that change something and come from a page of another site, a neighbouring subdomain included, are refused unless its origin is in `TAKO_CORS_ORIGINS`. The terminal opens with a ticket that works once, within 30 seconds, for one service. It closes when the session behind it ends or its user is no longer an admin, and the audit log shows who had one open, where and for how long.
-- Accounts can add passkeys and two-factor authentication. Each two-factor code works once. Turn on 2FA for every admin. Adding either asks for the current password, and for a code while 2FA is on.
-- Invites fix the role at creation; the invitee cannot choose a higher one.
-- The admin password is shown once by the installer. Change it after the first sign-in. Changing a password signs the account out of every other session, but passkeys keep working: remove any you do not know. If it is lost, see [Troubleshooting](/guides/troubleshooting#you-forgot-the-admin-password).
-
-## Network checklist
-
-| Port | Where | Recommendation |
-| :--- | :--- | :--- |
-| `80`, `443` | Every node that serves traffic | Open. Traefik terminates HTTPS here. |
-| `3000` | Master | Open only until the console has a domain, then close it. |
-| `8080` | Master | Keep closed. The console proxies the API. |
-| `50051` | Master | Closed on a new master. Open it only to [add agent nodes](#the-agent-port). |
-
-Agent nodes need no inbound management ports.
+A node needs no open port for Tako, and Tako never uses SSH.
 
 ### The agent port
 
-**One server:** there is nothing to do. The port listens on `127.0.0.1` only.
+**With one server** there is nothing to do. The port answers only on the master
+itself.
 
-**With agent nodes:** [open it](/guides/nodes#add-an-agent-node). It is safe to leave it open to the internet: mutual TLS protects it, and a new node needs a token that works once. You can still limit who can connect, as an extra layer. Use the first of these that fits:
+**With more nodes,** open it as described in [Add a
+node](/guides/nodes#add-a-node). It may stay open to the internet: only an agent
+with a certificate of your master gets in, and a new one needs a token that
+works once.
 
-1. **A private network.** When all servers share one, open the port only on the private address of the master, and use that address in the install command of the node:
+To limit who can connect as well, use the first of these that fits:
+
+1. **A private network.** If all servers share one, open the port only on the
+   private address of the master, and use that address in the command for a new
+   node:
 
    ```bash
    curl -fsSL https://gettako.dev/install.sh | sudo TAKO_GRPC_BIND=<PRIVATE_IP>:50051 bash -s -- --expose-grpc
    ```
 
-2. **The firewall of your provider.** Allow `50051/tcp` only from the addresses of your agent nodes.
-3. **iptables on the master.** Block the port, then allow each agent node. Replace `eth0` with the interface that has the public address, which `ip route get 1.1.1.1` shows after `dev`:
+2. **The firewall of your provider.** Allow `50051/tcp` only from the addresses
+   of your nodes.
+3. **iptables on the master.** Block the port, then allow each node. Replace
+   `eth0` with the interface of the public address, which `ip route get 1.1.1.1`
+   shows after `dev`:
 
    ```bash
    sudo iptables -I DOCKER-USER -i eth0 -p tcp -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j DROP
    sudo iptables -I DOCKER-USER -i eth0 -s <NODE_IP> -p tcp -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j RETURN
    ```
 
-   Run the second command once for each node. The rules are gone after a reboot, so run them again at every start, after Docker.
+   Run the second command once for each node. The rules are gone after a
+   restart, so run them again at every start, after Docker.
 
 <Warning>
-  UFW and rules in the `INPUT` chain do not block this port. Docker forwards the ports of containers past them, so the port stays open although the firewall lists it as closed. That is why the rules above use `DOCKER-USER`.
+  UFW and rules in the `INPUT` chain do not block ports of containers. Docker
+  passes these ports on before them, so a port stays open although the firewall
+  lists it as closed. This goes for every published port, not only this one.
 </Warning>
 
-Afterwards, check from a server that is not a node that the port is closed:
+Check from a server that is not a node:
 
 ```bash
 timeout 5 bash -c '</dev/tcp/<MASTER_IP>/50051' && echo open || echo closed
 ```
 
-## Recovery
+## How nodes and master trust each other
 
-- Keep snapshots and a copy of `.env` off the master.
-- If you lose the master and the CA with it, every agent node has to be enrolled again with a fresh token.
-- There is no CA rotation command yet. See [Limitations](/limitations).
+Both sides of a connection show a certificate (mutual TLS 1.3). The master
+issues them itself. An agent talks only to the master whose fingerprint it
+knows, and a node that you remove is locked out at once. The details are in
+[Architecture](/architecture#agent-security).
+
+## What is encrypted
+
+These are encrypted with AES-256-GCM in the database:
+
+- environment variables that are [marked as secret](/guides/environment#secrets)
+- passwords of registries and keys of S3 buckets
+- the key and secrets of the GitHub App, and webhook secrets
+- the key of the certificate authority
+
+The secret for this is `TAKO_AUTH_SECRET` in `/opt/tako/.env`. The installer
+makes a random one, and only root can read the file.
+
+<Warning>
+  If you lose this secret, nothing that was encrypted can be read again, and a
+  snapshot alone cannot bring back a master. Keep a copy of the file in a
+  password manager.
+</Warning>
+
+Tako does not start with a missing secret, or with one from an example.
+
+**Not encrypted** are plain environment variables, domains, names, the audit log
+and [volume backups](/guides/service-backups#volumes). Snapshots [can be
+encrypted](/guides/backups#encrypt-them) as a whole.
+
+Passwords of accounts and domains are stored as hashes.
+
+## Sessions and the API
+
+- A session lasts 24 hours and is kept in a cookie that scripts in the page
+  cannot read. The server stores only a hash of it.
+- The API takes a session from the cookie or the `Authorization` header, never
+  from the address.
+- A request that changes something and comes from another website is refused,
+  unless you allow that site with `TAKO_CORS_ORIGINS`.
+- After 10 wrong passwords for an account, or 50 from one address, within 15
+  minutes, signing in is blocked for a while.
+- The terminal opens with a ticket that works once, for 30 seconds and one
+  service.
+
+## What a member can reach
+
+A [member](/guides/team#roles) has no access to the files of a node. But a
+member
+
+- manages every service, and can read the plain environment variables of all of
+  them
+- can mount a volume that Tako does not know as somebody's: one that a Compose
+  file names itself, or one that no service uses any more. They can then read,
+  change and delete what is in it
+- can delete a service
+
+So a member is a colleague you trust with your applications, not a guest.
+
+## What Tako cannot protect
+
+- **Your application.** Tako runs what you give it. [Fugu](/fugu) can block
+  common attacks in front of it.
+- **The server.** Install updates of the operating system, and allow SSH only
+  with keys.
+- **The Docker socket.** The agent uses it, which is the same as root on that
+  node. So protect the master well: whoever controls it controls every node.
+
+## Report a security problem
+
+Please report it privately, as described in
+[SECURITY.md](https://github.com/gettako/tako/blob/main/SECURITY.md), and not as
+a public issue.

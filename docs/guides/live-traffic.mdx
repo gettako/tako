@@ -1,0 +1,56 @@
+---
+title: "Live traffic"
+description: "Watch requests arrive on a map, and search the access log."
+---
+
+**Live Traffic**, reached from the page **Nodes** or at `/live`, shows the
+requests your nodes serve right now. All of it comes from the access log of
+Traefik.
+
+<img
+  className="block dark:hidden"
+  src="/images/live-light.png"
+  alt="The Live page: a map with the nodes, and the access log under it"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/live-dark.png"
+  alt="The Live page: a map with the nodes, and the access log under it"
+/>
+
+## The map
+
+A node pulses when it serves a request. Errors are yellow, and with
+[Fugu](/fugu/requests#on-the-live-page) attacks are red. When many requests
+arrive in one second, the map shows a few of them.
+
+Drag the pin of a node to put it in the right place.
+
+**Visitor countries** draws each request from the country of the visitor. An
+admin turns it on. The lookup happens on your own master, with a database that
+is part of Tako (DB-IP Lite, CC BY 4.0). Only the country reaches the browser,
+and no address is stored for it.
+
+## The access log
+
+The list under the map has the time, the address, the request, the status and
+the duration. Slow requests stand out. The menus of its header hold the filters,
+the export and **Clear log**.
+
+Health checks, requests from private addresses and requests to the console
+itself are hidden until you turn those filters off.
+
+## If it stays empty
+
+- The [access log is turned off](/guides/traefik#turn-the-access-log-off). The
+  page says so.
+- The node has [no Traefik](/guides/nodes#a-node-without-traefik).
+- Requests go to a published port, past Traefik.
+
+All visitors come from one place? Then a proxy stands in front. See [Real
+visitor addresses](/guides/traefik#real-visitor-addresses).
+
+## Privacy
+
+The access log holds the addresses of your visitors, which are personal data in
+many countries. If you do not need it, turn it off.

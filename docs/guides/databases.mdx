@@ -1,0 +1,97 @@
+---
+title: "Databases"
+description: "Run PostgreSQL, MySQL, MariaDB, Redis, Valkey or MongoDB next to your application."
+---
+
+A database is a **Container Image** service. When the name of the image contains
+`postgres`, `mysql`, `mariadb`, `redis`, `valkey` or `mongo`, Tako treats it as
+a database:
+
+- it gets a volume for its data, `tako-data-<service>`
+- it gets a health check of its own, such as `pg_isready`
+- it has a name on the node that stays the same over deploys
+- a deploy stops the old container before the new one starts
+
+## Create one
+
+This sets up PostgreSQL. The others work the same way.
+
+<Steps>
+<Step title="Create the service">
+  Choose **New Service → Container Image**, enter `postgres:18-alpine`, name it
+  `shop-db` and choose the node of the application that will use it.
+</Step>
+<Step title="Set the password">
+  Add the variables of the image under **Service Settings → Environment
+  Variables**, see the table below.
+</Step>
+<Step title="Set the port">
+  Under **Networking & Ports**, set **App Port** to `5432`.
+</Step>
+<Step title="Close it to the outside">
+  On the same page, add a port mapping: host port `5432`, container port `5432`,
+  protocol TCP, **Host IP** `127.0.0.1`.
+</Step>
+<Step title="Deploy">
+  Click **Deploy Now**.
+</Step>
+</Steps>
+
+<Warning>
+  Do not skip step 4. Without it, Tako publishes the App Port of the service on
+  every address of the node, and anyone who can reach the server can try to sign
+  in to the database. See [App Port](/guides/ports#app-port).
+</Warning>
+
+| Image | App Port | Variables |
+| :--- | :--- | :--- |
+| `postgres` | 5432 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` |
+| `mysql` | 3306 | `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` |
+| `mariadb` | 3306 | `MARIADB_ROOT_PASSWORD`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD` |
+| `redis`, `valkey` | 6379 | `REDIS_PASSWORD`. Tako starts the server with this password |
+| `mongo` | 27017 | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` |
+
+Most images read these variables only on the first start, while the volume is
+still empty. Changing a password there later does not change it in the database.
+
+## Connect to it
+
+**From a service on the same node**, use `tako-app-<service>` as the host:
+
+```text
+postgres://shop:<PASSWORD>@tako-app-shop-db:5432/shop
+```
+
+**From your own computer**, open a tunnel to the node and connect to
+`localhost`:
+
+```bash
+ssh -L 5432:127.0.0.1:5432 root@<NODE_IP>
+```
+
+**From another node** there is no private network between nodes. Keep the
+database on the node of its application. If you have to reach it from elsewhere,
+publish the port and limit who can connect with the firewall of your provider.
+
+## Version upgrades
+
+Give the image a version. A new major version of PostgreSQL cannot open the data
+of an older one, so the deploy fails and the old version keeps running.
+
+To move to a new major version, create a second service with the new image and
+load a [backup](/guides/restore#a-database) into it. Then point the application
+at the new one.
+
+## Back it up
+
+The data is on one disk of one node. Add a plan under **Service Settings →
+Backups & S3 Storage**, see [Database and volume
+backups](/guides/service-backups).
+
+## Databases through the API
+
+The API can create a service with the type `database`. It takes `databaseType`
+(`postgresql`, `mysql`, `redis` or `mongodb`) and `databaseVersion`, makes a
+user and a password by itself, listens on `127.0.0.1` only, and shows the
+connection strings on the **Overview** of the service. The console cannot create
+this type.

@@ -1,84 +1,94 @@
 ---
 title: "Configuration"
-description: "Environment variables and flags for tako-server, tako-agent and the console."
+description: "Environment variables of the server, the agent and the console."
 ---
 
-## Overview
+You rarely need this page. The installer writes a working configuration, and
+most settings are in the console.
 
-Most people never touch these — the installer writes a working configuration to `/opt/tako`. This page is for when you run the components yourself.
+## Change a variable
 
----
+The containers get only the variables that are listed in
+`/opt/tako/docker-compose.yml`. A new line in `.env` alone does nothing for the
+others.
 
-## Master (`tako-server`)
+1. Add the variable under `environment:` of its service in
+   `/opt/tako/docker-compose.yml`:
 
-The master reads configuration from the environment at startup.
+   ```yaml
+   services:
+     server:
+       environment:
+         - TAKO_CORS_ORIGINS=https://tools.example.com
+   ```
 
-| Environment Variable | Default Value | Description |
+2. Apply it:
+
+   ```bash
+   cd /opt/tako && docker compose up -d
+   ```
+
+Your applications keep running. When you run the installer again, it writes this
+file anew, so keep a note of what you added.
+
+## Server
+
+These are for the service `server` on the master.
+
+| Variable | Default | Meaning |
 | :--- | :--- | :--- |
-| `TAKO_HTTP_PORT` / `TAKO_PORT` | `8080` | TCP port on which the REST API and HTTP server listen. |
-| `TAKO_GRPC_PORT` | `50051` | TCP port for gRPC streaming connections with agents. |
-| `TAKO_DB_PATH` | `tako.db` | Filesystem path to the embedded SQLite database file. |
-| `TAKO_ENV` | `development` | Runtime environment mode (`development` or `production`). |
-| `TAKO_AUTH_SECRET` | *(set by installer)* | Encrypts the stored secrets. Required: the server does not start without it, or with a value from an example. Generate one with `openssl rand -hex 32`. |
-| `TAKO_CORS_ORIGINS` | *empty* | Comma-separated origins, such as `https://tools.example.com`, whose pages may call the API from a browser with the session cookie. Empty allows none. The console does not need it. |
-| `TAKO_GRPC_SANS` | *empty* | Extra comma-separated DNS names/IPs added to the gRPC server certificate. The internal CA is created automatically on first start. |
-| `TAKO_INITIAL_ADMIN_EMAIL` | `admin@gettako.dev` | Email for the first admin account, created on first boot. |
-| `TAKO_INITIAL_ADMIN_PASSWORD` | *(set by installer)* | Password for the first admin account. The installer generates a random one if you do not provide it. Without the installer it is required: the server does not start with an empty database and no password. |
-| `TAKO_NODE_NAME` | `tako-master-01` | Human-readable identifier for the master node. |
-| `TAKO_BACKUP_DIR` | `/data/backups` | Filesystem path where local snapshot archives (`.tar.gz`) are stored. |
-| `TAKO_BOOTSTRAP_DIR` | `/etc/tako/traefik/dynamic/.tako-bootstrap` | Directory where the server writes the CA certificate and a master-bound enrollment token for the local agent. Must be shared with that agent. |
-| `TAKO_TRUSTED_PROXIES` | *empty* | Comma-separated proxies trusted to set the client IP. Empty uses the defaults. |
+| `TAKO_AUTH_SECRET` | From the installer | Encrypts the stored secrets. In `.env`. The server does not start without it |
+| `TAKO_ENCRYPTION_KEY` | Empty | Used in place of `TAKO_AUTH_SECRET` when set |
+| `TAKO_CORS_ORIGINS` | Empty | Websites whose pages may call the API with the session of the console, separated by commas |
+| `TAKO_TRUSTED_PROXIES` | Local and private networks | Proxies that may tell the server the address of a visitor, separated by commas |
+| `TAKO_GRPC_SANS` | Empty | More names or addresses for the certificate of the server, separated by commas |
+| `TAKO_BACKUP_DIR` | `/data/backups` | Folder for snapshots inside the container |
+| `TAKO_GEOIP_DB` | `/app/geoip/country.mmdb` | The database for the countries on the Live map |
+| `TAKO_FUGU_EVENT_DAYS` | `14` | See [Fugu reference](/fugu/reference) |
+| `TAKO_FUGU_TRUSTED_PROXIES` | Empty | See [Fugu reference](/fugu/reference#behind-a-cdn) |
+| `TAKO_INITIAL_ADMIN_EMAIL`, `TAKO_INITIAL_ADMIN_PASSWORD` | From the installer | The first admin. Used only while the database is empty |
 
-### Minimal `.env`
-```bash
-TAKO_ENV=production
-TAKO_HTTP_PORT=8080
-TAKO_GRPC_PORT=50051
-TAKO_DB_PATH=/etc/tako/data/tako.db
-TAKO_AUTH_SECRET=<output of openssl rand -hex 32>
-TAKO_INITIAL_ADMIN_EMAIL=operator@example.com
-TAKO_INITIAL_ADMIN_PASSWORD=<a password of your own>
-```
+The installer also sets these, and you should not change them there:
+`TAKO_HTTP_PORT` (8080), `TAKO_GRPC_PORT` (50051), `TAKO_DB_PATH`
+(`/data/tako.db`), `TAKO_NODE_NAME` and `TAKO_BOOTSTRAP_DIR`, the folder through
+which the agent of the master joins.
 
----
+## Agent
 
-## Agent (`tako-agent`)
+These are for the service `agent` on any node. Variables marked with a star can
+be set in `/opt/tako/.env`. An option of the program does the same as its
+variable.
 
-The agent can be configured via environment variables or CLI flags passed to the binary.
-
-| Flag | Environment Variable | Default Value | Description |
+| Variable | Option | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `--master-url` | `TAKO_MASTER_URL` | `127.0.0.1:50051` | Address (`host:port`) of the master gRPC server. |
-| `--token` | `TAKO_ENROLL_TOKEN` | *empty* | One-time enrollment token from the console install command. Only needed to enroll (or re-enroll). |
-| `--ca-fingerprint` | `TAKO_CA_FINGERPRINT` | *empty* | SHA-256 fingerprint of the master CA, from the console install command. The agent refuses any master that does not match. |
-| `--bootstrap-dir` | `TAKO_BOOTSTRAP_DIR` | *auto* | Directory with `ca.crt` and `enroll-token` shared by a co-located master. Used by the agent on the master; agent nodes do not need it. |
-| `--node-name` | `TAKO_NODE_NAME` | `$HOSTNAME` | Human-readable name displayed in the console. |
-| `--role` | `TAKO_NODE_ROLE` | `worker` | Node role label: `leader` marks the master node, `worker` only runs commands. There is no election. |
-| `--ip-address` | `TAKO_IP_ADDRESS` | *auto-detected* | Private/internal IP address of the node. |
-| `--public-ip` | `TAKO_PUBLIC_IP` | *auto-detected* | Public IPv4 address probed via external echo endpoints. |
-| `--interval` | `TAKO_METRICS_INTERVAL` | `3s` | Interval for heartbeat and metrics. |
-| `--state-file` | `TAKO_STATE_FILE` | `/tmp/tako-agent.json` | Path where local node registration state is persisted. |
-| *N/A* | `TAKO_TRAEFIK_DYNAMIC_DIR`| `/etc/tako/traefik/dynamic` | Directory where Traefik dynamic YAML routes are written. |
+| `TAKO_MASTER_URL` * | `--master-url` | From the installer | Address of the master with its port |
+| `TAKO_ENROLL_TOKEN` * | `--token` | Empty | The token for joining. Needed once |
+| `TAKO_CA_FINGERPRINT` * | `--ca-fingerprint` | From the installer | The fingerprint of the master. The agent refuses any other |
+| `TAKO_NODE_NAME` * | `--node-name` | The hostname | Name of the node |
+| `TAKO_PUBLIC_IP` * | `--public-ip` | Found by itself | Public address |
+| `TAKO_IP_ADDRESS` * | `--ip-address` | Found by itself | Private address |
+| `TAKO_METRICS_INTERVAL` * | `--interval` | `3s` | How often the agent reports |
+| `TAKO_DOCKER_PRUNE_INTERVAL` | | `12h` | How often images without a name are deleted |
+| `TAKO_SHUTDOWN_GRACE` | | `5m` | How long a stopping agent waits for deploys |
+| `TAKO_INGRESS` | | | `disabled` on a node without Traefik |
 
-### Minimal `.env`
+## Console
+
+| Variable | Default | Meaning |
+| :--- | :--- | :--- |
+| `TAKO_SERVER_URL` | `http://tako-server:8080` | Where the console finds the server |
+| `PORT` | `3000` | The port it listens on |
+
+## Run the server without the installer
+
+The images are `ghcr.io/gettako/tako-server`, `tako-agent` and `tako-console`. A
+server needs at least a secret and a first admin:
+
 ```bash
-TAKO_MASTER_URL=master.example.com:50051
-TAKO_ENROLL_TOKEN=<token from console>
-TAKO_CA_FINGERPRINT=<fingerprint from console>
-TAKO_NODE_NAME=node-sg-01
-TAKO_NODE_ROLE=worker
-TAKO_METRICS_INTERVAL=3s
-TAKO_TRAEFIK_DYNAMIC_DIR=/etc/tako/traefik/dynamic
+TAKO_AUTH_SECRET=<output of openssl rand -hex 32>
+TAKO_INITIAL_ADMIN_EMAIL=you@example.com
+TAKO_INITIAL_ADMIN_PASSWORD=<a password>
+TAKO_DB_PATH=/data/tako.db
 ```
 
----
-
-## Console (`tako-console`)
-
-The Next.js operator console connects to the master server via its internal API proxy:
-
-| Environment Variable | Default Value | Description |
-| :--- | :--- | :--- |
-| `TAKO_SERVER_URL` | `http://127.0.0.1:8080` | Internal URL of the `tako-server` REST API that the console proxies `/api/v1` to. |
-| `PORT` | `3000` | Port on which the Next.js server listens. |
-
+The file that the installer writes is the best example to start from.

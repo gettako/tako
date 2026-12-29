@@ -1,87 +1,94 @@
 ---
 title: "Limitations"
-description: "The trade-offs, so you can judge whether Tako fits your infrastructure."
+description: "What Tako does not do, so that you can decide whether it fits."
 ---
 
-Tako is early and deliberately small. These are the trade-offs, stated
-plainly so you can judge the fit before you install anything.
+## Does it fit?
+
+| You have | Fit | Otherwise look at |
+| :--- | :--- | :--- |
+| One server, or a small fleet | Good | Coolify, Dokploy |
+| Websites, APIs, workers, small databases | Good | Render, Heroku |
+| Small and cheap servers | Good | Dokploy |
+| Applications that must survive the loss of a server by themselves | No | Kubernetes, Nomad |
+| Thousands of servers | No | Kubernetes, Nomad |
+| Helm charts or Kubernetes operators | No | K3s, Talos |
 
 ## One master
 
-State lives in an embedded SQLite database (WAL mode) on the master, so
-there is no PostgreSQL or Redis to operate. There is also no Raft, quorum
-or leader election: the `leader` node role is only the master's label, and
-there is no active-active mode. If the master dies, management is down
-until you restore it. Running containers keep serving.
+There is one master and no failover. If it is lost, you cannot manage anything
+until you [restore it](/guides/restore#a-lost-master) on a new server.
+Applications on the other nodes keep serving meanwhile.
 
-Schedule the built-in S3 snapshots. A replacement master can be restored
-from the latest one; see [Backups](/guides/backups).
+The label `leader` of a node only means that it is the master. There is no
+election.
 
-## Docker, not Kubernetes
+## A service lives on one node
 
-Tako talks to the Docker Engine API on each agent node directly. There are
-no Pods, StatefulSets, Helm charts or CRDs. If your organization requires
-the Kubernetes ecosystem or a service mesh, use a Kubernetes platform.
-
-## Volumes stay on their node
-
-Persistent volumes live on the local disk of the node running the
-container. Move the container to another node and the volume does not
-follow. For data that must survive across nodes, use S3-compatible object
-storage or mount a distributed filesystem (NFS, EFS, Ceph) yourself.
+If a node is down, its services are down. Tako does not start them elsewhere.
+You can [move](/guides/move-services) a service by hand while both nodes are
+online.
 
 ## No load balancing across nodes
 
-Every node runs its own Traefik for the containers on that node. Node A
-does not proxy traffic to containers on node B. If you run replicas on
-several nodes behind one domain, put a load balancer in front: Cloudflare
-Load Balancing, DNS round-robin, or your provider's load balancer.
+Every node serves only its own containers. Replicas are on one node too. To
+spread an application over several nodes, create it on each one and put a load
+balancer in front, such as that of your provider or of Cloudflare.
+
+## Volumes stay on their node
+
+They are on the local disk and do not move with a service. For files that
+several nodes need, use object storage or mount a network filesystem yourself.
+
+## No private network between nodes
+
+Services on different nodes reach each other through domains or published ports
+only.
+
+## Docker, not Kubernetes
+
+Tako talks to Docker directly. There are no pods, charts or custom resources.
+
+## Builds
+
+- Tako builds a Dockerfile. It does not detect your framework, as Nixpacks or
+  Buildpacks do.
+- Images are built on the node that runs the service, and use its CPU and
+  memory.
+- Deploys on push work with GitHub only.
+- Pull requests get no preview.
+
+## Things the console cannot do yet
+
+These work through the [API](/api-reference/overview) only:
+
+- close the [App Port](/guides/ports#close-the-app-port) of a service
+- share [variables](/guides/environment#share-variables-in-a-project) in a
+  project
+- [autoscaling](/guides/scaling#autoscaling)
+- a Dockerfile outside the root of the repository
+
+## Accounts
+
+- There are two [roles](/guides/team#roles) for the whole cluster, and none for
+  single projects.
+- There are no API keys. Scripts [sign
+  in](/api-reference/overview#authentication) with an account.
+- There is no single sign-on.
+
+## One certificate authority, no rotation
+
+The certificates of all nodes come from one authority on the master. It lasts
+ten years, and there is no command to replace it. If it is lost without a
+snapshot, every node has to be enrolled again.
 
 ## Linux only
 
-`tako-server` and `tako-agent` need Linux with cgroups v2 and Docker
-Engine. Nodes cannot run on Windows Server or macOS.
+Nodes need Linux with cgroups v2 and Docker. The master too.
 
-## One internal CA, no rotation yet
+## Before version 1.0
 
-Agent connections use mutual TLS, signed by a single CA on the master. The
-CA lasts ten years and there is no command to rotate it. The server
-certificate can be regenerated through the API
-(`POST /api/v1/nodes/server-cert/regenerate`), but there is no console
-button for it yet.
-
-If the CA is lost (database gone, no snapshot), every agent node has to be
-enrolled again. If the encryption secret in `.env` changes, the stored CA
-key can no longer be read. Keep snapshots and a copy of `/opt/tako/.env`,
-and limit port `50051` to your agent nodes where you can.
-
-## Pre-1.0 releases
-
-Releases are tagged and published as images on GHCR. The installer
-installs the latest one by default (the **stable** channel);
-`--version vX.Y.Z` pins a release and `--nightly` builds `main` on the
-node instead. **Update Tako** in the console updates the cluster on
-its own channel, and moves the whole cluster to the other one after a
-snapshot. The installer refuses to move an installed node.
-
-Any release can change behavior or the database in ways that need your
-attention. Nothing promises compatibility between releases. A nightly
-node follows every commit on `main` and can break at any time. Moving from
-stable to nightly needs a confirmation and closes the way back until a
-release catches up with the database. Moving from nightly to stable is
-refused while the latest release has an older database schema or agent
-protocol than the cluster runs.
-
-Run stable, snapshot before every update, and read the
-[release notes](https://github.com/gettako/tako/releases) first. See
-[Upgrading](/guides/upgrading).
-
-## Fit
-
-| Scenario | Fit | Look at instead |
-| :--- | :---: | :--- |
-| Single server or a small fleet | **Good** | Coolify, Dokploy |
-| Web applications, APIs, background workers | **Good** | Render, Heroku |
-| Small, cheap servers | **Good** | Dokploy |
-| Thousands of servers, active-active multi-region | Not recommended | Kubernetes, Nomad |
-| Kubernetes CRDs or Helm charts required | Not recommended | K3s, Talos, Kubernetes |
+Any release may change behavior or the database. Use the stable channel, read
+the [release notes](https://github.com/gettako/tako/releases), and [prepare each
+update](/guides/upgrading#before-you-update). Nightly follows every commit and
+can break at any time.

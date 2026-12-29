@@ -3,14 +3,28 @@ title: "Idle benchmark"
 description: "Idle resource use of Tako, Dokploy, Deplo and Coolify on identical servers, measured on 23 December 2026."
 ---
 
-This page shows what each platform uses on a fresh server before you deploy
-anything. The Tako maintainer ran the tests on **23 December 2026**, with the
-versions named in the tables. Newer releases will give different numbers.
+import { Bars } from "/snippets/bars.jsx";
 
-The platforms do not ship the same features. Some include an internal
-database, Redis, a monitoring agent or a template library, and the heavier
-ones bring more with them. Read this as a table of idle resources, not of
-capabilities. For those, see the [Comparison](/comparison).
+This page shows what each platform uses on a fresh server, before you deploy
+anything. The maintainer of Tako ran the tests on **23 December 2026**, with the
+versions in the tables. Newer releases give other numbers.
+
+<Bars
+  title="Memory of the containers at idle"
+  unit="MiB"
+  max={479.7}
+  series={["Memory"]}
+  rows={[
+    { label: "Tako v0.6.3", values: [70.8], total: "70.8" },
+    { label: "Dokploy v0.31.13", values: [203.4], total: "203.4" },
+    { label: "Deplo v0.9.2", values: [303.6], total: "303.6" },
+    { label: "Coolify v4.7.13", values: [479.7], total: "479.7" },
+  ]}
+/>
+
+The platforms do not have the same features. Some bring a database, Redis, a
+monitoring agent or a catalog of apps, and that costs memory. So this compares
+what they use, not what they can do. For that, see the [Comparison](/comparison).
 
 ## Results
 
@@ -28,7 +42,7 @@ percentage of one core. Bold marks the lowest value in a row.
 | CPU mean | 0.32% | **0.31%** | 2.45%\* | 6.64% |
 | CPU p95 | **0.71%** | 1.19% | 6.35% | 15.86% |
 | Disk added | **~1.25 GiB** | ~2.56 GiB | ~3.74 GiB | ~2.83 GiB |
-| Default containers | 4, no internal database | 3, plus Docker Swarm | 4, plus a host agent | 6, including PostgreSQL, Redis and Sentinel |
+| Containers | 4, no internal database | 3, plus Docker Swarm | 4, plus a host agent | 6, including PostgreSQL, Redis and Sentinel |
 | Public ports | 22, 80, 443 | 22, 80, 443, 3000; Swarm 2377, 7946, 4789 | 22, 80, 443 | 22, 80, 443, 8000, 8080, 6001-6002 |
 
 </div>
@@ -49,8 +63,8 @@ By total container RAM, Dokploy used 2.9 times as much as Tako and Coolify
   stays quiet and then bursts, so the table shows the mean and the 95th
   percentile.
 - **Scope:** no applications were running. These numbers say nothing about
-  deploy or build performance. For Tako under traffic, attack and deploy,
-  see [Resource usage](/resource-usage).
+  traffic, deploys or builds. For Tako in those cases, see [Resource
+  usage](/resource-usage).
 
 ## Per container
 

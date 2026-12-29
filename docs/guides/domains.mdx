@@ -1,0 +1,130 @@
+---
+title: "Domains and HTTPS"
+description: "Send a domain to a service, with a certificate that renews itself."
+---
+
+import { Nightly } from "/snippets/nightly.jsx";
+
+## Add a domain
+
+<Steps>
+<Step title="Set the DNS record">
+  At your DNS provider, point an A record at the public IP address of the **node
+  that runs the service**. That is not always the master. The dialog in the next
+  step shows the address.
+</Step>
+<Step title="Add it to the service">
+  Open **Service Settings → Domains & Routing → Add Domain** and enter:
+
+  | Field | Meaning |
+  | :--- | :--- |
+  | Domain Name | Such as `shop.example.com` |
+  | Path | `/` for the whole domain, or a part of it such as `/api` |
+  | Internal Path | What the application gets instead of that path |
+  | Target Container and Port | Where requests go. The port is the one the application listens on |
+  | Entry Point | With TLS for HTTPS, or without for plain HTTP |
+</Step>
+</Steps>
+
+<img
+  className="block dark:hidden"
+  src="/images/domains-light.png"
+  alt="The domains of a service: one with HTTPS, one with HTTPS and a password, and the sslip.io address over HTTP"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/domains-dark.png"
+  alt="The domains of a service: one with HTTPS, one with HTTPS and a password, and the sslip.io address over HTTP"
+/>
+
+A domain works at once, without a new deploy. The first one is the primary
+domain. Tako uses it for links and for the icon of the service.
+
+A service without web traffic, such as a worker or a database, needs no domain.
+
+## Certificates
+
+Traefik asks Let's Encrypt for a certificate and renews it before it ends.
+Visitors on `http://` are sent to `https://`.
+
+For this, the domain has to point to the node, and port 80 has to be open,
+because Let's Encrypt checks it there. Certificates for `*.example.com` are not
+supported.
+
+The **Overview** shows who issued the certificate and how many days are left.
+Tako reads the one that Traefik really serves, so it also notices when a renewal
+did not work, and sends an [alert](/guides/alerts) from 14 days before the end.
+
+### When there is no certificate
+
+The usual reasons:
+
+- The DNS record is missing, wrong or not spread yet.
+- An AAAA record points to another server. Remove it, or point it at the node.
+- Port 80 is closed in the firewall of your provider.
+- A proxy such as Cloudflare stands in front of the domain.
+- Let's Encrypt refuses more tries for now, after too many failed ones.
+
+<Nightly /> The **Overview** names the reason, with the message from Traefik.
+Once you fixed it, choose **Try again**. A missing certificate is asked for at
+once. For one that was not renewed, Traefik has to restart, and all sites on the
+node are offline for a few seconds.
+
+Let's Encrypt counts failed tries, so fix the cause first.
+
+## Paths
+
+With a path, several services on the same node can share one domain:
+
+| Domain and path | Service | Internal Path | `/api/users` arrives as |
+| :--- | :--- | :--- | :--- |
+| `example.com/` | `web` | `/` | |
+| `example.com/api` | `api` | `/` | `/users` |
+| `example.com/api` | `api` | `/api` | `/api/users` |
+
+Compose stacks do not support paths. Give each container a domain.
+
+## The sslip.io address
+
+Every service gets an address such as `shop-203-0-113-10.sslip.io`. The public
+service [sslip.io](https://sslip.io) turns it into the IP address in the name,
+so it works without DNS. It is always plain HTTP. Use it to try things, and a
+domain of your own for visitors.
+
+## Behind Cloudflare or another proxy
+
+Get the certificate first, with the proxy turned off for that record. Then turn
+it on and choose the mode **Full (strict)**, so that the way from Cloudflare to
+your server is encrypted too.
+
+A proxy hides the addresses of your visitors. Tell Traefik to trust it, see
+[Real visitor addresses](/guides/traefik#real-visitor-addresses). Until then,
+leave [rate limits](/guides/protect-domains#limit-requests) and Fugu bans off.
+
+## What visitors see when nothing answers
+
+Tako shows a short page that says why. It does not name your node, project or
+container.
+
+| Page | Status | When |
+| :--- | :--- | :--- |
+| This domain is not in use | `404` | The domain points to the node, but no service has it |
+| Nothing is here yet | `503` | The service was never deployed, or its first deploy failed |
+| This site is being deployed | `503` | The first deploy is running |
+| This site has been stopped | `503` | You stopped the service |
+| This site is under maintenance | `503` | [Maintenance](/guides/maintenance) is on |
+| Too many requests | `429` | The visitor went over the [rate limit](/guides/protect-domains#limit-requests) |
+| This site needs a password | `401` | The visitor cancelled the [password](/guides/protect-domains#set-a-password) |
+
+A program that asks for `application/json` gets the same as JSON. To leave out
+the name Tako, turn off **Show Tako on the pages for visitors** under **Settings
+→ Cluster Domain**.
+
+A `502` page comes from Traefik itself. It means that the service runs, but does
+not answer on its port. Check the [App Port](/guides/ports#app-port).
+
+## A node without Traefik
+
+On a node that was installed with `--no-traefik`, no domain can be added.
+Domains that were there before show as **Not routed**. See
+[Nodes](/guides/nodes#a-node-without-traefik).

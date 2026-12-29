@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the master, agents and Traefik routing fit together."
+description: "How the master, the agents and Traefik work together, and what happens when one of them is down."
 ---
 
-## Overview
-
-Tako splits into a **master** (`tako-server`) and an **agent** on every node, including the master itself.
+Tako has two parts: a **master**, which holds the settings and the console, and
+an **agent** on every server, the master included. The agents connect to the
+master, never the other way around.
 
 <img
   className="block dark:hidden"
@@ -17,6 +17,8 @@ Tako splits into a **master** (`tako-server`) and an **agent** on every node, in
   src="/assets/how-it-works/how-it-works-dark.gif"
   alt="Animation: the agent on each node dials out to the master over mTLS, so no SSH is needed. A deploy from the console goes to node 1, which builds the app, passes the health check and switches traffic to the new container. When the master is down, visitors still reach the apps on both nodes through Traefik."
 />
+
+<Accordion title="The same as a diagram">
 
 ```mermaid
 flowchart TD
@@ -59,59 +61,57 @@ flowchart TD
     WorkerEdge -->|"deployed apps"| WorkerApps
 ```
 
----
+</Accordion>
 
 ## Components
 
-### Master (`tako-server`)
-`tako-server` is written in Go and holds all platform state:
-- **REST API (`:8080`)**: Used by the console and by API clients to manage projects, services, deployments, nodes, users and audit logs.
-- **gRPC Server (`:50051`)**: Holds the persistent bidirectional streams agents dial in on. Connections use **mutual TLS**: the server presents a certificate from its internal CA and requires a node certificate on every call except enrollment (see [Agent security](#agent-security)).
-- **Embedded Database (SQLite WAL)**: Stores all metadata with no external database to operate. WAL mode allows concurrent reads alongside writes.
-- **Scheduler**: Places each deployment on the node chosen for the service and tracks its state through the deploy pipeline.
+| Component | Runs on | Role |
+| :--- | :--- | :--- |
+| `tako-server` | Master | The API on `:8080`, the connection for agents on `:50051`, the database and the scheduler. Written in Go |
+| `tako-console` | Master | The web console on `:3000`. It passes API requests on to the server, so your browser talks to one address only. Built with Next.js |
+| `tako-agent` | Every node | Builds images, starts containers, runs health checks, writes the routes for Traefik, sends metrics and logs. Written in Go |
+| `tako-traefik` | Every node that serves traffic | Receives requests on ports 80 and 443 and gets certificates |
 
-### Agent (`tako-agent`)
-A Go daemon on every node:
-- **Outbound only**: the agent opens every connection to the master. Agent nodes expose no inbound management port and there are no shared SSH keys.
-- **Docker**: talks to the local Docker daemon over its UNIX socket (`/var/run/docker.sock`) to pull images, build containers and run health checks.
-- **Routing**: writes Traefik route files to `/etc/tako/traefik/dynamic` on its node.
+All four are containers. The agent talks to Docker through its local socket.
 
-### Console (`tako-console`)
-Built with Next.js 16, React 19 and Tailwind CSS:
-- **API proxy**: Next.js API routes (`/api/v1/[...path]`) proxy browser requests to `tako-server`, so the browser only talks to the console origin.
-- **Live metrics**: Node CPU, RAM, disk and network metrics, container states and deployment progress, streamed from the server.
-
----
-
-## Agent security
-
-Agent connections use mutual TLS (TLS 1.3) with a certificate authority that lives on the master.
-
-- **Internal CA.** The master creates an ECDSA CA on first start. The CA key is stored encrypted in the database and is included in backups.
-- **Enrollment.** The console install command carries a single-use token (valid for one hour) and the CA fingerprint. The agent connects, checks the server certificate against that fingerprint, sends a certificate request and receives a node certificate. The `Enroll` call is the only one that needs no client certificate, and it is rate limited.
-- **Identity.** The master assigns the node identity itself (`spiffe://tako/node/<id>`); whatever the request asks for is ignored. Agents can call only the agent service.
-- **Renewal.** Node certificates last 90 days and renew automatically after two thirds of their lifetime. The previous certificate stays valid until the new one is first used, so an answer that gets lost does not lock the node out.
-- **Revocation.** Removing a node in the console invalidates its certificate immediately and closes its open stream.
-- **Master agent.** The agent on the master enrolls itself from a bootstrap directory that the server fills with a master-bound token and the CA certificate. No manual step is needed, including after an upgrade.
-
----
+**The database** is SQLite in WAL mode, one file on the master. Reads continue
+while something is written, and a [snapshot](/guides/backups) is a copy of that
+one file.
 
 ## How agents talk to the master
 
-`tako-server` and `tako-agent` talk over the gRPC services in `api/proto/tako/v1`. Besides `Enroll` and `RenewCertificate` (certificates), there are two bidirectional streams:
+The agent opens a gRPC connection to port `50051` of the master and keeps it
+open. Two streams run over it:
 
-1. **`StreamTasks`**:
-   - The master dispatches deployment, restart, cancel, and rollback tasks to the agent.
-   - The agent continuously streams back step-by-step build events, container logs, and execution status.
-2. **`StreamTelemetry`**:
-   - The agent periodically streams CPU utilization, RAM usage, disk I/O metrics, network rx/tx throughput, and active container inventories to the master.
-   - The master records the time of the last heartbeat for each node; the console shows it as "last heartbeat". Round-trip latency is not measured.
+- **Tasks.** The master sends work, such as a deploy, a restart or a rollback.
+  The agent sends back each step, the logs and the result.
+- **Telemetry.** The agent sends CPU, memory, disk and network numbers and the
+  list of containers, every three seconds by default.
 
----
+When the connection breaks, the agent connects again by itself.
+
+## Agent security
+
+Connections use mutual TLS 1.3, with a certificate authority (CA) that the
+master creates on its first start.
+
+- **Joining.** The install command of the console holds a token and the
+  fingerprint of the CA. The agent first checks the master against the
+  fingerprint, then uses the token to get a certificate of its own. The token
+  works once and expires after an hour.
+- **Identity.** The master decides which node a certificate stands for. What the
+  request asks for is ignored. An agent can call nothing but the service for
+  agents.
+- **Renewal.** A certificate lasts 90 days and is renewed after two thirds of
+  that time. The old one stays valid until the new one is used.
+- **Removal.** Removing a node makes its certificate invalid at once and closes
+  its connection.
+- **The master's own agent** joins by itself through a folder it shares with the
+  server.
+
+The key of the CA is stored encrypted in the database and is part of snapshots.
 
 ## What happens during a deployment
-
-A deployment starts as a preview container next to the running one. Traffic only switches after the health check passes; if it fails, the previous release keeps serving. A database, or a service with a writable volume or bind mount, is stopped first instead, as two containers must not write to the same data:
 
 ```mermaid
 sequenceDiagram
@@ -124,7 +124,7 @@ sequenceDiagram
     participant Docker as Docker Daemon
     participant Traefik as Traefik Ingress
 
-    Operator->>Console: Click Deploy Service
+    Operator->>Console: Click Deploy Now
     Console->>Server: POST /api/v1/services/{id}/deploy
     Server->>DB: Record deployment (status: QUEUED)
     Server->>Agent: Send DeployRequest via StreamTasks
@@ -135,7 +135,7 @@ sequenceDiagram
     Agent->>Docker: Execute health checks
     alt Health Check Passes
         Agent->>Traefik: Update canonical route
-        Agent->>Docker: Stop and prune previous version containers
+        Agent->>Docker: Remove versions older than the last two
         Agent->>Server: Report deployment status: LIVE
     else Health Check Fails
         Agent->>Docker: Terminate preview container
@@ -146,25 +146,27 @@ sequenceDiagram
     Server->>Console: Stream final state to UI
 ```
 
+The new container starts next to the running one, and traffic changes over only
+after the [health check](/guides/health-checks). If the check fails, the running
+version stays online.
+
+A database, and a service with a volume it can write to, is different: the old
+container stops first, because two containers must not write to the same files.
+
+## When something is down
+
+| What is down | Your applications | Tako |
+| :--- | :--- | :--- |
+| **The master** | Those on other nodes keep serving | No console, no deploys and no alerts until it is back |
+| **The connection of one node** | Keep serving | The node shows as **Offline**. No deploys to it |
+| **Traefik of one node** | Not reachable by domain on that node | Everything else works |
+| **A whole node** | Those on it are down | Tako does not start them elsewhere |
+
+There is one master and no automatic failover. See [Limitations](/limitations).
+
 ## Resource usage
 
-Measured with `docker stats` on the maintainer's own production cluster
-(four nodes, real workloads) on 22 December 2026, at idle between
-deployments:
-
-| Component | RAM | CPU |
-| :--- | :--- | :--- |
-| `tako-server` (master) | ~32 MiB | under 1% |
-| `tako-console` | ~53 MiB | ~0% |
-| `tako-agent` (each node) | 9–11 MiB | under 1% |
-| Traefik (each node) | 62–106 MiB, by routes served | under 1% |
-
-The whole master stack — server, console, agent and Traefik — idles at
-about 160 MiB. An agent node adds roughly 10 MiB for Tako itself, plus
-Traefik. Your applications need whatever they need on top; builds are the
-main CPU and memory spike, and they run on the node being deployed to.
-
-These are one cluster's numbers on one date, not a benchmark. A fresh
-install without applications uses less; the [idle benchmark](/benchmark)
-measures that next to Dokploy, Deplo and Coolify. Measure your own with
-`docker stats` after installing.
+On a clean 2 GB server, the four containers of Tako used about 90 MiB of memory
+together at idle. An added node runs only the agent and Traefik. The numbers,
+the method and what traffic and builds add are in [Resource
+usage](/resource-usage).

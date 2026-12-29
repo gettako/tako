@@ -1,0 +1,50 @@
+---
+title: "Logs and terminal"
+description: "Read what a service writes, and open a shell in its container."
+---
+
+## Logs of a deploy
+
+The **Deployments** tab has the log of every deploy, from the clone to the
+health check. While it runs, new lines appear by themselves. You can search it,
+filter by level, jump to the first error and download it. Times are in UTC.
+
+## Logs of a service
+
+The **Logs** tab shows what the application writes to its standard output.
+Choose the container when there are several, as in a Compose stack.
+
+Two things follow from this:
+
+- An application that writes its log to a file in the container shows nothing
+  here. Set it to write to standard output.
+- Docker keeps at most 50 MB for each container, and the log is gone with the
+  container. For a longer history, send logs to a service of your own.
+
+**Clear log** empties the view, not the log.
+
+## Terminal
+
+The **Terminal** tab opens a shell in the running container, `bash` if the image
+has it and `sh` otherwise. Only admins can use it.
+
+- Everything you change in the container, apart from files in a volume, is gone
+  with the next deploy.
+- An image without a shell has no terminal.
+- The audit log shows who had a terminal open, where and for how long. It does
+  not record what was typed.
+- It closes when you sign out, or when you are no longer an admin.
+
+## Logs of Tako itself
+
+Not everything is about your services. For Tako's own logs, use the server:
+
+```bash
+cd /opt/tako
+docker compose logs --tail 100 server   # on the master
+docker compose logs --tail 100 agent    # on any node
+docker compose logs --tail 100 traefik  # on any node
+```
+
+Who did what in the console is in the [audit log](/guides/team#audit-log). It is
+under **Logs** in the menu.

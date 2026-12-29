@@ -1,0 +1,60 @@
+---
+title: "Storage and volumes"
+description: "Keep the files of a service when its container is replaced."
+---
+
+A deploy replaces the container. Everything the application wrote inside it is
+gone, unless it was written to a volume.
+
+## Add a volume
+
+Open **Service Settings → Storage & Volumes → Add Volume** and enter:
+
+| Field | Meaning | Example |
+| :--- | :--- | :--- |
+| Type | `volume` or `bind` | `volume` |
+| Source | The name of the volume, or a folder of the node for `bind` | `shop-uploads` |
+| Target | The folder inside the container | `/app/uploads` |
+| Read-only | The service can read the files, but not change them | Off |
+
+Save, then deploy. A change applies with the next deploy.
+
+**A volume** is managed by Docker and is the right choice in most cases. It is
+created when it does not exist.
+
+**A bind mount** uses a folder that already is on the node, such as
+`/srv/media`. Only an admin can add one, because it gives the service access to
+the files of the server.
+
+## What to know
+
+- **A volume you can write to means a short gap on every deploy.** The old
+  container [stops
+  first](/guides/deployments#when-the-old-container-stops-first). Mark the
+  volume **Read-only** where the service only reads.
+- **A volume stays on its node.** It does not follow a service to another node,
+  so a service with a volume [cannot be moved](/guides/move-services).
+- **A volume outlives the service.** Deleting the service keeps it.
+- **Tako does not back it up by itself.** Add a [volume
+  backup](/guides/service-backups#volumes).
+- **The user in the container needs the right to write.** If the application
+  says "permission denied", create the folder in the Dockerfile and give it to
+  that user before the first deploy.
+
+Databases get their volume by themselves, see [Databases](/guides/databases).
+For relative paths in a Compose file, see [Files and
+folders](/guides/compose#files-and-folders).
+
+## Who can use which volume
+
+Only an admin can mount a volume that belongs to another service on the node, or
+change what runs in a service that does so. Tako does not know a volume that a
+Compose file names itself, or one that no service uses any more. A member can
+still mount those, so do not give that role to someone who must not see that
+data.
+
+## Files for several servers
+
+For uploads that every server has to reach, use object storage, such as S3 or
+Cloudflare R2, from your application. You can also mount a network filesystem on
+the nodes yourself and use it as a bind mount.

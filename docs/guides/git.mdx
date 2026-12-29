@@ -1,0 +1,107 @@
+---
+title: "Git repositories"
+description: "Build a service from a repository, connect GitHub, and deploy on every push or tag."
+---
+
+An **Application** service is built from a Git repository. The agent clones it
+on the node and builds the image there, so no registry is needed.
+
+## What the repository needs
+
+Put a `Dockerfile` in the root of the repository. The application has to listen
+on `0.0.0.0`, not only on `localhost`, and its port goes into [App
+Port](/guides/ports#app-port).
+
+Without a Dockerfile, Tako writes a simple one for two cases:
+
+| Found in the root | What it does |
+| :--- | :--- |
+| `package.json` | Node.js 26: `npm install --production`, then `npm start`. App Port 3000 |
+| `go.mod` | Go 1.27: builds the main package in the root. App Port 8080 |
+
+These are meant for a first try. They have no build step for a frontend, for
+example. For anything else, add a Dockerfile. Tako does not detect other
+languages.
+
+A Dockerfile in another folder can only be set through the
+[API](/api-reference/overview), with the field `dockerfile`.
+
+## Public repositories
+
+Choose **Public URL** as the source and enter the HTTPS address, such as
+`https://github.com/owner/repository`, and a branch or tag. Any Git server
+works. Deploys start when you click **Deploy**, not on a push.
+
+## Connect GitHub
+
+Private repositories and deploys on push need a GitHub App. You create your own,
+so the access stays between your GitHub account and your server.
+
+<Steps>
+<Step title="Give the console a domain">
+  GitHub has to reach it. Set the domain under **Settings → Cluster Domain**.
+</Step>
+<Step title="Create the app">
+  Open **Settings → Git Providers → Connect Provider** and choose whether the
+  app belongs to an organization or to your personal account. **Create GitHub
+  App** opens GitHub with everything filled in.
+</Step>
+<Step title="Install it">
+  On GitHub, install the app and choose the repositories it may see. You come
+  back to Tako, and the repositories appear in the list.
+</Step>
+</Steps>
+
+**Add account** installs the same app on another account or organization.
+
+The app can read code and pull requests, and write commit statuses and
+deployments, which is how the result of a deploy appears next to the commit on
+GitHub. Tako clones with a token that GitHub issues for a short time. No
+personal access token and no deploy key is stored.
+
+If GitHub shows an error page after you change the app, see
+[Troubleshooting](/guides/troubleshooting#github-shows-an-error-page-after-you-install-or-change-the-app).
+
+## Deploy on every push
+
+Once a repository is connected and the service was deployed once, a push to its
+branch deploys it. Change this under **Service Settings → General → Deploy
+Triggers**.
+
+<img
+  className="block dark:hidden"
+  src="/images/general-light.png"
+  alt="The general settings of a service with its branch, the deploy trigger and the watch paths"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/general-dark.png"
+  alt="The general settings of a service with its branch, the deploy trigger and the watch paths"
+/>
+
+**On Push** follows the branch. With **Watch Paths** only some folders count,
+which helps when one repository holds several applications:
+
+```text
+apps/web/**, packages/ui/**
+```
+
+A push that changes nothing there is recorded as skipped.
+
+**On Tag** ignores branches and deploys tags that match a pattern, such as `v*`.
+The branch in the settings stays as it is.
+
+A pull request does not get a deployment of its own.
+
+## Submodules
+
+Submodules are fetched too, nested ones included. A private one needs the same
+owner as the repository, and the GitHub App needs access to it.
+
+A submodule that cannot be fetched stops the deploy. If the build does not need
+it, set `update = none` for it in `.gitmodules`.
+
+## Disconnect
+
+**Settings → Git Providers → Disconnect GitHub App** disconnects all accounts.
+Pushes no longer deploy. Services that run keep running.

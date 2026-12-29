@@ -1,0 +1,89 @@
+---
+title: "Concepts"
+description: "The few words you need to know before you use Tako."
+---
+
+## How things fit together
+
+```mermaid
+flowchart LR
+    Project --> ServiceA["Service: shop"]
+    Project --> ServiceB["Service: shop-db"]
+    ServiceA -->|runs on| Node1["Node"]
+    ServiceB -->|runs on| Node1
+    ServiceA --> D1["Deployment 1"]
+    ServiceA --> D2["Deployment 2, live"]
+    ServiceA --> Domain["Domain: shop.example.com"]
+```
+
+A **project** groups **services**. Each service runs on one **node**. Every time
+you deploy it, Tako records a **deployment**.
+
+## Master and nodes
+
+**Master.** The server where you installed Tako. It runs the console, keeps all
+settings and tells the other servers what to do.
+
+**Node.** Any server that Tako deploys to. The master is a node too, so one
+server is a complete setup. The others are also called workers.
+
+**Agent.** A small program on every node. It connects to the master, builds and
+starts containers, and reports metrics and logs. The master never logs in to a
+node.
+
+**Traefik.** The web server in front of your applications. Every node runs its
+own, so requests go straight to the node of the service and never through the
+master.
+
+## Projects and services
+
+**Project.** A group of services that belong together, such as a shop with its
+database. It has an environment label (Production, Staging or Preview), which is
+only a label.
+
+**Service.** One thing that you deploy. There are three types:
+
+| Type | Tako runs |
+| :--- | :--- |
+| **Application** | What it builds from a [Git repository](/guides/git) |
+| **Container Image** | An [image](/guides/images) from a registry, such as `postgres:18-alpine` |
+| **Compose** | All containers of a [Compose file](/guides/compose) as one service |
+
+**Replica.** One of several equal containers of a service, on the same node.
+
+## Deployments
+
+**Deployment.** One try to bring a version online. It has a log, a duration and
+a result: live, failed, cancelled or replaced by a newer one.
+
+**Health check.** The test a new container has to pass before visitors are sent
+to it. See [Health checks and rollback](/guides/health-checks).
+
+**Rollback.** Going back to an earlier deployment with its image and settings.
+
+## Domains
+
+**Domain.** A name that Traefik sends to a service, with a certificate from
+Let's Encrypt.
+
+**sslip.io address.** An address each service gets by itself, such as
+`shop-203-0-113-10.sslip.io`. It contains the IP address of the node and works
+without any DNS setup, over plain HTTP.
+
+## Backups
+
+There are three kinds, and each one covers something else:
+
+| Backup | Covers |
+| :--- | :--- |
+| [Cluster snapshot](/guides/backups) | The settings of Tako: projects, services, users, variables |
+| [Database backup](/guides/service-backups#databases) | The data of one database |
+| [Volume backup](/guides/service-backups#volumes) | The files in one volume |
+
+A cluster snapshot does not contain the data of your applications.
+
+## Channels
+
+**Stable** installs the latest release. **Nightly** builds the newest commit of
+`main` on your server. Features that are not in a release yet are marked
+**Nightly** in these docs. See [Upgrading](/guides/upgrading#channels).

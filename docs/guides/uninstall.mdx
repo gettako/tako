@@ -1,37 +1,55 @@
 ---
 title: "Uninstall"
-description: "Remove an agent node from the console, or uninstall Tako from a master or agent machine."
+description: "Take a node out of the cluster, or remove Tako from a server."
 ---
 
-## Remove an agent node from the console
+## Remove a node in the console
 
-Open **Nodes**, open the menu of the node and choose **Remove node**. You pick what happens to the machine:
+Open the node, choose **Actions → Remove Node**, and choose what happens to the
+machine:
 
-| Option                                   | What it does                                                                                                                                                                                       |
-| :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Remove node and clean up the machine** | The agent stops and removes the deployed service containers, then the Tako agent and Traefik. Service volumes and data stay on disk unless you tick **Also delete service volumes and Tako data**. |
-| **Detach only**                          | Removes the node (and its service records) from the cluster. Containers keep running on the machine but are no longer managed.                                                                     |
+| | Clean up the machine | Detach only |
+| :--- | :--- | :--- |
+| Containers of your services | Stopped and removed | **Keep running,** but nobody manages them |
+| Agent and Traefik | Removed | Stay |
+| Volumes | Stay, unless you tick **Also delete service volumes and Tako data** | Stay |
+| The services in the console | Deleted | Deleted |
 
-Cleaning up needs the agent to be online. If the node is offline the console only offers **Detach**, and shows the command to run on the machine. Removing a node revokes its certificate immediately.
+To keep the services, [move them](/guides/move-services#empty-a-node) first. The
+certificate of the node is invalid at once in both cases.
 
-The master node cannot be removed from the console.
+A clean-up needs the node to be online. If it is not, detach it and run the
+command below on the machine.
 
-## Uninstall from the machine
+The master cannot be removed in the console.
 
-Works on a master or an agent node (detected automatically) and does not need the console:
+## Uninstall a server
+
+This works on a master and on a node:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --uninstall
 ```
 
-By default it removes containers, images, the Docker network and generated routes, and **keeps your data**: `/opt/tako/data`, `/opt/tako/.env`, TLS certificates and service volumes. Running the installer again restores the node. The recorded channel (`/opt/tako/channel`) is kept too, so the reinstall has to use the same one: the installer refuses to put a stable node back as nightly or the reverse unless you uninstall with `--purge`.
+It shows what it will remove and lets you type a word to confirm. It removes the
+containers, images and routes of Tako **and the containers of your services.**
+It keeps your data: `/opt/tako/data`, `/opt/tako/.env`, the certificates and the
+volumes. Run the installer again on the same channel to bring Tako back, then
+deploy your services again.
 
-| Flag        | Effect                                                                                                                                                                                                                           |
-| :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--purge`   | Also deletes `/opt/tako`, `/etc/tako/traefik` (including TLS certificates) and the volumes used by deployed services. On a master this deletes the database and the CA, which cannot be recovered. Take a snapshot backup first. |
-| `--dry-run` | Shows what would be removed without changing anything.                                                                                                                                                                           |
-| `--yes`     | Skips the typed confirmation (required when there is no terminal).                                                                                                                                                               |
+| Option | Effect |
+| :--- | :--- |
+| `--dry-run` | Only shows what would be removed |
+| `--purge` | Deletes the data too: `/opt/tako`, `/etc/tako/traefik` and the volumes of your services |
+| `--yes` | Does not ask |
 
-### Uninstalling a master
+<Warning>
+  On a master, `--purge` deletes the database and the certificate authority.
+  That cannot be undone. Take a [snapshot](/guides/backups) and a copy of `.env`
+  first.
+</Warning>
 
-Agent nodes enrolled to the master keep running but can no longer connect. Remove them from the console first, or run the uninstaller on each agent node.
+### Before you uninstall a master
+
+The other nodes keep serving, but nobody can manage them any more. Remove them
+in the console first, or uninstall each one by itself.

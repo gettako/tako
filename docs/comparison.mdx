@@ -1,68 +1,65 @@
 ---
 title: "Comparison"
-description: "How Tako differs from Coolify and Dokploy."
+description: "How Tako differs from Coolify and Dokploy, and when to choose which."
 ---
 
-Coolify and Dokploy are the two self-hosted PaaS tools people usually
-compare first. This page is based on their public documentation at the
-time of writing. Check their docs for current details, and treat the Tako
-column as the maintainer's own description, not a neutral benchmark.
-
-| | Coolify (v4) | Dokploy | Tako |
-| :--- | :--- | :--- | :--- |
-| **Master** | PHP / Laravel | TypeScript / Next.js | Go server, Next.js console |
-| **On each node** | No agent; Docker commands over SSH | Docker Swarm worker | `tako-agent`, one Go binary (~10 MB) |
-| **State** | PostgreSQL + Redis | PostgreSQL | Embedded SQLite (WAL) |
-| **Master to node** | SSH into port 22 | Docker Swarm overlay | Agent dials out, gRPC with mutual TLS |
-| **Inbound ports on nodes** | SSH (22) | Swarm ports 2377, 7946, 4789 | None for management; nodes can sit behind NAT |
-| **Routing** | Traefik via Docker labels | Traefik, Swarm provider | Traefik per node, route files written by the agent |
-| **Builds** | Nixpacks, Dockerfile, Buildpacks, Compose | Nixpacks, Dockerfile, Buildpacks, Compose | Dockerfile, Compose, pre-built images |
-
-## Coolify
-
-Coolify runs everything from a Laravel application on the master. Adding a
-server means giving it SSH credentials; deployments open an SSH connection
-and run Docker commands remotely.
-
-That buys a large one-click template library (WordPress, databases,
-queues) and nothing extra to install on target servers beyond Docker and
-SSH. The cost: PHP-FPM, PostgreSQL, Redis and a WebSocket daemon run on
-the master before any of your applications do, and the master stores root
-SSH keys for every server. Compromise the master and every server is
-exposed. Servers also stay independent; there is no load balancing across
-them without an external balancer.
-
-## Dokploy
-
-Dokploy is a TypeScript/Next.js application built on Docker Swarm. Nodes
-join a Swarm cluster, so replicas can be spread across servers and Swarm
-reschedules containers when a node dies.
-
-The cost is Swarm itself: ports 2377, 7946 and 4789 open between nodes, an
-IPSec VXLAN overlay to keep healthy, and a PostgreSQL container running
-just to hold Dokploy's state.
-
-## Tako
-
-A small Go agent on each server dials out to the master over gRPC with
-mutual TLS. Port 22 stays closed, agent nodes need no inbound management
-port and can sit behind NAT. See [Architecture](/architecture#agent-security).
-
-State is one SQLite file, so backups are single-file snapshots and there
-is no database container to operate. On a fresh install the four Tako
-containers idle at 70.8 MiB in total; the [idle benchmark](/benchmark) has
-the same measurement for Coolify and Dokploy. Each node routes its own
-traffic with Traefik, so requests never pass through the master.
-
-What Tako does not have: a template library, Nixpacks-style build
-detection, or Swarm-style replica failover. It is also pre-1.0, where
-Coolify and Dokploy are older projects. See [Limitations](/limitations).
+Coolify and Dokploy are the two tools people usually compare with Tako. This
+page comes from the maintainer of Tako and from their public documentation in
+December 2026. Check their pages for the current state.
 
 ## Which one
 
-- **Coolify** if you want one-click templates and have RAM to spare, and
-  you are fine with SSH keys on the master.
-- **Dokploy** if you want Swarm replica distribution across servers.
-- **Tako** if your servers are small, you do not want inbound management
-  ports or SSH keys on the master, and you would rather not operate
-  PostgreSQL and Redis just to run the platform.
+- **Coolify,** if you want a large catalog of apps to install with one click, or
+  build detection without a Dockerfile.
+- **Dokploy,** if you want one application spread over several servers with
+  Docker Swarm.
+- **Tako,** if your servers are small, you do not want SSH keys of all servers
+  in one place or open management ports, and you do not want to look after a
+  database for the platform itself.
+
+## At a glance
+
+<div className="wide-table">
+
+| | Tako | Coolify v4 | Dokploy |
+| :--- | :--- | :--- | :--- |
+| **Built with** | Go and Next.js | PHP and Laravel | TypeScript and Next.js |
+| **How it reaches a server** | An agent connects out, mutual TLS | SSH from the master | Docker Swarm between the servers |
+| **Open ports on a server** | None for management | 22 | 2377, 7946, 4789 |
+| **Its own data** | One SQLite file | PostgreSQL and Redis | PostgreSQL |
+| **Traefik** | One on every server | One on every server | One, with Swarm |
+| **Builds from** | Dockerfile, Compose, images | Also Nixpacks and Buildpacks | Also Nixpacks and Buildpacks |
+| **App catalog** | No | Yes, large | Yes |
+| **One app on several servers** | No | No, without a load balancer | Yes, with Swarm |
+| **Memory at idle,** fresh installation | 70.8 MiB | 479.7 MiB | 203.4 MiB |
+
+</div>
+
+The memory is from the [idle benchmark](/benchmark) of 23 December 2026, which
+also explains why these numbers do not compare the features.
+
+## Coolify
+
+Coolify runs as a Laravel application on a master and gives each server its
+commands over SSH. A target server needs nothing but Docker and SSH, and the
+catalog of ready-made services is large.
+
+For that, PHP, PostgreSQL, Redis and more run on the master before your first
+application does, and the master holds the SSH keys of all servers.
+
+## Dokploy
+
+Dokploy uses Docker Swarm. Servers join a Swarm, replicas spread over them, and
+Swarm starts containers elsewhere when a server fails.
+
+For that, the servers need open ports and a working network between each other,
+and a PostgreSQL runs for Dokploy itself.
+
+## Tako
+
+Tako puts a small agent on every server, which connects out to the master. Every
+server handles its own traffic, so your sites do not depend on the master.
+
+For that, you give up some things: there is no app catalog, no build detection
+and no automatic move to another server when one fails. It is also younger than
+the other two and pre-1.0. The full list is in [Limitations](/limitations).
