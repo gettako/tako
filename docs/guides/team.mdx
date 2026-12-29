@@ -13,8 +13,8 @@ description: "Invite people, choose what they may do, and protect every account.
 They open the link, enter the same email address and choose a password. The link
 works once. Under **Pending Invite Links** you can copy it again or revoke it.
 
-**Everyone joins as a member,** also when you chose Admin in the invite. Change
-the role in the list of members after they joined.
+**An invite makes a member.** An admin can change the role later in the list of
+members.
 
 ## Roles
 
@@ -26,7 +26,7 @@ the role in the list of members after they joined.
 | Terminal | No | Yes |
 | Passwords and rate limits of domains, Fugu, maintenance links | No | Yes |
 | Backups and restores | No | Yes |
-| Nodes, settings, registries, users, updates | No | Yes |
+| Change nodes, settings, registries and users, and update Tako | No | Yes |
 | Move a service to another node or project | No | Yes |
 
 A member can deploy, stop and restart a Compose service that an admin made, but
@@ -55,9 +55,9 @@ Open **Profile → Security & Credentials**.
 - **Two-factor authentication.** Asks for a code from an app when you sign in
   with your password. Choose **Configure 2FA** and scan the code. Every admin
   should have this or a passkey.
-- **Password.** A new one needs at least 10 characters, with an uppercase letter
-  and a number. Changing it signs you out everywhere else. Passkeys keep
-  working, so remove any that you do not know.
+- **Password.** A new one needs at least 10 characters, with an uppercase
+  letter, a number and a special character. Changing it signs you out everywhere
+  else. Passkeys keep working, so remove any that you do not know.
 
 Passkeys need the console to have a domain with HTTPS.
 

@@ -18,8 +18,9 @@ Two things follow from this:
 
 - An application that writes its log to a file in the container shows nothing
   here. Set it to write to standard output.
-- Docker keeps at most 50 MB for each container, and the log is gone with the
-  container. For a longer history, send logs to a service of your own.
+- Docker keeps the newest 150 MB for each container, in three files of 50 MB. The
+  log is gone with the container. For a longer history, send logs to a service of
+  your own. In a Compose stack, the `logging` of the file decides.
 
 **Clear log** empties the view, not the log.
 

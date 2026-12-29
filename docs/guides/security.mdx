@@ -12,8 +12,9 @@ After the installation:
   authentication](/guides/team#protect-your-account) for every admin.
 - [ ] Keep a [copy of `/opt/tako/.env`](#what-is-encrypted) outside the server.
 - [ ] Turn on [snapshots](/guides/backups) to S3.
-- [ ] Close the [App Port](/guides/ports#close-the-app-port) of services that
-  should only be reached through their domain, databases above all.
+- [ ] Look for [ports that are open to
+  everyone](/guides/ports#what-is-open-to-everyone) and close those you do not
+  need.
 - [ ] Allow only ports 80, 443, 22 and, on a master with nodes, 50051 in the
   firewall of your provider.
 
@@ -25,7 +26,7 @@ After the installation:
 | 50051 | Master | Only the master itself, until you [open it](/guides/nodes#add-a-node) | Agents of other nodes |
 | 3000 | Master | Only the master itself | The console, before it has a domain |
 | 8080 | Master | Only the master itself | The API. The console passes requests on to it |
-| Your own | The node of the service | Everyone | [App Ports](/guides/ports#app-port) and port mappings |
+| Your own | The node of the service | Everyone, unless it has a Host IP | [Port mappings](/guides/ports#publish-another-port) and ports in Compose files |
 
 A node needs no open port for Tako, and Tako never uses SSH.
 
@@ -52,24 +53,11 @@ To limit who can connect as well, use the first of these that fits:
 
 2. **The firewall of your provider.** Allow `50051/tcp` only from the addresses
    of your nodes.
-3. **iptables on the master.** Block the port, then allow each node. Replace
-   `eth0` with the interface of the public address, which `ip route get 1.1.1.1`
-   shows after `dev`:
-
-   ```bash
-   sudo iptables -I DOCKER-USER -i eth0 -p tcp \
-     -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j DROP
-   sudo iptables -I DOCKER-USER -i eth0 -s <NODE_IP> -p tcp \
-     -m conntrack --ctorigdstport 50051 --ctdir ORIGINAL -j RETURN
-   ```
-
-   Run the second command once for each node. The rules are gone after a
-   restart, so run them again at every start, after Docker.
 
 <Warning>
-  UFW and rules in the `INPUT` chain do not block ports of containers. Docker
-  passes these ports on before them, so a port stays open although the firewall
-  lists it as closed. This goes for every published port, not only this one.
+  UFW does not block the ports of containers. Docker passes them on before it,
+  so a port stays open although UFW lists it as closed. This goes for every
+  published port, not only this one. Use the firewall of your provider.
 </Warning>
 
 Check from a server that is not a node:
@@ -91,7 +79,9 @@ These are encrypted with AES-256-GCM in the database:
 
 - environment variables that are [marked as secret](/guides/environment#secrets)
 - passwords of registries and keys of S3 buckets
-- the key and secrets of the GitHub App, and webhook secrets
+- the key and secrets of the GitHub App
+- tokens and webhook addresses for notifications
+- the secrets of two-factor authentication
 - the key of the certificate authority
 
 The secret for this is `TAKO_AUTH_SECRET` in `/opt/tako/.env`. The installer
@@ -126,9 +116,11 @@ Passwords of accounts and domains are stored as hashes.
 
 ## What a member can reach
 
-A [member](/guides/team#roles) has no access to the files of a node. But a
-member
+A [member](/guides/team#roles) cannot open a terminal or mount a folder of a
+node. But a member
 
+- can read the [Traefik files](/guides/traefik) of every node, but not change
+  them
 - manages every service, and can read the plain environment variables of all of
   them
 - can mount a volume that Tako does not know as somebody's: one that a Compose

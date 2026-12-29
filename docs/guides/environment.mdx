@@ -46,11 +46,8 @@ In **Raw .env** and **Paste .env**, a line becomes a secret when it contains the
 word `secret`, `key`, `token` or `password`. It stays one when you change its
 value later.
 
-<Warning>
-  A variable that you add line by line in **Key-Value** is stored in plain text,
-  whatever its name is. Add passwords and tokens through **Raw .env** or **Paste
-  .env**. Through the API, set `isSecret` to `true`.
-</Warning>
+**To store a secret,** add it through **Raw .env** or **Paste .env**. A new line
+in **Key-Value** is always plain. Through the API, set `isSecret` to `true`.
 
 A connection string such as `DATABASE_URL` holds a password, but often none of
 the four words. If Tako shows its value after you saved it, it is not a secret.

@@ -1,9 +1,9 @@
 ---
 title: "Ports"
-description: "Set the port of your application, publish other ports, and close the ones nobody should reach."
+description: "Set the port of your application, publish other ports, and see which ones are open."
 ---
 
-Everything on this page is under **Service Settings → Networking & Ports**. A
+The settings on this page are under **Service Settings → Networking & Ports**. A
 change applies with the next deploy.
 
 ## App Port
@@ -15,22 +15,35 @@ health check uses it. The default is 80.
 The application has to listen on `0.0.0.0`. One that listens on `127.0.0.1`
 inside the container cannot be reached.
 
-<Warning>
-  Tako also publishes the App Port on all addresses of the node when a service
-  was created in the console. A service with App Port 3000 then answers on
-  `http://<NODE_IP>:3000` too, past your domain, its password and its rate
-  limit. Only the App Port of a service that was created through the API with a
-  domain, or with the type `database`, stays closed.
-</Warning>
+The App Port itself is not open to the outside:
 
-### Close the App Port
+| Service | Who reaches the App Port directly |
+| :--- | :--- |
+| Application or image, created in the console | Nobody. Visitors come through a domain and Traefik |
+| [Database](/guides/databases) | Only programs on the node, at `127.0.0.1` |
 
-The console has no switch for it. There are three ways:
+## What is open to everyone
 
-- **Bind it to the node only.** Add a port mapping with the App Port as
-  **Container Port**, any free **Host Port** and the **Host IP** `127.0.0.1`. It
-  takes the place of the open one.
-- **Use the API.** Set `publishToHost` to `false`:
+A port of a service is open on all addresses of the node only in these cases:
+
+- **A port mapping without a Host IP,** see [below](#publish-another-port).
+- **A port in a Compose file** without an address in front of it, see [Ports in
+  a Compose file](#ports-in-a-compose-file).
+- **A service with `publishToHost`,** a field of the API. The console always
+  creates services with `false`. If a script creates one through the API, without
+  a domain and with another type than `database`, leaving the field out means
+  `true`. This goes for an image such as `postgres` too.
+- **A service from v0.6.3 or older** where you ticked **Publish the host port
+  directly on the host** when you created it. It is the same field.
+
+An open port goes around the password and the rate limit of a domain, and around
+Fugu.
+
+### Close a port
+
+- **A port mapping:** delete it, or give it the **Host IP** `127.0.0.1`.
+- **A Compose file:** write `127.0.0.1:` in front of the port, or remove it.
+- **`publishToHost`:** set it to `false` through the API.
 
   ```bash
   curl -X PATCH "https://console.example.com/api/v1/services/<SERVICE_ID>" \
@@ -39,11 +52,11 @@ The console has no switch for it. There are three ways:
     -d '{"publishToHost": false}'
   ```
 
-- **Use the firewall of your provider** to allow only 80, 443 and what you need.
-  A firewall on the server itself, such as UFW, does not block published ports,
-  because Docker passes them on before it.
+Then deploy the service. Domains keep working.
 
-Deploy the service afterwards. Domains keep working in all three cases.
+To make sure that nothing is open by mistake, allow only the ports you need in
+the firewall of your provider. UFW alone does not help, because Docker passes published
+ports on before it.
 
 ## Publish another port
 

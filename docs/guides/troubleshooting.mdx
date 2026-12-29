@@ -111,8 +111,9 @@ Probe Now**.
 
 ### A job runs twice
 
-The version before may [still
-run](/guides/deployments#the-version-before-stays-for-a-while).
+Tako keeps the version before running for a quick rollback, so a queue worker or
+a scheduler works in both. [Keep only the newest
+version](/guides/deployments#the-version-before-stays-ready-for-a-rollback).
 
 ## Nodes
 

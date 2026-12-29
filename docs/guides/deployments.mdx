@@ -88,21 +88,23 @@ The service is down until the new container is ready. If the new one fails, the
 old one starts again. When a service only reads a volume, mark it **Read-only**
 and there is no gap.
 
-### The version before stays for a while
+### The version before stays ready for a rollback
 
-In all other cases, the container of the version before keeps running after a
-deploy. It has a preview address of its own, `<commit>-<service>-<ip>.sslip.io`,
-and it makes a rollback quick. The next deploy removes it.
+In all other cases, Tako keeps the container of the version before running after
+a deploy. It gets no visitors from your domains, but it is up, so a
+[rollback](/guides/health-checks#roll-back-by-hand) is quick. It also has a
+preview address of its own, `<commit>-<service>-<ip>.sslip.io`. The next deploy
+removes it.
 
-This has two effects:
+For a website this only costs the memory of a second container. **A queue worker
+or a scheduler is different:** both versions work at the same time. The old code
+still takes jobs from the queue, and a schedule inside the application runs in
+both. A [cron job](/guides/cron) of Tako runs only once.
 
-- The service uses the memory of two containers.
-- **A worker that takes jobs from a queue runs twice**, in the new and in the
-  old version.
-
-To keep only the newest version, add the [environment
-variable](/guides/environment) `TAKO_PREVIEW_RETENTION` with the value `1` to
-the service. It holds from the next deploy on.
+For such a service, keep only the newest version. Add the [environment
+variable](/guides/environment) `TAKO_PREVIEW_RETENTION` with the value `1`. It
+holds from the next deploy on. A rollback then starts the old version anew, which
+takes a little longer.
 
 ### Free disk and memory
 

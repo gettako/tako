@@ -28,20 +28,15 @@ This sets up PostgreSQL. The others work the same way.
 <Step title="Set the port">
   Under **Networking & Ports**, set **App Port** to `5432`.
 </Step>
-<Step title="Close it to the outside">
-  On the same page, add a port mapping: host port `5432`, container port `5432`,
-  protocol TCP, **Host IP** `127.0.0.1`.
-</Step>
 <Step title="Deploy">
   Click **Deploy Now**.
 </Step>
 </Steps>
 
-<Warning>
-  Do not skip step 4. Without it, Tako publishes the App Port of the service on
-  every address of the node, and anyone who can reach the server can try to sign
-  in to the database. See [App Port](/guides/ports#app-port).
-</Warning>
+The database is not open to the outside. Its port is published on `127.0.0.1`
+only, where programs on the node reach it. Other services on the node use its
+[name](#connect-to-it). Do not add a port mapping without a **Host IP**, because
+that opens the port to [everyone](/guides/ports#what-is-open-to-everyone).
 
 | Image | App Port | Variables |
 | :--- | :--- | :--- |
@@ -71,12 +66,12 @@ ssh -L 5432:127.0.0.1:5432 root@<NODE_IP>
 
 **From another node** there is no private network between nodes. Keep the
 database on the node of its application. If you have to reach it from elsewhere,
-publish the port and limit who can connect with the firewall of your provider.
+publish the port and limit who can connect in the firewall of your provider.
 
 ## Version upgrades
 
 Give the image a version. A new major version of PostgreSQL cannot open the data
-of an older one, so the deploy fails and the old version keeps running.
+of an older one, so the deploy fails and Tako starts the old version again.
 
 To move to a new major version, create a second service with the new image and
 load a [backup](/guides/restore#a-database) into it. Then point the application
