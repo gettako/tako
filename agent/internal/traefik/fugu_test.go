@@ -185,7 +185,7 @@ func TestStaleRoutesFollowTheProtection(t *testing.T) {
 	}
 }
 
-func TestMaintenanceStaysClosed(t *testing.T) {
+func TestMaintenancePreviewKeepsFuguAndDomainAuth(t *testing.T) {
 	dir := t.TempDir()
 	protect(t, dir, Protection{"shop": false})
 	cfg := shop()
@@ -194,8 +194,20 @@ func TestMaintenanceStaysClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	f, text := readRoute(t, dir, "shop.yml")
-	if strings.Contains(text, "X-Fugu") || f.HTTP.Routers["shop-secure"].Service != "shop" {
-		t.Errorf("Fugu could reach the service:\n%s", text)
+	for _, name := range []string{"shop-secure", "shop-path0-secure", "shop-port9000-secure-auth0", "shop-port9000-secure-auth0-ask"} {
+		router := f.HTTP.Routers[name]
+		if len(router.Middlewares) < 2 || router.Middlewares[0] != "shop_maintenance_gate" ||
+			!strings.HasSuffix(router.Middlewares[len(router.Middlewares)-1], "_fugu") ||
+			f.HTTP.Services[router.Service].Failover.Service != "tako_fugu" {
+			t.Errorf("router %s lost its maintenance gate or Fugu: %+v\n%s", name, router, text)
+		}
+	}
+	if got := f.HTTP.Routers["shop-port9000-secure-auth0"].Middlewares; !slices.Contains(got, "shop-auth0") {
+		t.Errorf("protected domain lost basic auth: %v", got)
+	}
+	if got := f.HTTP.Routers["shop-preview"]; got.Service != "shop_maintenance_page" ||
+		!slices.Contains(got.Middlewares, "shop_maintenance") {
+		t.Errorf("plain router can leave maintenance: %+v", got)
 	}
 	if stale, _ := StaleRoutes(dir); stale != nil {
 		t.Errorf("stale: %v", stale)

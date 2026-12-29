@@ -1,0 +1,53 @@
+name: Console screenshots
+
+# Takes the pictures of the console for the README, the docs and gettako.dev. The cluster in them
+# is invented, see console/screenshots/sample-data.ts.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'console/screenshots/**'
+      - 'console/playwright.screenshots.config.ts'
+      - '.github/workflows/screenshots.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    name: Take screenshots
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: console
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Take Screenshots
+        run: bun run screenshots
+
+      # One commit on a branch of its own, so that old pictures do not pile up. They are looked at
+      # there before they are copied to docs/images.
+      - name: Push to the console-screenshots branch
+        working-directory: console/screenshots/output
+        run: |
+          git init -q
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Console screenshots of $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/console-screenshots

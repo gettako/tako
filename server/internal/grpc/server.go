@@ -80,6 +80,18 @@ func (h *AgentHandler) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 	}, nil
 }
 
+func (h *AgentHandler) CheckMaintenanceBypass(ctx context.Context, req *takov1.MaintenanceBypassRequest) (*takov1.MaintenanceBypassResponse, error) {
+	node, _ := ctx.Value(nodeAuthKey{}).(string)
+	if node == "" || h.orchestrator == nil {
+		return nil, status.Error(codes.Unavailable, "maintenance access is unavailable")
+	}
+	cookie, expires, err := h.orchestrator.CheckMaintenanceBypass(ctx, node, req.GetServiceSlug(), req.GetHost(), req.GetCredential(), req.GetRedeem())
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, "maintenance access could not be checked")
+	}
+	return &takov1.MaintenanceBypassResponse{Cookie: cookie, ExpiresAt: expires}, nil
+}
+
 // StreamTasks establishes a persistent duplex communication channel with an agent
 // to dispatch deployments, terminal commands, and receive execution log chunks.
 func (h *AgentHandler) StreamTasks(stream takov1.AgentService_StreamTasksServer) error {

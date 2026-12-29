@@ -419,6 +419,8 @@ func TestRestoreBringsBackEveryTable(t *testing.T) {
 	rig.exec(`INSERT INTO service_oom_events (id, service_id, node_id, container_name, occurred_at) VALUES ('o', 's', 'n', 'c', CURRENT_TIMESTAMP)`)
 	rig.exec(`INSERT INTO domain_certificates (domain, service_id, checked_at, notified) VALUES ('a.example.com', 's', 'x', '7')`)
 	rig.exec(`INSERT INTO service_image_checks (service_id, image, checked_at) VALUES ('s', 'nginx', 'x')`)
+	rig.exec(`INSERT INTO service_domains (id, service_id, domain) VALUES ('preview', 's', 'preview.example.com')`)
+	rig.exec(`INSERT INTO maintenance_bypass_links (id, service_id, domain_id, expires_at) VALUES ('before', 's', 'preview', unixepoch() + 3600)`)
 	tables := []string{"user_avatars", "service_icons", "service_health", "service_oom_events", "domain_certificates", "service_image_checks", "node_fugu", "service_fugu"}
 	before := map[string]string{}
 	for _, table := range tables {
@@ -428,8 +430,12 @@ func TestRestoreBringsBackEveryTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	rig.exec(`INSERT INTO maintenance_bypass_links (id, service_id, domain_id, expires_at) VALUES ('after', 's', 'preview', unixepoch() + 3600)`)
 	if _, err := ExecuteRestore(ctx, rig.orch, snap.ID); err != nil {
 		t.Fatal(err)
+	}
+	if count := rig.text(`SELECT COUNT(*) FROM maintenance_bypass_links`); count != "0" {
+		t.Errorf("restore left %s maintenance links", count)
 	}
 	for _, table := range tables {
 		if after := rig.text(`SELECT COUNT(*) FROM ` + table); after != before[table] || after == "0" {
@@ -444,7 +450,8 @@ func TestRestoreBringsBackEveryTable(t *testing.T) {
 	left := map[string]string{
 		"goose_db_version": "belongs to the running version", "sqlite_sequence": "belongs to SQLite",
 		"user_sessions": "everyone signs in again", "enrollment_tokens": "a spent one would work again",
-		"user_passkeys": "the current ones stay", "alert_states": "the current alerts stay", "notification_failures": "the current ones stay",
+		"maintenance_bypass_links": "a revoked link or its cookie could work again",
+		"user_passkeys":            "the current ones stay", "alert_states": "the current alerts stay", "notification_failures": "the current ones stay",
 		"fugu_events": "they only last for days",
 	}
 	rows, err := rig.orch.DB().Query(`SELECT name FROM sqlite_master WHERE type = 'table'`)

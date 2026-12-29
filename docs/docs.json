@@ -83,7 +83,7 @@
           {
             "group": "Deep Dive",
             "icon": "compass",
-            "pages": ["faq", "limitations", "comparison", "benchmark"]
+            "pages": ["faq", "limitations", "comparison", "benchmark", "resource-usage"]
           },
           {
             "group": "Fugu",

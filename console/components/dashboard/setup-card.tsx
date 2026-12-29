@@ -287,7 +287,7 @@ export function SetupCard({
             className="h-1.5 w-28 overflow-hidden rounded-full bg-border"
           >
             <div
-              className="h-full rounded-full bg-primary"
+              className="h-full rounded-full bg-emerald-500"
               style={{
                 width: `${((steps.length - left) / steps.length) * 100}%`,
               }}

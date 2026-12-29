@@ -2359,6 +2359,98 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '502':
           description: The node did not apply it, and the service keeps its previous state.
+  /api/v1/services/{id}/maintenance-bypasses:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List active maintenance links
+      description: Admin only. The response omits the link credentials.
+      operationId: listMaintenanceBypasses
+      tags:
+      - Services
+      responses:
+        '200':
+          description: Active maintenance links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaintenanceBypass'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    post:
+      summary: Create a maintenance link
+      description: Admin only. Returns the signed link once. It expires six hours after creation.
+      operationId: createMaintenanceBypass
+      tags:
+      - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domainId
+              properties:
+                domainId:
+                  type: string
+                  description: An HTTPS domain attached to the service.
+      responses:
+        '201':
+          description: Created link with a one-time view of its URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceBypass'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: The service is not running in maintenance with that HTTPS domain.
+        '502':
+          description: The master or node could not set up the link.
+  /api/v1/services/{id}/maintenance-bypasses/{linkId}:
+    delete:
+      summary: Revoke a maintenance link
+      description: Admin only. A cookie already issued from the link also stops working.
+      operationId: revokeMaintenanceBypass
+      tags:
+      - Services
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Revoked
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
   /api/v1/services/{id}/move-preview:
     get:
       summary: Preview moving a service to another project
@@ -6414,6 +6506,10 @@ paths:
               schema:
                 type: string
                 format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '404':
@@ -6454,7 +6550,7 @@ paths:
   /api/v1/backups/restore:
     post:
       summary: Restore backup snapshot
-      description: Replaces the database with the one in the snapshot. A database that differs from the recorded checksum, or is larger than 8 GiB, is refused and nothing changes. An archive without a recorded checksum is restored, and the message says that it was not verified. Credentials, two-factor secrets and passkeys stay as they are now. Sessions end and enrollment tokens stop working.
+      description: Replaces the database with the one in the snapshot. Encrypted snapshots require their original age private key. A database that differs from the recorded checksum, or is larger than 8 GiB, is refused and nothing changes. An archive without a recorded checksum is restored, and the message says that its checksum was not verified. Credentials, two-factor secrets and passkeys stay as they are now. Sessions end and enrollment tokens stop working.
       operationId: restoreBackupSnapshot
       tags:
       - Backups
@@ -6464,6 +6560,15 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - snapshotId
+              properties:
+                snapshotId:
+                  type: string
+                identity:
+                  type: string
+                  writeOnly: true
+                  description: The age private key for this snapshot. Required for encrypted archives.
       responses:
         '200':
           description: Operation succeeded
@@ -6481,6 +6586,69 @@ paths:
                     type: string
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '400':
+          description: Snapshot ID missing or the provided key cannot open the encrypted archive
+  /api/v1/backups/snapshot-encryption:
+    get:
+      summary: Get the cluster snapshot encryption recipient
+      description: Requires the admin role.
+      operationId: getSnapshotEncryption
+      tags:
+      - Backups
+      responses:
+        '200':
+          description: The current public recipient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotEncryption'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+    put:
+      summary: Set the cluster snapshot encryption recipient
+      description: Applies to new cluster snapshots. Requires the admin role.
+      operationId: setSnapshotEncryption
+      tags:
+      - Backups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotEncryption'
+      responses:
+        '200':
+          description: The saved public recipient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotEncryption'
+        '400':
+          description: Missing or invalid age recipient
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+  /api/v1/backups/snapshot-encryption/key:
+    post:
+      summary: Generate an age key for cluster snapshots
+      description: Returns a new key for the operator to save. The master does not store it or change the current public recipient. Requires the admin role.
+      operationId: generateSnapshotKey
+      tags:
+      - Backups
+      responses:
+        '200':
+          description: Public recipient and private key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotKey'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
   /api/v1/registries:
     get:
       summary: List container image registries
@@ -9841,6 +10009,24 @@ components:
         completedAt:
           type: string
           format: date-time
+    MaintenanceBypass:
+      type: object
+      required:
+      - id
+      - domain
+      - expiresAt
+      properties:
+        id:
+          type: string
+        domain:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        url:
+          type: string
+          format: uri
+          description: Included only on creation. This URL contains a credential.
     ServiceRestoreTarget:
       type: object
       required:
@@ -9910,6 +10096,25 @@ components:
           items:
             type: string
           description: Enrolled nodes that have yet to connect with the new CA
+    SnapshotEncryption:
+      type: object
+      required:
+      - recipient
+      properties:
+        recipient:
+          type: string
+          description: An age X25519 public recipient. An empty string disables encryption for future cluster snapshots.
+    SnapshotKey:
+      type: object
+      required:
+      - recipient
+      - identity
+      properties:
+        recipient:
+          type: string
+        identity:
+          type: string
+          description: The age private key, returned only when generated
     ClusterSnapshot:
       type: object
       required:
@@ -9945,6 +10150,9 @@ components:
           description: 'What took it: `manual`, `scheduled` or `pre_update`. Left out when that was not recorded.'
         pinned:
           type: boolean
+        encrypted:
+          type: boolean
+          description: The archive needs its age private key to restore
         s3BucketId:
           type: string
         s3Error:

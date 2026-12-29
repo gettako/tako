@@ -623,6 +623,7 @@ export interface ClusterSnapshot {
   status: "completed" | "failed" | "in_progress"
   label?: string
   origin?: "manual" | "scheduled" | "pre_update"
+  encrypted?: boolean
   pinned: boolean
   /** Why it cannot be deleted. */
   locked?: string

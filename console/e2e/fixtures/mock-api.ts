@@ -248,6 +248,10 @@ export async function mockApi(
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
   )
 
+  await page.route("**/api/v1/backups/snapshot-encryption", (route) =>
+    route.fulfill({ json: { recipient: "" } })
+  )
+
   await page.route("**/api/v1/alerts", (route) =>
     route.fulfill({ json: { rules: [], deliveryFailures: [] } })
   )

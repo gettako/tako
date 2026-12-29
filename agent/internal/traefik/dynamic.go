@@ -3,11 +3,14 @@ package traefik
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+
+	"gettako.dev/tako/agent/internal/placeholder"
 )
 
 // normalizePath returns p with a single leading slash and no trailing slash ("" becomes "/").
@@ -85,11 +88,23 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		return err
 	}
 	closed, protected := protection[cfg.ServiceName]
-	// In maintenance nothing reaches the service, so there is nothing to check.
-	fugu := fuguRoute{service: cfg.ServiceName, on: protected && !cfg.MaintenanceMode, closed: closed}
-
-	if cfg.MaintenanceMode {
-		cfg.Middlewares = append(slices.Clone(cfg.Middlewares), configName+"_maintenance")
+	secureMaintenance := cfg.MaintenanceMode && (len(tlsDomains) > 0 || slices.ContainsFunc(cfg.PathRoutes, func(r PathRoute) bool {
+		return r.EnableTLS && cfg.EnableTLS && !IsWildcardDomain(r.Domain)
+	}))
+	fugu := fuguRoute{service: cfg.ServiceName, on: protected && (!cfg.MaintenanceMode || secureMaintenance), closed: closed}
+	route := func(service string, tls bool, middlewares []string) (string, []string) {
+		if cfg.MaintenanceMode && !tls {
+			if secureMaintenance {
+				service = configName + "_maintenance_page"
+			}
+			middlewares = append(slices.Clone(middlewares), configName+"_maintenance")
+		} else {
+			if cfg.MaintenanceMode {
+				middlewares = append([]string{configName + "_maintenance_gate"}, middlewares...)
+			}
+			service, middlewares = fugu.target(service), fugu.middlewares(service, middlewares)
+		}
+		return service, cfg.RateLimit.middlewares(configName, middlewares)
 	}
 
 	auth := &authGroups{auth: cfg.Auth, configName: configName}
@@ -116,8 +131,9 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 					b.WriteString("      entryPoints:\n        - websecure\n")
 					b.WriteString("      priority: 100\n")
 					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
-					b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
-					writeMiddlewares(&b, cfg.RateLimit.middlewares(configName, fugu.middlewares(p.service, r.middlewares)))
+					target, middlewares := route(p.service, true, r.middlewares)
+					b.WriteString(fmt.Sprintf("      service: %s\n", target))
+					writeMiddlewares(&b, middlewares)
 				}
 			}
 		}
@@ -143,8 +159,9 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 				b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", r.rule))
 				b.WriteString("      entryPoints:\n        - web\n")
 				b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
-				b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(p.service)))
-				writeMiddlewares(&b, cfg.RateLimit.middlewares(configName, fugu.middlewares(p.service, r.middlewares)))
+				target, middlewares := route(p.service, false, r.middlewares)
+				b.WriteString(fmt.Sprintf("      service: %s\n", target))
+				writeMiddlewares(&b, middlewares)
 			}
 		}
 	}
@@ -181,8 +198,9 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 				if tls {
 					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
 				}
-				b.WriteString(fmt.Sprintf("      service: %s\n", fugu.target(service)))
-				writeMiddlewares(&b, cfg.RateLimit.middlewares(configName, fugu.middlewares(service, r.middlewares)))
+				target, middlewares := route(service, tls, r.middlewares)
+				b.WriteString(fmt.Sprintf("      service: %s\n", target))
+				writeMiddlewares(&b, middlewares)
 			}
 		}
 		if pr.EnableTLS && cfg.EnableTLS && !IsWildcardDomain(host) {
@@ -207,6 +225,11 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		if cfg.MaintenanceMode {
 			b.WriteString(fmt.Sprintf("    %s_maintenance:\n      headers:\n        customRequestHeaders:\n          %s: maintenance\n", configName, PlaceholderStateHeader))
 		}
+		if secureMaintenance {
+			fmt.Fprintf(&b, "    %s_maintenance_gate:\n      forwardAuth:\n        address: %q\n        trustForwardHeader: false\n        preserveLocationHeader: true\n        authRequestHeaders: [Cookie, Origin, Accept, %s]\n        authResponseHeaders: [Cookie, %s]\n",
+				configName, strings.TrimRight(PlaceholderURL(), "/")+placeholder.MaintenanceGatePath+url.PathEscape(cfg.ServiceName),
+				placeholder.MaintenanceLinkHeader, placeholder.MaintenanceLinkHeader)
+		}
 		b.WriteString(pathMiddlewares.String())
 		for _, port := range ports.ports {
 			fugu.writeMiddleware(&b, ports.service(port), backendHosts(cfg, containerHost), port)
@@ -218,12 +241,15 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	if auth.asks || cfg.RateLimit.on() {
 		b.WriteString(fmt.Sprintf("    %s_page:\n      loadBalancer:\n        servers:\n%s", configName, pageServer()))
 	}
+	if secureMaintenance {
+		fmt.Fprintf(&b, "    %s_maintenance_page:\n      loadBalancer:\n        %s\n        servers:\n%s", configName, maintenanceNote, pageServer())
+	}
 	// Only the service's own port, the first one, is known to answer its health check.
 	for i, port := range ports.ports {
 		fugu.writeService(&b, ports.service(port))
 		b.WriteString(fmt.Sprintf("    %s:\n", ports.service(port)))
 		b.WriteString("      loadBalancer:\n")
-		if cfg.MaintenanceMode {
+		if cfg.MaintenanceMode && !secureMaintenance {
 			b.WriteString("        " + maintenanceNote + "\n")
 			b.WriteString("        servers:\n" + pageServer())
 			// SyncPreviews reads these back when maintenance ends.

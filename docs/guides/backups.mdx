@@ -22,7 +22,7 @@ means snapshotting that file.
 Copying the SQLite file while the server is writing can corrupt it. Tako avoids this by using SQLite's online backup:
 
 ```text
-VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
+VACUUM INTO '/data/backups/.snapshot-<id>/tako.db'
 ```
 
 ### Steps
@@ -30,7 +30,7 @@ VACUUM INTO '/data/backups/temp-<snapshot-id>.db'
 1. **Online snapshot**: The server runs SQLite's `VACUUM INTO`, which produces a consistent copy while the database stays in use.
 2. **Archive Compression**: The snapshot is compressed into a timestamped `.tar.gz` archive (e.g., `tako-cluster-snapshot-2026-11-05-040000.tar.gz`).
 3. **Integrity Checksum**: A SHA-256 cryptographic hash is generated and verified.
-4. **S3 copy**: If a default S3 bucket is configured, the archive is uploaded using AWS SigV4. The archive is **not encrypted**, so keep that bucket private.
+4. **S3 copy**: If a default S3 bucket is configured, Tako uploads a copy of the local archive. Keep the bucket private.
 5. **Audit Record**: Snapshot metadata (size in MB, duration in ms, checksum) is recorded in cluster audit logs.
 
 ---
@@ -47,6 +47,18 @@ The dashboard shows the age of the last cluster snapshot and of the last volume 
 
 ---
 
+## Encrypt cluster snapshots
+
+Under **Settings → Backups & Snapshots → Snapshot encryption**, generate a key, save the private key outside the cluster and confirm that you saved it. New manual, scheduled and pre-update snapshots are stored as `.tar.gz.age` on disk and in S3. Tako stores only the public recipient for new snapshots. To reuse an existing age X25519 recipient on a replacement master, set the public recipient through `PUT /api/v1/backups/snapshot-encryption`.
+
+<Warning>
+  If you lose the private key, you cannot restore the snapshots it protects.
+  Keep each old key for as long as you keep snapshots encrypted with it.
+  Replacing a key or turning encryption off only affects future snapshots.
+</Warning>
+
+---
+
 ## Keep, delete and download
 
 Snapshots older than 30 days are deleted, from the server and from S3, whether or not the schedule is on. Change the number under **Settings → Backups & Snapshots**. Retention always leaves:
@@ -60,9 +72,9 @@ You can delete a snapshot from the same page, except the newest one and the one 
 **Download** sends the archive through the server, so it works without an S3 bucket.
 
 <Warning>
-  Store a downloaded archive like a password. It is not encrypted. Secret
-  variables inside it stay encrypted, but service settings, user accounts and
-  other variables can be read.
+  Store an unencrypted download like a password. Secret variables inside it
+  stay encrypted. Service settings, user accounts and other variables can be
+  read.
 </Warning>
 
 ---
@@ -157,7 +169,7 @@ If the master dies, install Tako on a fresh server and restore the latest snapsh
 If the Tako server is running:
 
 1. Open **Settings → Backups & Snapshots**.
-2. Select the snapshot and click **Restore**.
+2. Select the snapshot and click **Restore**. For an encrypted snapshot, enter the private key used for that archive. Older unencrypted snapshots still restore without a key.
 3. Or call the API:
    ```bash
    curl -X POST "https://console.yourdomain.com/api/v1/backups/restore" \
@@ -165,14 +177,15 @@ If the Tako server is running:
      -H "Content-Type: application/json" \
      -d '{"snapshotId": "snap-1793820942000"}'
    ```
+   For an encrypted snapshot, include the private key in the `identity` JSON field. Send the request over HTTPS.
 4. The server compares the database in the archive with the checksum it recorded, and refuses one that was changed. Then it replaces the database. Restart the stack afterwards so every component re-reads the restored state.
 
 What a restore brings back, and what not:
 
 - **Comes back:** projects, services with their variables, icons and health history, users with their passwords and pictures, and the other settings.
 - **Nodes** stay as they are now when you restore on the master they belong to. They keep their connection, also when they joined or renewed their certificate after the snapshot. A node you removed since then stays removed, unless a restored service was on it: then it is listed as offline and needs to be connected again. A fresh master takes the nodes of the snapshot.
-- **Stays as it is now:** S3, DNS, Git and notification credentials, two-factor secrets and passkeys. A snapshot does not hold them, so on a fresh server you enter them again.
-- **Ends:** every session is signed out, and enrollment tokens stop working.
+- **Stays as it is now:** S3, DNS, Git and notification credentials, two-factor secrets, passkeys and the snapshot encryption recipient. A snapshot does not hold them, so on a fresh server you enter them again.
+- **Ends:** users are signed out, and enrollment tokens and maintenance links stop working.
 
 A snapshot that a fresh server found in the bucket has no recorded checksum. It is restored, and the answer says that it was not verified.
 
@@ -180,14 +193,19 @@ A snapshot that a fresh server found in the bucket has no recorded checksum. It 
 
 If the server is completely offline:
 
-1. Download the latest `.tar.gz` archive from your S3 bucket.
-2. Extract the archive:
+1. Download the latest archive from your S3 bucket.
+2. If the filename ends in `.age`, decrypt it in a private directory with the [age CLI](https://age-encryption.org/) and your saved key:
    ```bash
-   tar -xzf tako-cluster-snapshot-2026-11-05-040000.tar.gz
+   umask 077
+   age --decrypt -i /path/to/saved-age-key.txt -o snapshot.tar.gz snapshot.tar.gz.age
    ```
-3. Copy the extracted SQLite database file to your configured database path:
+3. Extract the decrypted or previously unencrypted archive:
+   ```bash
+   tar -xzf snapshot.tar.gz
+   ```
+4. Copy the extracted SQLite database file to your configured database path:
    ```bash
    sudo cp tako.db /etc/tako/data/tako.db
    ```
-4. Start the Tako containers (`docker compose up -d`).
-5. Agents reconnect to the restored master on their own, as long as the enrollment token and master address still match.
+5. Start the Tako containers (`docker compose up -d`).
+6. Agents reconnect to the restored master on their own, as long as the enrollment token and master address still match.

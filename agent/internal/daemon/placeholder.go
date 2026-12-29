@@ -13,6 +13,7 @@ import (
 
 	"gettako.dev/tako/agent/internal/placeholder"
 	"gettako.dev/tako/agent/internal/traefik"
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
 // SyncPlaceholdersActionPrefix identifies a ContainerAction payload that replaces the node's
@@ -61,7 +62,7 @@ func applyPlaceholderSync(page *placeholder.Page, dynamicDir, backend, action st
 func (d *Daemon) servePlaceholder(ctx context.Context) {
 	srv := &http.Server{
 		Addr:              placeholderAddr(),
-		Handler:           d.placeholder,
+		Handler:           d.placeholder.WithMaintenanceAccess(d.checkMaintenanceBypass),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -77,4 +78,14 @@ func (d *Daemon) servePlaceholder(ctx context.Context) {
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Printf("[tako-agent] placeholder page stopped: %v", err)
 	}
+}
+
+func (d *Daemon) checkMaintenanceBypass(ctx context.Context, service, host, credential string, redeem bool) (string, time.Time, error) {
+	resp, err := d.grpcCli.AgentClient().CheckMaintenanceBypass(ctx, &takov1.MaintenanceBypassRequest{
+		ServiceSlug: service, Host: host, Credential: credential, Redeem: redeem,
+	})
+	if err != nil || resp.GetCookie() == "" {
+		return "", time.Time{}, err
+	}
+	return resp.GetCookie(), time.Unix(resp.GetExpiresAt(), 0), nil
 }

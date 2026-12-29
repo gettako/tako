@@ -1,0 +1,213 @@
+---
+title: "Resource usage"
+description: "CPU and memory use of Tako alone and with the optional Fugu add-on (standard and strict profiles) at idle, under traffic, under attack and during a deploy, measured on 29 December 2026."
+---
+
+This page shows what Tako uses on one small server, alone and with the
+optional [Fugu](/fugu) add-on, in four situations: idle, normal traffic,
+an attack, and a deploy. The Tako maintainer measured it on **29 December
+2026** on clean installs of that day's nightly builds. Newer releases will
+give different numbers.
+
+Fugu is optional. Tako without it is the **Base** configuration below;
+**Standard** and **Strict** are Fugu profiles. The cost of protection is
+shown separately so it does not hide what Tako itself costs.
+
+For idle use next to Dokploy, Deplo and Coolify, see the
+[Idle benchmark](/benchmark).
+
+## The short version
+
+- **Tako Base is small.** Server, agent, console and Traefik together used
+  89.9 MiB of RAM at idle on a 2 GB server, 0.37% of one core of CPU. The
+  console is the largest of the four; server and agent together are about
+  20 MiB.
+- **Fugu itself is smaller still.** 0.7–0.8 MiB of RAM at idle and
+  1.1–1.6 MiB under load. The memory and CPU that protection costs belong
+  almost entirely to CrowdSec, the engine Fugu runs — and that cost is
+  only paid when Fugu is installed.
+- **Strict inspection is the expensive part.** Under normal traffic on a
+  saturated 2 vCPU machine, CrowdSec used about one full core
+  (98.1% CPU mean) checking honest requests. Standard cost about half
+  that (50.8%).
+- **Standard does not stop ordinary SQL injection or XSS.** In this run
+  the attack reached the application under Standard (200 responses) and
+  was rejected under Strict (403, application untouched). That is the
+  documented split between the profiles, measured here.
+- **Deploy orchestration costs Tako under 1% CPU.** The compile runs in
+  BuildKit on the host and used nearly both cores for the example app.
+  That is your Dockerfile's cost, not Tako's.
+
+## Setup
+
+Two clean installs on 29 December 2026, same method:
+
+- **Three configurations:** Onidel Singapore, 2 vCPU, 2 GB RAM, 30 GB
+  disk, Ubuntu 24.04.3 LTS, build `nightly+cc8f2a6`. Base first (no Fugu
+  containers), then Fugu Standard, then Fugu Strict, on the same machine
+  in that order.
+- **First measurement:** Onidel Singapore, 2 vCPU, 4 GB RAM, build
+  `nightly+5d143b1`, Fugu Strict only. Its tables are kept at the end of
+  this page.
+- **Service:** one disposable `traefik/whoami` service behind a domain,
+  Fugu in **block** mode, `failClosed=false`, ban disabled during the
+  attack phase so 60 seconds of attack stays an attack.
+- **Sampling:** `docker stats` every ~4 seconds. CPU is a percentage of
+  **one core**, so 200% is both cores fully busy. RAM is the median over
+  the phase unless a peak is named, and includes page cache the kernel
+  may reclaim under pressure.
+- **Traffic:** 10 keep-alive threads, 60 seconds per phase, generated
+  **on the same machine being measured**. The load generator shares the
+  2 vCPUs, host CPU ran 89–99% during load phases, so request rates are
+  what the whole saturated system achieved together — useful for
+  comparing configurations, not a throughput limit of the platform.
+- **Not measured:** a 1 GB server. Nothing on this page proves behaviour
+  under 1 GB memory pressure; 2 GB is the smallest size measured.
+
+## Idle (2 GB, three configurations)
+
+Sixty seconds, no traffic. Totals are server + agent + console + Traefik
++ Fugu + CrowdSec, without the application.
+
+<div className="wide-table">
+
+| Component | Base | Standard | Strict |
+| :--- | :--- | :--- | :--- |
+| Tako server | 0.15% · 10.8 MiB | 0.18% · 15.3 MiB | 0.16% · 17.6 MiB |
+| Tako agent | 0.22% · 9.1 MiB | 0.36% · 18.0 MiB | 0.18% · 19.3 MiB |
+| Tako console | 0.00% · 37.5 MiB | 0.00% · 36.6 MiB | 0.00% · 36.6 MiB |
+| Traefik | 0.00% · 32.5 MiB | 0.09% · 45.1 MiB | 0.07% · 51.6 MiB |
+| Fugu | — | 0.01% · 0.7 MiB | 0.01% · 0.8 MiB |
+| CrowdSec | — | 0.04% · 214.3 MiB | 0.05% · 98.2 MiB |
+| **Total** | **0.37% · 89.9 MiB** | **0.69% · 330.0 MiB** | **0.47% · 224.1 MiB** |
+
+</div>
+
+CPU mean · RAM median. Two cautions. First, the configurations ran in
+order on one machine, so server, agent and Traefik RAM accumulated attack
+events, deploys and page cache along the way; Base idle is the cleanest
+number. Second, CrowdSec under Standard shows more RAM than under Strict
+because its `docker stats` figure was dominated by reclaimable page cache
+(anonymous memory only 45.7 MiB, file cache 200.1 MiB; host
+`MemAvailable` stayed around 1.05–1.09 GB). Do not read 214 MiB as
+memory Standard needs.
+
+On 23 December 2026 the same four Base containers at v0.6.3 measured
+70.8 MiB container RAM with CPU mean 0.32% in the
+[Idle benchmark](/benchmark). That run used different statistics and a
+different version and machine, so this page does not claim a CPU or
+memory trend from it.
+
+## Normal traffic (2 GB)
+
+Sixty seconds of ordinary requests. The application is trivial; a real
+application will use more CPU and memory, and that part is yours.
+
+<div className="wide-table">
+
+| | Base | Standard | Strict |
+| :--- | :--- | :--- | :--- |
+| Requests | 1,598/s, all 200 | 595/s, all 200 | 368/s, 200 + 2× 503 |
+| Latency p50 / p95 | 5.7 / 11.7 ms | 15.5 / 28.3 ms | 24.4 / 46.8 ms |
+| Total CPU mean | 51.0% | 104.7% | 135.3% |
+| Total RAM median | 91.1 MiB | 352.3 MiB | 274.2 MiB |
+| Traefik CPU | 50.6% | 37.2% | 25.1% |
+| Fugu CPU | — | 16.2% | 11.7% |
+| CrowdSec CPU | — | 50.8% | 98.1% |
+| Application CPU | 41.9% | 19.7% | 14.2% |
+
+</div>
+
+The Tako server, agent and console do not serve traffic, and their
+numbers show it (under 1% combined in every configuration). What
+protection costs is CrowdSec inspection: about half a core under
+Standard, about a full core under Strict, on this saturated machine.
+Throughput falls as inspection rises; because the generator shared the
+machine, read the three rates as relative, not as capacity.
+
+Two of 22,095 honest requests under Strict were answered 503. The first
+measurement saw 3 of roughly 49,000. Both runs were host-saturated; the
+per-request cause was not traced, and this page does not claim one.
+
+## Attack (2 GB)
+
+Sixty seconds of the same SQL injection payload in all three
+configurations.
+
+<div className="wide-table">
+
+| | Base | Standard | Strict |
+| :--- | :--- | :--- | :--- |
+| Requests | 1,552/s, all 200 | 569/s, all 200 | 954/s, all 403 |
+| Application reached | yes | yes | **no** (0.00% CPU) |
+| Total CPU mean | 51.3% | 107.0% | 99.8% |
+| Total RAM median | 91.3 MiB | 353.6 MiB | 302.4 MiB |
+| Traefik CPU | 51.0% | 37.5% | 54.8% |
+| Fugu CPU | — | 16.3% | 29.1% |
+| CrowdSec CPU | — | 52.9% | 1.2% |
+| Server + agent CPU | 0.3% | 0.3% | 14.6% |
+
+</div>
+
+Under Strict the load moves: Traefik and Fugu do the rejecting — Traefik
+is the largest CPU consumer in this phase, not CrowdSec — and the Tako
+server and agent rise because they ingest and store attack events
+(server RAM 17.8 → 29.8 MiB). CrowdSec is nearly idle while rejecting.
+Rejecting also cost less total CPU than serving honest traffic in this
+run (99.8% at 954 requests/s vs 135.3% at 368 requests/s); the volumes
+differ, so that compares the two phases as run, not equal request rates.
+
+Under Standard the attack was inspected and still reached the
+application. Standard protects against attacks on popular software
+vulnerabilities; ordinary SQL injection and XSS are Strict territory.
+
+## Deploy (2 GB)
+
+A git service with a Go Dockerfile, built cold where noted. Tako, Fugu
+and Traefik containers together stayed under 1% CPU mean during builds
+in every configuration. The BuildKit build container used 185.3% CPU
+mean (peak RAM 227.9 MiB) under Standard and 173.9% (213.2 MiB) under
+Strict, with host CPU peaking at 99.6–99.8% of the two cores. Cold
+builds took 77.7 s (Base; sampler failed, host cost not recorded),
+89.5 s (Standard) and 85.2 s (Strict) for this small example app.
+
+Budget build CPU and memory for your application's Dockerfile. On this
+2 GB machine at least 756 MiB stayed available even during a cold build
+under Strict, but a heavier application will cost more, on any platform
+that builds on the server.
+
+## First measurement (4 GB, Strict only)
+
+Kept for reference: clean install `nightly+5d143b1`, 2 vCPU / 4 GB,
+Fugu block + strict, same method. Idle total 4.5% CPU mean, 185 MiB RAM
+(server 11.5, agent 10.7, console 37.7, Traefik 28.5, Fugu 0.8,
+CrowdSec 96.0 MiB; the CPU mean includes settling peaks after install,
+every median was 0.27% or less). Normal traffic 296 requests/s, total
+120.9% CPU, 236 MiB, CrowdSec 73.8% CPU. SQL injection 516 requests/s,
+all 403, application untouched, total 103.1% CPU, 245 MiB, Traefik
+67.9% and Fugu 20.6% CPU. Deploy build 82.6 s with Tako, Fugu and
+Traefik containers at 1.0% CPU mean combined; the cold compile's host
+cost was not measured in that run.
+
+## Reading the numbers
+
+- **Base vs add-on.** Tako Base idle is under 90 MiB. Everything above
+  that in Standard and Strict is the optional security add-on, almost
+  all of it CrowdSec. Judge Tako as a PaaS on Base; judge Fugu on the
+  difference.
+- **One machine, one run per phase.** Master, agent, Traefik, Fugu,
+  CrowdSec, the service and the load generator shared 2 vCPUs, over
+  HTTP, with a trivial application. A worker node without master and
+  console carries less; a master with many nodes carries more heartbeat
+  and event work. Orders of magnitude for sizing, not guarantees.
+- **2 GB measured, 1 GB not.** All three configurations fit in 2 GB with
+  room to spare in these runs; the practical limit was CPU, especially
+  Strict inspection. Behaviour on 1 GB under memory pressure is
+  unmeasured.
+- **RAM includes page cache.** `docker stats` counts reclaimable cache,
+  most visibly for CrowdSec under Standard. Treat MiB figures as working
+  set, not hard reservation.
+- **Nightly, not a release.** Builds `nightly+cc8f2a6` and
+  `nightly+5d143b1`, 29 December 2026. When this measurement is
+  repeated, the date, builds and tables on this page are replaced
+  together.

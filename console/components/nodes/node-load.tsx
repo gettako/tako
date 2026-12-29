@@ -9,10 +9,11 @@ function loadTone(percent: number): string {
 
 function barTone(percent: number): string {
   if (percent > 80) return "bg-destructive"
-  if (percent > 60) return "bg-amber-500"
-  return "bg-muted-foreground"
+  if (percent > 60) return "bg-[var(--tk-warn-fill)]"
+  return "bg-emerald-500"
 }
 
+/** Green, yellow above 60% and red above 80%. */
 export function Meter({ percent }: { percent: number }) {
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">

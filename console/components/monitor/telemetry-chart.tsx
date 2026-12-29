@@ -14,8 +14,7 @@ export interface TelemetrySeries {
   line: string
   area?: string
   color: string
-  gradientId?: string
-  gradientOpacity?: number
+  dashed?: boolean
 }
 
 export interface TelemetryTick {
@@ -67,25 +66,6 @@ export function TelemetryChart({
               height={CHART_INNER_HEIGHT}
             />
           </clipPath>
-          {series.map((item) =>
-            item.gradientId && item.area ? (
-              <linearGradient
-                key={item.gradientId}
-                id={item.gradientId}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="0%"
-                  stopColor={item.color}
-                  stopOpacity={item.gradientOpacity ?? 0.32}
-                />
-                <stop offset="100%" stopColor={item.color} stopOpacity="0.0" />
-              </linearGradient>
-            ) : null
-          )}
         </defs>
 
         {ticks.map((tick) => {
@@ -120,12 +100,13 @@ export function TelemetryChart({
         <g clipPath={`url(#${clipId})`}>
           {series.map((item) => (
             <g key={item.id}>
-              {item.area && item.gradientId && (
+              {item.area && (
                 <path
                   d={item.area}
                   style={{ d: `path("${item.area}")` }}
                   className="[transition:d_240ms_cubic-bezier(0.2,0,0,1)]"
-                  fill={`url(#${item.gradientId})`}
+                  fill={item.color}
+                  opacity="0.1"
                 />
               )}
               <path
@@ -135,6 +116,7 @@ export function TelemetryChart({
                 fill="none"
                 stroke={item.color}
                 strokeWidth="2"
+                strokeDasharray={item.dashed ? "4 4" : undefined}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -193,7 +175,7 @@ export function TelemetryChart({
                     cy={point.y}
                     r={dotRadius}
                     fill={item.color}
-                    stroke="#ffffff"
+                    stroke="var(--color-card)"
                     strokeWidth={dotStrokeWidth}
                   />
                 )
