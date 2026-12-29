@@ -1,6 +1,6 @@
 "use client"
 
-import type { ComponentType, ReactNode } from "react"
+import { Fragment, type ComponentType, type ReactNode } from "react"
 import type { Route } from "next"
 import Link from "next/link"
 import { DotsThreeIcon } from "@phosphor-icons/react"
@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
@@ -26,6 +27,7 @@ export interface PageHeaderAction {
   title?: string
   /** Red in the "..." menu. */
   destructive?: boolean
+  separatorBefore?: boolean
 }
 
 export interface PageHeaderStatus {
@@ -113,22 +115,24 @@ export function ActionsMenu({
         {actions.map((action) => {
           const Icon = action.icon
           return (
-            <DropdownMenuItem
-              key={action.label}
-              disabled={action.disabled}
-              onClick={action.onClick}
-              render={action.href ? <Link href={action.href} /> : undefined}
-              className={cn(
-                "gap-2 text-xs",
-                action.destructive &&
-                  "text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
-              )}
-            >
-              {Icon && (
-                <Icon className={cn("size-3.5", action.iconClassName)} />
-              )}
-              <span>{action.label}</span>
-            </DropdownMenuItem>
+            <Fragment key={action.label}>
+              {action.separatorBefore && <DropdownMenuSeparator />}
+              <DropdownMenuItem
+                disabled={action.disabled}
+                onClick={action.onClick}
+                render={action.href ? <Link href={action.href} /> : undefined}
+                className={cn(
+                  "gap-2 text-xs",
+                  action.destructive &&
+                    "text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
+                )}
+              >
+                {Icon && (
+                  <Icon className={cn("size-3.5", action.iconClassName)} />
+                )}
+                <span>{action.label}</span>
+              </DropdownMenuItem>
+            </Fragment>
           )
         })}
       </DropdownMenuContent>
