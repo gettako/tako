@@ -55,7 +55,7 @@ describe("a licence", () => {
     })
     expect(
       at("2028-03-01", { phase: "ended", pro: false })?.notes[0]
-    ).toContain("still protects")
+    ).toContain("Fugu settings stay")
   })
 
   it("has no figures when it does not count", () => {

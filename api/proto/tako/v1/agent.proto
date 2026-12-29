@@ -41,6 +41,7 @@ message EnrollRequest {
 
 message RenewCertificateRequest {
   string csr_pem = 1;
+  string next_ca_fingerprint = 2;
 }
 
 message CertificateResponse {
@@ -109,6 +110,8 @@ message ContainerTelemetry {
   // image or the compose file. Empty for a container outside Compose.
   string compose_service = 21;
   repeated int32 exposed_ports = 22;
+  // Domain names whose Compose route points at this container.
+  repeated string compose_route_domains = 23;
 }
 
 message HeartbeatRequest {
@@ -173,6 +176,8 @@ message DeploymentContainerState {
 message HeartbeatResponse {
   bool acknowledged = 1;
   int64 timestamp = 2;
+  string current_ca_fingerprint = 3;
+  string next_ca_fingerprint = 4;
 }
 
 message MasterTask {

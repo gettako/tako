@@ -667,7 +667,7 @@ export function ServiceVolumeBackupsTab({
 
       {/* Create / Edit Backup Plan Dialog */}
       <Dialog open={planModalOpen} onOpenChange={setPlanModalOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArchiveIcon className="size-4 shrink-0 text-primary" />
@@ -876,7 +876,7 @@ export function ServiceVolumeBackupsTab({
           if (!open && !restoreMutation.isPending) setRestoreTarget(null)
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 text-primary" />
@@ -940,7 +940,7 @@ export function ServiceVolumeBackupsTab({
           if (!open && !deleteBackupMutation.isPending) setDeleteTarget(null)
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-rose-500">
               <TrashIcon className="size-4" />

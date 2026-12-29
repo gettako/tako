@@ -91,8 +91,21 @@ func TestRepositoryComposeOpenPortsFollowTheTargetOnItsNode(t *testing.T) {
 			t.Errorf("%s: service %s was missing", path, id)
 		}
 	}
-	heartbeat("node-b")
+	rig.exec(`UPDATE service_domains SET target_service = '' WHERE id = 'd'`)
+	web := report("web", "running", "0.0.0.0:18080->80/tcp")
+	web.ComposeRouteDomains = []string{"a.example.com"}
+	dbContainer := report("db", "running", "0.0.0.0:15432->5432/tcp")
+	dbContainer.ComposeRouteDomains = []string{"preview.example.com"}
+	heartbeat("node-b", web, dbContainer)
 	code, body := rig.request(http.MethodGet, "/api/v1/services/"+id, "")
+	var automatic response
+	if err := json.Unmarshal([]byte(body), &automatic); err != nil || code != http.StatusOK ||
+		!slices.Equal(automatic.OpenPorts, []string{"18080"}) {
+		t.Fatalf("automatic target ports = %v (%d, %v)", automatic.OpenPorts, code, err)
+	}
+
+	heartbeat("node-b")
+	code, body = rig.request(http.MethodGet, "/api/v1/services/"+id, "")
 	var stopped response
 	if err := json.Unmarshal([]byte(body), &stopped); err != nil || code != http.StatusOK || len(stopped.OpenPorts) != 0 {
 		t.Fatalf("old or cross-node binding was kept after an empty heartbeat: %d %s", code, body)

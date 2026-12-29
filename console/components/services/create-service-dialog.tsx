@@ -304,7 +304,7 @@ function CreateServiceContent({
         </div>
       )}
 
-      <DialogFooter className="flex-row items-center justify-end gap-2 border-t border-border bg-card/40 px-6 py-3.5">
+      <DialogFooter className="border-t border-border bg-card/40 px-6 py-3.5">
         <Button
           type="submit"
           form="create-service-form"

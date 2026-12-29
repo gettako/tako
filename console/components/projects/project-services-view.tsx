@@ -25,7 +25,6 @@ import { SearchableSelect } from "@/components/ui/searchable-select"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useProject, useDeleteProject } from "@/hooks/use-projects"
 import { usePlatformData } from "@/context/platform-data-context"
-import { cn } from "@/lib/utils"
 import {
   SERVICE_STATUS,
   SERVICE_TYPE,
@@ -144,22 +143,13 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
     )
   }
 
-  const envStyles = {
-    production:
-      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    staging:
-      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    preview:
-      "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-  }[project.environment]
-
   return (
     <div className="space-y-6">
       <PageHeader
         title={project.name}
         description={project.description}
         badge={
-          <span className={cn("border px-2 py-0.5 tk-label", envStyles)}>
+          <span className="border border-border bg-muted px-2 py-0.5 tk-label text-muted-foreground">
             {project.environment}
           </span>
         }

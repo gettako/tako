@@ -1,111 +1,119 @@
 ---
 title: "Quickstart"
-description: "Install the Tako master, add an agent node, and deploy your first application."
+description: "Install Tako on one server and put a first application online with its own domain."
 ---
 
-## Requirements
+At the end of this page you have a Tako console, a running service and a domain
+with HTTPS. One server is enough.
 
-- A Linux server, x86_64 or arm64, with root access. Ubuntu, Debian,
-  Rocky Linux and Arch are the tested families.
-- 1 CPU and 1 GB RAM is enough for the master; agent nodes need less. Your
-  applications need whatever they need on top of that.
-- Ports:
-  - `80/tcp` and `443/tcp` on every node that serves traffic (Traefik). An agent node can
-    join without them using `--no-traefik`; see [Managing Nodes](/guides/nodes).
-  - `50051/tcp` on the master, only if you add agent nodes. It is closed until
-    you [open it](#3-add-an-agent-node-optional).
+## Before you start
 
-Docker does not need to be pre-installed; the installer sets it up.
+- **A Linux server** with root access, x86_64 or arm64. Ubuntu, Debian, Rocky
+  Linux and Arch are tested.
+- **Memory.** 2 GB of RAM is the smallest size we have
+  [measured](/resource-usage). Tako itself used about 90 MiB there at idle. A
+  server with 1 GB may work, but has not been measured. Your applications and
+  their builds need memory on top.
+- **Ports 80 and 443** free on the server and open in the firewall of your
+  provider.
+- **A domain** whose DNS you can change, for the last step.
 
-## 1. Install the master
+Docker does not have to be there. The installer sets it up.
+
+<Steps>
+<Step title="Install Tako">
+
+Run this on the server as root:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | bash
 ```
 
-The installer pulls the images of the latest release from GHCR and
-starts Traefik, `tako-server`, `tako-agent` and `tako-console` from
-`/opt/tako`. Add `--version v0.3.1` to pin a release. To follow `main`
-instead, add `--nightly`: the installer then clones the repository and
-builds on the node. The installer asks for an admin email and password — press Enter at the password
-prompt to generate a random one. When it finishes it prints the console
-URL and the admin credentials. Save the password; it is shown once.
+The installer asks for the email and password of the first admin and for the IP
+addresses of the server. Press Enter at the password to get a random one.
 
-<Note>
-  The nightly channel builds from source, which takes a few minutes on a small
-  VPS. That is the installer working, not hanging.
-</Note>
+When it is finished, it prints the address of the console and the sign-in
+details. **Save the password, it is shown once.** If you lose it, see [You
+forgot the admin
+password](/guides/troubleshooting#you-forgot-the-admin-password).
 
-## 2. Open the console
+</Step>
+<Step title="Open the console">
 
-The console listens only on the master itself until you give it a domain.
-Open an SSH tunnel from your computer:
+At first the console answers only on the server itself. Open a tunnel from your
+own computer and leave it running:
 
 ```bash
 ssh -L 3000:127.0.0.1:3000 root@<SERVER_IP>
 ```
 
-Then go to `http://localhost:3000` and sign in with the admin account from
-the installer. To reach it without the tunnel, set a domain in
-**Settings → Cluster Domain**. You should see the master node online with
-live CPU, RAM and network metrics.
+Then open `http://localhost:3000` and sign in. The dashboard shows your server
+as the first node, and a short list of what to set up next.
 
-## 3. Add an agent node (optional)
+<Accordion title="Give the console its own domain">
 
-One server is enough to start. A new master accepts agents only from itself,
-so to spread workloads across more machines, first run this on the master:
+Point an A record, such as `console.example.com`, at the server. Then open
+**Settings → Cluster Domain**, enter the domain and save. After that you no
+longer need the tunnel. GitHub also needs this domain to tell Tako about new
+commits.
 
-```bash
-curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --expose-grpc
-```
+</Accordion>
 
-If your provider has a firewall, allow `50051/tcp` there. Mutual TLS protects
-the port; to limit who can connect as well, see
-[Security](/guides/security#the-agent-port).
+</Step>
+<Step title="Create a service">
 
-Open **Nodes → Connect node** in the console and run the command it gives
-you on the new server. It looks like this:
+1. Open **Projects → Create Project** and give it a name.
+2. In the project, choose **New Service**.
+3. Choose **Container Image** and enter `traefik/whoami`, a small web server
+   that shows the request it gets.
+4. Enter the name `hello`, choose your node and click **Create Service**.
 
-```bash
-curl -fsSL https://gettako.dev/install.sh | bash -s -- --agent \
-  --token <TOKEN> --ca-fingerprint <SHA256> --master <MASTER_IP>:50051
-```
+Nothing runs yet. The service shows as **Not deployed**, so that you can set it
+up first.
 
-The token works once and expires after an hour. The fingerprint tells
-the agent which master to trust. The agent dials out to the master on
-its own, with no inbound ports and no SSH access needed on the agent node.
-Within a few seconds the node shows as **Online** in the console.
+</Step>
+<Step title="Deploy it">
 
-## 4. Deploy your first service
+Click **Deploy Now**. The **Deployments** tab shows each step while it runs.
+When the last step, **Live**, is done, the service has an address that ends in
+`sslip.io`. Open it from the **Overview** tab.
 
-1. In the console, create a project, then **New Service**.
-2. Pick a source: a Git repository, a Compose stack, or a pre-built
-   image such as `nginx:alpine` or `ghcr.io/your-org/api:v1.0.0`. Give
-   the service a name, choose its node and click **Create Service**.
-   Nothing runs yet.
-3. On the page of the service, open **Service Settings → Networking &
-   Ports** and set **App Port** to the port your application listens on
-   inside the container. Add environment variables if it needs them.
-4. Click **Deploy Now**.
+This image listens on port 80, which is what Tako expects unless you say
+otherwise. For your own application, set its port under **Service Settings →
+Networking & Ports → App Port**.
 
-On later deploys the new container starts beside the old one and only
-receives traffic after its health check passes. Build and runtime logs stream live in
-the console. See the [Deployments guide](/guides/deployments) for
-environment variables, private registries and rollbacks.
+</Step>
+<Step title="Add your domain">
 
-## 5. Add a domain
+1. At your DNS provider, point an A record, such as `hello.example.com`, at the
+   IP address of the node.
+2. In **Service Settings → Domains & Routing**, choose **Add Domain**, enter the
+   domain, the port and the entry point with TLS.
 
-1. Point a DNS `A` record for your domain (e.g. `app.example.com`) at
-   the public IP of the node hosting the service.
-2. In the service's **Domains** tab, add the domain and save.
+Traefik gets a certificate from Let's Encrypt as soon as the domain points to
+the server, and visitors on `http://` are sent to `https://`.
 
-Traefik requests a Let's Encrypt certificate automatically and serves
-the domain over HTTPS once DNS resolves.
+</Step>
+</Steps>
 
-Addresses under `sslip.io`, `nip.io` and `xip.io` are always plain HTTP, also
-when you add one yourself. Use a domain of your own for HTTPS.
+<img
+  className="block dark:hidden"
+  src="/images/service-light.png"
+  alt="The overview of a running service with its health per hour and per day, and its CPU, memory and network"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/service-dark.png"
+  alt="The overview of a running service with its health per hour and per day, and its CPU, memory and network"
+/>
 
-## Removing a node or Tako
+## What to do next
 
-Remove an agent node from **Nodes**, or uninstall a machine with
-`install.sh --uninstall`. See [Uninstall](/guides/uninstall).
+- **Deploy your own code.** [Connect GitHub](/guides/git) and deploy on every
+  push.
+- **Set up backups.** Turn on [cluster snapshots](/guides/backups) and send them
+  to S3-compatible storage.
+- **Protect your account.** Turn on two-factor authentication or add a passkey
+  under [Profile](/guides/team#protect-your-account).
+- **Add a server.** [Connect another node](/guides/nodes) when one is not
+  enough.

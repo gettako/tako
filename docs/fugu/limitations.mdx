@@ -9,8 +9,7 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx"
 <FuguExperimental />
 
 Fugu lowers the risk from common attacks. This is what we know it does not do,
-or does wrong. It has never stood in front of real visitors, so there will be
-more.
+or does wrong. It is experimental, so there may be more.
 
 ## Honest requests it refuses
 
@@ -51,7 +50,8 @@ Start in Monitor, and look at the list before you choose Block.
 - When a request reaches the container without Traefik, for example through a
   port you published. The settings of Fugu, the rate limit and the password of
   a domain name such ports. They cannot name those of a Compose file that is
-  only in the repository.
+  only in the repository. See [Close a
+  port](/guides/ports#close-a-port).
 
 Each node counts attacks on its own, and a ban is for one service. A ban from
 the last minute before Fugu restarts can be lost.

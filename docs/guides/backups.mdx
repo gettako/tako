@@ -1,211 +1,125 @@
 ---
 title: "Backups"
-description: "Snapshot the SQLite state to S3-compatible storage and restore a master from it."
+description: "What to back up, how to send it to S3, and how cluster snapshots work."
 ---
 
-## What gets backed up
+import { Nightly } from "/snippets/nightly.jsx";
 
-All Tako state — projects, services, deployments, users, settings —
-lives in one embedded SQLite database on the master. Backing up Tako
-means snapshotting that file.
+## What you need to back up
+
+| What | How | Where to set it |
+| :--- | :--- | :--- |
+| **Tako itself:** projects, services, users, settings | Cluster snapshot, this page | **Settings → Backups & Snapshots** |
+| **The secret** that encrypts passwords and keys | Copy the file `/opt/tako/.env` by hand | On the master |
+| **Databases** | [Database backup](/guides/service-backups#databases) | In the settings of each database |
+| **Files in volumes** | [Volume backup](/guides/service-backups#volumes) | In the tab **Volume Backups** of each service |
 
 <Warning>
-  Cluster snapshots cover **master state only**, not container volumes. Volumes
-  have their own per-service backups in the console; anything outside a
-  backed-up volume is still yours to back up.
+  A cluster snapshot does **not** contain the data of your applications. And
+  without the secret from `/opt/tako/.env`, a new server cannot read the
+  passwords and keys in a snapshot. Keep a copy of that file in a password
+  manager.
 </Warning>
 
----
+A setup that covers most cases:
 
-## How snapshots work
+1. [Add an S3 bucket](#add-an-s3-bucket) with another provider than your server.
+2. Turn on daily cluster snapshots.
+3. Add a plan for each database, and for each volume with uploads.
+4. Turn on [alerts](/guides/alerts). They tell you when a backup fails or does
+   not happen.
+5. [Restore](/guides/restore) one now and then to see that it works.
 
-Copying the SQLite file while the server is writing can corrupt it. Tako avoids this by using SQLite's online backup:
+## Add an S3 bucket
 
-```text
-VACUUM INTO '/data/backups/.snapshot-<id>/tako.db'
-```
+Without a bucket, backups stay on the same server as the data. Any S3-compatible
+storage works, such as Amazon S3, Cloudflare R2, Backblaze B2, Wasabi or MinIO.
 
-### Steps
+1. Create a **private** bucket at your provider, and a key that can read, write
+   and delete in it.
+2. Open **Settings → S3 Object Storage → Add S3 Bucket**.
+3. Enter the details:
 
-1. **Online snapshot**: The server runs SQLite's `VACUUM INTO`, which produces a consistent copy while the database stays in use.
-2. **Archive Compression**: The snapshot is compressed into a timestamped `.tar.gz` archive (e.g., `tako-cluster-snapshot-2026-11-05-040000.tar.gz`).
-3. **Integrity Checksum**: A SHA-256 cryptographic hash is generated and verified.
-4. **S3 copy**: If a default S3 bucket is configured, Tako uploads a copy of the local archive. Keep the bucket private.
-5. **Audit Record**: Snapshot metadata (size in MB, duration in ms, checksum) is recorded in cluster audit logs.
+   | Field | Example |
+   | :--- | :--- |
+   | Endpoint | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` or `https://s3.eu-central-1.amazonaws.com` |
+   | Region | `eu-central-1`, or `auto` for Cloudflare R2 |
+   | Target Bucket Name | `tako-backups` |
+   | Access Key ID, Secret Access Key | From your provider |
 
----
+4. Turn on **Use as the default bucket**. Snapshots go there.
+5. Choose **Test connection**, then save.
 
-## See whether backups are current
+## Cluster snapshots
 
-The dashboard shows the age of the last cluster snapshot and of the last volume and database backups of each service, and where they are stored. The ages come from the backups themselves. It flags:
+Open **Settings → Backups & Snapshots**. **Create Snapshot Now** takes one at
+once. For regular ones, turn on **Automated Cluster State Snapshots** and choose
+hourly, daily or weekly (on Sundays) and a time in UTC.
 
-- a scheduled backup that failed
-- a schedule under which nothing has succeeded yet
-- a cluster snapshot older than 48 hours, or 8 days on a weekly schedule
-- a volume or database backup that missed its scheduled time by more than an hour
-- a snapshot whose S3 upload failed
+<img
+  className="block dark:hidden"
+  src="/images/backups-light.png"
+  alt="The backup settings with the schedule, the encryption and the list of snapshots"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/backups-dark.png"
+  alt="The backup settings with the schedule, the encryption and the list of snapshots"
+/>
 
----
+A snapshot is a complete copy of the database, taken while Tako keeps working.
+It is compressed and has a checksum. One copy stays on the master and one goes
+to the default bucket. An update takes a snapshot by itself.
 
-## Encrypt cluster snapshots
+### How long they are kept
 
-Under **Settings → Backups & Snapshots → Snapshot encryption**, generate a key, save the private key outside the cluster and confirm that you saved it. New manual, scheduled and pre-update snapshots are stored as `.tar.gz.age` on disk and in S3. Tako stores only the public recipient for new snapshots. To reuse an existing age X25519 recipient on a replacement master, set the public recipient through `PUT /api/v1/backups/snapshot-encryption`.
+Snapshots older than 30 days are deleted, from the server and from S3. Change
+the number in **Keep snapshots for (days)**. It applies even when the schedule
+is off. These always stay:
+
+- the 3 newest
+- those you pinned with the pin in the list
+- files in the bucket that this cluster does not know
+
+### Encrypt them
+
+<Nightly /> Under **Snapshot encryption**, choose **Generate private key**, save
+the key **outside the cluster**, confirm that you did, and turn it on. New
+snapshots then end in `.tar.gz.age`. Tako keeps only the public half of the key,
+so it can write snapshots but not read them.
 
 <Warning>
-  If you lose the private key, you cannot restore the snapshots it protects.
-  Keep each old key for as long as you keep snapshots encrypted with it.
-  Replacing a key or turning encryption off only affects future snapshots.
+  If you lose the private key, nobody can restore these snapshots. Keep an old
+  key for as long as you keep snapshots made with it.
 </Warning>
 
----
+### Download one
 
-## Keep, delete and download
+**Download** in the list also works without a bucket. Treat the file like a
+password: secrets inside it are encrypted, but settings, user accounts and plain
+variables can be read by anyone who has it.
 
-Snapshots older than 30 days are deleted, from the server and from S3, whether or not the schedule is on. Change the number under **Settings → Backups & Snapshots**. Retention always leaves:
+### What is not in it
 
-- the 3 newest snapshots, whatever their age
-- snapshots you pinned
-- archives in the bucket that this cluster has no record of
+Credentials of S3, DNS, GitHub and notifications, two-factor secrets and
+passkeys are left out. On a new server you enter them again.
 
-You can delete a snapshot from the same page, except the newest one and the one a running update may roll back to. If one copy cannot be deleted, the snapshot stays in the list and the error says which copy is left.
+## Are my backups current?
 
-**Download** sends the archive through the server, so it works without an S3 bucket.
+The dashboard shows the age of the last snapshot and of the last backup of each
+service. It marks
 
-<Warning>
-  Store an unencrypted download like a password. Secret variables inside it
-  stay encrypted. Service settings, user accounts and other variables can be
-  read.
-</Warning>
+- a planned backup that failed or never worked
+- a snapshot older than 48 hours, or 8 days with a weekly schedule
+- a database or volume backup that is more than an hour late
+- a snapshot whose upload to S3 failed
 
----
-
-## Back up a database
-
-Add a plan under **Service Settings → Backups & S3 Storage** of the service. A plan dumps PostgreSQL, MySQL, MariaDB, Redis, Valkey or MongoDB with the tools inside the container and stores the archive on the master, plus a copy in S3 if a bucket is configured.
-
-- **Schedule**: five cron fields in UTC. If the node is offline at that time, the backup runs once it is back. **Run** takes one right away.
-- **Retention**: archives older than the number of days you set are deleted, from the master and from S3. The newest archive of a plan always stays, and so do archives made with v0.6.3 or earlier.
-- **Size**: a dump has to finish within 5 minutes, needs free space in `/tmp` of the container and passes through the memory of the master. For a large database, back up its volume.
-
-A dump that fails or is empty counts as a failed backup and fires the **Backup failed** [alert](/guides/monitoring#alerts). Each archive has the dump and a `service-manifest.json` with the settings of the service.
-
-### Restore a database
-
-The plans are followed by the list of **Backups**. **Restore** puts one back:
-
-- **This service** overwrites the data of the service. The dialog names the service and the database, and you type the service name to confirm.
-- **New service** creates a copy of the service with the same image and variables, deploys it and loads the backup there. The original is not touched. Volumes, ports and domains are not copied. Use it to check a backup, or to take single rows out of it.
-
-Before anything is written, Tako checks that the archive is undamaged and that its engine fits the service. The restore runs on when you close the page, for up to an hour. When it fails, the message says what state the data is in:
-
-| Database | How it is replaced | After a failure |
-| --- | --- | --- |
-| PostgreSQL | In one transaction. Tables made after the backup stay. | As before the restore |
-| MySQL, MariaDB | Table by table. Tables made after the backup stay. | Part old, part restored |
-| MongoDB | Collection by collection. Collections made after the backup and the database users stay. | Part old, part restored |
-| Redis, Valkey | All keys at once. Needs free memory for a second copy of the data. | As before, unless it stops while copying |
-
-Stop the services that write to the database first, or they write into the middle of the restore. The dump needs free space in `/tmp` of the container, and the node needs an agent as new as the master. A dump of all MySQL databases can only go back into its own service, because it also replaces the users.
-
-Without the console, take the dump out of the archive and load it with `psql`, `mysql` or `mongorestore --archive`, or start Redis with the `dump.rdb` in its data directory.
-
----
-
-## Configure S3 storage
-
-Any S3-compatible storage works, including **AWS S3**, **Cloudflare R2**, **MinIO**, **Backblaze B2**, and **Wasabi**.
-
-### In the console
-
-1. Open **Settings → Backups & Snapshots** in the console.
-2. Click **Configure S3 Bucket** and enter your credentials:
-   - **Endpoint**: Custom S3 endpoint URL (e.g., `https://<account_id>.r2.cloudflarestorage.com` or `https://s3.us-east-1.amazonaws.com`).
-   - **Region**: Storage region (e.g., `us-east-1` or `auto` for Cloudflare R2).
-   - **Bucket Name**: Name of your target bucket (e.g., `tako-backups-prod`).
-   - **Access Key ID**: Your S3 access key.
-   - **Secret Access Key**: Your S3 secret key (encrypted at rest with AES-256-GCM).
-   - **Set as Default**: Toggle ON to designate this destination for automated cluster snapshots.
-3. Click **Test & Save Configuration**. Tako checks that it can reach and write to the bucket before saving.
-
----
-
-## Create a snapshot through the API
-
-Trigger a snapshot with curl, from CI or a cron job:
+## Take a snapshot from a script
 
 ```bash
-curl -X POST "https://console.yourdomain.com/api/v1/backups/snapshot" \
-  -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
-  -H "Content-Type: application/json"
+curl -X POST "https://console.example.com/api/v1/backups/snapshot" \
+  -H "Authorization: Bearer <TOKEN>"
 ```
 
-### Response
-
-```json
-{
-  "ok": true,
-  "snapshotSizeMb": 4.82,
-  "durationMs": 142,
-  "snapshot": {
-    "id": "snap-1793820942000",
-    "filename": "tako-cluster-snapshot-2026-11-05-040000.tar.gz",
-    "sizeBytes": 5054136,
-    "sizeMb": 4.82,
-    "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "status": "stored",
-    "createdAt": "2026-11-05T04:00:00Z"
-  }
-}
-```
-
----
-
-## Restore
-
-If the master dies, install Tako on a fresh server and restore the latest snapshot onto it:
-
-### From the console or API
-
-If the Tako server is running:
-
-1. Open **Settings → Backups & Snapshots**.
-2. Select the snapshot and click **Restore**. For an encrypted snapshot, enter the private key used for that archive. Older unencrypted snapshots still restore without a key.
-3. Or call the API:
-   ```bash
-   curl -X POST "https://console.yourdomain.com/api/v1/backups/restore" \
-     -H "Authorization: Bearer <ADMIN_API_TOKEN>" \
-     -H "Content-Type: application/json" \
-     -d '{"snapshotId": "snap-1793820942000"}'
-   ```
-   For an encrypted snapshot, include the private key in the `identity` JSON field. Send the request over HTTPS.
-4. The server compares the database in the archive with the checksum it recorded, and refuses one that was changed. Then it replaces the database. Restart the stack afterwards so every component re-reads the restored state.
-
-What a restore brings back, and what not:
-
-- **Comes back:** projects, services with their variables, icons and health history, users with their passwords and pictures, and the other settings.
-- **Nodes** stay as they are now when you restore on the master they belong to. They keep their connection, also when they joined or renewed their certificate after the snapshot. A node you removed since then stays removed, unless a restored service was on it: then it is listed as offline and needs to be connected again. A fresh master takes the nodes of the snapshot.
-- **Stays as it is now:** S3, DNS, Git and notification credentials, two-factor secrets, passkeys and the snapshot encryption recipient. A snapshot does not hold them, so on a fresh server you enter them again.
-- **Ends:** users are signed out, and enrollment tokens and maintenance links stop working.
-
-A snapshot that a fresh server found in the bucket has no recorded checksum. It is restored, and the answer says that it was not verified.
-
-### By hand, when the server is down
-
-If the server is completely offline:
-
-1. Download the latest archive from your S3 bucket.
-2. If the filename ends in `.age`, decrypt it in a private directory with the [age CLI](https://age-encryption.org/) and your saved key:
-   ```bash
-   umask 077
-   age --decrypt -i /path/to/saved-age-key.txt -o snapshot.tar.gz snapshot.tar.gz.age
-   ```
-3. Extract the decrypted or previously unencrypted archive:
-   ```bash
-   tar -xzf snapshot.tar.gz
-   ```
-4. Copy the extracted SQLite database file to your configured database path:
-   ```bash
-   sudo cp tako.db /etc/tako/data/tako.db
-   ```
-5. Start the Tako containers (`docker compose up -d`).
-6. Agents reconnect to the restored master on their own, as long as the enrollment token and master address still match.
+This needs the token of an admin, see
+[API](/api-reference/overview#authentication).

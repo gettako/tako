@@ -62,7 +62,7 @@ export function DeployLimitsDialog({
 
   return (
     <Dialog open={open} onOpenChange={change}>
-      <DialogContent className="max-w-sm">
+      <DialogContent>
         <form onSubmit={submit} noValidate className="space-y-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">

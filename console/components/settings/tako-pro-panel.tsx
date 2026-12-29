@@ -239,7 +239,7 @@ export function TakoProPanel() {
       {dialog === "uninstall" && (
         <UninstallDialog
           title="Uninstall Tako Pro?"
-          description="Reports, the review and alerts end. Fugu keeps protecting your services."
+          description="Reports, the review and alerts end. Fugu keeps using your current rules and settings."
           keep="The reports and the statistics stay. They are back when you activate a licence again."
           purge="Also deletes the licence, the reports, the statistics and the image. This cannot be undone."
           onConfirm={(choice) => remove.mutate(choice === "purge")}

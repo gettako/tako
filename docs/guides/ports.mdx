@@ -1,0 +1,94 @@
+---
+title: "Ports"
+description: "Set the port of your application, publish other ports, and see which ones are open."
+---
+
+The settings on this page are under **Service Settings → Networking & Ports**. A
+change applies with the next deploy.
+
+## App Port
+
+**App Port** is the port your application listens on inside its container, such
+as 3000 for Next.js. Traefik sends the requests of your domains there, and the
+health check uses it. The default is 80.
+
+The application has to listen on `0.0.0.0`. One that listens on `127.0.0.1`
+inside the container cannot be reached.
+
+The App Port itself is not open to the outside:
+
+| Service | Who reaches the App Port directly |
+| :--- | :--- |
+| Application or image, created in the console | Nobody. Visitors come through a domain and Traefik |
+| [Database](/guides/databases) | Only programs on the node, at `127.0.0.1` |
+
+## What is open to everyone
+
+A port of a service is open on all addresses of the node only in these cases:
+
+- **A port mapping without a Host IP,** see [below](#publish-another-port).
+- **A port in a Compose file** without an address in front of it, see [Ports in
+  a Compose file](#ports-in-a-compose-file).
+- **A service with `publishToHost`,** a field of the API. The console always
+  creates services with `false`. If a script creates one through the API, without
+  a domain and with another type than `database`, leaving the field out means
+  `true`. This goes for an image such as `postgres` too.
+- **A service from v0.6.3 or older** where you ticked **Publish the host port
+  directly on the host** when you created it. It is the same field.
+
+An open port goes around the password and the rate limit of a domain, and around
+Fugu.
+
+### Close a port
+
+- **A port mapping:** delete it, or give it the **Host IP** `127.0.0.1`.
+- **A Compose file:** write `127.0.0.1:` in front of the port, or remove it.
+- **`publishToHost`:** set it to `false` through the API.
+
+  ```bash
+  curl -X PATCH "https://console.example.com/api/v1/services/<SERVICE_ID>" \
+    -H "Authorization: Bearer <TOKEN>" \
+    -H "Content-Type: application/json" \
+    -d '{"publishToHost": false}'
+  ```
+
+Then deploy the service. Domains keep working.
+
+To make sure that nothing is open by mistake, put a firewall in front of Docker:
+the one of your provider, or our [rules for the server](/guides/firewall) if
+your provider has none. UFW alone does not help, because Docker passes published
+ports on before it.
+
+## Publish another port
+
+For anything that is not a website, such as a game server or DNS, add a port
+mapping:
+
+| Field | Meaning |
+| :--- | :--- |
+| Host Port | The port on the node |
+| Container Port | The port inside the container |
+| Protocol | TCP or UDP |
+| Host IP | Who can reach it. Empty is everyone, `127.0.0.1` is only the node itself |
+
+One host port can belong to one service only. If it is taken, Tako leaves that
+mapping out, keeps the others and names it in the log of the deploy. Ports 80
+and 443 belong to Traefik.
+
+## Ports in a Compose file
+
+Ports under `ports:` in a Compose file are published as Docker does it: on all
+addresses, unless you write `127.0.0.1:5432:5432`. For a website use `expose`
+and a [domain](/guides/compose#domains) instead. A [firewall](/guides/firewall)
+closes these ports too.
+
+## Services that talk to each other
+
+- **In one Compose stack,** containers reach each other by the names in the
+  file.
+- **A database** is reachable from services on the same node as
+  `tako-app-<service>`, see [Databases](/guides/databases#connect-to-it).
+- **Other services** have no fixed internal name, because the name of the
+  container changes with every version. Use the domain of the service, or put
+  both in one Compose stack.
+- **Between nodes** there is no private network. Use domains.

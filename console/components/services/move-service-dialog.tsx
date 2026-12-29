@@ -102,7 +102,7 @@ export function MoveServiceDialog({
         onOpenChange(next)
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowsLeftRightIcon className="size-4 shrink-0 text-primary" />

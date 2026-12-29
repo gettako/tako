@@ -100,6 +100,8 @@ func sanitizeNodeID(name string) string {
 // EnrollNode trades a one-time token and CSR for a node certificate. The node ID is chosen by
 // the server (or taken from the token binding); nothing in the CSR or request can pick another node's identity.
 func (o *Orchestrator) EnrollNode(ctx context.Context, req *takov1.EnrollRequest) (*takov1.CertificateResponse, error) {
+	o.caRotationMu.Lock()
+	defer o.caRotationMu.Unlock()
 	if o.pki == nil {
 		return nil, status.Error(codes.Unavailable, "certificate authority not ready")
 	}
@@ -146,7 +148,17 @@ func (o *Orchestrator) EnrollNode(ctx context.Context, req *takov1.EnrollRequest
 		return nil, status.Error(codes.Internal, "failed to issue certificate")
 	}
 	if exists {
-		_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, cert_previous = '', status = 'online', last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, existing.ID)
+		tx, txErr := o.db.BeginTx(ctx, nil)
+		if txErr != nil {
+			return nil, status.Error(codes.Internal, "failed to start enrollment transaction")
+		}
+		defer tx.Rollback()
+		if _, err = tx.ExecContext(ctx, `DELETE FROM pki_rotation_nodes WHERE node_id = ?`, existing.ID); err == nil {
+			_, err = tx.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, cert_previous = '', status = 'online', last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, existing.ID)
+		}
+		if err == nil {
+			err = tx.Commit()
+		}
 	} else {
 		if _, err = o.queries.CreateNode(ctx, nodeParams(nodeID, role, req)); err == nil {
 			_, err = o.db.ExecContext(ctx, `UPDATE nodes SET cert_serial = ?, hostname = CASE WHEN ? <> id THEN ? ELSE '' END, last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?`, serial, req.GetName(), req.GetName(), nodeID)
@@ -162,15 +174,46 @@ func (o *Orchestrator) EnrollNode(ctx context.Context, req *takov1.EnrollRequest
 // RenewNodeCertificate issues a replacement certificate for an already authenticated node.
 // The previous certificate stays accepted until the new one is first seen, since the agent may never
 // get the answer or fail to store it. A previous one that is still set means the current was never seen.
-func (o *Orchestrator) RenewNodeCertificate(ctx context.Context, nodeID, csrPEM string) (*takov1.CertificateResponse, error) {
+func (o *Orchestrator) RenewNodeCertificate(ctx context.Context, nodeID, csrPEM, targetCA string) (*takov1.CertificateResponse, error) {
+	o.caRotationMu.Lock()
+	defer o.caRotationMu.Unlock()
 	if o.pki == nil {
 		return nil, status.Error(codes.Unavailable, "certificate authority not ready")
 	}
-	certPEM, serial, notAfter, err := o.pki.SignNode(csrPEM, nodeID)
+	var certPEM, serial, caPEM string
+	var expires int64
+	var err error
+	if targetCA == "" {
+		var notAfter time.Time
+		certPEM, serial, notAfter, err = o.pki.SignNode(csrPEM, nodeID)
+		expires = notAfter.Unix()
+		caPEM = string(o.pki.CAPEM())
+	} else {
+		certPEM, serial, caPEM, expires, err = o.pki.SignStagedNode(csrPEM, nodeID, targetCA)
+	}
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	res, err := o.db.ExecContext(ctx, `UPDATE nodes SET
+	tx, err := o.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to start certificate renewal")
+	}
+	defer tx.Rollback()
+	if targetCA != "" {
+		_, err = tx.ExecContext(ctx, `INSERT INTO pki_rotation_nodes (node_id, serial) VALUES (?, ?)
+			ON CONFLICT(node_id) DO UPDATE SET serial = excluded.serial, verified = 0,
+			previous_serial = CASE WHEN pki_rotation_nodes.verified = 1 THEN pki_rotation_nodes.serial ELSE pki_rotation_nodes.previous_serial END`, nodeID, serial)
+	} else {
+		var staged bool
+		err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pki_rotation_nodes WHERE node_id = ?)`, nodeID).Scan(&staged)
+		if err == nil && staged {
+			return nil, status.Error(codes.FailedPrecondition, "renew with the staged certificate authority")
+		}
+	}
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to record certificate issuer")
+	}
+	res, err := tx.ExecContext(ctx, `UPDATE nodes SET
 		cert_previous = CASE WHEN cert_previous = '' THEN cert_serial ELSE cert_previous END,
 		cert_serial = ? WHERE id = ?`, serial, nodeID)
 	if err != nil {
@@ -179,25 +222,57 @@ func (o *Orchestrator) RenewNodeCertificate(ctx context.Context, nodeID, csrPEM 
 	if n, _ := res.RowsAffected(); n != 1 {
 		return nil, status.Error(codes.Unauthenticated, "node revoked")
 	}
-	return &takov1.CertificateResponse{NodeId: nodeID, CertPem: certPEM, CaPem: string(o.pki.CAPEM()), NotAfter: notAfter.Unix()}, nil
+	if err := tx.Commit(); err != nil {
+		return nil, status.Error(codes.Internal, "failed to commit certificate renewal")
+	}
+	return &takov1.CertificateResponse{NodeId: nodeID, CertPem: certPEM, CaPem: caPEM, NotAfter: expires}, nil
 }
 
 // VerifyNodeCert reports whether serial is the certificate currently issued to nodeID, or the one
 // before it while the current was never seen. Seeing the current one ends the previous.
 // A deleted node has no row, so its certificate is rejected immediately.
 func (o *Orchestrator) VerifyNodeCert(ctx context.Context, nodeID, serial string) bool {
-	var current, previous string
-	if err := o.db.QueryRowContext(ctx, `SELECT cert_serial, cert_previous FROM nodes WHERE id = ?`, nodeID).Scan(&current, &previous); err != nil {
+	return o.VerifyAgentCertificate(ctx, nodeID, serial, "")
+}
+
+func (o *Orchestrator) VerifyAgentCertificate(ctx context.Context, nodeID, serial, fingerprint string) bool {
+	o.caRotationMu.RLock()
+	defer o.caRotationMu.RUnlock()
+	var current, previous, staged, stagedPrevious string
+	var verified bool
+	if err := o.db.QueryRowContext(ctx, `SELECT n.cert_serial, n.cert_previous, COALESCE(r.serial, ''),
+		COALESCE(r.previous_serial, ''), COALESCE(r.verified, 0)
+		FROM nodes n LEFT JOIN pki_rotation_nodes r ON r.node_id = n.id WHERE n.id = ?`, nodeID).
+		Scan(&current, &previous, &staged, &stagedPrevious, &verified); err != nil {
 		return false
 	}
 	matches := func(known string) bool {
 		return known != "" && subtle.ConstantTimeCompare([]byte(known), []byte(serial)) == 1
+	}
+	if fingerprint != "" {
+		if o.pki == nil {
+			return false
+		}
+		active, next := o.pki.RotationFingerprints()
+		expected := active
+		if matches(staged) || matches(stagedPrevious) {
+			expected = next
+		}
+		if fingerprint != expected {
+			return false
+		}
 	}
 	if !matches(current) {
 		return matches(previous)
 	}
 	if previous != "" {
 		if _, err := o.db.ExecContext(ctx, `UPDATE nodes SET cert_previous = '' WHERE id = ? AND cert_serial = ?`, nodeID, serial); err != nil {
+			return false
+		}
+	}
+	if fingerprint != "" && !verified && matches(staged) {
+		if _, err := o.db.ExecContext(ctx, `UPDATE pki_rotation_nodes SET verified = 1, previous_serial = ''
+			WHERE node_id = ? AND serial = ?`, nodeID, serial); err != nil {
 			return false
 		}
 	}

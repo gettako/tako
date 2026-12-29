@@ -3,9 +3,37 @@ package traefik
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestComposeRouteDomainsUsesOwnedFilesAndKeepsPausedTargets(t *testing.T) {
+	for _, maintenance := range []bool{false, true} {
+		dir := t.TempDir()
+		routes := []ComposeRoute{
+			{TargetService: "web", TargetPort: 80, Domains: []string{"web.example.com"}, EnableTLS: true},
+			{TargetService: "api", TargetPort: 8080, Domains: []string{"api.example.com"}},
+		}
+		err := WriteComposeRoutes(dir, "stack", "tako-app-stack", routes, maintenance, nil, RateLimit{}, func(name string) []string {
+			return []string{"stack-" + name + "-1"}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := WriteDynamicConfig(dir, RouteConfig{
+			ServiceName: "stack-alternate", Domains: []string{"another.example.com"},
+			ContainerName: "stack-web-1", TargetPort: 80,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		got := ComposeRouteDomains(dir, "stack")
+		if !slices.Equal(got["stack-web-1"], []string{"web.example.com"}) ||
+			!slices.Equal(got["stack-api-1"], []string{"api.example.com"}) {
+			t.Errorf("maintenance=%v: domain-to-container observation = %v", maintenance, got)
+		}
+	}
+}
 
 func TestWriteComposeRoutes_TwoDomainsTwoContainers(t *testing.T) {
 	dir := t.TempDir()

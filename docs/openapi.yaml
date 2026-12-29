@@ -4,20 +4,27 @@ info:
   version: 1.0.0
   description: API specification for Tako, a self-hosted application deployment platform.
   license:
-    name: MIT
-    identifier: MIT
+    name: Apache 2.0
+    identifier: Apache-2.0
 servers:
-- url: /
-  description: Tako master host
+- url: https://{domain}
+  description: The domain of your Tako console
+  variables:
+    domain:
+      default: console.example.com
+      description: The domain of your Tako console
 security:
-- cookieAuth: []
 - bearerAuth: []
+- cookieAuth: []
 paths:
   /health:
     get:
       summary: Health check
       description: Evaluates the health and connectivity of the Tako Master Server and its embedded SQLite database.
       operationId: getHealth
+      servers:
+      - url: http://127.0.0.1:8080
+        description: On the master itself
       tags:
       - System
       security: []
@@ -156,6 +163,49 @@ paths:
                     - regenerated
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+  /api/v1/system/ca-rotation:
+    get:
+      summary: Read the agent CA rotation status
+      operationId: getCARotation
+      tags:
+      - Nodes
+      responses:
+        '200':
+          $ref: '#/components/responses/CARotationStatus'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+    post:
+      summary: Stage a new agent CA
+      operationId: startCARotation
+      tags:
+      - Nodes
+      responses:
+        '200':
+          $ref: '#/components/responses/CARotationStatus'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+        '409':
+          description: A CA rotation is already pending
+  /api/v1/system/ca-rotation/finalize:
+    post:
+      summary: Activate the new CA and retire the old CA
+      description: Every enrolled node must have connected with a certificate from the new authority. Unused enrollment tokens from the old CA expire.
+      operationId: finalizeCARotation
+      tags:
+      - Nodes
+      responses:
+        '200':
+          $ref: '#/components/responses/CARotationStatus'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: Administrator privileges required
+        '409':
+          description: No rotation is pending, or nodes still need to reconnect
   /api/v1/nodes/{id}:
     get:
       summary: Get node detail
@@ -6760,6 +6810,17 @@ components:
         type: string
       description: Fully qualified domain name
   responses:
+    CARotationStatus:
+      description: Current authority, pending authority and remaining nodes
+      headers:
+        X-Tako-Warning:
+          description: Returned if the CA was rotated and the local enrollment files need a master restart
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CARotation'
     BadRequestError:
       description: Invalid request payload or parameter validation error
       content:
@@ -7884,6 +7945,7 @@ components:
             $ref: '#/components/schemas/EnvVarInput'
         publishToHost:
           type: boolean
+          description: Publish the port of the service on all addresses of the node. Left out, it is true, unless the service has a domain or the type is `database`.
         databaseType:
           type: string
           description: "`postgresql`, `mysql`, `redis` or `mongodb`. Any other type is refused unless `image` is set; set `ports` too."
@@ -10025,6 +10087,23 @@ components:
           type: string
         error:
           type: string
+    CARotation:
+      type: object
+      required:
+      - currentFingerprint
+      - nextFingerprint
+      - remainingNodes
+      properties:
+        currentFingerprint:
+          type: string
+        nextFingerprint:
+          type: string
+          description: Empty when a rotation is not pending
+        remainingNodes:
+          type: array
+          items:
+            type: string
+          description: Enrolled nodes that have yet to connect with the new CA
     SnapshotEncryption:
       type: object
       required:

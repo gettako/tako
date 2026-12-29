@@ -45,7 +45,7 @@ func (h *AgentHandler) RenewCertificate(ctx context.Context, req *takov1.RenewCe
 		return nil, status.Error(codes.Unavailable, "orchestrator not configured")
 	}
 	nodeID, _ := ctx.Value(nodeAuthKey{}).(string)
-	return h.orchestrator.RenewNodeCertificate(ctx, nodeID, req.GetCsrPem())
+	return h.orchestrator.RenewNodeCertificate(ctx, nodeID, req.GetCsrPem(), req.GetNextCaFingerprint())
 }
 
 // RegisterNode refreshes metadata for the node identified by its certificate.
@@ -68,7 +68,11 @@ func (h *AgentHandler) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 		return nil, status.Errorf(codes.PermissionDenied, "authenticated node %s cannot send heartbeat for %s", callerNode, req.GetNodeId())
 	}
 	if h.orchestrator != nil {
-		return h.orchestrator.Heartbeat(ctx, req)
+		response, err := h.orchestrator.Heartbeat(ctx, req)
+		if err == nil && h.orchestrator.PKI() != nil {
+			response.CurrentCaFingerprint, response.NextCaFingerprint = h.orchestrator.PKI().RotationFingerprints()
+		}
+		return response, err
 	}
 	return &takov1.HeartbeatResponse{
 		Acknowledged: true,

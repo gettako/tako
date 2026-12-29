@@ -135,7 +135,7 @@ export function NodeLocationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <form onSubmit={save} noValidate className="space-y-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -218,13 +218,11 @@ export function NodeLocationDialog({
                 Reset to automatic
               </Button>
             ) : (
-              <span />
+              <span className="max-sm:hidden" />
             )}
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" disabled={busy}>
-                {setLocation.isPending ? "Saving..." : "Save"}
-              </Button>
-            </div>
+            <Button type="submit" size="sm" disabled={busy}>
+              {setLocation.isPending ? "Saving..." : "Save"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

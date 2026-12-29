@@ -1,102 +1,106 @@
 ---
-title: "API Overview"
-description: "Authenticate to the Tako REST API and trigger deployments from your own tooling."
+title: "API overview"
+sidebarTitle: "Overview"
+description: "Sign in to the REST API, send requests and read errors."
 ---
 
-## API Overview
+The console uses this API for everything, so your scripts can do the same. All
+endpoints are listed under **Endpoints** in the menu.
 
-Everything the console does goes through the REST API, so you can automate the same things: projects, services, deployments, nodes, domains, registries, backups and metrics.
-
-All API endpoints are rooted at `/api/v1` and exchange standard JSON payloads.
-
-### Base URL
+## Address
 
 ```text
-http://<MASTER_SERVER_IP>:8080/api/v1
+https://console.example.com/api/v1
 ```
 
-The API is served by `tako-server` on port 8080 and proxied by the
-console under the same `/api/v1` path, so if your console is behind a
-domain you can use `https://console.yourdomain.com/api/v1` instead.
-Do not expose port 8080 to the internet directly if you can avoid it.
-
----
+Use the domain of your console, which passes requests on to the server. On the
+master itself, the API is also at `http://127.0.0.1:8080/api/v1`. Leave port
+8080 closed to the outside.
 
 ## Authentication
 
-Authentication is session-based. There are no long-lived API keys yet.
-
-### 1. Cookie session (console)
-Signing in through the console sets an HTTP-only `tako_session` cookie, which the browser sends with every `/api/v1/*` request.
-
-### 2. Bearer token (scripts and CI)
-`POST /api/v1/auth/login` with your email and password returns a session
-token. Send it as a bearer token:
+There are no API keys yet. You sign in with an account and get a token:
 
 ```bash
-curl -X POST "https://console.yourdomain.com/api/v1/auth/login" \
+curl -X POST "https://console.example.com/api/v1/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"you@example.com","password":"<PASSWORD>"}'
+  -d '{"email": "ci@example.com", "password": "<PASSWORD>"}'
 ```
 
-This is a login session, not a scoped API key: it has your full account
-permissions and will expire or be revoked on logout. Treat it like a
-password, and prefer the GitHub App integration for deploy-on-push. Then:
+```json
+{
+  "token": "tako_tk_...",
+  "user": { "email": "ci@example.com", "role": "member" }
+}
+```
+
+Send the token with every request:
 
 ```bash
-curl -X GET "https://console.yourdomain.com/api/v1/projects" \
-  -H "Authorization: Bearer <YOUR_API_TOKEN>" \
-  -H "Accept: application/json"
+curl "https://console.example.com/api/v1/projects" \
+  -H "Authorization: Bearer <TOKEN>"
 ```
 
----
+- The token lasts **24 hours** and can do everything the account can. Treat it
+  like a password.
+- For an account with two-factor authentication, add `"totpCode": "123456"` to
+  the sign-in.
+- Use an account of its own for scripts, as a [member](/guides/team#roles) where
+  that is enough.
+- Too many wrong passwords block the sign-in for a while, see
+  [Security](/guides/security#sessions-and-the-api).
 
-## Standard Response Format
+## Requests and answers
 
-### Success (200 / 201)
-Successful API operations return structured JSON payloads corresponding to the requested resource:
+Requests and answers are JSON. An error has a status of 4xx or 5xx and a
+message:
 
 ```json
 {
-  "id": "proj-902183",
-  "name": "Production E-Commerce",
-  "environment": "production",
-  "createdAt": "2026-11-05T01:15:30Z"
+  "error": "service not found"
 }
 ```
 
-### Errors (4xx / 5xx)
-If a validation error or internal fault occurs, the API returns a standardized error envelope:
+| Status | Meaning |
+| :--- | :--- |
+| `400` | Something in the request is wrong. The message says what |
+| `401` | No token, or it has expired |
+| `403` | The account may not do this |
+| `404` | It does not exist |
+| `409` | It does not fit the current state, such as an update during a deploy |
+| `429` | Too many tries |
 
-```json
-{
-  "error": "Resource not found"
-}
-```
-
----
-
-## Quick Examples
+## Examples
 
 <CodeGroup>
-```bash Health Check
-curl -X GET "http://<MASTER_SERVER_IP>:8080/health"
+
+```bash Deploy a service
+curl -X POST "https://console.example.com/api/v1/services/<SERVICE_ID>/deploy" \
+  -H "Authorization: Bearer <TOKEN>"
 ```
 
-```bash List Projects
-curl -X GET "https://console.yourdomain.com/api/v1/projects" \
-  -H "Authorization: Bearer tako_pat_xxxxxxxx"
+```bash Change the image
+curl -X PATCH "https://console.example.com/api/v1/services/<SERVICE_ID>" \
+  -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"image": "ghcr.io/your-org/api:v1.2.0"}'
 ```
 
-```bash Trigger Deployment
-curl -X POST "https://console.yourdomain.com/api/v1/services/svc-123/deploy" \
-  -H "Authorization: Bearer tako_pat_xxxxxxxx" \
-  -H "Content-Type: application/json"
+```bash List deployments
+curl "https://console.example.com/api/v1/deployments?serviceId=<SERVICE_ID>&limit=5" \
+  -H "Authorization: Bearer <TOKEN>"
 ```
+
+```bash Is the server up
+curl "http://127.0.0.1:8080/health"
+```
+
 </CodeGroup>
 
----
+The ID of a service or project is in the address of its page in the console. A
+complete workflow is in [Deploy from CI](/guides/ci).
 
-## Endpoint Specification
+## Compatibility
 
-The **API Endpoints** tab lists every endpoint from the OpenAPI specification, with request and response schemas.
+Before 1.0, endpoints can change with a release. See [What stays
+compatible](/guides/upgrading#what-stays-compatible).

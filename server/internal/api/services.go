@@ -216,13 +216,15 @@ func applyRepositoryCompose(r *ServiceResponse, orch *orchestrator.Orchestrator,
 		return
 	}
 	r.ComposeServices = runningComposeServices(r.Containers)
-	var targets []string
+	var targets, automaticDomains []string
 	for _, d := range r.DomainDetails {
 		if d.TargetService != "" {
 			targets = append(targets, d.TargetService)
+		} else {
+			automaticDomains = append(automaticDomains, d.Domain)
 		}
 	}
-	r.OpenPorts = orch.RepositoryComposeOpenPorts(s, targets)
+	r.OpenPorts = orch.RepositoryComposeOpenPorts(s, targets, automaticDomains)
 }
 
 // ServiceEnvVarResponse represents a service environment variable or secret.

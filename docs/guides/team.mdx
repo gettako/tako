@@ -1,0 +1,88 @@
+---
+title: "Team and accounts"
+description: "Invite people, choose what they may do, and protect every account."
+---
+
+## Invite someone
+
+1. Open **Settings → Team → Invite Member**.
+2. Enter their email address and choose how long the link works: 24 hours, 7
+   days or 30 days.
+3. Copy the link and send it to them yourself. Tako does not send emails.
+
+They open the link, enter the same email address and choose a password. The link
+works once. Under **Pending Invite Links** you can copy it again or revoke it.
+
+**An invite makes a member.** An admin can change the role later in the list of
+members.
+
+## Roles
+
+| | Member | Admin |
+| :--- | :--: | :--: |
+| See services, logs, metrics and the audit log | Yes | Yes |
+| Create, set up, deploy, stop and delete services | Yes | Yes |
+| Create a Compose service, or mount a folder of a node | No | Yes |
+| Terminal | No | Yes |
+| Passwords and rate limits of domains, Fugu, maintenance links | No | Yes |
+| Backups and restores | No | Yes |
+| Change nodes, settings, registries and users, and update Tako | No | Yes |
+| Move a service to another node or project | No | Yes |
+
+A member can deploy, stop and restart a Compose service that an admin made, but
+not change it. There are no roles for a single project: a member sees and
+manages every service in the cluster.
+
+**An admin has full access to every node,** through the terminal and folders of
+the node. Give this role only to people you would give the root password. For
+what a member could still reach, see
+[Security](/guides/security#what-a-member-can-reach).
+
+The last admin cannot be removed or become a member.
+
+## Remove someone
+
+Choose **Deactivate user** in the list. The account is deleted and signed out at
+once. If they knew secrets, such as passwords in environment variables, change
+those too.
+
+## Protect your account
+
+Open **Profile → Security & Credentials**.
+
+- **Passkeys.** Sign in with your phone, your computer, a password manager or a
+  security key, without a password. Choose **Register Passkey**.
+- **Two-factor authentication.** Asks for a code from an app when you sign in
+  with your password. Choose **Configure 2FA** and scan the code. Every admin
+  should have this or a passkey.
+- **Password.** A new one needs at least 10 characters, with an uppercase
+  letter, a number and a special character. Changing it signs you out everywhere
+  else. Passkeys keep working, so remove any that you do not know.
+
+Passkeys need the console to have a domain with HTTPS.
+
+**Active Sessions** lists where you are signed in. A session lasts 24 hours. End
+one, or all others at once.
+
+After 10 wrong passwords within 15 minutes, an account cannot sign in for a
+while. If you lost your password, another admin cannot see or reset it. Use the
+[command on the server](/guides/troubleshooting#you-forgot-the-admin-password).
+
+## Audit log
+
+**Logs** in the menu shows who did what: deploys, changes of settings and
+accounts, nodes that joined or went offline, opened terminals. You can search,
+filter and export it as CSV.
+
+<img
+  className="block dark:hidden"
+  src="/images/audit-log-light.png"
+  alt="The audit log with events, their target, who caused them, details and time"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/audit-log-dark.png"
+  alt="The audit log with events, their target, who caused them, details and time"
+/>
+
+Entries are deleted after 90 days.

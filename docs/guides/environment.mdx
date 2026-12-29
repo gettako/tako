@@ -1,0 +1,65 @@
+---
+title: "Environment variables"
+description: "Pass settings and secrets to a service."
+---
+
+Open **Service Settings → Environment Variables**.
+
+<img
+  className="block dark:hidden"
+  src="/images/environment-light.png"
+  alt="The environment variables of a service, with the values of secrets hidden"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/environment-dark.png"
+  alt="The environment variables of a service, with the values of secrets hidden"
+/>
+
+- **Key-Value** is a list with one line for each variable.
+- **Raw .env** is the same as text.
+- **Paste .env** adds many at once. It shows what is added and changed before
+  you apply it. Variables that are missing in your text stay, unless you choose
+  to delete them.
+
+**Save Variables** deploys the service again if it is running, because a
+container gets its variables only when it is created.
+
+## What to know
+
+- **They are not available during a build.** A Dockerfile that needs a value
+  while it builds has to get it another way, such as a default in the file.
+- **Names that start with `_TAKO_`** belong to Tako and are ignored.
+- **A rollback brings back the variables** of the version you go back to.
+- **They are part of a snapshot** of the cluster.
+
+## Secrets
+
+A variable is stored either as a secret or in plain text:
+
+| | Secret | Plain |
+| :--- | :--- | :--- |
+| In the database and in snapshots | Encrypted with AES-256-GCM | Readable |
+| In the console and the API | Dots, never the value | The value |
+
+In **Raw .env** and **Paste .env**, a line becomes a secret when it contains the
+word `secret`, `key`, `token` or `password`. It stays one when you change its
+value later.
+
+**To store a secret,** add it through **Raw .env** or **Paste .env**. A new line
+in **Key-Value** is always plain. Through the API, set `isSecret` to `true`.
+
+A connection string such as `DATABASE_URL` holds a password, but often none of
+the four words. If Tako shows its value after you saved it, it is not a secret.
+
+The key for the encryption is in `/opt/tako/.env` on the master. Without it
+nobody can read the secrets, you included, so [keep a
+copy](/guides/security#what-is-encrypted).
+
+## Share variables in a project
+
+Variables can also be set for a whole project, and every service in it gets
+them. When both have the same name, the one of the service wins. For now this
+works only through the [API](/api-reference/overview), at
+`/api/v1/projects/{id}/env`, and needs an admin. Services get a change with
+their next deploy.

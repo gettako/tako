@@ -1,0 +1,58 @@
+---
+title: "Cron jobs"
+description: "Run a command inside a service on a schedule."
+---
+
+A cron job runs a command in the running container of a service, such as sending
+reminders or clearing old data.
+
+<img
+  className="block dark:hidden"
+  src="/images/crons-light.png"
+  alt="The Cron Jobs tab of a service with three jobs, their schedules, commands and last runs"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/crons-dark.png"
+  alt="The Cron Jobs tab of a service with three jobs, their schedules, commands and last runs"
+/>
+
+## Add a job
+
+1. Open the service and choose **Cron Jobs → New Cron Job**.
+2. Enter a name, a schedule and a command, such as `npm run reminders`.
+3. Save, then use **Run** to try it at once.
+
+The command runs with `sh -c` in the container, with its environment variables
+and files. The icons beside a job pause it, show its past runs with exit code
+and output, and delete it.
+
+## Schedules
+
+A schedule has five fields: minute, hour, day of the month, month and day of the
+week. **Times are in UTC.**
+
+| Schedule | Runs |
+| :--- | :--- |
+| `*/5 * * * *` | Every 5 minutes |
+| `30 2 * * *` | Every day at 02:30 |
+| `0 7 * * 1` | Every Monday at 07:00 |
+| `0 0 1 * *` | On the first day of the month |
+
+`@hourly`, `@daily`, `@weekly` and `@monthly` work too. Sunday is `0`.
+
+When you set both a day of the month and a day of the week, both have to match.
+Other cron programs often run when either one does.
+
+## What to know
+
+- **A job has five minutes.** After that Tako records it as failed, although the
+  command may go on in the container. For longer work, let the command only
+  start it.
+- **Missed runs are not repeated.** If the master was down at that time, the job
+  waits for its next turn. If the node was offline, the run is recorded as
+  failed.
+- **With several replicas,** a job runs in one of them.
+- **The image needs a shell.** Images without `sh` cannot run cron jobs.
+- **Setting up a job needs an admin** for services that use a folder of the node
+  or are Compose stacks.

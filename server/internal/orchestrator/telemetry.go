@@ -96,9 +96,10 @@ type ContainerRuntime struct {
 	PublishedPorts []string `json:"-"`
 	// ComposeService is the service of the compose file this container runs, ExposedPorts where it
 	// listens.
-	ComposeService string    `json:"-"`
-	ExposedPorts   []int32   `json:"-"`
-	seen           time.Time `json:"-"`
+	ComposeService      string    `json:"-"`
+	ComposeRouteDomains []string  `json:"-"`
+	ExposedPorts        []int32   `json:"-"`
+	seen                time.Time `json:"-"`
 }
 
 // Troubled reports a container that is restarting or failing its health check.
@@ -183,19 +184,20 @@ func (t *TelemetryStore) recordContainerSamples(nodeID string, containers []*tak
 		}
 
 		rt := ContainerRuntime{
-			Name:           strings.TrimPrefix(c.GetName(), "/"),
-			State:          c.GetState(),
-			Health:         c.GetHealth(),
-			RestartCount:   int(c.GetRestartCount()),
-			ExitCode:       int(c.GetExitCode()),
-			StartedAt:      c.GetStartedAt(),
-			FinishedAt:     c.GetFinishedAt(),
-			OOMKilled:      c.GetOomKilled(),
-			StableHost:     c.GetStableHost(),
-			PublishedPorts: c.GetPublishedPorts(),
-			ComposeService: c.GetComposeService(),
-			ExposedPorts:   c.GetExposedPorts(),
-			seen:           now,
+			Name:                strings.TrimPrefix(c.GetName(), "/"),
+			State:               c.GetState(),
+			Health:              c.GetHealth(),
+			RestartCount:        int(c.GetRestartCount()),
+			ExitCode:            int(c.GetExitCode()),
+			StartedAt:           c.GetStartedAt(),
+			FinishedAt:          c.GetFinishedAt(),
+			OOMKilled:           c.GetOomKilled(),
+			StableHost:          c.GetStableHost(),
+			PublishedPorts:      c.GetPublishedPorts(),
+			ComposeService:      c.GetComposeService(),
+			ComposeRouteDomains: c.GetComposeRouteDomains(),
+			ExposedPorts:        c.GetExposedPorts(),
+			seen:                now,
 		}
 		if slug := normalizeTelemetryKey(c.GetServiceSlug()); compose != nil && slug != "" && rt.ComposeService != "" {
 			compose[slug] = append(compose[slug], rt)

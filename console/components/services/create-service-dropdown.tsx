@@ -94,7 +94,7 @@ export function CreateServiceDropdown({
         <div
           role="menu"
           aria-orientation="vertical"
-          className="absolute top-full right-0 z-50 mt-1 w-80 animate-in rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg fade-in-50 slide-in-from-bottom-1"
+          className="absolute top-full -right-12 z-50 mt-1 w-80 animate-in rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg fade-in-50 slide-in-from-bottom-1 sm:right-0"
         >
           <div className="px-2 py-1 tk-label text-muted-foreground">
             Service Type
@@ -107,7 +107,7 @@ export function CreateServiceDropdown({
             onClick={() => handleSelect(SERVICE_TYPE.DOCKERFILE)}
             className="flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-primary/20 bg-primary/10 text-primary">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-border bg-muted text-primary">
               <FileCodeIcon className="size-4" />
             </div>
             <div className="flex-1">
@@ -115,7 +115,7 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Application
                 </span>
-                <span className="bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-medium text-primary">
+                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                   Single Container
                 </span>
               </div>
@@ -133,7 +133,7 @@ export function CreateServiceDropdown({
             onClick={() => handleSelect(SERVICE_TYPE.IMAGE)}
             className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
           >
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-sky-500/20 bg-sky-500/10 text-sky-500">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-border bg-muted text-primary">
               <PackageIcon className="size-4" />
             </div>
             <div className="flex-1">
@@ -141,7 +141,7 @@ export function CreateServiceDropdown({
                 <span className="text-xs font-semibold text-foreground">
                   Container Image
                 </span>
-                <span className="bg-sky-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-sky-600 dark:text-sky-400">
+                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                   Pre-built OCI
                 </span>
               </div>
@@ -160,7 +160,7 @@ export function CreateServiceDropdown({
               onClick={() => handleSelect(SERVICE_TYPE.COMPOSE)}
               className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
             >
-              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-border bg-muted text-primary">
                 <CubeIcon className="size-4" />
               </div>
               <div className="flex-1">
@@ -168,7 +168,7 @@ export function CreateServiceDropdown({
                   <span className="text-xs font-semibold text-foreground">
                     Docker Compose
                   </span>
-                  <span className="bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                     Compose Stack
                   </span>
                 </div>

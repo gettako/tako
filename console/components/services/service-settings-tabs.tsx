@@ -191,7 +191,7 @@ export function ServiceSettingsTabs({
                   : "w-full justify-between px-3 py-2.5 text-left",
                 isActive
                   ? isDanger
-                    ? "font-semibold text-white"
+                    ? "font-semibold text-destructive"
                     : "font-semibold text-foreground"
                   : isDanger
                     ? "text-destructive hover:bg-destructive/10"
@@ -204,7 +204,7 @@ export function ServiceSettingsTabs({
                   className={cn(
                     "absolute inset-0",
                     isDanger
-                      ? "rounded-md bg-destructive"
+                      ? "rounded-md bg-destructive/10"
                       : "rounded-md bg-muted"
                   )}
                   transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
@@ -228,7 +228,7 @@ export function ServiceSettingsTabs({
                         "truncate text-xs",
                         isActive
                           ? isDanger
-                            ? "text-white/80"
+                            ? "text-destructive/80"
                             : "text-muted-foreground"
                           : "text-muted-foreground"
                       )}

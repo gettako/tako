@@ -56,7 +56,8 @@ a mocked API do not count. What passed, with dates and evidence, is in
 | Notifications | A heartbeat to a real monitoring service while the master is stopped. The signed webhook reached a real receiver and the heartbeat arrived every minute (2026-12-29, `nightly+5a942a9`) | #542 |
 | Fugu | The figures of Fugu on the node page right after an installation. They said "Unknown" for up to 30 seconds (2026-12-27, `nightly+2169abc`); fixed after it, partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
 | Fugu | The full address of an attack, and Inspect | |
-| Fugu | The warning text in the console, a published port answering from the internet, and an explicitly selected Compose target defined in Git. `openPorts` and the direct host port passed (2026-12-29, `nightly+5a942a9`) | #541 |
+| Fugu | The warning text in the console for explicitly selected and automatic Compose targets from Git, and a published port answering from the internet. `openPorts` and the direct host port passed (2026-12-29, `nightly+5a942a9`) | #541 |
+| Fugu | Compare the console's Standard and Strict descriptions with the measured behaviour on a disposable service. The benchmark recorded the profile difference before the console wording changed. | #574 |
 | Fugu | Deleting all from one address while one node is offline. Retention from the console and forgetting one address passed (2026-12-29, `nightly+5a942a9`) | #548 |
 | Fugu | The levels of health: stop the CrowdSec container on a node, with and without visitors, and start it again | #532 |
 | Pages | The pages for visitors on a cluster: unknown domain, first deployment, stopped, maintenance, cancelled password, and the new pages of Fugu. They passed with a real Traefik on one machine; partial pass on the cluster (2026-12-28, `nightly+d7a69ce`) | |
@@ -97,6 +98,7 @@ The API or the browser tests passed; the console was not used against a cluster.
 | Removing the GitHub App from one of several accounts | #447 |
 | Restoring a database backup from the console in a browser. Restoring into the same service and into a new copy passed through the API, original untouched (2026-12-29, `nightly+5a942a9`) | #546 |
 | Create an encrypted cluster snapshot on schedule, restore it on a fresh master from the real S3 bucket with the saved key, and restore a previous unencrypted archive. A manual encrypted snapshot, wrong-key refusal, and decrypting it outside passed (2026-12-29, `nightly+5a942a9`) | #544 |
+| Rotate the internal CA on an installed cluster with a worker offline, then reconnect it and retire the old CA | #545 |
 | Two-factor sign-in with a real authenticator app, and with a wrong code | |
 | Sign-in with a passkey and with an invite over HTTPS, and removing a passkey | #417, #144 |
 | Staying signed in through an update, in a browser | #78 |

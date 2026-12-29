@@ -39,7 +39,7 @@ import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import { isAdminRole } from "@/lib/roles"
-import { describeProtection } from "@/lib/fugu"
+import { describeProtection, FUGU_PROFILES } from "@/lib/fugu"
 import { checkYaml } from "@/services/yaml.service"
 import { cn } from "@/lib/utils"
 import { SERVICE_STATUS, SERVICE_TYPE } from "@/types/platform"
@@ -383,6 +383,19 @@ export function ServiceDetailView({
 
           {statusReason && (
             <p className="mt-2 text-sm text-destructive">{statusReason}</p>
+          )}
+
+          {fuguInUse && currentTab === SERVICE_DETAIL_TAB.OVERVIEW && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              <Link
+                href="?tab=fugu"
+                className="tk-hit underline underline-offset-4"
+              >
+                Fugu {FUGU_PROFILES[fugu.profile].label}
+              </Link>
+              {" · "}
+              {FUGU_PROFILES[fugu.profile].hint}
+            </p>
           )}
 
           {targetNode && fuguTrouble && (

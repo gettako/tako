@@ -1,0 +1,59 @@
+---
+title: "Passwords and rate limits"
+description: "Put a password in front of a domain, or hold back addresses that send too many requests."
+---
+
+Both are set by an admin under **Service Settings → Domains & Routing**. They
+apply at once, without a deploy.
+
+## Set a password
+
+Choose **Set password** at the domain and add one or more users. The browser
+asks for the name and password before a request reaches your application. The
+application never sees them.
+
+- **Tako cannot show a password again.** It stores a hash. Set a new one if it
+  is lost.
+- **Use it with HTTPS only.** On `sslip.io` addresses and domains without TLS,
+  the password travels unencrypted.
+- **The sslip.io addresses of the service** follow the primary domain: they ask
+  for the same users. If the primary domain is open, they stay open too.
+- **Saving without users** opens the domain to everyone.
+
+This suits a staging site or an internal tool. It does not replace the sign-in
+of an application.
+
+## Limit requests
+
+Turn on **Rate limit** to hold back an address that sends too many requests.
+What goes over the limit gets a `429` page, and your application never sees it.
+
+| Setting | Meaning |
+| :--- | :--- |
+| Requests per second | What one address may keep sending |
+| Burst | How many may come at once, such as a page with its images |
+
+- **Behind a CDN such as Cloudflare, leave it off,** unless Traefik knows the
+  [real visitor addresses](/guides/traefik#real-visitor-addresses). Otherwise
+  all visitors share a few limits.
+- An office or a mobile network can share one address. An IPv6 address counts
+  with its whole `/64` network.
+- Domains with a path, port or password of their own count apart from the
+  others.
+- While the limit is on, a `429` from your own application gets the page of Tako
+  too.
+
+It stops one address that sends too much. It does not stop a large attack from
+many addresses.
+
+## Ports go around both
+
+A published port reaches the container without Traefik, and so without the
+password, the rate limit and [Fugu](/fugu). Tako publishes none by itself for a
+service you create in the console. See [What is open to
+everyone](/guides/ports#what-is-open-to-everyone).
+
+## Block attacks
+
+For attacks inside a request, such as SQL injection, there is [Fugu](/fugu), an
+optional web application firewall.

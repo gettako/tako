@@ -226,10 +226,11 @@ func (x *EnrollRequest) GetRole() string {
 }
 
 type RenewCertificateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CsrPem        string                 `protobuf:"bytes,1,opt,name=csr_pem,json=csrPem,proto3" json:"csr_pem,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	CsrPem            string                 `protobuf:"bytes,1,opt,name=csr_pem,json=csrPem,proto3" json:"csr_pem,omitempty"`
+	NextCaFingerprint string                 `protobuf:"bytes,2,opt,name=next_ca_fingerprint,json=nextCaFingerprint,proto3" json:"next_ca_fingerprint,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *RenewCertificateRequest) Reset() {
@@ -265,6 +266,13 @@ func (*RenewCertificateRequest) Descriptor() ([]byte, []int) {
 func (x *RenewCertificateRequest) GetCsrPem() string {
 	if x != nil {
 		return x.CsrPem
+	}
+	return ""
+}
+
+func (x *RenewCertificateRequest) GetNextCaFingerprint() string {
+	if x != nil {
+		return x.NextCaFingerprint
 	}
 	return ""
 }
@@ -564,8 +572,10 @@ type ContainerTelemetry struct {
 	// image or the compose file. Empty for a container outside Compose.
 	ComposeService string  `protobuf:"bytes,21,opt,name=compose_service,json=composeService,proto3" json:"compose_service,omitempty"`
 	ExposedPorts   []int32 `protobuf:"varint,22,rep,packed,name=exposed_ports,json=exposedPorts,proto3" json:"exposed_ports,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Domain names whose Compose route points at this container.
+	ComposeRouteDomains []string `protobuf:"bytes,23,rep,name=compose_route_domains,json=composeRouteDomains,proto3" json:"compose_route_domains,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ContainerTelemetry) Reset() {
@@ -748,6 +758,13 @@ func (x *ContainerTelemetry) GetComposeService() string {
 func (x *ContainerTelemetry) GetExposedPorts() []int32 {
 	if x != nil {
 		return x.ExposedPorts
+	}
+	return nil
+}
+
+func (x *ContainerTelemetry) GetComposeRouteDomains() []string {
+	if x != nil {
+		return x.ComposeRouteDomains
 	}
 	return nil
 }
@@ -1121,11 +1138,13 @@ func (x *DeploymentContainerState) GetRouted() bool {
 }
 
 type HeartbeatResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Acknowledged  bool                   `protobuf:"varint,1,opt,name=acknowledged,proto3" json:"acknowledged,omitempty"`
-	Timestamp     int64                  `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Acknowledged         bool                   `protobuf:"varint,1,opt,name=acknowledged,proto3" json:"acknowledged,omitempty"`
+	Timestamp            int64                  `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	CurrentCaFingerprint string                 `protobuf:"bytes,3,opt,name=current_ca_fingerprint,json=currentCaFingerprint,proto3" json:"current_ca_fingerprint,omitempty"`
+	NextCaFingerprint    string                 `protobuf:"bytes,4,opt,name=next_ca_fingerprint,json=nextCaFingerprint,proto3" json:"next_ca_fingerprint,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *HeartbeatResponse) Reset() {
@@ -1170,6 +1189,20 @@ func (x *HeartbeatResponse) GetTimestamp() int64 {
 		return x.Timestamp
 	}
 	return 0
+}
+
+func (x *HeartbeatResponse) GetCurrentCaFingerprint() string {
+	if x != nil {
+		return x.CurrentCaFingerprint
+	}
+	return ""
+}
+
+func (x *HeartbeatResponse) GetNextCaFingerprint() string {
+	if x != nil {
+		return x.NextCaFingerprint
+	}
+	return ""
 }
 
 type MasterTask struct {
@@ -1487,9 +1520,10 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"ip_address\x18\x04 \x01(\tR\tipAddress\x12\x1b\n" +
 	"\tpublic_ip\x18\x05 \x01(\tR\bpublicIp\x12\x12\n" +
-	"\x04role\x18\x06 \x01(\tR\x04role\"2\n" +
+	"\x04role\x18\x06 \x01(\tR\x04role\"b\n" +
 	"\x17RenewCertificateRequest\x12\x17\n" +
-	"\acsr_pem\x18\x01 \x01(\tR\x06csrPem\"}\n" +
+	"\acsr_pem\x18\x01 \x01(\tR\x06csrPem\x12.\n" +
+	"\x13next_ca_fingerprint\x18\x02 \x01(\tR\x11nextCaFingerprint\"}\n" +
 	"\x13CertificateResponse\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x19\n" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x15\n" +
@@ -1514,7 +1548,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12#\n" +
 	"\rregistered_at\x18\x03 \x01(\tR\fregisteredAtJ\x04\b\x04\x10\x05R\n" +
-	"auth_token\"\x85\x06\n" +
+	"auth_token\"\xb9\x06\n" +
 	"\x12ContainerTelemetry\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -1544,7 +1578,8 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"stableHost\x12'\n" +
 	"\x0fpublished_ports\x18\x14 \x03(\tR\x0epublishedPorts\x12'\n" +
 	"\x0fcompose_service\x18\x15 \x01(\tR\x0ecomposeService\x12#\n" +
-	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\"\xca\a\n" +
+	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\x122\n" +
+	"\x15compose_route_domains\x18\x17 \x03(\tR\x13composeRouteDomains\"\xca\a\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +
@@ -1583,10 +1618,12 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\x0econtainer_name\x18\x02 \x01(\tR\rcontainerName\x12\x14\n" +
 	"\x05state\x18\x03 \x01(\tR\x05state\x12\x16\n" +
 	"\x06health\x18\x04 \x01(\tR\x06health\x12\x16\n" +
-	"\x06routed\x18\x05 \x01(\bR\x06routed\"U\n" +
+	"\x06routed\x18\x05 \x01(\bR\x06routed\"\xbb\x01\n" +
 	"\x11HeartbeatResponse\x12\"\n" +
 	"\facknowledged\x18\x01 \x01(\bR\facknowledged\x12\x1c\n" +
-	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\"\xfa\x02\n" +
+	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\x124\n" +
+	"\x16current_ca_fingerprint\x18\x03 \x01(\tR\x14currentCaFingerprint\x12.\n" +
+	"\x13next_ca_fingerprint\x18\x04 \x01(\tR\x11nextCaFingerprint\"\xfa\x02\n" +
 	"\n" +
 	"MasterTask\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x17\n" +

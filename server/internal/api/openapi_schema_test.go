@@ -30,6 +30,7 @@ var specResponses = map[string]any{
 	"AlertRuleStatus":           AlertRuleStatus{},
 	"AuditLogEntry":             AuditLogResponse{},
 	"BackupHealth":              BackupHealth{},
+	"CARotation":                orchestrator.CARotation{},
 	"Channel":                   ChannelInfo{},
 	"ChannelOption":             ChannelOption{},
 	"ChannelTarget":             ChannelTarget{},
@@ -656,7 +657,7 @@ func TestStreamEventsMatchTheirDescription(t *testing.T) {
 func TestSpecNamesTheSignInsTheServerAccepts(t *testing.T) {
 	rig := newAlertRig(t)
 	spec := loadSpec(t)
-	if len(spec.Servers) != 1 || spec.Servers[0].URL != "/" {
+	if len(spec.Servers) != 1 || spec.Servers[0].URL != "https://{domain}" {
 		t.Errorf("servers = %v", spec.Servers)
 	}
 	account, err := rig.orch.Queries().CreateUser(context.Background(), db.CreateUserParams{ID: "u1", Name: "A", Email: "spec@example.com", PasswordHash: "x", Role: "member"})

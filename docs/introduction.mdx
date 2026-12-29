@@ -1,85 +1,74 @@
 ---
 title: "Introduction"
-description: "A self-hosted deploy platform that turns your servers into one deploy target."
+description: "Tako is a self-hosted deploy platform for one server or many."
 ---
 
-**Tako** is a self-hosted deploy platform. Push to GitHub and it builds,
-health-checks and routes your application over HTTPS — on your servers,
-under your control. It is open source under
-[Apache 2.0](https://github.com/gettako/tako/blob/main/LICENSE).
+Tako runs your applications on servers you own. Connect a GitHub repository, and
+Tako builds it, checks that it is healthy and serves it over HTTPS. You manage
+every server from one console.
 
-Tako is early and actively developed (pre-1.0). Expect breaking changes
-between updates, and take a [snapshot](/guides/backups) before
-upgrading.
+Tako is open source under [Apache
+2.0](https://github.com/gettako/tako/blob/main/LICENSE) and free to use.
 
 <img
   className="block dark:hidden"
   src="/images/dashboard-light.png"
-  alt="The dashboard of the console with the state of the cluster, its nodes and the recent activity"
+  alt="The dashboard of the Tako console with five nodes, their load and the recent activity"
 />
 <img
   className="hidden dark:block"
   src="/images/dashboard-dark.png"
-  alt="The dashboard of the console with the state of the cluster, its nodes and the recent activity"
+  alt="The dashboard of the Tako console with five nodes, their load and the recent activity"
 />
 
-The picture shows a real cluster. Addresses, domains and some names are hidden.
+The pictures in these docs show the real console with an invented cluster.
 
-## How it differs
+<Warning>
+  Tako is pre-1.0. An update can change behavior or the database. Take a
+  [snapshot](/guides/backups) and read the [release
+  notes](https://github.com/gettako/tako/releases) before you update.
+</Warning>
 
-Most self-hosted PaaS tools manage servers over SSH: every agent node needs
-port 22 reachable and a private key stored on the master. Tako works the
-other way around.
+## What it does
 
-- **Agents dial out.** A small Go agent (`tako-agent`) on each server
-  opens a persistent gRPC connection to the master and keeps it open.
-  Agent nodes accept no inbound management connections and can sit behind
-  NAT or a strict firewall. The connection uses mutual TLS: each agent
-  proves itself with a certificate issued by the master's own CA, and
-  pins that CA's fingerprint so it cannot be pointed at an imposter.
-  See [Architecture](/architecture#agent-security).
-- **No database to operate.** All state lives in an embedded SQLite
-  database (WAL mode) on the master. There is no PostgreSQL, Redis or
-  message broker to run alongside the master, and backups are
-  single-file snapshots.
-- **Local routing per node.** Every node runs Traefik, which watches a
-  local directory of route files the agent writes. Deploys and rollbacks
-  take effect on that node without depending on the master being
-  reachable at request time.
+| | |
+| :--- | :--- |
+| **Deploy** | [Git repositories](/guides/git), [container images](/guides/images) and [Compose stacks](/guides/compose), on every push if you want |
+| **Check first** | A new version gets traffic only after its [health check](/guides/health-checks) passes. If it fails, the old one keeps running |
+| **Serve** | [Domains and HTTPS](/guides/domains) with Traefik and Let's Encrypt, passwords and rate limits |
+| **Watch** | [Metrics](/guides/monitoring), [logs and a terminal](/guides/logs), [live traffic](/guides/live-traffic) and [alerts](/guides/alerts) |
+| **Keep data** | [Databases](/guides/databases), [volumes](/guides/storage) and [backups](/guides/backups) to S3-compatible storage |
+| **Share** | [Roles, invites, passkeys, 2FA](/guides/team) and an audit log |
+| **Block attacks** | [Fugu](/fugu), an optional web application firewall. Experimental |
 
-## Components
+## What is different about it
 
-| Component      | What it does                                                                                              |
-| :------------- | :-------------------------------------------------------------------------------------------------------- |
-| `tako-server`  | Go master: REST API (`:8080`), gRPC server for agents (`:50051`), SQLite state, scheduler                 |
-| `tako-agent`   | Go agent on every node: talks to the local Docker engine, writes Traefik routes, streams logs and metrics |
-| `tako-console` | Next.js operator interface (`:3000`), proxies `/api/v1` to the server                                     |
+**No SSH to your servers.** A small agent on each server connects out to the
+master over mutual TLS. Servers you add need no open management port and can sit
+behind NAT.
 
-## What you can do with it
+**No database to look after.** Everything Tako knows is in one SQLite file on
+the master. There is no PostgreSQL or Redis to run next to it.
 
-- Deploy from a Git repository, a Dockerfile, a Compose stack or a
-  pre-built image, including private registries
-- Health-checked releases with automatic rollback
-- Automatic HTTPS via Traefik and Let's Encrypt
-- Live build and runtime logs, node metrics and an audit log
-- Encrypted environment variables, cron jobs, background workers
-- Databases as services, with scheduled snapshots to S3-compatible storage
-- Deployment alerts to Discord, Slack, Telegram or a webhook; roles, invites, passkeys
-  and 2FA for the people operating it
+**Your sites do not depend on the master.** Every server has its own Traefik.
+When the master is down, the applications on the other servers keep serving.
 
-## Next steps
+Tako uses Docker, not Kubernetes, and it has one master. Read the
+[limitations](/limitations) before you choose it.
+
+## Where to go next
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Install the master and deploy your first application.
+    Install Tako and put a first application online.
   </Card>
-  <Card title="Architecture" icon="diagram-project" href="/architecture">
-    How the master, agents and Traefik routing fit together.
+  <Card title="Concepts" icon="book-open" href="/concepts">
+    What nodes, projects, services and deployments are.
   </Card>
-  <Card title="Deployments" icon="server" href="/guides/deployments">
-    Git, images, environment variables, health checks and rollbacks.
+  <Card title="Deployments" icon="box" href="/guides/deployments">
+    How a deploy runs, and which source to choose.
   </Card>
-  <Card title="Limitations" icon="compass" href="/limitations">
-    The honest trade-offs, so you can judge the fit.
+  <Card title="Comparison" icon="scale-balanced" href="/comparison">
+    How Tako differs from Coolify and Dokploy.
   </Card>
 </CardGroup>

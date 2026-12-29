@@ -1,7 +1,7 @@
 ---
 title: "Fugu"
 sidebarTitle: "Overview"
-description: "An optional web application firewall for Tako, in development."
+description: "An optional web application firewall for the services you run with Tako."
 ---
 
 import FuguExperimental from "/snippets/fugu-experimental.mdx"
@@ -37,6 +37,17 @@ that runs on your server.
 - **Shows the attack.** You see the full address of a caught request, without
   passwords and tokens. Bodies, cookies and auth headers are never stored.
 
+<img
+  className="block dark:hidden"
+  src="/images/fugu-requests-light.png"
+  alt="The Fugu WAF page with the caught requests per hour and a list of attacks"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/fugu-requests-dark.png"
+  alt="The Fugu WAF page with the caught requests per hour and a list of attacks"
+/>
+
 ## What it does not do
 
 It does not make an unsafe application safe, and it does not replace updates
@@ -47,12 +58,14 @@ Fugu stays optional. Tako works the same without it.
 
 ## Where it stands
 
-| Part                                           | State                                           |
-| :--------------------------------------------- | :---------------------------------------------- |
-| Checking, blocking and logging requests        | Works in tests, not yet used with real visitors |
-| Skipping rules and shutting out attackers      | Works in tests, not yet used with real visitors |
-| Installing it and setting it up in the console | On the nightly channel, not in a release yet    |
-| First release                                  | After Tako 1.0                                  |
+| Part                                           | State                                        |
+| :--------------------------------------------- | :------------------------------------------- |
+| Checking, blocking and logging requests        | Works, experimental                          |
+| Skipping rules and shutting out attackers      | Works, experimental                          |
+| Installing it and setting it up in the console | On the nightly channel, not in a release yet |
+| First release                                  | Planned together with Tako                   |
+
+What it costs in CPU and memory is in [Resource usage](/resource-usage).
 
 ## Read on
 

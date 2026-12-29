@@ -7,7 +7,6 @@ import { FolderIcon } from "@phosphor-icons/react"
 import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
 import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
 import { Project } from "@/types/platform"
-import { cn } from "@/lib/utils"
 
 interface ProjectTableProps {
   projects: Project[]
@@ -20,15 +19,6 @@ export function ProjectTable({
   onEdit,
   onDelete,
 }: ProjectTableProps) {
-  const envStyles = {
-    production:
-      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    staging:
-      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    preview:
-      "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-  }
-
   return (
     <div className="tk-enter overflow-x-auto border border-border bg-card">
       <table className="w-full text-left text-xs">
@@ -71,12 +61,7 @@ export function ProjectTable({
               </td>
 
               <td className="hidden px-4 py-3 md:table-cell">
-                <span
-                  className={cn(
-                    "border px-2 py-0.5 tk-label",
-                    envStyles[project.environment]
-                  )}
-                >
+                <span className="border border-border bg-muted px-2 py-0.5 tk-label text-muted-foreground">
                   {project.environment}
                 </span>
               </td>

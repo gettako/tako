@@ -42,15 +42,17 @@ func OpenPorts(srv db.Service, targets []string) []string {
 	return out
 }
 
-// RepositoryComposeOpenPorts reads published TCP ports the agent observed for explicitly
-// targeted containers. The same Compose project name can exist on other nodes.
-func (o *Orchestrator) RepositoryComposeOpenPorts(srv db.Service, targets []string) []string {
-	if !ComposeInRepository(srv) || len(targets) == 0 {
+// RepositoryComposeOpenPorts reads published TCP ports on the node that runs the stack.
+func (o *Orchestrator) RepositoryComposeOpenPorts(srv db.Service, targets, automaticDomains []string) []string {
+	if !ComposeInRepository(srv) || len(targets)+len(automaticDomains) == 0 {
 		return nil
 	}
 	ports := map[uint64]bool{}
 	for _, c := range o.telemetry.composeRuntimes(srv.NodeID, srv.Slug) {
-		if c.State != "running" || !slices.Contains(targets, c.ComposeService) {
+		auto := slices.ContainsFunc(c.ComposeRouteDomains, func(domain string) bool {
+			return slices.Contains(automaticDomains, domain)
+		})
+		if c.State != "running" || (!slices.Contains(targets, c.ComposeService) && !auto) {
 			continue
 		}
 		for _, binding := range c.PublishedPorts {
