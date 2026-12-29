@@ -48,6 +48,9 @@ The test replaced the master binary first, then one worker binary.
   service, cluster snapshot and admin session stayed available.
 - ✅ Both old workers resumed heartbeats and task streams when the new
   master started. The upgraded worker kept its node ID and certificate.
+- ✅ Repeated the source upgrade against `main` (`9facf61d`), after CA
+  rotation landed. SQLite moved from schema 40 to 84. The workers, CA,
+  project, service, snapshot and admin session stayed available.
 - ⬜ Stable OTA, Docker workloads, ingress and rollback on an installed
   cluster still need a test.
 
