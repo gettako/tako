@@ -90,21 +90,28 @@ and there is no gap.
 
 ### The old version stays for rollback
 
-In all other cases, Tako keeps the container of the version before running after
-a deploy. It gets no visitors from your domains, but it is up, so a
-[rollback](/guides/health-checks#roll-back-by-hand) is quick. It also has a
-preview address of its own, `<commit>-<service>-<ip>.sslip.io`. The next deploy
-removes it.
+**At most two versions of a service run,** the live one and the one before it. It
+does not matter how many deploys there were, because each deploy removes the
+version that is older than these two.
 
-For a website this only costs the memory of a second container. **A queue worker
-or a scheduler is different:** both versions work at the same time. The old code
-still takes jobs from the queue, and a schedule inside the application runs in
-both. A [cron job](/guides/cron) of Tako runs only once.
+The version before gets no visitors from your domains. It only answers at its
+preview address, `<commit>-<service>-<ip>.sslip.io`. But its program still runs,
+and that has effects:
 
-For such a service, keep only the newest version. Add the [environment
-variable](/guides/environment) `TAKO_PREVIEW_RETENTION` with the value `1`. It
-holds from the next deploy on. A rollback then starts the old version anew, which
-takes a little longer.
+- **It uses memory,** as much as your application needs.
+- **Queue workers and schedulers go on in both versions.** The old code still
+  takes jobs from the queue, and a schedule inside the application runs twice. A
+  [cron job](/guides/cron) of Tako runs once.
+- **It keeps its connections to the database,** and any lock it holds.
+
+To keep only the newest version, add the [environment
+variable](/guides/environment) `TAKO_PREVIEW_RETENTION` with the value `1` to the
+service. From the next deploy on, the old version is removed once the new one is
+live. Do this for a queue worker or a scheduler.
+
+A database, or a service with a volume it can write to, never has two versions
+running, because the old one [stops
+first](#when-the-old-container-stops-first).
 
 ### Free disk and memory
 

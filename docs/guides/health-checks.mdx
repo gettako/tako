@@ -69,10 +69,8 @@ check, the volumes and the environment variables. It does not bring back data.
 If the newer version changed the tables of your database, the old version has to
 cope with that.
 
-The container of the version before is usually [still
-there](/guides/deployments#the-old-version-stays-for-rollback), so
-going back one version is quick. For an older one the image is built or pulled
-again if the node no longer has it.
+Tako starts that version again from its image. If the node no longer has the
+image, it is built or pulled first.
 
 A rollback does not change your repository. The next push deploys the newest
 commit again.
