@@ -118,7 +118,7 @@ export function UserMenu() {
               className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <UserIcon className="size-3.5 text-muted-foreground" />
-              <span>Profile & Account</span>
+              <span>Profile & account</span>
             </Link>
             <Link
               href="/settings"
@@ -127,7 +127,7 @@ export function UserMenu() {
               className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <GearIcon className="size-3.5 text-muted-foreground" />
-              <span>Cluster Settings</span>
+              <span>Cluster settings</span>
             </Link>
             <a
               href="https://docs.gettako.dev"

@@ -33,19 +33,19 @@ test.describe("Persistent volumes and bind mounts (#2)", () => {
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: "Service Settings" }).click()
+    await page.getByRole("button", { name: "Service settings" }).click()
     await page
-      .getByRole("button", { name: /Environment & Volumes/i })
+      .getByRole("button", { name: /Environment & volumes/i })
       .first()
       .click()
 
     // Add named volume
-    await page.getByRole("button", { name: "Add Volume" }).click()
+    await page.getByRole("button", { name: "Add volume" }).click()
     await page.getByLabel("Volume source 1").fill("vault_data")
     await page.getByLabel("Volume target 1").fill("/data")
 
     // Add read-only bind mount
-    await page.getByRole("button", { name: "Add Volume" }).click()
+    await page.getByRole("button", { name: "Add volume" }).click()
     await page.getByRole("combobox", { name: "Volume type 2" }).click()
     const list = await page.getByRole("listbox").boundingBox()
     expect(list!.width).toBeGreaterThanOrEqual(220)
@@ -60,11 +60,11 @@ test.describe("Persistent volumes and bind mounts (#2)", () => {
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: "Save Volumes" }).click(),
+      page.getByRole("button", { name: "Save volumes" }).click(),
     ])
 
     await expect(
-      page.getByRole("button", { name: "Volumes Saved" })
+      page.getByRole("button", { name: "Volumes saved" })
     ).toBeVisible()
 
     expect(patchedBody.volumes).toEqual([

@@ -221,6 +221,7 @@ func TestAuditLogFiltersReachOldEntries(t *testing.T) {
 	for query, want := range map[string]string{
 		"search=old_shop":                "old-user",
 		"search=BUDI":                    "old-user",
+		"search=Deploy+service":          "old-console",
 		"search=100%25+full":             "old-console",
 		"category=project":               "old-user",
 		"category=config":                "old-broken",

@@ -48,7 +48,7 @@ export function LiveTrafficView() {
   const searchParams = useSearchParams()
   const fromParam = searchParams?.get("from")
   const backHref = (fromParam === "nodes" ? "/nodes" : "/monitor") as Route
-  const backLabel = fromParam === "nodes" ? "Nodes" : "Monitor"
+  const backLabel = fromParam === "nodes" ? "Nodes" : "Monitoring"
 
   const { nodes, currentUser, refresh } = usePlatformData()
   const setNodeLocation = useSetNodeLocation()

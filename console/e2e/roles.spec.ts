@@ -42,7 +42,7 @@ for (const { role, count } of [
     await mockApi(page, { authenticated: true })
     await signInAs(page, role)
     for (const { path, ready } of [
-      { path: "/nodes", ready: "Live Traffic" },
+      { path: "/nodes", ready: "Live traffic" },
       { path: "/dashboard", ready: "Create project" },
     ]) {
       await page.goto(path)
@@ -65,9 +65,9 @@ for (const { role, count } of [
     await page.goto(`/projects/${MOCK_PROJECT.id}`)
     await page.getByRole("button", { name: "Select service type" }).click()
     const menu = page.getByRole("menu")
-    await expect(menu.getByText("Container Image")).toBeVisible()
+    await expect(menu.getByText("Container image")).toBeVisible()
     await expect(menu.getByText("Docker Compose")).toHaveCount(count)
-    await menu.getByText("Container Image").click()
+    await menu.getByText("Container image").click()
     const tabs = page.getByRole("tablist", { name: "Service type" })
     await expect(tabs.getByRole("tab", { name: "Application" })).toBeVisible()
     await expect(tabs.getByRole("tab", { name: "Compose" })).toHaveCount(count)
@@ -98,15 +98,15 @@ test("the only admin has no role to change, and giving it up asks first", async 
   await page.goto("/settings#users")
   const row = page.getByRole("row").filter({ hasText: admin.email })
   await expect(row.getByText("Admin", { exact: true })).toBeVisible()
-  await expect(row.getByLabel("Assigned Role")).toHaveCount(0)
+  await expect(row.getByLabel("Assigned role")).toHaveCount(0)
   await expect(row.getByTitle("Deactivate user")).toHaveCount(0)
-  await expect(page.getByLabel("Assigned Role")).toHaveCount(1)
+  await expect(page.getByLabel("Assigned role")).toHaveCount(1)
 
   users = [admin, other]
   await page.reload()
   const dialog = page.getByRole("dialog", { name: "Give up your admin role?" })
   const demote = async () => {
-    await row.getByLabel("Assigned Role").click()
+    await row.getByLabel("Assigned role").click()
     await page.getByRole("option", { name: /Member/ }).click()
   }
   await demote()

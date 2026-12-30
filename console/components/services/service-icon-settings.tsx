@@ -91,7 +91,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
             disabled={change.isPending}
             onClick={() => void removeLogo()}
           >
-            Use Favicon
+            Use favicon
           </Button>
         ) : (
           (service.domains?.length ?? 0) > 0 && (
@@ -106,7 +106,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
               }
             >
               <ArrowsClockwiseIcon />
-              Refresh Favicon
+              Refresh favicon
             </Button>
           )
         )}
@@ -119,7 +119,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
           onClick={() => fileRef.current?.click()}
         >
           <UploadSimpleIcon />
-          Upload Logo
+          Upload logo
         </Button>
       </div>
     </div>

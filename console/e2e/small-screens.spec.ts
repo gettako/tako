@@ -101,7 +101,7 @@ test("a phone keeps the rarer service actions in a menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mock(page)
   await page.goto(SERVICE)
-  await expect(page.getByRole("button", { name: "Deploy Now" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Deploy now" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Restart" })).toBeVisible()
   await page.getByRole("button", { name: "More actions" }).click()
   const menu = page.getByRole("menu")
@@ -119,7 +119,7 @@ test("a phone picks a settings section from one list", async ({ page }) => {
   await mock(page)
   await page.goto("/settings")
   await page.getByRole("combobox", { name: "Settings section" }).click()
-  await page.getByRole("option", { name: "Cluster Domain" }).click()
+  await page.getByRole("option", { name: "Cluster domain" }).click()
   await expect(page).toHaveURL(/domain/)
 })
 
@@ -163,7 +163,7 @@ test("a phone reads the deployment log under its stages", async ({ page }) => {
     route.fulfill({ json: deployment })
   )
   await page.goto(`${SERVICE}?tab=deployments`)
-  await page.getByRole("button", { name: "View Output" }).click()
+  await page.getByRole("button", { name: "View output" }).click()
   const line = page.getByText(layer)
   await expect(line).toBeVisible()
   // The whole width is for the message; stage and time stand above it once.

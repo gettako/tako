@@ -82,6 +82,17 @@ export function formatDuration(durationMs?: number): string {
   return `${minutes}m ${rest}s`
 }
 
+export function formatDate(value?: string | null): string {
+  if (!value) return "-"
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "-"
+  return date.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+  })
+}
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return "-"
   const date = new Date(value)
@@ -123,7 +134,7 @@ export function formatNodeLocation(location?: {
   city?: string
   country?: string
 }): { display: string; country: string } {
-  if (!location) return { display: "Edge Host", country: "Global" }
+  if (!location) return { display: "Edge host", country: "Global" }
 
   const rawCountry = location.country?.trim() || ""
   const rawCity = location.city?.trim() || ""
@@ -147,7 +158,7 @@ export function formatNodeLocation(location?: {
   }
 
   return {
-    display: rawCity || rawName || rawCountry || "Edge Host",
+    display: rawCity || rawName || rawCountry || "Edge host",
     country: rawCountry || rawName || "Global",
   }
 }
@@ -207,9 +218,9 @@ export function adaptNode(node: ApiNode): ClusterNode {
       : isPrivateIp(targetIp)
         ? {
             code: "LOCAL",
-            name: node.label || "Local Network",
+            name: node.label || "Local network",
             flag: UNKNOWN_FLAG,
-            country: "Local Network",
+            country: "Local network",
             city: node.label || undefined,
           }
         : {
@@ -562,7 +573,7 @@ export function isMaskedConnectionString(value?: string | null): boolean {
 }
 
 export function formatHostExposureLabel(publishToHost: boolean): string {
-  return publishToHost ? "Public 0.0.0.0" : "Private / Localhost"
+  return publishToHost ? "Public 0.0.0.0" : "Private / localhost"
 }
 
 export function adaptService(service: ApiService): ProjectService {
@@ -744,6 +755,18 @@ function auditCategory(targetType: string, action: string): AuditCategory {
 
 /** Actor ids the server gives to work no signed-in user started. */
 const NON_USER_ACTORS = new Set(["system", "github", "cli", "anonymous"])
+
+/** `deploy_service` as people read it: "Deploy service". */
+export function auditActionLabel(action: string): string {
+  const words = action
+    .replaceAll("_", " ")
+    .replace(/\b(2fa|oom)\b/g, (word) => word.toUpperCase())
+    .replace(/\bgithub app\b/g, "GitHub App")
+    .replace(/\bgithub\b/g, "GitHub")
+    .replace(/\btraefik\b/g, "Traefik")
+    .replace(/\bfugu\b/g, "Fugu")
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
 
 export function adaptAuditLog(log: ApiAuditLog): AuditLogEntry {
   const metadata = log.metadata || {}

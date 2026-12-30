@@ -57,7 +57,7 @@ export const DEPLOYMENT_STATUS_FILTER_OPTIONS: ReadonlyArray<{
   { value: DEPLOYMENT_STATUS.SUCCESS, label: "Live" },
   { value: DEPLOYMENT_STATUS.SUPERSEDED, label: "Superseded" },
   { value: DEPLOYMENT_STATUS.FAILED, label: "Failed" },
-  { value: DEPLOYMENT_STATUS.ROLLED_BACK, label: "Rolled Back" },
+  { value: DEPLOYMENT_STATUS.ROLLED_BACK, label: "Rolled back" },
   { value: DEPLOYMENT_STATUS.CANCELLED, label: "Cancelled" },
   { value: DEPLOYMENT_STATUS.SKIPPED, label: "Skipped" },
 ]
@@ -129,7 +129,7 @@ export function getDeploymentStatusMeta(
     case DEPLOYMENT_STATUS.ROLLED_BACK:
       return {
         status: DEPLOYMENT_STATUS.ROLLED_BACK,
-        label: "Rolled Back",
+        label: "Rolled back",
         tone: "warning",
         badgeClass: "border-amber-500/40 bg-amber-500/10 text-amber-500",
         dotClass: "bg-amber-500",

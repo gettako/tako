@@ -3,7 +3,7 @@ title: "Limits and replicas"
 description: "Limit the CPU and memory of a service, and run several containers of it."
 ---
 
-Open **Service Settings → CPU & Memory**.
+Open **Service settings → CPU & memory**.
 
 ## CPU and memory
 
@@ -25,7 +25,7 @@ A [Compose stack](/guides/compose) has no limits here. Set them in its file.
 
 ## Replicas
 
-**Container Replicas** starts several equal containers on the same node. Traefik
+**Container replicas** starts several equal containers on the same node. Traefik
 spreads the requests over them. This helps when one process cannot use all CPUs,
 or when one container should be able to fail without a gap.
 

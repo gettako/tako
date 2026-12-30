@@ -46,11 +46,11 @@ test("shows the favicon, takes an uploaded logo and goes back", async ({
   await expect(page.locator(`img[src="${base}?v=1"]`).first()).toBeVisible()
 
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: "Service settings" }).click()
   await expect(
     page.getByText("Favicon of the primary domain", { exact: true })
   ).toBeVisible()
-  await page.getByRole("button", { name: "Refresh Favicon" }).click()
+  await page.getByRole("button", { name: "Refresh favicon" }).click()
   await expect(page.getByText(/answered HTTP 503/)).toBeVisible()
 
   await page
@@ -59,7 +59,7 @@ test("shows the favicon, takes an uploaded logo and goes back", async ({
   await expect(page.getByText("Uploaded logo")).toBeVisible()
   await expect(page.locator(`img[src="${base}?v=2"]`).first()).toBeVisible()
 
-  await page.getByRole("button", { name: "Use Favicon" }).click()
+  await page.getByRole("button", { name: "Use favicon" }).click()
   await page.getByRole("button", { name: "Remove logo" }).click()
   await expect(
     page.getByText("Favicon of the primary domain", { exact: true })

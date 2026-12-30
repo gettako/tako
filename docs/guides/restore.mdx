@@ -17,7 +17,7 @@ Every restore needs an admin.
 
 ## A database
 
-<Nightly /> Open **Service Settings → Backups & S3 Storage** and choose **Restore** at a backup. You
+<Nightly /> Open **Service settings → Backups & S3 storage** and choose **Restore** at a backup. You
 can load it into:
 
 - **A new service.** A copy of the service with the same image and variables
@@ -45,7 +45,7 @@ Redis, put `dump.rdb` into its data folder before it starts.
 
 ## A volume
 
-1. Open **Volume Backups** and choose **Restore** at a backup.
+1. Open **Volume backups** and choose **Restore** at a backup.
 2. Confirm.
 
 Tako checks the backup, stops the service, replaces all files of the volume and
@@ -54,7 +54,7 @@ afterwards.
 
 ## The settings of Tako
 
-Open **Settings → Backups & Snapshots**, choose **Restore** at a snapshot and
+Open **Settings → Backups & snapshots**, choose **Restore** at a snapshot and
 type `RESTORE`. An encrypted snapshot also asks for its private key.
 
 Then restart Tako, so that every part reads the restored state:

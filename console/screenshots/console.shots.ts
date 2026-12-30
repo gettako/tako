@@ -165,7 +165,7 @@ const PAGES: {
     name: "monitor",
     path: "/monitor",
     ready: (page) =>
-      expect(page.getByText("Cluster CPU Utilization")).toBeVisible(),
+      expect(page.getByText("Cluster CPU utilization")).toBeVisible(),
   },
   {
     name: "live",

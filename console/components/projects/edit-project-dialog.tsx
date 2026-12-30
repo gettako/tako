@@ -84,7 +84,7 @@ export function EditProjectDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PencilSimpleIcon className="size-4 shrink-0 text-primary" />
-            <span className="min-w-0 break-words">Edit Project</span>
+            <span className="min-w-0 break-words">Edit project</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -96,7 +96,7 @@ export function EditProjectDialog({
         >
           <FieldGroup className="gap-3">
             <Field data-invalid={Boolean(errors.name)}>
-              <FieldLabel className="text-xs">Project Name</FieldLabel>
+              <FieldLabel className="text-xs">Project name</FieldLabel>
               <Input
                 value={name}
                 onChange={(e) => {
@@ -109,7 +109,7 @@ export function EditProjectDialog({
             </Field>
 
             <Field data-invalid={Boolean(errors.slug || serverError)}>
-              <FieldLabel className="text-xs">Identifier / Slug</FieldLabel>
+              <FieldLabel className="text-xs">Identifier / slug</FieldLabel>
               <Input
                 value={slug}
                 onChange={(e) => {

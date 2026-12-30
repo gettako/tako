@@ -21,7 +21,7 @@ export function ServiceSection({ nodes, ...section }: ServiceSectionProps) {
       </h3>
 
       <Field data-invalid={Boolean(errors.name)}>
-        <FieldLabel className="text-xs">Service Name</FieldLabel>
+        <FieldLabel className="text-xs">Service name</FieldLabel>
         <Input
           required
           placeholder="e.g. auth-gateway"

@@ -31,7 +31,7 @@ export function ProofFields(props: {
       {withCode && (
         <Field>
           <FieldLabel htmlFor={`${id}-code`} className="text-xs">
-            6-Digit Authenticator Code
+            6-digit authenticator code
           </FieldLabel>
           <Input
             id={`${id}-code`}

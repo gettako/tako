@@ -12,7 +12,7 @@ test.describe("Live layout", () => {
 
     const log = page.getByText("Traefik access log")
     await expect(log).toBeVisible()
-    const map = page.getByRole("button", { name: "Zoom In" })
+    const map = page.getByRole("button", { name: "Zoom in" })
     const logBox = (await log.boundingBox())!
     const mapBox = (await map.boundingBox())!
     expect(logBox.y).toBeGreaterThan(mapBox.y)

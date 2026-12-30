@@ -68,7 +68,7 @@ export function ServiceMetricsChart({
           id="metrics-heading"
           className="text-sm font-medium text-foreground"
         >
-          Resource Utilization Trend
+          Resource utilization trend
         </h2>
         <span className="text-xs text-muted-foreground">Last 15 minutes</span>
       </div>

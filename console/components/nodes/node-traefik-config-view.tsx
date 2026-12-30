@@ -258,7 +258,7 @@ export function NodeTraefikConfigView({
               Traefik configuration
             </h3>
             <span className="bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
-              {runningVersion ? `Traefik ${runningVersion}` : "File Provider"}
+              {runningVersion ? `Traefik ${runningVersion}` : "File provider"}
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -294,7 +294,7 @@ export function NodeTraefikConfigView({
             disabled={Boolean(listError)}
           >
             <PlusIcon />
-            <span>New Dynamic File</span>
+            <span>New dynamic file</span>
           </Button>
         </div>
       </div>
@@ -335,7 +335,7 @@ export function NodeTraefikConfigView({
         <div className="tk-enter border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
             <span className="tk-label text-muted-foreground">
-              Files Explorer
+              Files explorer
             </span>
             <span className="font-mono text-xs text-muted-foreground">
               {files.length} {files.length === 1 ? "file" : "files"}
@@ -513,7 +513,7 @@ export function NodeTraefikConfigView({
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>{isSaving ? "Saving..." : "Save File"}</span>
+                    <span>{isSaving ? "Saving..." : "Save file"}</span>
                   </>
                 )}
               </Button>
@@ -565,7 +565,7 @@ export function NodeTraefikConfigView({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <FileCodeIcon className="size-4 shrink-0 text-primary" />
-                <span>New Traefik Dynamic File</span>
+                <span>New Traefik dynamic file</span>
               </DialogTitle>
               <DialogDescription>
                 Create a new dynamic YAML file in{" "}
@@ -582,7 +582,7 @@ export function NodeTraefikConfigView({
                   htmlFor="dynamic-config-filename"
                   className="font-mono text-xs font-medium text-foreground"
                 >
-                  File Name
+                  File name
                 </label>
                 <div className="flex items-center gap-1 font-mono text-xs">
                   <span className="text-muted-foreground">./dynamic/</span>
@@ -615,7 +615,7 @@ export function NodeTraefikConfigView({
 
             <DialogFooter>
               <Button type="submit" disabled={!newFileName.trim()}>
-                Create File
+                Create file
               </Button>
             </DialogFooter>
           </form>

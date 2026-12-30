@@ -196,14 +196,14 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon className="size-3.5" />
-            <span>Back to Nodes</span>
+            <span>Back to nodes</span>
           </Link>
         </div>
         <EmptyState
           icon={HardDrivesIcon}
-          title="Node Not Found"
+          title="Node not found"
           description="That node is not in this cluster."
-          actionLabel="Return to Nodes"
+          actionLabel="Return to nodes"
           onAction={() => window.location.assign("/nodes")}
         />
       </div>
@@ -548,7 +548,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* CPU Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">CPU Utilization</span>
+            <span className="font-medium text-foreground">CPU utilization</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -566,7 +566,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* Memory Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Memory Usage</span>
+            <span className="font-medium text-foreground">Memory usage</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -580,7 +580,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <Meter percent={node.memoryPercent} />
           </div>
           <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-            <span>Available Free</span>
+            <span>Available free</span>
             <span className="font-medium text-foreground">
               {(node.totalMemoryGb - parseFloat(memoryUsedGb)).toFixed(1)} GB
             </span>
@@ -590,7 +590,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* Disk Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Disk Allocation</span>
+            <span className="font-medium text-foreground">Disk allocation</span>
             <HardDriveIcon className="size-4 text-muted-foreground" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
@@ -606,7 +606,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           </div>
           {node.diskPercent > 0 && (
             <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-              <span>Available Free</span>
+              <span>Available free</span>
               <span className="font-medium text-foreground">
                 {(node.diskTotalGb * (1 - node.diskPercent / 100)).toFixed(1)}{" "}
                 GB
@@ -618,12 +618,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* gRPC & Docker Engine */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Agent & Engine</span>
+            <span className="font-medium text-foreground">Agent & engine</span>
             <ShieldIcon className="size-4 text-primary" />
           </div>
           <div className="mt-2 space-y-1.5 font-mono text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Docker Engine:</span>
+              <span className="text-muted-foreground">Docker engine:</span>
               <span className="font-semibold text-foreground">
                 {node.dockerVersion}
               </span>
@@ -648,7 +648,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               </div>
             )}
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Last Heartbeat:</span>
+              <span className="text-muted-foreground">Last heartbeat:</span>
               <span className="text-foreground">{node.lastHeartbeat}</span>
             </div>
             {node.networkRxKbps !== undefined &&
@@ -672,7 +672,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           value={activeTab}
           onChange={setActiveTab}
           tabs={[
-            { id: NODE_DETAIL_TAB.METRICS, label: "System Metrics" },
+            { id: NODE_DETAIL_TAB.METRICS, label: "System metrics" },
             {
               id: NODE_DETAIL_TAB.CONTAINERS,
               label: "Containers",
@@ -682,7 +682,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 </span>
               ),
             },
-            { id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik Config" },
+            { id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik config" },
             { id: NODE_DETAIL_TAB.FUGU, label: "Fugu" },
           ]}
         />
@@ -716,7 +716,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   className="mx-auto size-8 text-muted-foreground/60"
                 />
                 <h3 className="mt-2 text-sm font-semibold text-foreground">
-                  No Container Runtime Reported on this Node
+                  No container runtime reported on this node
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Containers appear here once the agent reports runtime data for
@@ -728,7 +728,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                     nativeButton={false}
                     render={<Link href="/projects" />}
                   >
-                    Go to Projects
+                    Go to projects
                   </Button>
                 </div>
               </div>

@@ -63,7 +63,7 @@ test.describe("Live full-stack console verification (opt-in)", () => {
     // 5. Profile -> Active Sessions tab
     await page.goto("/profile")
     await expect(page).toHaveURL(/\/profile$/)
-    await page.getByRole("button", { name: /Active Sessions/i }).click()
+    await page.getByRole("button", { name: /Active sessions/i }).click()
     await expect(
       page.getByRole("heading", { name: /Active sessions/i })
     ).toBeVisible({ timeout: 15_000 })

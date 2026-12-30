@@ -23,6 +23,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **A Compose service from Git has no Docker Compose tab** as long as its file is in the repository. **Service Settings** has a link to write one in the console instead.
 - **The only admin has no role to choose**, and an admin who becomes a member is asked first.
 - **The audit log and the recent deployments have pages of 50.** **Your activity** in the profile can show all your entries, not only those among the latest 200 of everybody. The details of an entry are easier to read.
+- **The names in the console are written one way.** Buttons, titles and labels start with one capital letter, as in "Create service". The menu says **Audit log** and **Monitoring**, like the pages. The audit log says "Deploy service" instead of `deploy_service`, and its search finds both.
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)
 - **Inspect is easier to read.** A stamp says whether a request was banned, blocked or allowed, and the request, with the matched parts marked, is apart from the reason. It names the country and network of the address, looked up in databases inside Tako. The list and the chart use the same colors. (#584)
 - **The Fugu WAF page shows the top source countries**, with their events and addresses. Choose one to list only its requests. (#585)

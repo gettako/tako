@@ -49,7 +49,7 @@ interface ServiceCronsTabProps {
 const CRON_PRESETS = [
   { label: "Every 5 minutes", value: "*/5 * * * *" },
   { label: "Hourly", value: "0 * * * *" },
-  { label: "Daily (Midnight)", value: "0 0 * * *" },
+  { label: "Daily (midnight)", value: "0 0 * * *" },
   { label: "Weekly (Sunday)", value: "0 0 * * 0" },
 ]
 
@@ -164,7 +164,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold text-foreground">
-            Scheduled Cron Jobs
+            Scheduled cron jobs
           </h2>
           <p className="text-xs text-muted-foreground">
             Execute recurring tasks, maintenance scripts, and worker commands
@@ -187,7 +187,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
           <Button size="sm" onClick={() => setIsCreateOpen(true)}>
             <PlusIcon />
-            <span>New Cron Job</span>
+            <span>New cron job</span>
           </Button>
         </div>
       </div>
@@ -213,7 +213,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           icon={ClockIcon}
           title="No cron jobs configured"
           description="Run a command in this service on a schedule."
-          actionLabel="Create First Cron Job"
+          actionLabel="Create first cron job"
           actionIcon={PlusIcon}
           onAction={() => setIsCreateOpen(true)}
         />
@@ -223,11 +223,11 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">Task Name</th>
+                  <th className="px-4 py-3">Task name</th>
                   <th className="hidden px-4 py-3 sm:table-cell">Schedule</th>
                   <th className="hidden px-4 py-3 md:table-cell">Command</th>
                   <th className="hidden px-4 py-3 sm:table-cell">Status</th>
-                  <th className="hidden px-4 py-3 lg:table-cell">Last Run</th>
+                  <th className="hidden px-4 py-3 lg:table-cell">Last run</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -314,7 +314,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             onClick={() => handleRunNow(cron)}
                             disabled={isRunning}
                             className="text-primary hover:text-primary"
-                            title="Run Now"
+                            title="Run now"
                             aria-label="Run cron job now"
                           >
                             <PlayIcon
@@ -347,7 +347,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             size="icon-sm"
                             onClick={() => viewHistory(cron)}
                             className="text-muted-foreground hover:text-foreground"
-                            title="Execution Logs"
+                            title="Execution logs"
                             aria-label="View execution history"
                           >
                             <TerminalIcon />
@@ -380,7 +380,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClockIcon className="size-4 shrink-0 text-primary" />
-              <span>New Scheduled Cron Job</span>
+              <span>New scheduled cron job</span>
             </DialogTitle>
             <DialogDescription>
               Configure recurring execution inside container {service.slug}.
@@ -390,7 +390,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           <form onSubmit={handleCreate} className="space-y-4 py-2">
             <div className="space-y-1.5">
               <Label htmlFor="cron-name" className="text-xs">
-                Job Name
+                Job name
               </Label>
               <Input
                 id="cron-name"
@@ -404,7 +404,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="cron-schedule" className="text-xs">
-                  Cron Expression
+                  Cron expression
                 </Label>
                 <div className="flex gap-1">
                   {CRON_PRESETS.map((p) => (
@@ -436,7 +436,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
             <div className="space-y-1.5">
               <Label htmlFor="cron-command" className="text-xs">
-                Command / Script
+                Command / script
               </Label>
               <Input
                 id="cron-command"
@@ -456,7 +456,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
             <DialogFooter className="pt-2">
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creating..." : "Create Cron Job"}
+                {isSubmitting ? "Creating..." : "Create cron job"}
               </Button>
             </DialogFooter>
           </form>
@@ -472,7 +472,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <TerminalIcon className="size-4 text-primary" />
-              <span>Execution History: {selectedCron?.name}</span>
+              <span>Execution history: {selectedCron?.name}</span>
             </DialogTitle>
             <DialogDescription>
               Schedule:{" "}

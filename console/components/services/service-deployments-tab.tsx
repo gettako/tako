@@ -390,9 +390,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   {isSelectedDeploying
                     ? "Deploying (in progress)"
                     : isSelectedFailed
-                      ? "Build Failed"
+                      ? "Build failed"
                       : isPending
-                        ? "Not Deployed Yet"
+                        ? "Not deployed yet"
                         : isSelectedSuperseded
                           ? "Superseded"
                           : isSelectedActiveRelease
@@ -463,7 +463,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 className="text-foreground hover:text-primary"
                 title="Back to the active deployment"
               >
-                <span>Jump to Active</span>
+                <span>Jump to active</span>
                 <ArrowRightIcon />
               </Button>
             )}
@@ -481,7 +481,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               )}
             >
               <TerminalIcon />
-              <span>{showLogs ? "Hide Output" : "View Output"}</span>
+              <span>{showLogs ? "Hide output" : "View output"}</span>
             </Button>
           </div>
         </div>
@@ -500,7 +500,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <span className="tk-label text-muted-foreground">
-                Pipeline Stages
+                Pipeline stages
               </span>
             </div>
 
@@ -517,7 +517,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   onClick={() => setSelectedStepName(null)}
                   className="text-primary hover:underline"
                 >
-                  Clear Filter ({selectedStepName})
+                  Clear filter ({selectedStepName})
                 </button>
               )}
             </div>
@@ -569,7 +569,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   className="max-sm:order-first max-sm:w-full"
                 >
                   <WarningIcon />
-                  Jump to Error
+                  Jump to error
                 </Button>
               )}
               <ActionsMenu
@@ -740,7 +740,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 text-primary" />
-              <span>Confirm Rollback</span>
+              <span>Confirm rollback</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Switch back to a prior verified build image.
@@ -755,7 +755,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                     className="font-semibold text-foreground"
                     title={rollbackTarget.commitHash}
                   >
-                    Target Revision: commit{" "}
+                    Target revision: commit{" "}
                     {formatCommitHash(rollbackTarget.commitHash)}
                   </span>
                   <span className="text-muted-foreground">
@@ -828,7 +828,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 </>
               ) : (
                 <>
-                  <span>Execute Rollback</span>
+                  <span>Execute rollback</span>
                 </>
               )}
             </Button>

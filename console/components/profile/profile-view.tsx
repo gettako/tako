@@ -37,7 +37,7 @@ export function ProfileView() {
       general: "Profile",
       security: "Security · Profile",
       sessions: "Sessions · Profile",
-      activity: "Activity Log · Profile",
+      activity: "Your activity · Profile",
     }
     const titlePrefix = tabTitles[activeTab] || "Profile"
     document.title = `${titlePrefix} | ${siteConfig.name}`
@@ -50,22 +50,22 @@ export function ProfileView() {
 
       {/* 2. Responsive Tab Navigation */}
       <TabBar
-        label="Profile Sections"
+        label="Profile sections"
         value={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: "general", label: "General Profile" },
+          { id: "general", label: "General profile" },
           {
             id: "security",
-            label: "Security & Credentials",
-            extra: currentUser.twoFactorEnabled && badge("2FA Active"),
+            label: "Security & credentials",
+            extra: currentUser.twoFactorEnabled && badge("2FA active"),
           },
           {
             id: "sessions",
-            label: "Active Sessions",
+            label: "Active sessions",
             extra: badge(sessions.length),
           },
-          { id: "activity", label: "Audit Activity" },
+          { id: "activity", label: "Your activity" },
         ]}
       />
 

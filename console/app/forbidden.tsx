@@ -6,7 +6,7 @@ export default function ForbiddenPage() {
       <title>403 - Access Forbidden | Tako</title>
       <ErrorView
         statusCode="403"
-        title="Access Forbidden"
+        title="Access forbidden"
         description="Your role does not allow this. Ask an admin if you need more access."
       />
     </>

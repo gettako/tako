@@ -3,7 +3,7 @@ import { Metadata } from "next"
 import { AuditLogsView } from "@/components/audit/audit-logs-view"
 
 export const metadata: Metadata = {
-  title: "Audit Logs",
+  title: "Audit log",
   description: "Deployments, agent connections and security changes.",
 }
 

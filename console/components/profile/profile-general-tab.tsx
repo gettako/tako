@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { formatDate } from "@/lib/adapters"
 import { CheckIcon, FloppyDiskIcon, UserIcon } from "@phosphor-icons/react"
 import { z } from "zod"
 
@@ -105,7 +106,7 @@ export function ProfileGeneralTab() {
           {saved && (
             <span className="flex animate-in items-center gap-1.5 font-mono text-xs text-emerald-500 fade-in">
               <CheckIcon className="size-3.5" />
-              <span>Changes Saved</span>
+              <span>Changes saved</span>
             </span>
           )}
         </div>
@@ -121,7 +122,7 @@ export function ProfileGeneralTab() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field data-invalid={Boolean(errors.name)}>
                   <FieldLabel htmlFor="operator-name" className="text-xs">
-                    Full Name
+                    Full name
                   </FieldLabel>
                   <Input
                     id="operator-name"
@@ -216,12 +217,12 @@ export function ProfileGeneralTab() {
                 {saved ? (
                   <>
                     <CheckIcon />
-                    <span>Profile Saved</span>
+                    <span>Profile saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save Profile Changes</span>
+                    <span>Save profile changes</span>
                   </>
                 )}
               </Button>
@@ -277,14 +278,16 @@ export function ProfileGeneralTab() {
                 )}
               </div>
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="text-muted-foreground">Active Sessions:</span>
+                <span className="text-muted-foreground">Active sessions:</span>
                 <span className="font-medium text-foreground">
                   {sessions.length} device(s)
                 </span>
               </div>
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="text-muted-foreground">Member Since:</span>
-                <span className="text-foreground">{currentUser.createdAt}</span>
+                <span className="text-muted-foreground">Member since:</span>
+                <span className="text-foreground">
+                  {formatDate(currentUser.createdAt)}
+                </span>
               </div>
             </div>
           </div>

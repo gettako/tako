@@ -22,7 +22,7 @@ export default function GlobalError({
       <body className="bg-background text-foreground antialiased">
         <ErrorView
           statusCode="500"
-          title="Critical Root Layout Fault"
+          title="Critical root layout fault"
           description="The console failed to load. Containers on your nodes keep running."
           diagnosticInfo={{
             digest: error.digest,

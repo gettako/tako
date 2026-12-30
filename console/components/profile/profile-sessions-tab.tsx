@@ -136,7 +136,7 @@ export function ProfileSessionsTab() {
               className="text-destructive hover:bg-destructive/10"
             >
               <SignOutIcon />
-              <span>Revoke All Other Sessions</span>
+              <span>Revoke all other sessions</span>
             </Button>
           )}
         </div>
@@ -177,7 +177,7 @@ export function ProfileSessionsTab() {
                     </span>
                     <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
                       <span className="size-1.5 animate-pulse bg-emerald-500" />
-                      <span>Current Session</span>
+                      <span>Current session</span>
                     </span>
                   </div>
                   <p className="mt-0.5 font-mono text-xs text-muted-foreground">
@@ -204,7 +204,7 @@ export function ProfileSessionsTab() {
         {/* Other Active Sessions List */}
         <div className="space-y-2 pt-2">
           <span className="block text-xs font-semibold text-muted-foreground">
-            Other Authenticated Devices ({otherSessions.length})
+            Other authenticated devices ({otherSessions.length})
           </span>
 
           {!sessionsQuery.data ? null : otherSessions.length === 0 ? (
@@ -268,7 +268,7 @@ export function ProfileSessionsTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <SignOutIcon className="size-4 shrink-0" />
-              <span>Revoke Device Session</span>
+              <span>Revoke device session</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Terminating this session will immediately log out the user from
@@ -302,7 +302,7 @@ export function ProfileSessionsTab() {
               {revokeSessionMutation.isPending && (
                 <CircleNotchIcon className="animate-spin" />
               )}
-              <span>Revoke Session</span>
+              <span>Revoke session</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -314,7 +314,7 @@ export function ProfileSessionsTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldWarningIcon className="size-4 shrink-0" />
-              <span>Revoke All Other Sessions?</span>
+              <span>Revoke all other sessions?</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               This will immediately invalidate login tokens on all other
@@ -348,7 +348,7 @@ export function ProfileSessionsTab() {
               {revokeAllOtherSessionsMutation.isPending && (
                 <CircleNotchIcon className="animate-spin" />
               )}
-              <span>Revoke All Other Sessions</span>
+              <span>Revoke all other sessions</span>
             </Button>
           </DialogFooter>
         </DialogContent>

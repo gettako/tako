@@ -41,9 +41,9 @@ test.describe("Service environment variables", () => {
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: "Service Settings" }).click()
+    await page.getByRole("button", { name: "Service settings" }).click()
     await page
-      .getByRole("button", { name: /Environment & Volumes/i })
+      .getByRole("button", { name: /Environment & volumes/i })
       .first()
       .click()
 
@@ -53,11 +53,11 @@ test.describe("Service environment variables", () => {
     ).toBeVisible()
 
     // Add a variable and save
-    await page.getByRole("button", { name: "Add Variable" }).click()
+    await page.getByRole("button", { name: "Add variable" }).click()
     await page.getByPlaceholder("KEY").last().fill("APP_ENV")
     await page.getByPlaceholder("VALUE").last().fill("production")
 
-    const saveBtn = page.getByRole("button", { name: /Save Variables/i })
+    const saveBtn = page.getByRole("button", { name: /Save variables/i })
     await saveBtn.click()
 
     // Button disables immediately while request is in flight
@@ -66,7 +66,7 @@ test.describe("Service environment variables", () => {
     ).toBeDisabled()
 
     await expect(
-      page.getByRole("button", { name: /Variables Saved/i })
+      page.getByRole("button", { name: /Variables saved/i })
     ).toBeVisible()
 
     expect(putCalls).toBe(1)
@@ -81,9 +81,9 @@ test.describe("Service environment variables", () => {
   }) => {
     await mockApi(page, { authenticated: true })
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: "Service Settings" }).click()
+    await page.getByRole("button", { name: "Service settings" }).click()
     await page
-      .getByRole("button", { name: /Environment & Volumes/i })
+      .getByRole("button", { name: /Environment & volumes/i })
       .first()
       .click()
 
@@ -92,7 +92,7 @@ test.describe("Service environment variables", () => {
       ["PORT", "80"],
       ["OLD_FLAG", "1"],
     ]) {
-      await page.getByRole("button", { name: "Add Variable" }).click()
+      await page.getByRole("button", { name: "Add variable" }).click()
       await keys.last().fill(key)
       await page.getByPlaceholder("VALUE").last().fill(value)
     }

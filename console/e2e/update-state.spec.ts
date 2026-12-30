@@ -57,7 +57,7 @@ test("a running update holds the update button after a reload", async ({
   server.down = false
   server.current = run("succeeded")
   await expect(
-    dialog.getByRole("button", { name: "Start Update" })
+    dialog.getByRole("button", { name: "Start update" })
   ).toBeEnabled({ timeout: 10_000 })
 })
 
@@ -73,7 +73,7 @@ test("an update cannot start before the server said whether one runs", async ({
   })
   await page.goto("/settings")
   await page.getByRole("button", { name: "Update Tako" }).click()
-  const start = page.getByRole("button", { name: "Start Update" })
+  const start = page.getByRole("button", { name: "Start update" })
   await expect(start).toBeDisabled()
   answer()
   await expect(start).toBeEnabled()

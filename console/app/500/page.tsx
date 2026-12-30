@@ -11,7 +11,7 @@ export default function InternalErrorPage() {
   return (
     <ErrorView
       statusCode="500"
-      title="Internal Server Error"
+      title="Internal server error"
       description="Something failed in the console. Containers on your nodes keep running."
       diagnosticInfo={{
         digest: "ERR_500",

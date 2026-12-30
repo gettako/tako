@@ -11,6 +11,7 @@ import {
   TrashIcon,
   UserIcon,
 } from "@phosphor-icons/react"
+import { formatDate } from "@/lib/adapters"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -126,7 +127,7 @@ export function RegistriesPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={CubeIcon}
-          title="Private Container Registries"
+          title="Private container registries"
           description="Credentials agents use when pulling private images."
           action={
             isAdmin && (
@@ -137,7 +138,7 @@ export function RegistriesPanel() {
                 onClick={handleOpenAdd}
               >
                 <PlusIcon />
-                <span>Connect Registry</span>
+                <span>Connect registry</span>
               </Button>
             )
           }
@@ -179,7 +180,7 @@ export function RegistriesPanel() {
                         size="icon-sm"
                         onClick={() => setRegistryToDelete(reg)}
                         className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        title="Delete Registry"
+                        title="Delete registry"
                       >
                         <TrashIcon />
                       </Button>
@@ -206,7 +207,7 @@ export function RegistriesPanel() {
 
                 <div className="flex items-center justify-between border-t border-border/50 pt-2 font-mono text-xs text-muted-foreground">
                   <span>ID: {reg.id}</span>
-                  <span>{reg.createdAt}</span>
+                  <span>{formatDate(reg.createdAt)}</span>
                 </div>
               </div>
             ))}
@@ -220,7 +221,7 @@ export function RegistriesPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CubeIcon className="size-4 shrink-0 text-primary" />
-              <span>Connect Private Container Registry</span>
+              <span>Connect private container registry</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Provide credentials for pulling private images directly during
@@ -231,7 +232,7 @@ export function RegistriesPanel() {
           {/* Quick Presets */}
           <div className="space-y-1.5 text-xs">
             <span className="block text-xs font-medium text-muted-foreground">
-              Quick Presets:
+              Quick presets:
             </span>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -256,7 +257,7 @@ export function RegistriesPanel() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => applyPreset("Quay.io Registry", "quay.io")}
+                onClick={() => applyPreset("Quay.io registry", "quay.io")}
               >
                 quay.io (Red Hat)
               </Button>
@@ -270,7 +271,7 @@ export function RegistriesPanel() {
           >
             <FieldGroup className="gap-3">
               <Field data-invalid={Boolean(errors.name)}>
-                <FieldLabel className="text-xs">Display Name</FieldLabel>
+                <FieldLabel className="text-xs">Display name</FieldLabel>
                 <Input
                   placeholder="e.g. GitHub Packages or Docker Hub Private"
                   value={name}
@@ -310,7 +311,7 @@ export function RegistriesPanel() {
 
               <Field data-invalid={Boolean(errors.username)}>
                 <FieldLabel className="text-xs">
-                  Username / Access Key
+                  Username / access key
                 </FieldLabel>
                 <Input
                   placeholder="e.g. octocat or deployer"
@@ -332,7 +333,7 @@ export function RegistriesPanel() {
 
               <Field data-invalid={Boolean(errors.password)}>
                 <FieldLabel className="text-xs">
-                  Password / Personal Access Token
+                  Password / personal access token
                 </FieldLabel>
                 <Input
                   type="password"
@@ -366,7 +367,7 @@ export function RegistriesPanel() {
 
                 disabled={addRegistryMutation.isPending}
               >
-                <span>Connect Registry</span>
+                <span>Connect registry</span>
               </Button>
             </DialogFooter>
           </form>
@@ -382,7 +383,7 @@ export function RegistriesPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldWarningIcon className="size-4 shrink-0" />
-              <span>Delete Container Registry</span>
+              <span>Delete container registry</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
               Are you sure you want to remove &ldquo;{registryToDelete?.name}
@@ -417,7 +418,7 @@ export function RegistriesPanel() {
                 })
               }
             >
-              <span>Confirm Delete</span>
+              <span>Confirm delete</span>
             </Button>
           </DialogFooter>
         </DialogContent>

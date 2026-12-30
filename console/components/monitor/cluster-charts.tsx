@@ -181,9 +181,6 @@ export function ClusterCharts({
             <h2 className="text-sm font-semibold text-foreground">
               Cluster CPU and memory
             </h2>
-            <span className="bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
-              {nodes.length} Nodes Aggregated
-            </span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Metrics reported by the agents.
@@ -216,7 +213,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster CPU Utilization
+                    Cluster CPU utilization
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -228,9 +225,6 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
-                {range} Window
-              </span>
             </div>
 
             <TelemetryChart
@@ -267,7 +261,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster Memory Allocation
+                    Cluster memory allocation
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -311,7 +305,7 @@ export function ClusterCharts({
                   0,
                   totalCapacityGb - (activePoint?.ramGb ?? 0)
                 ).toFixed(1)}{" "}
-                GB Available
+                GB available
               </span>
             </div>
           </div>
@@ -322,7 +316,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Network Throughput (I/O)
+                    Network throughput (I/O)
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-3 font-mono">
@@ -397,7 +391,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster Storage
+                    Cluster storage
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -406,9 +400,6 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
-                Avg: {avgDisk}%
-              </span>
             </div>
 
             <TelemetryChart

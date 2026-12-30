@@ -3,7 +3,7 @@ title: "Environment variables"
 description: "Pass settings and secrets to a service."
 ---
 
-Open **Service Settings → Environment & Volumes**.
+Open **Service settings → Environment & volumes**.
 
 <img
   className="block dark:hidden"
@@ -16,13 +16,13 @@ Open **Service Settings → Environment & Volumes**.
   alt="The environment variables of a service, with the values of secrets hidden"
 />
 
-- **Key-Value** is a list with one line for each variable.
+- **Key-value** is a list with one line for each variable.
 - **Raw .env** is the same as text.
 - **Paste .env** adds many at once. It shows what is added and changed before
   you apply it. Variables that are missing in your text stay, unless you choose
   to delete them.
 
-**Save Variables** deploys the service again if it is running, because a
+**Save variables** deploys the service again if it is running, because a
 container gets its variables only when it is created.
 
 ## What to know
@@ -47,7 +47,7 @@ word `secret`, `key`, `token` or `password`. It stays one when you change its
 value later.
 
 **To store a secret,** add it through **Raw .env** or **Paste .env**. A new line
-in **Key-Value** is always plain. Through the API, set `isSecret` to `true`.
+in **Key-value** is always plain. Through the API, set `isSecret` to `true`.
 
 A connection string such as `DATABASE_URL` holds a password, but often none of
 the four words. If Tako shows its value after you saved it, it is not a secret.

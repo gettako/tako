@@ -32,7 +32,7 @@ test.describe("Database publishToHost default and masked connectionString (#25)"
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${dbListService.id}`)
 
-    await expect(page.getByText("Private / Localhost")).toBeVisible()
+    await expect(page.getByText("Private / localhost")).toBeVisible()
     await expect(
       page.getByText("redis://default:********@127.0.0.1:6379")
     ).toBeVisible()

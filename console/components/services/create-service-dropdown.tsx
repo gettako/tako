@@ -68,7 +68,7 @@ export function CreateServiceDropdown({
         className="rounded-r-none"
       >
         <PlusIcon />
-        <span>New Service</span>
+        <span>New service</span>
       </Button>
 
       {/* Dropdown Chevron Toggle */}
@@ -97,7 +97,7 @@ export function CreateServiceDropdown({
           className="absolute top-full -right-12 z-50 mt-1 w-80 animate-in rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg fade-in-50 slide-in-from-bottom-1 sm:right-0"
         >
           <div className="px-2 py-1 tk-label text-muted-foreground">
-            Service Type
+            Service type
           </div>
 
           {/* Option 1: Application (Dockerfile / Repo) */}
@@ -116,7 +116,7 @@ export function CreateServiceDropdown({
                   Application
                 </span>
                 <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
-                  Single Container
+                  Single container
                 </span>
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -139,7 +139,7 @@ export function CreateServiceDropdown({
             <div className="flex-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-foreground">
-                  Container Image
+                  Container image
                 </span>
                 <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                   Pre-built OCI
@@ -169,7 +169,7 @@ export function CreateServiceDropdown({
                     Docker Compose
                   </span>
                   <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
-                    Compose Stack
+                    Compose stack
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

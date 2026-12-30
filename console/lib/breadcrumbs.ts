@@ -108,7 +108,7 @@ export function buildBreadcrumbs(
             s.type === SERVICE_TYPE.DOCKERFILE
               ? "Dockerfile"
               : s.type === SERVICE_TYPE.IMAGE
-                ? "Container Image"
+                ? "Container image"
                 : "Docker Compose",
           href: `/projects/${projId}/services/${s.id}` as Route,
           isCurrent: s.id === srvId,
@@ -143,7 +143,7 @@ export function buildBreadcrumbs(
   }
 
   if (section === "monitor") {
-    return [{ label: "Monitor", href: "/monitor", isCurrent: true }]
+    return [{ label: "Monitoring", href: "/monitor", isCurrent: true }]
   }
 
   if (section === "fugu") {

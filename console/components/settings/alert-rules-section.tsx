@@ -90,7 +90,7 @@ export function AlertRulesSection({
 
   return (
     <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
-      <SettingsSectionHeader icon={WarningIcon} title="Alert Rules" />
+      <SettingsSectionHeader icon={WarningIcon} title="Alert rules" />
 
       {!notificationsEnabled && (
         <p className="text-xs text-amber-700 dark:text-amber-500">
@@ -174,7 +174,7 @@ export function AlertRulesSection({
               ) : (
                 <FloppyDiskIcon />
               )}
-              {save.isSuccess ? "Alert Rules Saved" : "Save Alert Rules"}
+              {save.isSuccess ? "Alert rules saved" : "Save alert rules"}
             </Button>
           </div>
         </form>

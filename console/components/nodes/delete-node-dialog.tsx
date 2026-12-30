@@ -79,7 +79,7 @@ export function DeleteNodeDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-500">
                 <WarningIcon className="size-4 shrink-0" />
-                <span>Cannot Delete Master Node</span>
+                <span>Cannot delete master node</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 The master node is required to manage the cluster and
@@ -119,7 +119,7 @@ export function DeleteNodeDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
                 <TrashIcon className="size-4 shrink-0" />
-                <span>Confirm Node Removal</span>
+                <span>Confirm node removal</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 Choose whether to also clean up the machine, then confirm below.
@@ -322,8 +322,8 @@ export function DeleteNodeDialog({
                 {isDeleting
                   ? "Removing..."
                   : activeMode === "uninstall"
-                    ? "Remove and Clean Up"
-                    : "Detach Node"}
+                    ? "Remove and clean up"
+                    : "Detach node"}
               </Button>
             </DialogFooter>
           </>

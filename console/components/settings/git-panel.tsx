@@ -309,7 +309,7 @@ export function GitPanel() {
                     ? "Syncing..."
                     : syncedSuccess
                       ? "Synced"
-                      : "Sync Repos"}
+                      : "Sync repos"}
                 </span>
               </Button>
               {primaryAppProvider ? (

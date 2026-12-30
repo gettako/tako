@@ -22,7 +22,7 @@ export function NodePicker({
     <div>
       <div className="mb-2 flex items-center justify-between">
         <FieldLabel className="text-xs font-medium text-foreground">
-          Target Node
+          Target node
         </FieldLabel>
         <span className="font-mono text-xs text-muted-foreground">
           {nodes.length} {nodes.length === 1 ? "node" : "nodes"} connected

@@ -45,17 +45,17 @@ test("deployments load in pages and the logs with one deployment", async ({
     `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=deployments`
   )
   await expect(
-    page.getByRole("heading", { name: "Latest Deployments 20" })
+    page.getByRole("heading", { name: "Latest deployments 20" })
   ).toBeVisible()
   await expect(page.getByText("release 21")).toHaveCount(0)
 
   await page.getByRole("button", { name: "Show older" }).click()
   await expect(
-    page.getByRole("heading", { name: "All Deployments 25" })
+    page.getByRole("heading", { name: "All deployments 25" })
   ).toBeVisible()
 
   await page.getByRole("button", { name: /release 24$/ }).click()
-  await page.getByRole("button", { name: "View Output" }).click()
+  await page.getByRole("button", { name: "View output" }).click()
   await expect(page.getByText("output of dep-24")).toBeVisible()
   await expect(page.getByText("output of dep-1", { exact: true })).toHaveCount(
     0

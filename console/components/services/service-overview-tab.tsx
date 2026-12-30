@@ -147,7 +147,7 @@ export function ServiceOverviewTab({
         >
           <div className={cardHead}>
             <h2 id="db-heading" className={cardTitle}>
-              Database Connection
+              Database connection
               {service.databaseType && (
                 <span className="font-normal text-muted-foreground">
                   {" "}
@@ -190,7 +190,7 @@ export function ServiceOverviewTab({
         className="tk-metrics tk-enter grid grid-cols-2 border border-border bg-card lg:grid-cols-4"
       >
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
-          <span className="text-xs text-muted-foreground">CPU Allocation</span>
+          <span className="text-xs text-muted-foreground">CPU allocation</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveCpuPercent}%
           </span>
@@ -201,7 +201,7 @@ export function ServiceOverviewTab({
         </div>
 
         <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
-          <span className="text-xs text-muted-foreground">Memory Usage</span>
+          <span className="text-xs text-muted-foreground">Memory usage</span>
           <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
             {effectiveMemoryMb}
             <span className="text-base text-muted-foreground"> MB</span>
@@ -435,7 +435,7 @@ export function ServiceOverviewTab({
           {service.portMappings.length > 0 && (
             <div className="border-t border-border">
               <h3 className="px-4 pt-3 text-sm font-semibold text-foreground">
-                Container Port Mappings
+                Container port mappings
               </h3>
               <ul className="mt-1 divide-y divide-border px-4 font-mono text-xs">
                 {service.portMappings.map((pm, idx) => (
@@ -462,7 +462,7 @@ export function ServiceOverviewTab({
         >
           <div className={cardHead}>
             <h2 id="deployment-heading" className={cardTitle}>
-              Current Active Deployment
+              Current active deployment
             </h2>
             <button
               type="button"
@@ -510,7 +510,7 @@ export function ServiceOverviewTab({
                   !service.restartPolicy && "col-span-2"
                 )}
               >
-                <dt className="text-muted-foreground">Git Repository</dt>
+                <dt className="text-muted-foreground">Git repository</dt>
                 <dd
                   className="mt-1 truncate font-mono font-medium text-foreground"
                   title={service.gitRepo || undefined}
@@ -526,7 +526,7 @@ export function ServiceOverviewTab({
             )}
             {service.restartPolicy && (
               <div className="px-4 py-3">
-                <dt className="text-muted-foreground">Restart Policy</dt>
+                <dt className="text-muted-foreground">Restart policy</dt>
                 <dd className="mt-1 font-mono font-medium text-foreground">
                   {service.restartPolicy}
                 </dd>
@@ -595,7 +595,7 @@ export function ServiceOverviewTab({
             <span className="flex min-w-0 items-center gap-2.5">
               <span className="size-2 shrink-0 bg-muted-foreground" />
               <span className="font-medium text-foreground">
-                Container Configuration
+                Container configuration
               </span>
               <span className="truncate text-muted-foreground">
                 {service.envVars.length} environment variables loaded

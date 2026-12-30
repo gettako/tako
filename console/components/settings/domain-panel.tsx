@@ -192,7 +192,7 @@ function DomainForm({
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={GlobeIcon}
-          title="Console Domain"
+          title="Console domain"
           description="The domain this console answers on. Traefik gets its Let's Encrypt certificate over HTTP-01."
         />
 
@@ -228,7 +228,7 @@ function DomainForm({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span className="block text-xs font-semibold text-foreground">
-                    DNS Configuration Instructions
+                    DNS configuration instructions
                   </span>
                   <p className="text-xs text-muted-foreground">
                     Add the following A-Record at your DNS provider (Cloudflare,
@@ -262,7 +262,7 @@ function DomainForm({
               <div className="grid grid-cols-1 gap-2 border border-border bg-card p-3 font-mono text-xs sm:grid-cols-3">
                 <div>
                   <span className="block font-sans text-xs text-muted-foreground">
-                    Record Type
+                    Record type
                   </span>
                   <span className="font-semibold text-foreground">A</span>
                 </div>
@@ -339,7 +339,7 @@ function DomainForm({
                     className="mt-2 max-w-sm"
                   >
                     <FieldLabel className="text-xs">
-                      Custom Ingress IP / Load Balancer IPv4
+                      Custom ingress IP / load balancer IPv4
                     </FieldLabel>
                     <Input
                       value={customIp}
@@ -377,12 +377,12 @@ function DomainForm({
                 {saved ? (
                   <>
                     <CheckIcon className="text-emerald-500" />
-                    <span>Domain Settings Saved</span>
+                    <span>Domain settings saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save Domain Settings</span>
+                    <span>Save domain settings</span>
                   </>
                 )}
               </Button>

@@ -58,7 +58,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
             <th className="hidden px-4 py-3 md:table-cell">Node</th>
             <th className="hidden px-4 py-3 xl:table-cell">Ports</th>
             <th className="hidden px-4 py-3 xl:table-cell">RAM</th>
-            <th className="hidden px-4 py-3 lg:table-cell">Last Deployed</th>
+            <th className="hidden px-4 py-3 lg:table-cell">Last deployed</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>

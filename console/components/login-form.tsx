@@ -157,7 +157,7 @@ export function LoginForm({
         <FieldGroup className="gap-4">
           <div className="flex flex-col items-center gap-1 text-center">
             <h1 className="text-2xl leading-8 font-medium">
-              {requiresTwoFactor ? "Two-Factor Authentication" : "Sign in"}
+              {requiresTwoFactor ? "Two-factor authentication" : "Sign in"}
             </h1>
             <p className="text-sm text-balance text-muted-foreground">
               {requiresTwoFactor
@@ -179,7 +179,7 @@ export function LoginForm({
           {requiresTwoFactor ? (
             <>
               <Field>
-                <FieldLabel htmlFor="totpCode">Authenticator Code</FieldLabel>
+                <FieldLabel htmlFor="totpCode">Authenticator code</FieldLabel>
                 <Input
                   id="totpCode"
                   type="text"
@@ -338,7 +338,7 @@ export function LoginForm({
                   ) : (
                     <FingerprintIcon className="mr-2" />
                   )}
-                  Sign in with Passkey
+                  Sign in with passkey
                 </Button>
                 {passkeyError && (
                   <p
@@ -360,7 +360,7 @@ export function LoginForm({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <TerminalIcon className="size-4 shrink-0 text-primary" />
-              <span>Reset Password via Server</span>
+              <span>Reset password via server</span>
             </DialogTitle>
             <DialogDescription className="text-left text-sm text-muted-foreground">
               Passwords are reset on the master, so you need access to that

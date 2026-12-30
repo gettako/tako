@@ -41,17 +41,17 @@ test("the audit log has pages and finds older entries", async ({ page }) => {
   await expect(rows).toHaveCount(1)
   await expect(older).toHaveCount(0)
   await expect(
-    page.getByRole("button", { name: "delete_project", exact: true })
+    page.getByRole("button", { name: "Delete project", exact: true })
   ).toBeVisible()
 
   await search.fill("nothing like this")
-  await expect(page.getByText("No Matching Audit Records")).toBeVisible()
+  await expect(page.getByText("No matching audit records")).toBeVisible()
   await search.fill("")
 
   await expect(page.getByText("Page 1")).toBeVisible()
 
   await rows.first().click()
-  const dialog = page.getByRole("dialog", { name: "deploy_service" })
+  const dialog = page.getByRole("dialog", { name: "Deploy service" })
   await expect(dialog.getByText("Succeeded")).toBeVisible()
   await expect(dialog.getByText("Event details")).toBeVisible()
   await page.keyboard.press("Escape")

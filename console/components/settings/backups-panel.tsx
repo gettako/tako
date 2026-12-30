@@ -104,12 +104,12 @@ const EMPTY_BUCKETS: S3BucketConfig[] = []
 const FREQUENCY_OPTIONS: SelectOption[] = [
   {
     value: "hourly",
-    label: "Hourly Rolling",
+    label: "Hourly rolling",
     description: "Automatic snapshot taken every 60 minutes",
   },
   {
     value: "daily",
-    label: "Daily at Scheduled Time",
+    label: "Daily at scheduled time",
     description: "Standard daily cluster backup at scheduled UTC time",
   },
   {
@@ -246,7 +246,7 @@ export function BackupsPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={ArchiveIcon}
-          title="Cluster State Backups & Snapshots"
+          title="Cluster state backups & snapshots"
           description={`Snapshots of the master database: nodes, projects, services and metric history.${localOnlyNote}`}
           action={
             <Button
@@ -269,7 +269,7 @@ export function BackupsPanel() {
               ) : (
                 <>
                   <PlusIcon />
-                  <span>Create Snapshot Now</span>
+                  <span>Create snapshot now</span>
                 </>
               )}
             </Button>
@@ -288,14 +288,14 @@ export function BackupsPanel() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-semibold text-foreground">
-                  Automated Cluster State Snapshots
+                  Automated cluster state snapshots
                 </span>
                 <p className="text-xs text-muted-foreground">
                   Bundle the master database and push it to S3 on a schedule.
                 </p>
               </div>
               <Checkbox
-                aria-label="Automated Cluster State Snapshots"
+                aria-label="Automated cluster state snapshots"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
               />
@@ -303,7 +303,7 @@ export function BackupsPanel() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Field data-invalid={Boolean(errors.frequency)}>
-                <FieldLabel className="text-xs">Snapshot Frequency</FieldLabel>
+                <FieldLabel className="text-xs">Snapshot frequency</FieldLabel>
                 <SearchableSelect
                   value={frequency}
                   onChange={(val) => {
@@ -321,7 +321,7 @@ export function BackupsPanel() {
 
               <Field data-invalid={Boolean(errors.timeUtc)}>
                 <FieldLabel className="text-xs">
-                  Scheduled Time (UTC)
+                  Scheduled time (UTC)
                 </FieldLabel>
                 <Input
                   value={timeUtc}
@@ -393,12 +393,12 @@ export function BackupsPanel() {
                 {scheduleSaved ? (
                   <>
                     <CheckIcon className="text-emerald-500" />
-                    <span>Schedule Saved</span>
+                    <span>Schedule saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save Snapshot Schedule</span>
+                    <span>Save snapshot schedule</span>
                   </>
                 )}
               </Button>
@@ -412,7 +412,7 @@ export function BackupsPanel() {
       <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FileArchiveIcon}
-          title="Cluster Snapshots History"
+          title="Cluster snapshots history"
           description={
             snapshots.length === 0
               ? undefined
@@ -629,7 +629,7 @@ export function BackupsPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <WarningIcon className="size-4 shrink-0" />
-              <span>Confirm Cluster Snapshot Restore</span>
+              <span>Confirm cluster snapshot restore</span>
             </DialogTitle>
             <DialogDescription className="space-y-2 pt-1 text-xs leading-relaxed">
               <p>You are about to restore cluster state from archive:</p>
@@ -725,11 +725,11 @@ export function BackupsPanel() {
               {isRestoring ? (
                 <>
                   <CircleNotchIcon className="animate-spin" />
-                  <span>Restoring State...</span>
+                  <span>Restoring state...</span>
                 </>
               ) : (
                 <>
-                  <span>Confirm Restore</span>
+                  <span>Confirm restore</span>
                 </>
               )}
             </Button>

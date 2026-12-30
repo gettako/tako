@@ -100,9 +100,9 @@ async function chooseServiceAction(page: Page, name: string) {
 
 async function openDomains(page: Page) {
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: "Service settings" }).click()
   await page
-    .getByRole("button", { name: /Domains & Ports/ })
+    .getByRole("button", { name: /Domains & ports/ })
     .first()
     .click()
 }
@@ -122,12 +122,12 @@ test("a domain change the node did not apply shows the warning, and a clean one 
   expect(state.service.domainDetails).toHaveLength(1)
 
   state.warning = undefined
-  await page.getByRole("button", { name: "Add Domain" }).click()
+  await page.getByRole("button", { name: "Add domain" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("textbox").first().fill("c.example.com")
-  await dialog.getByRole("combobox", { name: "Entry Point" }).click()
+  await dialog.getByRole("combobox", { name: "Entry point" }).click()
   await page.getByRole("option").first().click()
-  await dialog.getByRole("button", { name: "Add Domain" }).click()
+  await dialog.getByRole("button", { name: "Add domain" }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText("c.example.com").first()).toBeVisible()
   await expect(page.getByText(WARNING)).toHaveCount(0)
@@ -148,18 +148,18 @@ test("a domain of a Compose stack from a repository targets the chosen service",
     ],
   })
   await openDomains(page)
-  await page.getByRole("button", { name: "Add Domain" }).click()
+  await page.getByRole("button", { name: "Add domain" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("textbox").first().fill("league.example.com")
-  await dialog.getByRole("combobox", { name: "Target Container" }).click()
+  await dialog.getByRole("combobox", { name: "Target container" }).click()
   await expect(page.getByRole("option")).toHaveCount(2)
   await page.getByRole("option", { name: /^app/ }).click()
-  await dialog.getByRole("combobox", { name: "Target Port" }).click()
+  await dialog.getByRole("combobox", { name: "Target port" }).click()
   await page.getByRole("option", { name: /8000/ }).click()
-  await dialog.getByRole("combobox", { name: "Entry Point" }).click()
+  await dialog.getByRole("combobox", { name: "Entry point" }).click()
   await page.getByRole("option").first().click()
   const saved = page.waitForRequest((r) => r.method() === "PATCH")
-  await dialog.getByRole("button", { name: "Add Domain" }).click()
+  await dialog.getByRole("button", { name: "Add domain" }).click()
   expect((await saved).postDataJSON().domains.at(-1)).toMatchObject({
     domain: "league.example.com",
     port: 8000,
@@ -241,7 +241,7 @@ for (const { width, height } of [
     await page.goto(servicePage)
     const header = page.locator("header").filter({ hasText: MOCK_SERVICE.name })
     await expect(header.getByRole("button", { name: "Restart" })).toBeVisible()
-    const deploy = header.getByRole("button", { name: "Deploy Now" })
+    const deploy = header.getByRole("button", { name: "Deploy now" })
     await expect(deploy).toBeVisible()
     await expect(deploy).toHaveClass(/bg-primary/)
     await expect(
@@ -252,7 +252,7 @@ for (const { width, height } of [
     await expect(tabs.getByRole("button").nth(0)).toHaveText("Overview")
     await expect(tabs.getByRole("button").nth(1)).toHaveText("Deployments")
     await expect(tabs.getByRole("button").nth(2)).toHaveText("Logs")
-    await expect(tabs.getByRole("button").last()).toHaveText("Service Settings")
+    await expect(tabs.getByRole("button").last()).toHaveText("Service settings")
 
     await header.getByRole("button", { name: "More actions" }).click()
     const menu = page.getByRole("menu")

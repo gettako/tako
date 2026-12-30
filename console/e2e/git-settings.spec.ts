@@ -142,15 +142,15 @@ test("a failed sync shows the error, keeps the list and never says Synced", asyn
   github.syncStatus = 502
   await page.goto("/settings#git")
   await expect(page.getByText("acme/web").first()).toBeVisible()
-  await page.getByRole("button", { name: "Sync Repos" }).click()
+  await page.getByRole("button", { name: "Sync repos" }).click()
 
   const alert = page.getByRole("alert").filter({ hasText: "GitHub sync" })
   await expect(alert).toHaveText("GitHub sync failed: GitHub returned 503")
-  await expect(page.getByRole("button", { name: "Sync Repos" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sync repos" })).toBeVisible()
   await expect(page.getByText("acme/web").first()).toBeVisible()
 
   github.syncStatus = 200
-  await page.getByRole("button", { name: "Sync Repos" }).click()
+  await page.getByRole("button", { name: "Sync repos" }).click()
   await expect(page.getByRole("button", { name: "Synced" })).toBeVisible()
   await expect(alert).toHaveCount(0)
 })
@@ -195,7 +195,7 @@ test("accepts the state it sent to GitHub, once", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Connect provider" }).click()
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Personal Account" })
+    .getByRole("button", { name: "Personal account" })
     .click()
   await page.getByRole("dialog").locator("button[type=submit]").click()
   await page.waitForURL("https://github.com/**")
@@ -297,7 +297,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
   await page.goto("/settings#git")
   await page.getByRole("button", { name: "Connect provider" }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: "Personal Account" }).click()
+  await dialog.getByRole("button", { name: "Personal account" }).click()
   await dialog.locator("button[type=submit]").click()
   await backInTako()
   expect(converted).toEqual({ code: "good-code" })

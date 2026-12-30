@@ -39,7 +39,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
     return [
       {
         value: "all",
-        label: "All Orgs",
+        label: "All orgs",
         description: "All connected repository organizations",
       },
       ...orgs.map((org) => ({
@@ -64,7 +64,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader
-        title={`Synced Repositories (${filteredRepos.length})`}
+        title={`Synced repositories (${filteredRepos.length})`}
         description="Repositories synchronized from connected Git integrations. Auto deploy is set per service, not per repository."
         action={
           <div className="flex items-center gap-2">
@@ -108,9 +108,9 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                 <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
                   Visibility
                 </th>
-                <th className="px-4 py-2.5 font-semibold">Default Branch</th>
+                <th className="px-4 py-2.5 font-semibold">Default branch</th>
                 <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
-                  Last Synced
+                  Last synced
                 </th>
               </tr>
             </thead>

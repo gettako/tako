@@ -7,7 +7,7 @@ import { ArrowUpRightIcon, PulseIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Timeline, TimelineItem } from "@/components/ui/timeline"
 import { usePlatformData } from "@/context/platform-data-context"
-import { formatDateTime } from "@/lib/adapters"
+import { auditActionLabel, formatDateTime } from "@/lib/adapters"
 import { useUserActivity } from "@/hooks/use-audit"
 import { ShowOlder } from "@/components/ui/pager"
 
@@ -32,7 +32,7 @@ export function ProfileActivityTab() {
 
           <Link href="/audit-logs">
             <Button type="button" variant="outline" size="sm">
-              <span>View All Audit Logs</span>
+              <span>View audit log</span>
               <ArrowUpRightIcon />
             </Button>
           </Link>
@@ -57,7 +57,7 @@ export function ProfileActivityTab() {
                 }
                 title={
                   <>
-                    {log.action}
+                    {auditActionLabel(log.action)}
                     {log.status !== "success" && (
                       <span className="sr-only">, {log.status}</span>
                     )}

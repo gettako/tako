@@ -63,7 +63,7 @@ test.describe("Create Service dialog", () => {
   async function open(page: Page) {
     await page.goto(`/projects/${MOCK_PROJECT.id}`)
     await page.getByRole("button", { name: "Select service type" }).click()
-    await page.getByRole("menuitem", { name: /Container Image/i }).click()
+    await page.getByRole("menuitem", { name: /Container image/i }).click()
     return page.getByRole("dialog")
   }
 
@@ -73,7 +73,7 @@ test.describe("Create Service dialog", () => {
   }) => {
     const dialog = await open(page)
     await dialog.getByRole("tab", { name: "Compose" }).click()
-    await expect(dialog.getByText("Create Docker Compose Stack")).toBeVisible()
+    await expect(dialog.getByText("Create Docker Compose stack")).toBeVisible()
     const sources = dialog.getByRole("group", { name: "Source method" })
     await expect(sources.getByRole("button")).toHaveText([
       "GitHub",
@@ -90,7 +90,7 @@ test.describe("Create Service dialog", () => {
       await expect(dialog.getByText(gone)).toHaveCount(0)
     }
     await expect(dialog.getByRole("button", { name: /Deploy/ })).toHaveCount(0)
-    await dialog.getByRole("button", { name: "Create Service" }).click()
+    await dialog.getByRole("button", { name: "Create service" }).click()
     await expect(
       dialog.getByText("Container image reference is required.")
     ).toBeVisible()
@@ -104,7 +104,7 @@ test.describe("Create Service dialog", () => {
       .getByPlaceholder("vaultwarden/server:latest")
       .fill("nginx:alpine")
     await dialog.getByRole("button", { name: /tako-worker/ }).click()
-    await dialog.getByRole("button", { name: "Create Service" }).click()
+    await dialog.getByRole("button", { name: "Create service" }).click()
 
     await page.waitForURL(
       `**/projects/${MOCK_PROJECT.id}/services/${FRESH.id}**`
@@ -133,7 +133,7 @@ test.describe("Create Service dialog", () => {
       },
     ])
 
-    await page.getByRole("button", { name: "Deploy Now" }).click()
+    await page.getByRole("button", { name: "Deploy now" }).click()
     await expect.poll(() => sent.length).toBe(2)
     expect(sent[1].path).toBe(`/api/v1/services/${FRESH.id}/deploy`)
   })
@@ -148,15 +148,15 @@ test.describe("Create Service dialog", () => {
     )
     await page.getByRole("combobox", { name: "Target node" }).click()
     await page.getByRole("option", { name: /tako-worker/ }).click()
-    await page.getByRole("button", { name: "Save Changes" }).click()
+    await page.getByRole("button", { name: "Save changes" }).click()
     await expect.poll(() => sent.length).toBe(1)
     expect(sent[0].body).toMatchObject({ nodeId: "node-2" })
 
     await page
-      .getByRole("button", { name: /Domains & Ports/ })
+      .getByRole("button", { name: /Domains & ports/ })
       .first()
       .click()
-    const appPort = page.getByLabel("App Port")
+    const appPort = page.getByLabel("App port")
     await appPort.fill("3000")
     await page
       .locator("form")
@@ -175,7 +175,7 @@ test.describe("Create Service dialog", () => {
       `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
     )
     await expect(page.getByRole("button", { name: "Restart" })).toBeVisible()
-    await expect(page.getByText(/^Target Node: /)).toBeVisible()
+    await expect(page.getByText(/^Target node: /)).toBeVisible()
     await expect(
       page.getByRole("combobox", { name: "Target node" })
     ).toHaveCount(0)

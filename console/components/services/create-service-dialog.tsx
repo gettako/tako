@@ -37,15 +37,15 @@ import { SourceSection } from "./create-service/source-section"
 
 const TYPE_COPY: Record<ServiceType, { title: string; description: string }> = {
   [SERVICE_TYPE.DOCKERFILE]: {
-    title: "Create Application Service",
+    title: "Create application service",
     description: "Built from the Dockerfile in a Git repository",
   },
   [SERVICE_TYPE.IMAGE]: {
-    title: "Create Container Image Service",
+    title: "Create container image service",
     description: "A pre-built Docker or OCI image from a registry",
   },
   [SERVICE_TYPE.COMPOSE]: {
-    title: "Create Docker Compose Stack",
+    title: "Create Docker Compose stack",
     description:
       "Several containers, networks and volumes run from one Compose file",
   },
@@ -311,7 +311,7 @@ function CreateServiceContent({
 
           disabled={createServiceMutation.isPending}
         >
-          {createServiceMutation.isPending ? "Creating..." : "Create Service"}
+          {createServiceMutation.isPending ? "Creating..." : "Create service"}
         </Button>
       </DialogFooter>
     </>

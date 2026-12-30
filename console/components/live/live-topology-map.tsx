@@ -339,7 +339,7 @@ export function LiveTopologyMap({
   const mapNodeOptions: SelectOption[] = React.useMemo(
     () =>
       buildNodeSelectOptions(nodes, {
-        label: "All Nodes (Unfocus)",
+        label: "All nodes (unfocus)",
         description: "View the full map",
       }),
     [nodes]
@@ -1003,7 +1003,7 @@ export function LiveTopologyMap({
 
                       <div>
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
-                          <CpuIcon className="size-2.5" /> CPU Load
+                          <CpuIcon className="size-2.5" /> CPU load
                         </span>
                         <div className="font-bold text-foreground">
                           {isDead ? "N/A" : `${node.cpuPercent}%`}
@@ -1038,7 +1038,7 @@ export function LiveTopologyMap({
                           className="w-full text-foreground hover:bg-muted"
                         >
                           <ArrowSquareOutIcon className="text-muted-foreground" />
-                          <span>View Node Details</span>
+                          <span>View node details</span>
                         </Button>
                       </Link>
                     </div>
@@ -1059,8 +1059,8 @@ export function LiveTopologyMap({
             setZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))
           }
           className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
-          title="Zoom In (+)"
-          aria-label="Zoom In"
+          title="Zoom in (+)"
+          aria-label="Zoom in"
         >
           <PlusIcon className="size-3.5" />
         </button>
@@ -1072,8 +1072,8 @@ export function LiveTopologyMap({
             setZoom((z) => Math.max(0.8, Number((z - 0.25).toFixed(2))))
           }
           className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
-          title="Zoom Out (-)"
-          aria-label="Zoom Out"
+          title="Zoom out (-)"
+          aria-label="Zoom out"
         >
           <MinusIcon className="size-3.5" />
         </button>
@@ -1310,7 +1310,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <CpuIcon className="size-3" /> CPU Load
+                  <CpuIcon className="size-3" /> CPU load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.status === NODE_STATUS.OFFLINE
@@ -1328,7 +1328,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="text-xs text-muted-foreground">
-                  Memory Load
+                  Memory load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.status === NODE_STATUS.OFFLINE
@@ -1343,7 +1343,7 @@ export function LiveTopologyMap({
               <Link href={`/nodes/${selectedNode.id}`} className="flex-1">
                 <Button className="w-full">
                   <ArrowSquareOutIcon />
-                  <span>Manage Node & Details</span>
+                  <span>Manage node & details</span>
                 </Button>
               </Link>
             </div>

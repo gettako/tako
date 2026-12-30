@@ -15,17 +15,17 @@ test("the combined sections preserve existing service settings links", async ({
       page.getByRole("heading", { name: "Domains & routing" })
     ).toBeVisible()
     await expect(
-      page.getByRole("heading", { name: "Networking & Port Mappings" })
+      page.getByRole("heading", { name: "Networking & port mappings" })
     ).toBeVisible()
   }
 
   for (const section of ["env", "volumes"]) {
     await page.goto(`${SERVICE_URL}?tab=settings&section=${section}`)
     await expect(
-      page.getByRole("heading", { name: "Environment Variables" })
+      page.getByRole("heading", { name: "Environment variables" })
     ).toBeVisible()
     await expect(
-      page.getByRole("heading", { name: "Storage & Persistent Volumes" })
+      page.getByRole("heading", { name: "Storage & persistent volumes" })
     ).toBeVisible()
   }
 })
@@ -41,7 +41,7 @@ test("a database keeps port settings without exposing Domains or Fugu", async ({
   )
   await page.goto(`${SERVICE_URL}?tab=settings&section=networking`)
   await expect(
-    page.getByRole("heading", { name: "Networking & Port Mappings" })
+    page.getByRole("heading", { name: "Networking & port mappings" })
   ).toBeVisible()
   await expect(
     page.getByRole("heading", { name: "Domains & routing" })
@@ -114,6 +114,6 @@ test("a Compose service keeps its manifest and omits the app resource settings",
   await expect(
     page
       .getByRole("navigation", { name: "Service settings sections" })
-      .getByRole("button", { name: /CPU & Memory/ })
+      .getByRole("button", { name: /CPU & memory/ })
   ).toHaveCount(0)
 })

@@ -60,9 +60,9 @@ test("explains what blocks a move and what a move changes", async ({
   })
 
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: "Service settings" }).click()
   await page
-    .getByRole("button", { name: /Danger Zone/i })
+    .getByRole("button", { name: /Danger zone/i })
     .first()
     .click()
   await page.getByRole("button", { name: "Move to node" }).click()

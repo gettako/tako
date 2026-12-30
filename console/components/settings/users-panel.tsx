@@ -12,6 +12,7 @@ import {
   UserPlusIcon,
   UsersIcon,
 } from "@phosphor-icons/react"
+import { formatDate } from "@/lib/adapters"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -96,17 +97,17 @@ const INVITE_ROLE_OPTIONS: SelectOption[] = [
 const INVITE_EXPIRY_OPTIONS: SelectOption[] = [
   {
     value: "1",
-    label: "24 Hours",
+    label: "24 hours",
     description: "Invitation link expires in 1 day",
   },
   {
     value: "7",
-    label: "7 Days",
+    label: "7 days",
     description: "Standard expiration period (1 week)",
   },
   {
     value: "30",
-    label: "30 Days",
+    label: "30 days",
     description: "Extended link validity period (1 month)",
   },
 ]
@@ -226,7 +227,7 @@ export function UsersPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={UsersIcon}
-          title="Team Members & Permissions"
+          title="Team members & permissions"
           description="People who can sign in to this cluster."
           action={
             <Button
@@ -236,7 +237,7 @@ export function UsersPanel() {
               onClick={handleOpenInvite}
             >
               <UserPlusIcon />
-              <span>Invite Member</span>
+              <span>Invite member</span>
             </Button>
           }
         />
@@ -261,10 +262,10 @@ export function UsersPanel() {
                   <th className="px-4 py-3 font-semibold">User</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                   <th className="hidden px-4 py-3 font-semibold sm:table-cell">
-                    2FA Security
+                    2FA security
                   </th>
                   <th className="hidden px-4 py-3 font-semibold lg:table-cell">
-                    Joined Date
+                    Joined date
                   </th>
                   <th className="px-4 py-3">
                     <span className="sr-only">Actions</span>
@@ -328,7 +329,7 @@ export function UsersPanel() {
                             <SearchableSelect
                               size="sm"
                               className="w-28 sm:w-32"
-                              aria-label="Assigned Role"
+                              aria-label="Assigned role"
                               value={user.role}
                               onChange={(val) =>
                                 void changeRole(user, val as UserRole)
@@ -342,18 +343,18 @@ export function UsersPanel() {
                           {user.twoFactorEnabled ? (
                             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-500">
                               <span className="size-1.5 bg-emerald-500" />
-                              <span>2FA Active</span>
+                              <span>2FA active</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                               <span className="size-1.5 bg-muted-foreground" />
-                              <span>Not Configured</span>
+                              <span>Not configured</span>
                             </span>
                           )}
                         </td>
 
                         <td className="hidden px-4 py-3 font-mono text-xs text-muted-foreground lg:table-cell">
-                          {user.createdAt}
+                          {formatDate(user.createdAt)}
                         </td>
 
                         <td className="px-4 py-3 text-right">
@@ -386,7 +387,7 @@ export function UsersPanel() {
         <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
           <SettingsSectionHeader
             icon={EnvelopeIcon}
-            title="Pending Invite Links"
+            title="Pending invite links"
             description="Single-use links that have not been accepted yet."
           />
           {revokeUserInviteMutation.error && (
@@ -407,7 +408,7 @@ export function UsersPanel() {
                 <thead className="border-b border-border tk-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">
-                      Recipient Email
+                      Recipient email
                     </th>
                     <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
                       Role
@@ -430,7 +431,7 @@ export function UsersPanel() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {inv.expiresAt}
+                        {formatDate(inv.expiresAt)}
                       </td>
                       <td className="px-4 py-3 text-right" aria-label="Actions">
                         <div className="flex items-center justify-end gap-2">
@@ -459,7 +460,7 @@ export function UsersPanel() {
                             ) : (
                               <>
                                 <CopyIcon />
-                                <span>Copy Link</span>
+                                <span>Copy link</span>
                               </>
                             )}
                           </Button>
@@ -489,7 +490,7 @@ export function UsersPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlusIcon className="size-4 shrink-0 text-primary" />
-              <span>Invite Team Member</span>
+              <span>Invite team member</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Create a single-use link that lets one person join this cluster.
@@ -507,7 +508,7 @@ export function UsersPanel() {
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-muted-foreground">
-                  Shareable Invite Link
+                  Shareable invite link
                 </span>
                 <div className="flex gap-2">
                   <Input
@@ -566,7 +567,7 @@ export function UsersPanel() {
             >
               <FieldGroup className="gap-4">
                 <Field data-invalid={Boolean(errors.inviteEmail)}>
-                  <FieldLabel className="text-xs">Email Address</FieldLabel>
+                  <FieldLabel className="text-xs">Email address</FieldLabel>
                   <Input
                     type="email"
                     placeholder="colleague@company.com"
@@ -587,7 +588,7 @@ export function UsersPanel() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <Field data-invalid={Boolean(errors.inviteRole)}>
-                    <FieldLabel className="text-xs">Assigned Role</FieldLabel>
+                    <FieldLabel className="text-xs">Assigned role</FieldLabel>
                     <SearchableSelect
                       value={inviteRole}
                       onChange={(val) => {
@@ -602,7 +603,7 @@ export function UsersPanel() {
                   </Field>
 
                   <Field data-invalid={Boolean(errors.inviteExpiryDays)}>
-                    <FieldLabel className="text-xs">Link Expiration</FieldLabel>
+                    <FieldLabel className="text-xs">Link expiration</FieldLabel>
                     <SearchableSelect
                       value={String(inviteExpiryDays)}
                       onChange={(val) => {
@@ -630,7 +631,7 @@ export function UsersPanel() {
 
                   disabled={addUserInviteMutation.isPending}
                 >
-                  <span>Generate Invite Link</span>
+                  <span>Generate invite link</span>
                 </Button>
               </DialogFooter>
             </form>
@@ -647,7 +648,7 @@ export function UsersPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldWarningIcon className="size-4 shrink-0" />
-              <span>Deactivate Team Member</span>
+              <span>Deactivate team member</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
               Are you sure you want to remove{" "}
@@ -683,7 +684,7 @@ export function UsersPanel() {
                 })
               }
             >
-              <span>Confirm Deactivation</span>
+              <span>Confirm deactivation</span>
             </Button>
           </DialogFooter>
         </DialogContent>

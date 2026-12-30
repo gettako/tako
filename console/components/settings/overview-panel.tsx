@@ -328,7 +328,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
-              Master Endpoint
+              Master endpoint
             </span>
             <span className="block truncate font-semibold text-foreground">
               {masterIp}
@@ -427,7 +427,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <ArrowsClockwiseIcon
                 className={cn(isCheckingUpdate && "animate-spin")}
               />
-              <span>{isCheckingUpdate ? "Checking..." : "Check Updates"}</span>
+              <span>{isCheckingUpdate ? "Checking..." : "Check updates"}</span>
             </Button>
             <Button
               type="button"
@@ -662,7 +662,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                         ? `Move to ${switchOption.channel}`
                         : otaNodeIds.length > 0
                           ? `Update ${count(otaNodeIds.length, "node")}`
-                          : "Start Update"}
+                          : "Start update"}
                     </span>
                   </>
                 )}

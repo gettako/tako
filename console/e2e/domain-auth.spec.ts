@@ -48,9 +48,9 @@ test("protects a domain with a password and opens it again", async ({
   })
 
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: "Service settings" }).click()
   await page
-    .getByRole("button", { name: /Domains & Ports/ })
+    .getByRole("button", { name: /Domains & ports/ })
     .first()
     .click()
 

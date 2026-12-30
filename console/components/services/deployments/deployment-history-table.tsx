@@ -98,7 +98,7 @@ export function DeploymentHistoryTable({
     <div className="tk-enter overflow-hidden border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-medium text-foreground">
-          {hasOlder ? "Latest Deployments" : "All Deployments"}{" "}
+          {hasOlder ? "Latest deployments" : "All deployments"}{" "}
           <span className="font-normal text-muted-foreground tabular-nums">
             {filteredDeployments.length === deployments.length
               ? deployments.length
@@ -273,7 +273,7 @@ export function DeploymentHistoryTable({
                             )}
                             <span>
                               {dep.rawStatus === "queued"
-                                ? "Cancel Queue"
+                                ? "Cancel queue"
                                 : "Cancel"}
                             </span>
                           </Button>

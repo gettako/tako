@@ -56,7 +56,7 @@ export function DeleteProjectDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-500">
                 <WarningIcon className="size-4 shrink-0" />
-                <span>Cannot Delete Project</span>
+                <span>Cannot delete project</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 Projects with installed services cannot be deleted.
@@ -103,7 +103,7 @@ export function DeleteProjectDialog({
                 onClick={() => handleOpenChange(false)}
                 className={buttonVariants({ size: "sm" })}
               >
-                <span>View Services</span>
+                <span>View services</span>
                 <ArrowRightIcon />
               </Link>
             </DialogFooter>
@@ -113,7 +113,7 @@ export function DeleteProjectDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
                 <TrashIcon className="size-4 shrink-0" />
-                <span>Confirm Project Deletion</span>
+                <span>Confirm project deletion</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 This will permanently remove the project configuration.
@@ -207,7 +207,7 @@ export function DeleteProjectDialog({
                   }
                 }}
               >
-                {isDeleting ? "Deleting..." : "Delete Project"}
+                {isDeleting ? "Deleting..." : "Delete project"}
               </Button>
             </DialogFooter>
           </>

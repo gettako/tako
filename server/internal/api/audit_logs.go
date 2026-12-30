@@ -151,7 +151,7 @@ func auditWhere(query url.Values) (string, []any, error) {
 		args = append(args, actor)
 	}
 	if search := strings.TrimSpace(query.Get("search")); search != "" {
-		where = append(where, `instr(lower(action || char(10) || target_name || char(10) || target_id || char(10) ||
+		where = append(where, `instr(lower(action || char(10) || replace(action, '_', ' ') || char(10) || target_name || char(10) || target_id || char(10) ||
 			target_type || char(10) || actor_name || char(10) || actor_email || char(10) || metadata), lower(?)) > 0`)
 		args = append(args, search)
 	}

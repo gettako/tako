@@ -9,6 +9,7 @@ import {
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
+import { formatDate } from "@/lib/adapters"
 import { usePlatformData } from "@/context/platform-data-context"
 import { confirmAction } from "@/lib/confirm"
 import { UserAvatar } from "@/components/ui/user-avatar"
@@ -143,7 +144,7 @@ export function ProfileHeader() {
             </span>
             <span className="flex items-center gap-1.5">
               <ClockIcon className="size-3 text-muted-foreground" />
-              <span>Joined {currentUser.createdAt}</span>
+              <span>Joined {formatDate(currentUser.createdAt)}</span>
             </span>
           </div>
         </div>

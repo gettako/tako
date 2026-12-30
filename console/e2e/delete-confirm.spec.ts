@@ -85,7 +85,7 @@ test("deleting a Traefik file asks in the console", async ({ page }) => {
     file("custom.yml")
   )
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  await page.getByRole("button", { name: "Traefik Config" }).click()
+  await page.getByRole("button", { name: "Traefik config" }).click()
   await page.getByText("custom.yml").hover()
   await page.getByTitle("Delete custom.yml").click()
   const dialog = page.getByRole("dialog")
@@ -154,7 +154,7 @@ test("an update during a deployment asks in the console", async ({ page }) => {
   })
   await page.goto("/settings")
   await page.getByRole("button", { name: "Update Tako" }).click()
-  await page.getByRole("button", { name: "Start Update" }).click()
+  await page.getByRole("button", { name: "Start update" }).click()
   await page
     .getByRole("dialog", { name: "Update anyway?" })
     .getByRole("button", { name: "Update anyway" })

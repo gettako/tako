@@ -3,12 +3,12 @@ title: "Ports"
 description: "Set the port of your application, publish other ports, and see which ones are open."
 ---
 
-Open **Service Settings → Domains & Ports** for an app, or **Service Settings → Ports** for a database. A
+Open **Service settings → Domains & ports** for an app, or **Service settings → Ports** for a database. A
 change applies with the next deploy.
 
 ## App Port
 
-**App Port** is the port your application listens on inside its container, such
+**App port** is the port your application listens on inside its container, such
 as 3000 for Next.js. Traefik sends the requests of your domains there, and the
 health check uses it. The default is 80.
 
@@ -26,7 +26,7 @@ The App Port itself is not open to the outside:
 
 A port of a service is open on all addresses of the node only in these cases:
 
-- **A port mapping without a Host IP,** see [below](#publish-another-port).
+- **A port mapping without a host IP,** see [below](#publish-another-port).
 - **A port in a Compose file** without an address in front of it, see [Ports in
   a Compose file](#ports-in-a-compose-file).
 - **A service with `publishToHost`,** a field of the API. The console always

@@ -90,7 +90,7 @@ export function TakoProLicenceDialog({
 
           <div className="space-y-1 text-sm">
             <h3 className="text-muted-foreground">
-              Works only with this Installation ID
+              Works only with this installation ID
             </h3>
             <div className="flex items-center justify-between gap-2">
               <code className="font-mono text-[13px] wrap-anywhere text-foreground">

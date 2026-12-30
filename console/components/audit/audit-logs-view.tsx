@@ -28,7 +28,7 @@ import {
   SearchableSelect,
   type SelectOption,
 } from "@/components/ui/searchable-select"
-import { formatDateTime } from "@/lib/adapters"
+import { auditActionLabel, formatDateTime } from "@/lib/adapters"
 import { Pager } from "@/components/ui/pager"
 import { LoadError } from "@/components/ui/load-error"
 import { usePageNumber } from "@/hooks/use-pages"
@@ -75,15 +75,15 @@ export function AuditLogsView() {
   const entries = query.data?.items ?? []
 
   const categoryOptions: SelectOption[] = [
-    { value: "all", label: "All Categories" },
+    { value: "all", label: "All categories" },
     {
       value: "deployment",
-      label: "Deployment Events",
+      label: "Deployment events",
       description: "Builds and deployments",
     },
     {
       value: "node",
-      label: "Node & Agent Events",
+      label: "Node & agent events",
       description: "Agent heartbeats and registrations",
     },
     {
@@ -93,18 +93,18 @@ export function AuditLogsView() {
     },
     {
       value: "security",
-      label: "Security & Keys",
+      label: "Security & keys",
       description: "Tokens and mutual TLS certificates",
     },
     {
       value: "config",
-      label: "Cluster Configuration",
+      label: "Cluster configuration",
       description: "Changes to the settings",
     },
   ]
 
   const actorTypeOptions: SelectOption[] = [
-    { value: "all", label: "All Actor Types" },
+    { value: "all", label: "All actor types" },
     {
       value: "user",
       label: "Users",
@@ -123,7 +123,7 @@ export function AuditLogsView() {
   ]
 
   const statusOptions: SelectOption[] = [
-    { value: "all", label: "All Statuses" },
+    { value: "all", label: "All statuses" },
     {
       value: "success",
       label: "Success",
@@ -199,7 +199,7 @@ export function AuditLogsView() {
 
         <EmptyState
           icon={ScrollIcon}
-          title="No Audit Logs Recorded"
+          title="No events recorded"
           description="Deployments, node connections and security changes appear here."
         />
       </div>
@@ -215,7 +215,7 @@ export function AuditLogsView() {
           label: isExporting
             ? "Exporting..."
             : exportNotice
-              ? "CSV Exported"
+              ? "CSV exported"
               : "Export CSV",
           icon: exportNotice ? CheckIcon : DownloadSimpleIcon,
           iconClassName: exportNotice ? "text-emerald-500" : undefined,
@@ -282,9 +282,9 @@ export function AuditLogsView() {
       ) : query.isPending ? null : entries.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}
-          title="No Matching Audit Records"
+          title="No matching audit records"
           description="No audit records matched your current query and filter criteria."
-          actionLabel="Clear Filters"
+          actionLabel="Clear filters"
           onAction={resetFilters}
         />
       ) : (
@@ -310,7 +310,7 @@ export function AuditLogsView() {
                     {/* Event & Status */}
                     <td
                       className="px-4 py-3 max-sm:w-full max-sm:max-w-0"
-                      aria-label={`Event: ${entry.action}`}
+                      aria-label={`Event: ${auditActionLabel(entry.action)}`}
                     >
                       <div className="min-w-0">
                         <button
@@ -318,7 +318,7 @@ export function AuditLogsView() {
                           onClick={() => setSelectedEntry(entry)}
                           className="block max-w-full truncate text-left text-sm font-medium text-foreground hover:underline"
                         >
-                          {entry.action}
+                          {auditActionLabel(entry.action)}
                         </button>
                         <span className="text-muted-foreground capitalize">
                           {entry.category}
@@ -383,7 +383,7 @@ export function AuditLogsView() {
                           onClick={() => setSelectedEntry(entry)}
                           className="shrink-0 text-muted-foreground hover:text-foreground max-sm:hidden"
                           title="Inspect audit record"
-                          aria-label={`Inspect audit record: ${entry.action}`}
+                          aria-label={`Inspect audit record: ${auditActionLabel(entry.action)}`}
                         >
                           <EyeIcon />
                         </Button>
@@ -414,7 +414,7 @@ export function AuditLogsView() {
             <DialogTitle className="flex items-center gap-2">
               <ScrollIcon className="size-4 shrink-0 text-primary" />
               <span className="min-w-0 break-words">
-                {selectedEntry?.action}
+                {auditActionLabel(selectedEntry?.action ?? "")}
               </span>
             </DialogTitle>
           </DialogHeader>

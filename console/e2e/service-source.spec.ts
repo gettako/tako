@@ -49,14 +49,14 @@ async function mockService(page: Page) {
     return route.fulfill({ json: state.service })
   })
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: "Service settings" }).click()
   return state
 }
 
 const branchInput = (page: Page) =>
   page
     .locator('[data-slot="field"]')
-    .filter({ hasText: "Git Tracking Branch" })
+    .filter({ hasText: "Git tracking branch" })
     .getByRole("textbox")
 
 // #303
@@ -66,13 +66,13 @@ test("saves the branch and repository and shows them after a reload", async ({
   const state = await mockService(page)
   await page.getByPlaceholder("owner/repo").fill("example/web")
   await branchInput(page).fill("release")
-  await page.getByRole("button", { name: "Save Changes" }).click()
+  await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible()
   expect(state.service.branch).toBe("release")
   expect(state.service.repository).toBe("https://github.com/example/web.git")
 
   await page.reload()
-  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: "Service settings" }).click()
   await expect(branchInput(page)).toHaveValue("release")
   await expect(page.getByPlaceholder("owner/repo")).toHaveValue(
     "https://github.com/example/web.git"
@@ -85,7 +85,7 @@ test("a refused save shows the reason and never says Saved", async ({
   const state = await mockService(page)
   state.reject = true
   await branchInput(page).fill("release")
-  await page.getByRole("button", { name: "Save Changes" }).click()
+  await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByText("refused: by the test")).toBeVisible()
   await expect(page.getByRole("button", { name: "Saved" })).toHaveCount(0)
 })

@@ -126,7 +126,7 @@ test("saves the public recipient and asks for a private key at restore", async (
   await row.getByRole("button", { name: /^Restore/ }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("textbox", { name: /Type RESTORE/ }).fill("RESTORE")
-  const restore = dialog.getByRole("button", { name: "Confirm Restore" })
+  const restore = dialog.getByRole("button", { name: "Confirm restore" })
   await expect(restore).toBeDisabled()
   await dialog.getByLabel("Snapshot private key").fill(identity)
   await restore.click()

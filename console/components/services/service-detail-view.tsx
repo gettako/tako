@@ -154,14 +154,14 @@ export function ServiceDetailView({
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon className="size-3.5" />
-            <span>Back to Project Services</span>
+            <span>Back to project services</span>
           </Link>
         </div>
         <EmptyState
           icon={StackIcon}
-          title="Service Not Found"
+          title="Service not found"
           description="The requested service could not be located or may have been removed."
-          actionLabel="Return to Projects"
+          actionLabel="Return to projects"
           onAction={() => window.location.assign(`/projects/${projectId}`)}
         />
       </div>
@@ -293,13 +293,13 @@ export function ServiceDetailView({
     { id: SERVICE_DETAIL_TAB.DEPLOYMENTS, label: "Deployments" },
     { id: SERVICE_DETAIL_TAB.LOGS, label: "Logs" },
     { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
-    { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron Jobs" },
-    { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume Backups" },
+    { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron jobs" },
+    { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume backups" },
     ...(showCompose
       ? [{ id: SERVICE_DETAIL_TAB.CONFIG, label: "Docker Compose" }]
       : []),
     ...(showFugu ? [{ id: SERVICE_DETAIL_TAB.FUGU, label: "Fugu" }] : []),
-    { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service Settings" },
+    { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service settings" },
   ]
 
   const canManageMaintenanceLinks =
@@ -504,7 +504,7 @@ export function ServiceDetailView({
               ? "Deploying..."
               : isStartingDeploy
                 ? "Starting..."
-                : "Deploy Now"}
+                : "Deploy now"}
           </Button>
 
           {actions.length > 0 && <ActionsMenu inHeader actions={actions} />}

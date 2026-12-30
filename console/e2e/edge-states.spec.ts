@@ -26,10 +26,10 @@ test.describe("Edge states, validation, and HTTP error responses", () => {
     })
 
     await page.goto("/projects")
-    await expect(page.getByText("No Projects Configured")).toBeVisible()
+    await expect(page.getByText("No projects configured")).toBeVisible()
 
     // Open Create project modal and submit empty -> client validation blocks POST
-    await page.getByRole("button", { name: "Create First Project" }).click()
+    await page.getByRole("button", { name: "Create first project" }).click()
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Create project" })
@@ -45,13 +45,13 @@ test.describe("Edge states, validation, and HTTP error responses", () => {
       route.fulfill({
         status: 500,
         contentType: "application/json",
-        body: JSON.stringify({ error: "Internal Server Error" }),
+        body: JSON.stringify({ error: "Internal server error" }),
       })
     )
 
     await page.goto("/projects")
     await expect(page.getByText("Master unavailable")).toBeVisible()
-    await expect(page.getByText("Internal Server Error")).toBeVisible()
+    await expect(page.getByText("Internal server error")).toBeVisible()
   })
 
   test("redirects to /login when an authenticated API call returns 401", async ({

@@ -39,10 +39,10 @@ so the access stays between your GitHub account and your server.
 
 <Steps>
   <Step title="Give the console a domain">
-    GitHub has to reach it. Set the domain under **Settings → Cluster Domain**.
+    GitHub has to reach it. Set the domain under **Settings → Cluster domain**.
   </Step>
   <Step title="Create the app">
-    Open **Settings → Git Providers → Connect provider** and choose whether the app belongs to an
+    Open **Settings → Git providers → Connect provider** and choose whether the app belongs to an
     organization or to your personal account. **Create GitHub App** opens GitHub with everything
     filled in.
   </Step>
@@ -65,7 +65,7 @@ If GitHub shows an error page after you change the app, see
 ## Deploy on every push
 
 Once a repository is connected and the service was deployed once, a push to its
-branch deploys it. Change this under **Service Settings → General → Deploy
+branch deploys it. Change this under **Service settings → General → Deploy
 Triggers**.
 
 <img
@@ -79,7 +79,7 @@ Triggers**.
   alt="The general settings of a service with its branch, the deploy trigger and the watch paths"
 />
 
-**On Push** follows the branch. With **Watch Paths** only some folders count,
+**On push** follows the branch. With **Watch paths** only some folders count,
 which helps when one repository holds several applications:
 
 ```text
@@ -88,7 +88,7 @@ apps/web/**, packages/ui/**
 
 A push that changes nothing there is recorded as skipped.
 
-**On Tag** ignores branches and deploys tags that match a pattern, such as `v*`.
+**On tag** ignores branches and deploys tags that match a pattern, such as `v*`.
 The branch in the settings stays as it is.
 
 A pull request does not get a deployment of its own.
@@ -103,5 +103,5 @@ it, set `update = none` for it in `.gitmodules`.
 
 ## Disconnect
 
-**Settings → Git Providers → Disconnect GitHub App** disconnects all accounts.
+**Settings → Git providers → Disconnect GitHub App** disconnects all accounts.
 Pushes no longer deploy. Services that run keep running.

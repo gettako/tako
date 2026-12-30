@@ -173,7 +173,7 @@ export function DeploymentsQueueView() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
-              Active Deployment Queue
+              Active deployment queue
             </h2>
             <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {count(queueQuery, queue.length)}
@@ -194,7 +194,7 @@ export function DeploymentsQueueView() {
               ) : (
                 <ProhibitIcon />
               )}
-              <span>Cancel All Queued ({queuedItems.length})</span>
+              <span>Cancel all queued ({queuedItems.length})</span>
             </Button>
           )}
         </div>
@@ -216,13 +216,13 @@ export function DeploymentsQueueView() {
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">
-                    Service / Project
+                    Service / project
                   </th>
                   <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
                     Node
                   </th>
                   <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
-                    Branch / Commit
+                    Branch / commit
                   </th>
                   <th className="px-4 py-2.5 font-semibold">Status</th>
                   <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
@@ -311,7 +311,7 @@ export function DeploymentsQueueView() {
                             <ProhibitIcon />
                           )}
                           <span>
-                            {isQueued ? "Cancel Queue" : "Kill Build"}
+                            {isQueued ? "Cancel queue" : "Kill build"}
                           </span>
                         </Button>
                       </td>
@@ -326,7 +326,7 @@ export function DeploymentsQueueView() {
 
       <div className="tk-enter overflow-hidden border border-border bg-card">
         <h2 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">
-          Recent Deployments
+          Recent deployments
         </h2>
         {recentQuery.error && (
           <div className="p-4">

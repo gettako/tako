@@ -21,7 +21,7 @@ async function openActivity(page: Page, reply: unknown[] | null) {
       : route.fulfill({ status: 500, json: { error: "database is locked" } })
   )
   await page.goto("/profile")
-  await page.getByRole("button", { name: /Activity/ }).click()
+  await page.getByRole("button", { name: "Your activity" }).click()
 }
 
 // #310

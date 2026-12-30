@@ -80,7 +80,7 @@ for (const mode of ["grid", "table"]) {
         .click()
     }
     await expect(page.getByRole("dialog")).toContainText(
-      "Cannot Delete Project"
+      "Cannot delete project"
     )
     await expect(page).toHaveURL(/\/projects$/)
   })
@@ -148,7 +148,7 @@ for (const width of [1440, 375]) {
     await menu.click()
     await page.getByRole("menuitem", { name: "Delete project" }).click()
     await expect(page.getByRole("dialog")).toContainText(
-      "Cannot Delete Project"
+      "Cannot delete project"
     )
   })
 }

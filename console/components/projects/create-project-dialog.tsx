@@ -165,7 +165,7 @@ export function CreateProjectDialog({
         >
           <FieldGroup className="gap-3">
             <Field data-invalid={Boolean(errors.name)}>
-              <FieldLabel className="text-xs">Project Name</FieldLabel>
+              <FieldLabel className="text-xs">Project name</FieldLabel>
               <Input
                 required
                 placeholder="e.g. Identity Services"
@@ -182,7 +182,7 @@ export function CreateProjectDialog({
             </Field>
 
             <Field data-invalid={Boolean(errors.slug)}>
-              <FieldLabel className="text-xs">Identifier / Slug</FieldLabel>
+              <FieldLabel className="text-xs">Identifier / slug</FieldLabel>
               <Input
                 required
                 placeholder="identity-services"

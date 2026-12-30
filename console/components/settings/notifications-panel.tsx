@@ -194,7 +194,7 @@ export function NotificationsPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={BellIcon}
-          title="Notification Channels"
+          title="Notification channels"
           description="Send deployment results and alerts."
           action={
             <Button
@@ -205,7 +205,7 @@ export function NotificationsPanel() {
               disabled={testStatus === "testing" || !notificationsEnabled}
             >
               {testStatus === "testing" ? (
-                <span>Sending Alert...</span>
+                <span>Sending alert...</span>
               ) : testStatus === "success" ? (
                 <>
                   <CheckIcon className="text-emerald-500" />
@@ -214,7 +214,7 @@ export function NotificationsPanel() {
               ) : (
                 <>
                   <PaperPlaneTiltIcon />
-                  <span>Send Test Alert</span>
+                  <span>Send test alert</span>
                 </>
               )}
             </Button>
@@ -233,14 +233,14 @@ export function NotificationsPanel() {
             <div className="flex items-center justify-between">
               <div>
                 <span className="block text-xs font-semibold text-foreground">
-                  Global Notification Dispatch
+                  Global notification dispatch
                 </span>
                 <p className="text-xs text-muted-foreground">
                   Turn every message on or off for all channels.
                 </p>
               </div>
               <Checkbox
-                aria-label="Global Notification Dispatch"
+                aria-label="Global notification dispatch"
                 checked={notificationsEnabled}
                 onChange={(e) => setNotificationsEnabled(e.target.checked)}
               />
@@ -249,14 +249,14 @@ export function NotificationsPanel() {
             {/* Channels Grid */}
             <div className="space-y-4 pt-1">
               <h3 className="tk-label text-muted-foreground">
-                Connected Alert Channels
+                Connected alert channels
               </h3>
 
               {/* Discord Webhook */}
               <Field data-invalid={Boolean(errors.discordWebhook)}>
                 <FieldLabel className="flex items-center gap-1.5 text-xs">
                   <ChatTextIcon className="size-3.5 text-primary" />
-                  <span>Discord Webhook URL</span>
+                  <span>Discord webhook URL</span>
                 </FieldLabel>
                 <Input
                   placeholder="https://discord.com/api/webhooks/..."
@@ -281,7 +281,7 @@ export function NotificationsPanel() {
               <Field data-invalid={Boolean(errors.slackWebhook)}>
                 <FieldLabel className="flex items-center gap-1.5 text-xs">
                   <ChatTextIcon className="size-3.5 text-primary" />
-                  <span>Slack Incoming Webhook URL</span>
+                  <span>Slack incoming webhook URL</span>
                 </FieldLabel>
                 <Input
                   placeholder="https://hooks.slack.com/services/..."
@@ -308,14 +308,14 @@ export function NotificationsPanel() {
                   <div>
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                       <PaperPlaneTiltIcon className="size-3 text-primary" />
-                      <span>Telegram Bot</span>
+                      <span>Telegram bot</span>
                     </span>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Send messages to a Telegram chat or channel.
                     </p>
                   </div>
                   <Checkbox
-                    aria-label="Telegram Bot"
+                    aria-label="Telegram bot"
                     checked={telegramEnabled}
                     onChange={(e) => setTelegramEnabled(e.target.checked)}
                     disabled={!notificationsEnabled}
@@ -325,7 +325,7 @@ export function NotificationsPanel() {
                 {telegramEnabled && (
                   <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
                     <Field data-invalid={Boolean(errors.telegramBotToken)}>
-                      <FieldLabel className="text-xs">Bot API Token</FieldLabel>
+                      <FieldLabel className="text-xs">Bot API token</FieldLabel>
                       <Input
                         type="password"
                         placeholder="1234567890:ABCdef..."
@@ -351,7 +351,7 @@ export function NotificationsPanel() {
                     </Field>
                     <Field data-invalid={Boolean(errors.telegramChatId)}>
                       <FieldLabel className="text-xs">
-                        Chat / Channel ID
+                        Chat / channel ID
                       </FieldLabel>
                       <Input
                         placeholder="-1001234567890"
@@ -410,7 +410,7 @@ export function NotificationsPanel() {
                     htmlFor="alert-webhook-secret"
                     className="text-xs"
                   >
-                    Signing Secret (optional)
+                    Signing secret (optional)
                   </FieldLabel>
                   <Input
                     id="alert-webhook-secret"
@@ -471,12 +471,12 @@ export function NotificationsPanel() {
                 {saved ? (
                   <>
                     <CheckIcon className="text-emerald-500" />
-                    <span>Notification Settings Saved</span>
+                    <span>Notification settings saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save Notification Settings</span>
+                    <span>Save notification settings</span>
                   </>
                 )}
               </Button>

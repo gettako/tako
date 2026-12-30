@@ -17,6 +17,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 import QRCode from "qrcode"
+import { formatDate } from "@/lib/adapters"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -351,7 +352,7 @@ export function ProfileSecurityTab() {
 
             <Field data-invalid={Boolean(passwordErrors.currentPassword)}>
               <FieldLabel htmlFor="current-password" className="text-xs">
-                Current Password
+                Current password
               </FieldLabel>
               <div className="relative">
                 <Input
@@ -394,7 +395,7 @@ export function ProfileSecurityTab() {
 
             <Field data-invalid={Boolean(passwordErrors.newPassword)}>
               <FieldLabel htmlFor="new-password" className="text-xs">
-                New Password
+                New password
               </FieldLabel>
               <div className="relative">
                 <Input
@@ -452,7 +453,7 @@ export function ProfileSecurityTab() {
                         ? "Weak"
                         : strengthScore === 3
                           ? "Good"
-                          : "Very Strong"}
+                          : "Very strong"}
                     </span>
                   </div>
                   <div className="grid h-1.5 w-full grid-cols-4 gap-1.5">
@@ -483,7 +484,7 @@ export function ProfileSecurityTab() {
 
             <Field data-invalid={Boolean(passwordErrors.confirmPassword)}>
               <FieldLabel htmlFor="confirm-password" className="text-xs">
-                Confirm New Password
+                Confirm new password
               </FieldLabel>
               <Input
                 id="confirm-password"
@@ -518,7 +519,7 @@ export function ProfileSecurityTab() {
                 <span>
                   {passwordStatus === "saving"
                     ? "Updating..."
-                    : "Update Password"}
+                    : "Update password"}
                 </span>
               </Button>
             </div>
@@ -530,7 +531,7 @@ export function ProfileSecurityTab() {
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                   <ShieldCheckIcon className="size-3.5 text-primary" />
-                  <span>Password Requirements</span>
+                  <span>Password requirements</span>
                 </span>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   A new password must meet all of these.
@@ -630,7 +631,7 @@ export function ProfileSecurityTab() {
             </div>
 
             <div className="border border-border bg-card/60 p-2.5 text-xs text-muted-foreground">
-              <p className="font-medium text-foreground">Credential Security</p>
+              <p className="font-medium text-foreground">Credential security</p>
               <p className="mt-0.5 text-xs leading-relaxed">
                 Changing your password signs you out on every other device.
               </p>
@@ -646,7 +647,7 @@ export function ProfileSecurityTab() {
             <div className="flex items-center gap-2">
               <ShieldIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Two-Factor Authentication (TOTP)
+                Two-factor authentication (TOTP)
               </h2>
               {currentUser.twoFactorEnabled ? (
                 <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
@@ -676,7 +677,7 @@ export function ProfileSecurityTab() {
                   onClick={() => changeTwoFactorModal(true)}
                 >
                   <QrCodeIcon />
-                  <span>View QR / Secret</span>
+                  <span>View QR / secret</span>
                 </Button>
                 <Button
                   type="button"
@@ -708,7 +709,7 @@ export function ProfileSecurityTab() {
               className="mx-auto mb-2 size-8 text-muted-foreground opacity-50"
             />
             <p className="text-xs font-medium text-foreground">
-              Two-Factor Authentication is Not Enabled
+              Two-factor authentication is not enabled
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Turn it on to also ask for a code from an authenticator app.
@@ -750,7 +751,7 @@ export function ProfileSecurityTab() {
             }}
           >
             <PlusIcon />
-            <span>Register Passkey</span>
+            <span>Register passkey</span>
           </Button>
         </div>
 
@@ -764,7 +765,7 @@ export function ProfileSecurityTab() {
               className="mx-auto mb-2 size-8 text-muted-foreground opacity-50"
             />
             <p className="text-xs font-medium text-foreground">
-              No Passkeys Registered
+              No passkeys registered
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Add a passkey from your password manager, device, phone, or
@@ -790,8 +791,10 @@ export function ProfileSecurityTab() {
                     </div>
                     <div className="space-y-0.5 font-mono text-xs text-muted-foreground">
                       <p>
-                        Registered on {passkey.createdAt} • Used:{" "}
-                        {passkey.lastUsedAt}
+                        Registered on {formatDate(passkey.createdAt)} • Used:{" "}
+                        {passkey.lastUsedAt === "Never"
+                          ? "Never"
+                          : formatDate(passkey.lastUsedAt)}
                       </p>
                     </div>
                   </div>
@@ -829,7 +832,7 @@ export function ProfileSecurityTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <QrCodeIcon className="size-4 shrink-0 text-primary" />
-              <span>Two-Factor Authentication Setup</span>
+              <span>Two-factor authentication setup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               {totpSecret
@@ -876,7 +879,7 @@ export function ProfileSecurityTab() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={qrCodeUrl}
-                    alt="Two-Factor Authentication TOTP QR Code"
+                    alt="Two-factor authentication TOTP QR code"
                     className="size-38 select-none"
                   />
                 ) : (
@@ -893,7 +896,7 @@ export function ProfileSecurityTab() {
             {/* Secret Key Display */}
             <div className="space-y-1.5">
               <span className="block text-xs font-medium text-muted-foreground">
-                Manual Entry Secret Key:
+                Manual entry secret key:
               </span>
               <div className="flex items-center justify-between border border-border bg-muted/30 px-3 py-2 font-mono text-xs">
                 <span className="font-semibold tracking-widest text-foreground">
@@ -925,7 +928,7 @@ export function ProfileSecurityTab() {
             >
               <Field data-invalid={Boolean(twoFactorErrors.verifyCode)}>
                 <FieldLabel htmlFor="totp-verify-code" className="text-xs">
-                  Verify 6-Digit Authenticator Code
+                  Verify 6-digit authenticator code
                 </FieldLabel>
                 <Input
                   id="totp-verify-code"
@@ -978,7 +981,7 @@ export function ProfileSecurityTab() {
                     verifyStatus === "success"
                   }
                 >
-                  {isSubmitting2FA ? "Verifying..." : "Verify & Activate"}
+                  {isSubmitting2FA ? "Verifying..." : "Verify & activate"}
                 </Button>
               </DialogFooter>
             </form>
@@ -1002,7 +1005,7 @@ export function ProfileSecurityTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldWarningIcon className="size-4 shrink-0" />
-              <span>Disable Two-Factor Authentication?</span>
+              <span>Disable two-factor authentication?</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Confirm with a current 6-digit TOTP code or your account password
@@ -1014,7 +1017,7 @@ export function ProfileSecurityTab() {
           <div className="space-y-3 py-2 text-xs">
             <Field>
               <FieldLabel htmlFor="disable-totp-code" className="text-xs">
-                6-Digit Authenticator Code
+                6-digit authenticator code
               </FieldLabel>
               <Input
                 id="disable-totp-code"
@@ -1031,7 +1034,7 @@ export function ProfileSecurityTab() {
 
             <Field>
               <FieldLabel htmlFor="disable-totp-password" className="text-xs">
-                Or Current Password
+                Or current password
               </FieldLabel>
               <Input
                 id="disable-totp-password"
@@ -1085,7 +1088,7 @@ export function ProfileSecurityTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FingerprintIcon className="size-4 shrink-0 text-primary" />
-              <span>Register Passkey</span>
+              <span>Register passkey</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Your browser offers the passkey managers and security keys
@@ -1154,7 +1157,7 @@ export function ProfileSecurityTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <TrashIcon className="size-4 shrink-0" />
-              <span>Remove Passkey</span>
+              <span>Remove passkey</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               After this, the passkey can no longer be used to sign in.
@@ -1188,7 +1191,7 @@ export function ProfileSecurityTab() {
               disabled={removePasskeyMutation.isPending}
               onClick={handleDeletePasskeyConfirm}
             >
-              Remove Passkey
+              Remove passkey
             </Button>
           </DialogFooter>
         </DialogContent>

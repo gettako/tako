@@ -87,7 +87,7 @@ export function NodesView() {
               ]
             : []),
           {
-            label: "Live Traffic",
+            label: "Live traffic",
             icon: BroadcastIcon,
             iconClassName: "animate-pulse text-emerald-500",
             href: "/live",
@@ -151,7 +151,7 @@ export function NodesView() {
       ) : isError ? (
         <EmptyState
           icon={HardDrivesIcon}
-          title="Failed to Load Nodes"
+          title="Failed to load nodes"
           description="Could not connect to the cluster to retrieve node status."
         />
       ) : nodes.length === 0 ? (
@@ -166,9 +166,9 @@ export function NodesView() {
       ) : filteredNodes.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}
-          title="No Matching Nodes Found"
+          title="No matching nodes found"
           description={`No nodes matched "${searchQuery}". Check the spelling or clear the filter.`}
-          actionLabel="Clear Filter"
+          actionLabel="Clear filter"
           onAction={() => setSearchQuery("")}
         />
       ) : nodesViewMode === "topology" ? (

@@ -53,9 +53,9 @@ test("names published ports that go around what protects a service", async ({
   await expect(warning("Fugu")).toBeVisible() // before saving
 
   await page.goto(url)
-  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: "Service settings" }).click()
   await page
-    .getByRole("button", { name: /Domains & Ports/ })
+    .getByRole("button", { name: /Domains & ports/ })
     .first()
     .click()
   const limit = page.locator("form", {

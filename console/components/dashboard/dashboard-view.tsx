@@ -18,7 +18,12 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useAuditLogs } from "@/hooks/use-audit"
 import { useBackupStatus } from "@/hooks/use-settings"
 import { hasBackupProblem } from "@/lib/backup-status"
-import { formatDateTime, sortNodes, sumTotalMemoryGb } from "@/lib/adapters"
+import {
+  auditActionLabel,
+  formatDateTime,
+  sortNodes,
+  sumTotalMemoryGb,
+} from "@/lib/adapters"
 import { CERTIFICATE_TONE_CLASS, describeCertificate } from "@/lib/certificate"
 import { HEALTH_META, isTrouble } from "@/lib/health-history"
 import { hasFailingContainer } from "@/lib/service-status"
@@ -158,7 +163,7 @@ function ServiceProblems({
               href={`/projects/${service.projectId}/services/${service.id}`}
               className="shrink-0 py-1 text-sm font-medium text-foreground underline underline-offset-4"
             >
-              Inspect Logs
+              Inspect logs
             </Link>
           </li>
         ))}
@@ -592,7 +597,7 @@ export function DashboardView() {
                         }
                         title={
                           <>
-                            {entry.action}
+                            {auditActionLabel(entry.action)}
                             {entry.status !== "success" && (
                               <span className="sr-only">, {entry.status}</span>
                             )}

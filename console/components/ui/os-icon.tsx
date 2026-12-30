@@ -118,7 +118,7 @@ export function OsIcon({
 
 export function DockerIcon({
   className,
-  title = "Docker Engine",
+  title = "Docker engine",
   ...props
 }: React.SVGProps<SVGSVGElement> & { title?: string }) {
   return (
