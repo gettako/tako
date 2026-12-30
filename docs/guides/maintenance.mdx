@@ -7,11 +7,11 @@ import { Nightly } from "/snippets/nightly.jsx";
 
 ## Turn it on
 
-Open **More actions** in the service header and choose **Start Maintenance**. Visitors see a page
+Open **More actions** in the service header and choose **Start maintenance**. Visitors see a page
 that says the site is under maintenance, with status `503`. The containers keep
 running, so cron jobs, workers and the terminal go on as before.
 
-Choose **End Maintenance** from the same menu to bring the site back. The time does not count as downtime in
+Choose **End maintenance** from the same menu to bring the site back. The time does not count as downtime in
 the [health history](/guides/monitoring#health-history), and no alert is sent.
 
 Published ports are not affected, see [Ports](/guides/ports).
@@ -20,7 +20,7 @@ Published ports are not affected, see [Ports](/guides/ports).
 
 <Nightly /> An admin can open the site with a special link:
 
-1. Start maintenance, then choose **Maintenance Links** from **More actions**.
+1. Start maintenance, then choose **Maintenance links** from **More actions**.
 2. Choose an HTTPS domain of the service and create a link.
 3. Open the link. Your browser now shows the real site on that domain, while
    everyone else sees the maintenance page.

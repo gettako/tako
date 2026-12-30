@@ -9,9 +9,10 @@ import {
   HardDrivesIcon,
   PushPinIcon,
   RocketLaunchIcon,
+  TrashIcon,
 } from "@phosphor-icons/react"
 
-import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { serviceStatusReason } from "@/lib/service-status"
@@ -239,7 +240,17 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
           </Link>
 
           {onDelete && (
-            <ServiceActionsMenu service={service} onDelete={onDelete} />
+            <ActionsMenu
+              label={`Actions for ${service.name}`}
+              actions={[
+                {
+                  label: "Delete service",
+                  icon: TrashIcon,
+                  onClick: () => onDelete(service.id),
+                  destructive: true,
+                },
+              ]}
+            />
           )}
         </div>
       </div>

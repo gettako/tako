@@ -633,7 +633,7 @@ export function BackupsPanel() {
             </DialogTitle>
             <DialogDescription className="space-y-2 pt-1 text-xs leading-relaxed">
               <p>You are about to restore cluster state from archive:</p>
-              <div className="truncate border-t border-border pt-3 font-mono text-xs text-foreground select-all">
+              <div className="truncate font-mono text-xs text-foreground select-all">
                 {selectedSnapshot?.filename}
               </div>
               <p className="text-xs font-medium text-destructive">

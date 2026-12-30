@@ -1,13 +1,11 @@
 "use client"
 
 import * as React from "react"
-import type { Route } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import DottedMap from "dotted-map"
 import { motion, useReducedMotion } from "motion/react"
 import {
-  ArrowsOutIcon,
   ArrowSquareOutIcon,
   CpuIcon,
   CrosshairIcon,
@@ -55,7 +53,6 @@ export interface LiveTopologyMapProps {
   isStreaming?: boolean
   mobileView?: "split" | "map" | "log"
   onMobileViewChange?: (view: "split" | "map" | "log") => void
-  fullscreenHref?: Route | string
   trafficEvents?: HttpTrafficEvent[]
   /** Credit for the country database, shown while visitor countries are on. */
   attribution?: string
@@ -77,7 +74,6 @@ export function LiveTopologyMap({
   isStreaming = true,
   mobileView,
   onMobileViewChange,
-  fullscreenHref,
   trafficEvents,
   attribution,
   onPlaceNode,
@@ -564,7 +560,7 @@ export function LiveTopologyMap({
         </div>
       </div>
 
-      {/* Top-Right: Mobile View Switcher (< md), Desktop Legend (md+), & Fullscreen Action */}
+      {/* Top-Right: Mobile View Switcher (< md), Desktop Legend (md+) */}
       <div className="absolute top-2 right-2 z-40 flex items-center gap-2 sm:top-3 sm:right-4">
         {/* Mobile Segmented View Switcher */}
         {onMobileViewChange && mobileView && (
@@ -580,20 +576,6 @@ export function LiveTopologyMap({
             onChange={onMobileViewChange}
             className="md:hidden"
           />
-        )}
-
-        {/* Direct Fullscreen Wallboard Link */}
-        {fullscreenHref && (
-          <Link href={fullscreenHref as Route} title="Fullscreen">
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-border/80 bg-background/90 hover:border-emerald-500/50 hover:bg-background"
-            >
-              <ArrowsOutIcon className="text-emerald-500" />
-              <span className="hidden sm:inline">Fullscreen</span>
-            </Button>
-          </Link>
         )}
       </div>
 
@@ -1130,77 +1112,78 @@ export function LiveTopologyMap({
         </button>
       </div>
 
-      {attribution && (
-        <div className="pointer-events-none absolute bottom-14 left-1/2 z-30 -translate-x-1/2 font-mono text-xs whitespace-nowrap text-muted-foreground/80 sm:bottom-1.5">
-          {attribution}
-        </div>
-      )}
-
-      {/* Nodes that have no position on the map yet */}
-      {unplacedNodes.length > 0 && (
-        <div className="absolute bottom-2 left-2 z-40 max-w-[60%] border border-border/80 bg-background/90 font-mono text-[10.5px] sm:bottom-3 sm:left-4 sm:max-w-sm">
-          <button
-            type="button"
-            onClick={() => setUnplacedOpen((open) => !open)}
-            aria-expanded={unplacedOpen || placingNodeId !== null}
-            className="flex min-h-9 w-full items-center gap-1.5 px-2.5 py-1 text-left sm:min-h-8"
-          >
-            <span className="size-1.5 shrink-0 bg-amber-500" />
-            <span>
-              {unplacedNodes.length}{" "}
-              {unplacedNodes.length === 1 ? "node" : "nodes"} not on the map
-            </span>
-          </button>
-          {(unplacedOpen || placingNodeId !== null) && (
-            <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 px-2.5 py-1.5">
-              {unplacedNodes.map((node) => {
-                const dot = (
-                  <span
-                    className={cn(
-                      "size-1.5 shrink-0 rounded-full",
-                      node.status === NODE_STATUS.OFFLINE
-                        ? "bg-red-500"
-                        : "bg-emerald-500"
-                    )}
-                  />
-                )
-                return onPlaceNode ? (
-                  <button
-                    key={node.id}
-                    type="button"
-                    onClick={() =>
-                      setPlacingNodeId((cur) =>
-                        cur === node.id ? null : node.id
-                      )
-                    }
-                    aria-pressed={placingNodeId === node.id}
-                    className={cn(
-                      "inline-flex min-h-9 items-center gap-1.5 hover:underline sm:min-h-8",
-                      placingNodeId === node.id
-                        ? "font-semibold text-primary"
-                        : "text-foreground"
-                    )}
-                    title="Place this node on the map"
-                  >
-                    {dot}
-                    <span className="truncate">{node.name}</span>
-                    <span className="text-muted-foreground">Place</span>
-                  </button>
-                ) : (
-                  <Link
-                    key={node.id}
-                    href={`/nodes/${node.id}`}
-                    className="inline-flex items-center gap-1.5 text-foreground hover:underline"
-                  >
-                    {dot}
-                    <span className="truncate">{node.name}</span>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Bottom left: nodes without a position yet, and the credit for the country data */}
+      <div className="pointer-events-none absolute bottom-2 left-2 z-40 flex max-w-[46%] flex-col items-start gap-1.5 sm:bottom-3 sm:left-4 sm:max-w-sm">
+        {unplacedNodes.length > 0 && (
+          <div className="pointer-events-auto max-w-full border border-border/80 bg-background/90 font-mono text-[10.5px]">
+            <button
+              type="button"
+              onClick={() => setUnplacedOpen((open) => !open)}
+              aria-expanded={unplacedOpen || placingNodeId !== null}
+              className="flex min-h-9 w-full items-center gap-1.5 px-2.5 py-1 text-left sm:min-h-8"
+            >
+              <span className="size-1.5 shrink-0 bg-amber-500" />
+              <span>
+                {unplacedNodes.length}{" "}
+                {unplacedNodes.length === 1 ? "node" : "nodes"} not on the map
+              </span>
+            </button>
+            {(unplacedOpen || placingNodeId !== null) && (
+              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 px-2.5 py-1.5">
+                {unplacedNodes.map((node) => {
+                  const dot = (
+                    <span
+                      className={cn(
+                        "size-1.5 shrink-0 rounded-full",
+                        node.status === NODE_STATUS.OFFLINE
+                          ? "bg-red-500"
+                          : "bg-emerald-500"
+                      )}
+                    />
+                  )
+                  return onPlaceNode ? (
+                    <button
+                      key={node.id}
+                      type="button"
+                      onClick={() =>
+                        setPlacingNodeId((cur) =>
+                          cur === node.id ? null : node.id
+                        )
+                      }
+                      aria-pressed={placingNodeId === node.id}
+                      className={cn(
+                        "inline-flex min-h-9 items-center gap-1.5 hover:underline sm:min-h-8",
+                        placingNodeId === node.id
+                          ? "font-semibold text-primary"
+                          : "text-foreground"
+                      )}
+                      title="Place this node on the map"
+                    >
+                      {dot}
+                      <span className="truncate">{node.name}</span>
+                      <span className="text-muted-foreground">Place</span>
+                    </button>
+                  ) : (
+                    <Link
+                      key={node.id}
+                      href={`/nodes/${node.id}`}
+                      className="inline-flex items-center gap-1.5 text-foreground hover:underline"
+                    >
+                      {dot}
+                      <span className="truncate">{node.name}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        {attribution && (
+          <p className="font-mono text-xs text-muted-foreground/80">
+            {attribution}
+          </p>
+        )}
+      </div>
 
       {(placingNodeId || placeError) && (
         <div

@@ -9,6 +9,8 @@ export interface AuditLogFilters {
   search?: string
   category?: string
   actorType?: string
+  /** Only what this user did. */
+  actorId?: string
   status?: string
 }
 

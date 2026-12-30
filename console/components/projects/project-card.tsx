@@ -5,7 +5,8 @@ import Link from "next/link"
 import { FolderIcon, StackIcon } from "@phosphor-icons/react"
 
 import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
-import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
+import { projectActions } from "@/components/projects/project-actions"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { Project } from "@/types/platform"
 
 interface ProjectCardProps {
@@ -45,10 +46,12 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
             <span className="shrink-0 border border-border bg-muted px-2 py-0.5 tk-label text-muted-foreground">
               {project.environment}
             </span>
-            <ProjectActionsMenu
-              project={project}
-              onEdit={onEdit}
-              onDelete={onDelete}
+            <ActionsMenu
+              label={`Actions for ${project.name}`}
+              actions={projectActions(
+                () => onEdit(project),
+                () => onDelete(project)
+              )}
             />
           </div>
         </div>

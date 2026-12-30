@@ -509,7 +509,7 @@ export function S3StorageSection({
 
           {deleteTarget && (
             <div className="space-y-3 py-2 text-xs">
-              <div className="border-t border-border pt-3 font-mono">
+              <div className="font-mono">
                 <div className="font-semibold text-foreground">
                   {deleteTarget.name}
                 </div>

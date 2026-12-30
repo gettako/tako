@@ -72,7 +72,7 @@ test.describe("Compose file integration and YAML validation (#4)", () => {
     // Switch to Docker Compose tab
     await page.getByRole("button", { name: "Docker Compose" }).click()
     await expect(
-      page.getByText("Compose file: auto-detected in the repository")
+      page.getByText("Deploys use this file, not the one in the repository")
     ).toBeVisible()
 
     // First Save triggers 400 YAML validation error -> displayed cleanly

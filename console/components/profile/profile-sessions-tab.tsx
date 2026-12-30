@@ -35,11 +35,7 @@ import type { UserSession } from "@/types/platform"
 
 export function ProfileSessionsTab() {
   const sessionsQuery = useSessions()
-  const {
-    data: sessions = [],
-    isPending: isSessionsPending,
-    refetch: refetchSessions,
-  } = sessionsQuery
+  const { data: sessions = [], refetch: refetchSessions } = sessionsQuery
   const revokeSessionMutation = useRevokeSession()
   const revokeAllOtherSessionsMutation = useRevokeAllOtherSessions()
 

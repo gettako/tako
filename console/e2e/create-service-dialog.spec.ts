@@ -112,7 +112,7 @@ test.describe("Create Service dialog", () => {
     await expect(
       page.getByText("not deployed", { exact: true }).first()
     ).toBeVisible()
-    for (const name of ["Start Service", "Stop Service", "Restart"]) {
+    for (const name of ["Start service", "Stop service", "Restart"]) {
       await expect(page.getByRole("button", { name })).toHaveCount(0)
     }
     expect(sent).toEqual([

@@ -14,18 +14,15 @@ import { normalizeRepositoryUrl } from "@/lib/git"
 import { toApiPortMappings } from "@/lib/ports"
 import { normalizeServiceVolumes } from "@/lib/volumes"
 import {
-  SERVICE_TYPE,
   type HealthChange,
   type ImageCheck,
   type HttpTrafficEvent,
-  type PortMapping,
   type ProjectService,
   type RestoreInto,
   type ServiceBackupConfig,
   type ServiceBackupHistory,
   type ServiceRestore,
   type ServiceRestoreTarget,
-  type ServiceVolume,
 } from "@/types/platform"
 
 export function parseWatchPathsInput(raw: string): string[] {

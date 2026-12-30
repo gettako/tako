@@ -13,10 +13,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
 import { OsIcon } from "@/components/ui/os-icon"
-import {
-  NodeActionButtons,
-  type NodeActions,
-} from "@/components/nodes/node-actions-menu"
+import { nodeActions, type NodeActions } from "@/components/nodes/node-actions"
+import { RowActions } from "@/components/ui/actions-menu"
 import { Meter } from "@/components/nodes/node-load"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeFuguShield } from "@/components/nodes/node-fugu-shield"
@@ -289,11 +287,9 @@ export function NodeTable({
 
                 {actions && (
                   <td className="px-2.5 py-3">
-                    <NodeActionButtons
-                      {...actions}
-                      node={node}
-                      busy={isBusy(node.id)}
-                      onUpdate={() => void handleUpdate(node)}
+                    <RowActions
+                      name={node.name}
+                      actions={nodeActions(node, actions)}
                     />
                   </td>
                 )}

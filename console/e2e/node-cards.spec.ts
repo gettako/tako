@@ -54,19 +54,11 @@ test("a node card keeps rare actions in its menu and needed ones in sight", asyn
   await expect(page.getByText(/^Agent offline, /)).toHaveCount(1)
 
   await page.getByRole("button", { name: "Actions for tako-master" }).click()
-  await expect(
-    page.getByRole("menuitem", { name: "Update node" })
-  ).not.toHaveAttribute("aria-disabled", "true")
-  await expect(page.getByRole("menuitem", { name: "Remove node" })).toHaveCount(
-    0
-  )
+  await expect(page.getByRole("menuitem")).toHaveText(["Edit node"])
   await page.keyboard.press("Escape")
   await expect(page.getByRole("menu")).toHaveCount(0)
 
   await page.getByRole("button", { name: "Actions for worker-offline" }).click()
-  await expect(
-    page.getByRole("menuitem", { name: "Update node" })
-  ).toHaveAttribute("aria-disabled", "true")
   await page.getByRole("menuitem", { name: "Remove node" }).click()
   await expect(page.getByRole("dialog")).toContainText("worker-offline")
   await expect(page).toHaveURL(/\/nodes$/)
@@ -93,14 +85,11 @@ test("a node card offers every action in its menu", async ({ page }) => {
   await page.goto("/nodes")
   await page.getByRole("button", { name: "Actions for worker-behind" }).click()
   await expect(page.getByRole("menuitem")).toHaveText([
-    "Update node",
-    "Edit location",
+    "Edit node",
     "Remove node",
   ])
-  await page.getByRole("menuitem", { name: "Edit location" }).click()
-  await expect(
-    page.getByRole("dialog").getByLabel("Label on the map")
-  ).toBeVisible()
+  await page.getByRole("menuitem", { name: "Edit node" }).click()
+  await expect(page.getByRole("dialog").getByLabel("Place")).toBeVisible()
 })
 
 test("the node table shows the actions as buttons in the row", async ({
@@ -109,24 +98,16 @@ test("the node table shows the actions as buttons in the row", async ({
   await showTable(page)
   await page.goto("/nodes")
   await expect(
-    page.getByRole("button", { name: "Update worker-behind" })
-  ).toBeEnabled()
-  await expect(
-    page.getByRole("button", { name: "Update worker-offline" })
-  ).toBeDisabled()
-  await expect(
-    page.getByRole("button", { name: "Remove tako-master" })
+    page.getByRole("button", { name: "Remove node tako-master" })
   ).toHaveCount(0)
 
-  await page
-    .getByRole("button", { name: "Edit location of worker-behind" })
-    .click()
+  await page.getByRole("button", { name: "Edit node worker-behind" }).click()
   const dialog = page.getByRole("dialog")
-  await expect(dialog.getByLabel("Label on the map")).toBeVisible()
+  await expect(dialog.getByLabel("Place")).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(dialog).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Remove worker-offline" }).click()
+  await page.getByRole("button", { name: "Remove node worker-offline" }).click()
   await expect(dialog).toContainText("worker-offline")
 })
 
@@ -147,7 +128,7 @@ for (const mode of ["grid", "table"]) {
     await expect(page.getByText("behind master")).toBeVisible()
     await expect(
       page.getByRole("button", {
-        name: /^(Actions for|Update|Edit location of|Remove) /,
+        name: /^(Actions for|Edit node|Remove node) /,
       })
     ).toHaveCount(0)
     await expect(
@@ -207,7 +188,7 @@ for (const view of ["grid", "table"]) {
     // Nothing is pushed out of the page or the table at the usual width of a laptop.
     await expect(
       page.getByRole("button", {
-        name: /^(Actions for|Edit location of) node-0$/,
+        name: /^(Actions for|Edit node) node-0$/,
       })
     ).toBeInViewport({ ratio: 1 })
     // A card that still moves into place takes the pointer off the shield.

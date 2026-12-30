@@ -6,7 +6,8 @@ import { EyeIcon } from "@phosphor-icons/react"
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { BanAddress } from "@/components/fugu/ban-address"
 import { AddressButton } from "@/components/fugu/address-dialog"
-import { Item, Section } from "@/components/fugu/details"
+import { Section } from "@/components/fugu/details"
+import { DetailItem } from "@/components/ui/detail-item"
 import { GeoCredit } from "@/components/fugu/geo-credit"
 import { Flag } from "@/components/ui/flag"
 import { Button } from "@/components/ui/button"
@@ -167,14 +168,14 @@ export function InspectEventDialog({
         <LoadError what="the repeats" query={repeats} />
 
         <Section title="Source">
-          <Item label="Address">
+          <DetailItem label="Address">
             <AddressButton
               address={event.clientIp}
               className="font-mono text-[13px] wrap-anywhere decoration-current"
             />
-          </Item>
+          </DetailItem>
           {event.country && (
-            <Item label="Country">
+            <DetailItem label="Country">
               <span className="flex items-center gap-2">
                 <Flag
                   src={countryFlag(event.country)}
@@ -184,31 +185,31 @@ export function InspectEventDialog({
                 />
                 {countryName(event.country)}
               </span>
-            </Item>
+            </DetailItem>
           )}
           {event.asn && (
-            <Item label="Network">
+            <DetailItem label="Network">
               <span className="wrap-anywhere">
                 AS{event.asn} {event.asOwner}
               </span>
-            </Item>
+            </DetailItem>
           )}
         </Section>
 
         <Section title="Request">
-          <Item label="Method">
+          <DetailItem label="Method">
             <Code>{event.method}</Code>
-          </Item>
-          <Item label="Host">
+          </DetailItem>
+          <DetailItem label="Host">
             <Code>{event.host}</Code>
-          </Item>
-          <Item label="Path">
+          </DetailItem>
+          <DetailItem label="Path">
             <Code>
               <Matched part={parts.path} />
             </Code>
-          </Item>
+          </DetailItem>
           {parts.query.length > 0 && (
-            <Item label="Query">
+            <DetailItem label="Query">
               <ul className="max-h-48 space-y-1 overflow-y-auto">
                 {parts.query.map((part, i) => (
                   <li key={i}>
@@ -221,17 +222,17 @@ export function InspectEventDialog({
                   </li>
                 ))}
               </ul>
-            </Item>
+            </DetailItem>
           )}
           {parts.userAgent && (
-            <Item label="User agent">
+            <DetailItem label="User agent">
               <Code>
                 <Matched part={parts.userAgent} />
               </Code>
-            </Item>
+            </DetailItem>
           )}
           {parts.unseen.length > 0 && (
-            <Item label="Not recorded">
+            <DetailItem label="Not recorded">
               <Code>
                 {parts.unseen.map((field) => (
                   <span key={field} className="mr-3">
@@ -239,16 +240,18 @@ export function InspectEventDialog({
                   </span>
                 ))}
               </Code>
-            </Item>
+            </DetailItem>
           )}
         </Section>
 
         <Section title="Decision">
           {event.action !== "blocked" && (
-            <Item label="Result">{describeFuguAction(event.action).label}</Item>
+            <DetailItem label="Result">
+              {describeFuguAction(event.action).label}
+            </DetailItem>
           )}
           {event.rules.length > 0 && (
-            <Item label="Matched">
+            <DetailItem label="Matched">
               <ul className="space-y-2">
                 {event.rules.map((rule, i) => (
                   <li key={i}>
@@ -265,19 +268,19 @@ export function InspectEventDialog({
                   </li>
                 ))}
               </ul>
-            </Item>
+            </DetailItem>
           )}
-          {profile && <Item label="Profile">{profile}</Item>}
+          {profile && <DetailItem label="Profile">{profile}</DetailItem>}
           {event.engineMs !== undefined && (
-            <Item label="Check took">
+            <DetailItem label="Check took">
               {event.engineMs < 1 ? "< 1 ms" : `${event.engineMs} ms`}
-            </Item>
+            </DetailItem>
           )}
-          <Item label="Code on the block page">
+          <DetailItem label="Code on the block page">
             <span className="font-mono text-[13px] wrap-anywhere select-all">
               {event.id}
             </span>
-          </Item>
+          </DetailItem>
         </Section>
 
         <div className="text-sm">

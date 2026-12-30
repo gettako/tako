@@ -43,6 +43,7 @@ import {
   useUpdateUserRole,
   useDeleteUser,
 } from "@/hooks/use-settings"
+import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
@@ -111,6 +112,7 @@ const INVITE_EXPIRY_OPTIONS: SelectOption[] = [
 ]
 
 export function UsersPanel() {
+  const { currentUser } = usePlatformData()
   const usersQuery = useUsers()
   const { data: users = [], isPending: isUsersPending } = usersQuery
   const invitesQuery = useUserInvites()
@@ -128,6 +130,29 @@ export function UsersPanel() {
   const [generatedInvite, setGeneratedInvite] =
     React.useState<PlatformUserInvite | null>(null)
   const [copiedTokenId, setCopiedTokenId] = React.useState<string | null>(null)
+
+  const adminCount = users.filter((user) => user.role === "admin").length
+  const changeRole = async (user: PlatformUser, role: UserRole) => {
+    if (role === user.role) return
+    const isSelf = user.id === currentUser.id
+    if (
+      isSelf &&
+      !(await confirmAction({
+        title: "Give up your admin role?",
+        description:
+          "You lose access to the settings and to all admin actions at once. Only another admin can make you an admin again.",
+        label: "Become a member",
+        destructive: true,
+      }))
+    ) {
+      return
+    }
+    updateUserRoleMutation.mutate(
+      { id: user.id, role },
+      // The whole console depends on the role, so it starts again.
+      { onSuccess: () => isSelf && window.location.assign("/") }
+    )
+  }
 
   // Deactivate user modal state
   const [userToDelete, setUserToDelete] = React.useState<PlatformUser | null>(
@@ -259,6 +284,9 @@ export function UsersPanel() {
                 ) : (
                   users.map((user) => {
                     const isOwner = user.role === "owner"
+                    // The server refuses to demote or remove them.
+                    const isLastAdmin =
+                      user.role === "admin" && adminCount === 1
                     return (
                       <tr
                         key={user.id}
@@ -292,6 +320,10 @@ export function UsersPanel() {
                               <ShieldIcon className="size-3" />
                               Owner
                             </span>
+                          ) : isLastAdmin ? (
+                            <span className="text-xs text-foreground">
+                              Admin
+                            </span>
                           ) : (
                             <SearchableSelect
                               size="sm"
@@ -299,10 +331,7 @@ export function UsersPanel() {
                               aria-label="Assigned Role"
                               value={user.role}
                               onChange={(val) =>
-                                updateUserRoleMutation.mutate({
-                                  id: user.id,
-                                  role: val as UserRole,
-                                })
+                                void changeRole(user, val as UserRole)
                               }
                               options={TABLE_ROLE_OPTIONS}
                             />
@@ -328,7 +357,7 @@ export function UsersPanel() {
                         </td>
 
                         <td className="px-4 py-3 text-right">
-                          {!isOwner && (
+                          {!isOwner && !isLastAdmin && (
                             <Button
                               type="button"
                               variant="ghost"

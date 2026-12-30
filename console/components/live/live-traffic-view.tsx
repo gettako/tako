@@ -85,6 +85,8 @@ export function LiveTrafficView() {
   const [logOpen, setLogOpen] = React.useState(true)
   React.useEffect(() => {
     if (window.localStorage.getItem("tako.live.logOpen") === "0") {
+      // The server cannot know the choice, so the page starts without it.
+      // oxlint-disable-next-line react/set-state-in-effect
       setLogOpen(false)
     }
     // A phone starts on the map; the log is one tap away.
@@ -96,6 +98,7 @@ export function LiveTrafficView() {
   const [isResizing, setIsResizing] = React.useState(false)
   React.useEffect(() => {
     const saved = Number(window.localStorage.getItem("tako.live.logHeight"))
+    // oxlint-disable-next-line react/set-state-in-effect
     if (saved > 0) setLogHeight(clampLogHeight(saved))
   }, [])
   const saveLogHeight = (height: number) => {

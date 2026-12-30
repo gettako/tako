@@ -5635,6 +5635,12 @@ paths:
               - project
               - security
               - config
+        - name: actorId
+          in: query
+          required: false
+          description: Only the entries of the user with this id.
+          schema:
+            type: string
         - name: actorType
           in: query
           required: false

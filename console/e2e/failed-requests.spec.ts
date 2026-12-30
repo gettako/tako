@@ -368,12 +368,10 @@ test("node actions that failed say so", async ({ page }) => {
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   for (const [item, message] of [
     ["Update agent", "Could not update the agent"],
-    ["Prune Docker Cache", "Could not prune the Docker cache"],
+    ["Prune Docker cache", "Could not prune the Docker cache"],
   ]) {
-    if (item === "Update agent") {
-      await page.getByRole("button", { name: "Actions" }).click()
-      await page.getByRole("menuitem", { name: item }).click()
-    } else await page.getByRole("button", { name: item }).click()
+    await page.getByRole("button", { name: "More actions" }).click()
+    await page.getByRole("menuitem", { name: item }).click()
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /^(Update|Prune)$/ })

@@ -158,27 +158,26 @@ test("traefik.yml warns of a mistake, and a restart says whether Traefik came ba
     }
   )
   const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"))
-  const restart = page.getByTitle(
-    "Restart Traefik so it reads traefik.yml again"
-  )
+  const restart = async () => {
+    await page.getByRole("button", { name: "More actions" }).click()
+    await page.getByRole("menuitem", { name: "Restart Traefik" }).click()
+  }
 
   await expect(
     page.getByText("A mistake here stops Traefik on this node")
   ).toBeVisible()
 
-  await restart.click()
+  await restart()
   await expect(dialog).toContainText("unreachable for a few seconds")
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
   await expect(dialog).toBeHidden()
   expect(restarts).toBe(0)
 
-  await restart.click()
+  await restart()
   await dialog
     .getByRole("button", { name: "Restart Traefik", exact: true })
     .click()
-  await expect(
-    page.getByRole("button", { name: "Traefik restarted" })
-  ).toBeVisible()
+  await expect(page.getByText("Traefik restarted")).toBeVisible()
   expect(restarts).toBe(1)
 
   answer = {
@@ -188,7 +187,7 @@ test("traefik.yml warns of a mistake, and a restart says whether Traefik came ba
         "Traefik did not keep running after the restart, so sites on this node are down. It said: field not found",
     },
   }
-  await restart.click()
+  await restart()
   await dialog
     .getByRole("button", { name: "Restart Traefik", exact: true })
     .click()

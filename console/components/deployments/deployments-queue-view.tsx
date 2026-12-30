@@ -21,6 +21,8 @@ import {
 } from "@/components/deployments/deployment-status"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
+import { Pager } from "@/components/ui/pager"
+import { usePageNumber } from "@/hooks/use-pages"
 import { LoadError } from "@/components/ui/load-error"
 import {
   useCancelDeploy,
@@ -39,9 +41,10 @@ export function DeploymentsQueueView() {
   const [actionError, setActionError] = React.useState<string | null>(null)
 
   const queueQuery = useDeploymentQueue()
-  const recentQuery = useRecentDeployments()
+  const [page, setPage] = usePageNumber()
+  const recentQuery = useRecentDeployments(page)
   const queue = React.useMemo(() => queueQuery.data ?? [], [queueQuery.data])
-  const recent = recentQuery.data ?? []
+  const recent = recentQuery.data?.items ?? []
   const isRefreshing = queueQuery.isFetching || recentQuery.isFetching
   const count = (query: { data?: unknown }, value: number) =>
     query.data ? value : "-"
@@ -423,20 +426,14 @@ export function DeploymentsQueueView() {
         </table>
       </div>
 
-      {recentQuery.hasNextPage && (
-        <div className="text-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-sm:min-h-11"
-            disabled={recentQuery.isFetchingNextPage}
-            onClick={() => void recentQuery.fetchNextPage()}
-          >
-            {recentQuery.isFetchingNextPage ? "Loading..." : "Show older"}
-          </Button>
-        </div>
-      )}
+      <Pager
+        page={page}
+        isLoading={recentQuery.isPlaceholderData}
+        onNewer={page > 1 ? () => setPage(page - 1) : undefined}
+        onOlder={
+          recentQuery.data?.hasOlder ? () => setPage(page + 1) : undefined
+        }
+      />
     </div>
   )
 }

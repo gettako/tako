@@ -1,33 +1,17 @@
 "use client"
 
-import { Fragment, type ComponentType, type ReactNode } from "react"
-import type { Route } from "next"
+import { type ReactNode } from "react"
 import Link from "next/link"
-import { DotsThreeIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { ActionsMenu, type Action } from "@/components/ui/actions-menu"
 import { cn } from "@/lib/utils"
 
-export interface PageHeaderAction {
-  label: string
-  icon?: ComponentType<{ className?: string }>
-  iconClassName?: string
-  onClick?: () => void
-  href?: Route
-  disabled?: boolean
+export interface PageHeaderAction extends Action {
   variant?: "default" | "outline"
   className?: string
   title?: string
-  /** Red in the "..." menu. */
-  destructive?: boolean
-  separatorBefore?: boolean
+  /** Never a button: in the "..." menu on every screen size. */
   menuOnly?: boolean
 }
 
@@ -89,55 +73,6 @@ function ActionButton({
   )
 }
 
-export function ActionsMenu({
-  actions,
-  className,
-}: {
-  actions: PageHeaderAction[]
-  className?: string
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            className={cn("shrink-0", className)}
-            aria-label="More actions"
-          >
-            <DotsThreeIcon weight="bold" />
-          </Button>
-        }
-      />
-      <DropdownMenuContent align="end" className="w-48">
-        {actions.map((action) => {
-          const Icon = action.icon
-          return (
-            <Fragment key={action.label}>
-              {action.separatorBefore && <DropdownMenuSeparator />}
-              <DropdownMenuItem
-                disabled={action.disabled}
-                onClick={action.onClick}
-                render={action.href ? <Link href={action.href} /> : undefined}
-                className={cn(
-                  "gap-2 text-xs",
-                  action.destructive &&
-                    "text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
-                )}
-              >
-                {Icon && <Icon className={action.iconClassName} />}
-                <span>{action.label}</span>
-              </DropdownMenuItem>
-            </Fragment>
-          )
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 export function PageHeader({
   title,
   description,
@@ -148,6 +83,10 @@ export function PageHeader({
   secondary = [],
   secondaryInMenu = false,
 }: PageHeaderProps) {
+  // From `sm` up the menu holds only what is not already a button beside it.
+  const inMenu = secondaryInMenu
+    ? secondary
+    : secondary.filter((action) => action.menuOnly)
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0 space-y-1">
@@ -198,15 +137,11 @@ export function PageHeader({
             <ActionButton action={{ variant: "default", ...primary }} />
           )}
           {primarySlot}
+          {inMenu.length > 0 && (
+            <ActionsMenu inHeader actions={inMenu} className="max-sm:hidden" />
+          )}
           {secondary.length > 0 && (
-            <ActionsMenu
-              actions={secondary}
-              className={cn(
-                !secondaryInMenu &&
-                  !secondary.some((action) => action.menuOnly) &&
-                  "sm:hidden"
-              )}
-            />
+            <ActionsMenu inHeader actions={secondary} className="sm:hidden" />
           )}
         </div>
       )}

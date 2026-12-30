@@ -40,7 +40,6 @@ import {
 } from "@/lib/fugu"
 import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
-import { cn } from "@/lib/utils"
 import type {
   FuguEvent,
   FuguExclusion,

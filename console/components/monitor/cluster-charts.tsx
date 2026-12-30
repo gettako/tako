@@ -14,7 +14,6 @@ import { ClusterNode } from "@/types/platform"
 import { sumTotalMemoryGb } from "@/lib/adapters"
 import { useClusterMetrics } from "@/hooks/use-monitoring"
 
-const CLUSTER_METRICS_POLL_MS = 10_000
 import {
   buildChartArea,
   buildChartLine,
@@ -43,44 +42,38 @@ export function ClusterCharts({
   isStreaming = true,
 }: ClusterChartsProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
-  const [data, setData] = React.useState<MetricPoint[]>([])
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
   const { data: clusterMetrics, isPending: isMetricsPending } =
     useClusterMetrics(range, isStreaming)
 
-  React.useEffect(() => {
-    if (clusterMetrics && clusterMetrics.length > 0) {
-      const totalMem = sumTotalMemoryGb(nodes)
-      const mapped: MetricPoint[] = clusterMetrics.map((p) => {
-        const d = new Date(p.time)
-        const timeStr = !isNaN(d.getTime())
-          ? d.toTimeString().slice(0, 5)
-          : p.time
-        const ramPercent =
-          p.memoryPercent ||
-          Math.min(100, Math.round((p.memory / (totalMem * 1024)) * 100))
-        let ramGb = Number((p.memory / 1024).toFixed(1))
-        if (totalMem > 0 && ramGb > totalMem && ramPercent > 0) {
-          ramGb = Number(((totalMem * ramPercent) / 100).toFixed(1))
-        }
-        const rxMb = Number((p.networkRx / 1024).toFixed(1))
-        const txMb = Number((p.networkTx / 1024).toFixed(1))
-        const diskPercent = p.diskPercent ?? 0
-        return {
-          time: timeStr,
-          cpu: Math.max(0, Math.min(100, Math.round(p.cpu * 10) / 10)),
-          ramGb,
-          ramPercent,
-          rxMb,
-          txMb,
-          diskPercent,
-        }
-      })
-      if (mapped.length > 0) {
-        setData(mapped)
+  const data = React.useMemo((): MetricPoint[] => {
+    const totalMem = sumTotalMemoryGb(nodes)
+    return (clusterMetrics ?? []).map((p) => {
+      const d = new Date(p.time)
+      const timeStr = !isNaN(d.getTime())
+        ? d.toTimeString().slice(0, 5)
+        : p.time
+      const ramPercent =
+        p.memoryPercent ||
+        Math.min(100, Math.round((p.memory / (totalMem * 1024)) * 100))
+      let ramGb = Number((p.memory / 1024).toFixed(1))
+      if (totalMem > 0 && ramGb > totalMem && ramPercent > 0) {
+        ramGb = Number(((totalMem * ramPercent) / 100).toFixed(1))
       }
-    }
+      const rxMb = Number((p.networkRx / 1024).toFixed(1))
+      const txMb = Number((p.networkTx / 1024).toFixed(1))
+      const diskPercent = p.diskPercent ?? 0
+      return {
+        time: timeStr,
+        cpu: Math.max(0, Math.min(100, Math.round(p.cpu * 10) / 10)),
+        ramGb,
+        ramPercent,
+        rxMb,
+        txMb,
+        diskPercent,
+      }
+    })
   }, [clusterMetrics, nodes])
 
   const handleRangeChange = (newRange: TimeRange) => {

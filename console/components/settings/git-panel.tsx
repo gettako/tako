@@ -5,7 +5,6 @@ import {
   ArrowSquareOutIcon,
   ArrowsClockwiseIcon,
   CheckCircleIcon,
-  DotsThreeIcon,
   GitBranchIcon,
   PlusIcon,
   ShieldWarningIcon,
@@ -29,12 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { usePlatformData } from "@/context/platform-data-context"
 import { STORAGE_KEYS } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -140,6 +134,8 @@ export function GitPanel() {
 
     if (setupAction === "installed" || installationId) {
       // Only an app with Redirect on update returns here after a change.
+      // This runs once, on the way back from GitHub.
+      // oxlint-disable-next-line react/set-state-in-effect
       if (params.getAll("setup_action").includes("update")) hideReturnNote()
       void runSync().then((synced) => {
         if (!synced) return
@@ -331,39 +327,24 @@ export function GitPanel() {
                     <PlusIcon />
                     Add account
                   </a>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          title="More actions"
-                          aria-label="More actions for Git"
-                          className="text-muted-foreground"
-                        />
-                      }
-                    >
-                      <DotsThreeIcon weight="bold" className="size-4" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem
-                        onClick={() => setConnectModalOpen(true)}
-                      >
-                        <PlusIcon className="size-3.5" />
-                        Connect Provider
-                      </DropdownMenuItem>
-                      {/* All accounts are on one app, so this is not an action of a single row. */}
-                      <DropdownMenuItem
-                        onClick={() =>
-                          setProviderToDisconnect(primaryAppProvider)
-                        }
-                        className="text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
-                      >
-                        <TrashIcon className="size-3.5" />
-                        Disconnect GitHub App
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  {/* All accounts are on one app, so disconnecting is not an action of a single row. */}
+                  <ActionsMenu
+                    label="More actions for Git"
+                    actions={[
+                      {
+                        label: "Connect provider",
+                        icon: PlusIcon,
+                        onClick: () => setConnectModalOpen(true),
+                      },
+                      {
+                        label: "Disconnect GitHub App",
+                        icon: TrashIcon,
+                        onClick: () =>
+                          setProviderToDisconnect(primaryAppProvider),
+                        destructive: true,
+                      },
+                    ]}
+                  />
                 </>
               ) : (
                 <Button
@@ -373,7 +354,7 @@ export function GitPanel() {
                   onClick={() => setConnectModalOpen(true)}
                 >
                   <PlusIcon />
-                  <span>Connect Provider</span>
+                  <span>Connect provider</span>
                 </Button>
               )}
             </div>

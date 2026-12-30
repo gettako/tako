@@ -11,17 +11,18 @@ import { usePlatformData } from "@/context/platform-data-context"
 export function LoginView() {
   const router = useRouter()
   const { status } = usePlatformData()
-  const [host, setHost] = React.useState("")
+  // Not known while the page is rendered on the server.
+  const host = React.useSyncExternalStore(
+    () => () => {},
+    () => window.location.host,
+    () => ""
+  )
 
   React.useEffect(() => {
     if (status === "authenticated") {
       router.replace("/dashboard")
     }
   }, [status, router])
-
-  React.useEffect(() => {
-    setHost(window.location.host)
-  }, [])
 
   return (
     <div className="grid min-h-svh bg-[var(--tk-panel-frame)] lg:grid-cols-2">

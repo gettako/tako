@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { getClusterMetrics } from "@/services/monitoring.service"
 
 export const monitoringKeys = {
@@ -14,5 +14,6 @@ export function useClusterMetrics(range = "1h", polling = true) {
     queryKey: monitoringKeys.clusterMetrics(range),
     queryFn: () => getClusterMetrics(range),
     refetchInterval: () => (polling ? 15000 : false),
+    placeholderData: keepPreviousData,
   })
 }

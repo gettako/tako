@@ -15,7 +15,7 @@ import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { CARotationDialog } from "@/components/nodes/ca-rotation-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
-import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
+import { EditNodeDialog } from "@/components/nodes/edit-node-dialog"
 import { NodeTable } from "@/components/nodes/node-table"
 import { NodeTopology } from "@/components/nodes/node-topology"
 import { OtaProgress } from "@/components/settings/ota-progress"
@@ -42,15 +42,13 @@ export function NodesView() {
   const [nodeToDelete, setNodeToDelete] = React.useState<ClusterNode | null>(
     null
   )
-  const [nodeToLocate, setNodeToLocate] = React.useState<ClusterNode | null>(
-    null
-  )
+  const [nodeToEdit, setNodeToEdit] = React.useState<ClusterNode | null>(null)
   const isAdmin =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const actions = isAdmin
     ? {
         onUpdate: (n: ClusterNode) => nodeUpdate.start(n.id),
-        onEditLocation: setNodeToLocate,
+        onEdit: setNodeToEdit,
         onDelete: setNodeToDelete,
       }
     : undefined
@@ -199,11 +197,11 @@ export function NodesView() {
       )}
 
       <AddNodeDialog open={addNodeOpen} onOpenChange={setAddNodeOpen} />
-      {nodeToLocate && (
-        <NodeLocationDialog
-          node={nodeToLocate}
+      {nodeToEdit && (
+        <EditNodeDialog
+          node={nodeToEdit}
           open
-          onOpenChange={(open) => !open && setNodeToLocate(null)}
+          onOpenChange={(open) => !open && setNodeToEdit(null)}
         />
       )}
       <DeleteNodeDialog

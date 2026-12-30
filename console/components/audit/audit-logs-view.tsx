@@ -18,10 +18,10 @@ import { CodeHighlighter } from "@/components/ui/code-highlighter"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DetailItem } from "@/components/ui/detail-item"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FilterBar } from "@/components/ui/filter-bar"
 import {
@@ -29,14 +29,21 @@ import {
   type SelectOption,
 } from "@/components/ui/searchable-select"
 import { formatDateTime } from "@/lib/adapters"
+import { Pager } from "@/components/ui/pager"
 import { LoadError } from "@/components/ui/load-error"
-import { useAuditLogPages } from "@/hooks/use-audit"
+import { usePageNumber } from "@/hooks/use-pages"
+import { useAuditLogPage } from "@/hooks/use-audit"
 import { failureMessage } from "@/lib/failure"
 import { auditLogsToCsv, getAllAuditLogs } from "@/services/audit.service"
 import { cn } from "@/lib/utils"
 import { AuditLogEntry } from "@/types/platform"
 
-// The line of the search field beside the filters.
+function ActorIcon({ type }: { type: AuditLogEntry["actor"]["type"] }) {
+  const Icon =
+    type === "user" ? UserIcon : type === "agent" ? HardDrivesIcon : ShieldIcon
+  return <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+}
+
 export function AuditLogsView() {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedCategory, setSelectedCategory] = React.useState("all")
@@ -63,8 +70,9 @@ export function AuditLogsView() {
     status: chosen(selectedStatus),
   }
   const isFiltered = Object.values(filters).some(Boolean)
-  const query = useAuditLogPages(filters)
-  const entries = query.data ?? []
+  const [page, setPage] = usePageNumber(JSON.stringify(filters))
+  const query = useAuditLogPage(filters, page)
+  const entries = query.data?.items ?? []
 
   const categoryOptions: SelectOption[] = [
     { value: "all", label: "All Categories" },
@@ -176,7 +184,12 @@ export function AuditLogsView() {
     )
   }
 
-  if (query.data?.length === 0 && !isFiltered && !query.isPlaceholderData) {
+  if (
+    entries.length === 0 &&
+    page === 1 &&
+    !isFiltered &&
+    !query.isPlaceholderData
+  ) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -332,13 +345,7 @@ export function AuditLogsView() {
                     {/* Actor */}
                     <td className="hidden px-4 py-3 md:table-cell">
                       <div className="flex items-center gap-1.5 text-muted-foreground">
-                        {entry.actor.type === "user" ? (
-                          <UserIcon className="size-3.5 shrink-0" />
-                        ) : entry.actor.type === "agent" ? (
-                          <HardDrivesIcon className="size-3.5 shrink-0" />
-                        ) : (
-                          <ShieldIcon className="size-3.5 shrink-0" />
-                        )}
+                        <ActorIcon type={entry.actor.type} />
                         <span
                           className="max-w-[160px] truncate text-foreground"
                           title={entry.actor.name}
@@ -390,100 +397,73 @@ export function AuditLogsView() {
         </div>
       )}
 
-      {entries.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span>
-            {query.hasNextPage ? "Latest" : "All"} {entries.length}{" "}
-            {isFiltered ? "matching entries" : "entries"}
-          </span>
-          {query.hasNextPage && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={query.isFetchingNextPage}
-              onClick={() => void query.fetchNextPage()}
-            >
-              {query.isFetchingNextPage ? "Loading..." : "Show older entries"}
-            </Button>
-          )}
-        </div>
-      )}
+      <Pager
+        page={page}
+        isLoading={query.isPlaceholderData}
+        onNewer={page > 1 ? () => setPage(page - 1) : undefined}
+        onOlder={query.data?.hasOlder ? () => setPage(page + 1) : undefined}
+      />
 
       {/* Inspect Audit Entry Dialog */}
       <Dialog
         open={selectedEntry !== null}
         onOpenChange={(open) => !open && setSelectedEntry(null)}
       >
-        <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-          <DialogHeader className="shrink-0 border-b border-border p-5 pr-12 pb-4">
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ScrollIcon className="size-4 shrink-0 text-primary" />
-              <span className="truncate">
-                Audit Record: {selectedEntry?.action}
+              <span className="min-w-0 break-words">
+                {selectedEntry?.action}
               </span>
             </DialogTitle>
-            <DialogDescription className="font-mono text-xs">
-              Event ID: {selectedEntry?.id} • Timestamp:{" "}
-              {selectedEntry?.timestamp}
-            </DialogDescription>
           </DialogHeader>
 
           {selectedEntry && (
-            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
-              <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 font-mono">
-                <div>
-                  <span className="text-muted-foreground">Category:</span>
-                  <div className="tk-label text-foreground">
-                    {selectedEntry.category}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-muted-foreground">Status:</span>
-                  <div
-                    className={cn(
-                      "tk-label",
-                      selectedEntry.status === "success"
-                        ? "text-emerald-500"
-                        : "text-destructive"
-                    )}
-                  >
-                    {selectedEntry.status}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-muted-foreground">Actor:</span>
-                  <div className="text-foreground">
-                    {selectedEntry.actor.name} ({selectedEntry.actor.type})
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-muted-foreground">
-                    Target Resource:
-                  </span>
-                  <div className="text-foreground">{selectedEntry.target}</div>
-                </div>
-              </div>
-
-              <div>
-                <span className="font-mono text-xs font-semibold text-foreground">
-                  Event Description & Payload
-                </span>
-                <p className="mt-1 border-t border-border pt-3 text-xs leading-relaxed text-foreground">
+            <div className="min-w-0 space-y-4 text-sm">
+              {selectedEntry.details && (
+                <p className="wrap-anywhere text-foreground">
                   {selectedEntry.details}
                 </p>
-              </div>
+              )}
 
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="tk-label text-muted-foreground">
-                    Event details
+              <dl className="space-y-3 sm:space-y-2">
+                <DetailItem label="Result">
+                  <span
+                    className={cn(
+                      selectedEntry.status !== "success" && "text-destructive"
+                    )}
+                  >
+                    {selectedEntry.status === "success"
+                      ? "Succeeded"
+                      : "Failed"}
                   </span>
-                </div>
+                </DetailItem>
+                <DetailItem label="By">
+                  <span className="inline-flex max-w-full items-center gap-1.5">
+                    <ActorIcon type={selectedEntry.actor.type} />
+                    <span className="wrap-anywhere">
+                      {selectedEntry.actor.name}
+                    </span>
+                  </span>
+                </DetailItem>
+                <DetailItem label="Target">
+                  <span className="font-mono text-xs wrap-anywhere">
+                    {selectedEntry.target}
+                  </span>
+                </DetailItem>
+                <DetailItem label="Category">
+                  <span className="capitalize">{selectedEntry.category}</span>
+                </DetailItem>
+                <DetailItem label="Time">
+                  <span title={selectedEntry.timestamp}>
+                    {formatDateTime(selectedEntry.timestamp)}
+                  </span>
+                </DetailItem>
+              </dl>
 
+              <section className="space-y-2">
+                <h3 className="font-medium text-foreground">Event details</h3>
                 <CodeHighlighter
                   language="json"
                   code={JSON.stringify({ ...selectedEntry }, null, 2)}
@@ -491,7 +471,7 @@ export function AuditLogsView() {
                   showCopy={true}
                   showLineNumbers={true}
                 />
-              </div>
+              </section>
             </div>
           )}
         </DialogContent>

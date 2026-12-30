@@ -7,9 +7,7 @@ import {
   ArrowLeftIcon,
   FolderIcon,
   MagnifyingGlassIcon,
-  PencilSimpleIcon,
   StackIcon,
-  TrashIcon,
   PlusIcon,
 } from "@phosphor-icons/react"
 
@@ -20,6 +18,7 @@ import { CreateServiceDialog } from "@/components/services/create-service-dialog
 import { CreateServiceDropdown } from "@/components/services/create-service-dropdown"
 import { ServiceCard } from "@/components/services/service-card"
 import { ServiceTable } from "@/components/services/service-table"
+import { projectActions } from "@/components/projects/project-actions"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FilterBar } from "@/components/ui/filter-bar"
 import { SearchableSelect } from "@/components/ui/searchable-select"
@@ -155,19 +154,10 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           </span>
         }
         secondaryInMenu
-        secondary={[
-          {
-            label: "Edit project",
-            icon: PencilSimpleIcon,
-            onClick: () => setEditDialogOpen(true),
-          },
-          {
-            label: "Delete project",
-            icon: TrashIcon,
-            onClick: () => setDeleteDialogOpen(true),
-            destructive: true,
-          },
-        ]}
+        secondary={projectActions(
+          () => setEditDialogOpen(true),
+          () => setDeleteDialogOpen(true)
+        )}
         primarySlot={
           <CreateServiceDropdown
             onSelectType={(type) => {

@@ -74,27 +74,47 @@ for (const { role, count } of [
   })
 }
 
-test("the console says why the last admin cannot become a member", async ({
+test("the only admin has no role to change, and giving it up asks first", async ({
   page,
 }) => {
   await mockApi(page, { authenticated: true })
   const admin = { ...MOCK_USER, role: "admin" }
+  const other = {
+    ...admin,
+    id: "user-2",
+    name: "Robin",
+    email: "robin@example.com",
+  }
+  let users = [admin, { ...other, role: "member" }]
+  const roles: unknown[] = []
   await signInAs(page, "admin")
   await page.route("**/api/v1/auth/users", (route) =>
-    route.fulfill({ json: [admin] })
+    route.fulfill({ json: users })
   )
-  await page.route(`**/api/v1/auth/users/${admin.id}/role`, (route) =>
-    route.fulfill({
-      status: 409,
-      json: {
-        error: "this is the only admin: make someone else an admin first",
-      },
-    })
-  )
+  await page.route(`**/api/v1/auth/users/${admin.id}/role`, (route) => {
+    roles.push(route.request().postDataJSON())
+    return route.fulfill({ json: { ...admin, role: "member" } })
+  })
   await page.goto("/settings#users")
   const row = page.getByRole("row").filter({ hasText: admin.email })
-  await row.getByLabel("Assigned Role").click()
-  await page.getByRole("option", { name: /Member/ }).click()
-  await expect(page.getByText(/this is the only admin/)).toBeVisible()
-  await expect(row).toContainText("Admin")
+  await expect(row.getByText("Admin", { exact: true })).toBeVisible()
+  await expect(row.getByLabel("Assigned Role")).toHaveCount(0)
+  await expect(row.getByTitle("Deactivate user")).toHaveCount(0)
+  await expect(page.getByLabel("Assigned Role")).toHaveCount(1)
+
+  users = [admin, other]
+  await page.reload()
+  const dialog = page.getByRole("dialog", { name: "Give up your admin role?" })
+  const demote = async () => {
+    await row.getByLabel("Assigned Role").click()
+    await page.getByRole("option", { name: /Member/ }).click()
+  }
+  await demote()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(roles).toEqual([])
+  await demote()
+  await dialog.getByRole("button", { name: "Become a member" }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  expect(roles).toEqual([{ role: "member" }])
 })

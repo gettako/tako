@@ -1,25 +1,30 @@
 "use client"
 
 import * as React from "react"
-import { MapPinIcon } from "@phosphor-icons/react"
+import { PencilSimpleIcon } from "@phosphor-icons/react"
 
 import { LocationPinPicker } from "@/components/nodes/location-pin-picker"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
-import { useClearNodeLocation, useSetNodeLocation } from "@/hooks/use-nodes"
+import {
+  useClearNodeLocation,
+  useSetNodeLocation,
+  useUpdateNode,
+} from "@/hooks/use-nodes"
 import { confirmAction } from "@/lib/confirm"
 import { parseNodeLocation, type NodeLocationForm } from "@/lib/node-location"
 import { cn } from "@/lib/utils"
 import type { ClusterNode } from "@/types/platform"
+
+const MAX_NAME = 64
 
 function formFor(node: ClusterNode): NodeLocationForm {
   return {
@@ -35,22 +40,23 @@ function formFor(node: ClusterNode): NodeLocationForm {
   }
 }
 
-interface NodeLocationDialogProps {
+interface EditNodeDialogProps {
   node: ClusterNode
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-/** Name and position of a node on the Live map. Nothing is looked up. */
-export function NodeLocationDialog({
+/** The name of a node, and its place on the Live map. */
+export function EditNodeDialog({
   node,
   open,
   onOpenChange,
-}: NodeLocationDialogProps) {
+}: EditNodeDialogProps) {
   const { refresh } = usePlatformData()
   const placed =
     typeof node.location.lat === "number" && !node.location.automatic
   const manual = placed || Boolean(node.location.city)
+  const [name, setName] = React.useState(node.name)
   const [form, setForm] = React.useState<NodeLocationForm>(() => formFor(node))
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof NodeLocationForm, string>>
@@ -58,13 +64,16 @@ export function NodeLocationDialog({
   const [submitError, setSubmitError] = React.useState<string | null>(null)
   const setLocation = useSetNodeLocation()
   const clearLocation = useClearNodeLocation()
-  const busy = setLocation.isPending || clearLocation.isPending
+  const rename = useUpdateNode()
+  const isSaving = rename.isPending || setLocation.isPending
+  const busy = isSaving || clearLocation.isPending
 
   // Start from the saved values each time the dialog opens.
   const [wasOpen, setWasOpen] = React.useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
+      setName(node.name)
       setForm(formFor(node))
       setErrors({})
       setSubmitError(null)
@@ -95,40 +104,58 @@ export function NodeLocationDialog({
       setErrors(parsed.errors)
       return
     }
+    // Only what changed: a new name must not fix a place that was found automatically.
+    const saved = formFor(node)
+    const isMoved = (["city", "latitude", "longitude"] as const).some(
+      (key) => form[key] !== saved[key]
+    )
+    let renamed = false
     try {
-      await setLocation.mutateAsync({
-        id: node.id,
-        city: parsed.city,
-        ...(parsed.latitude !== null && parsed.longitude !== null
-          ? { latitude: parsed.latitude, longitude: parsed.longitude }
-          : {}),
-      })
+      if (name.trim() !== node.name) {
+        await rename.mutateAsync({
+          id: node.id,
+          updates: { name: name.trim() },
+        })
+        renamed = true
+      }
+      if (isMoved)
+        await setLocation.mutateAsync({
+          id: node.id,
+          city: parsed.city,
+          ...(parsed.latitude !== null && parsed.longitude !== null
+            ? { latitude: parsed.latitude, longitude: parsed.longitude }
+            : {}),
+        })
       await refresh()
       onOpenChange(false)
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Could not save")
+      const reason = err instanceof Error ? err.message : "Could not save"
+      setSubmitError(
+        renamed ? `The name is saved, the place is not: ${reason}` : reason
+      )
     }
   }
 
   const remove = async () => {
     const confirmed = await confirmAction({
       title: `Reset the location of ${node.name}?`,
-      description: "The label and position you set are deleted.",
+      description: "The place and position you set are deleted.",
       label: "Reset location",
       destructive: true,
     })
     if (!confirmed) return
     try {
       await clearLocation.mutateAsync(node.id)
+      setForm({ city: "", latitude: "", longitude: "" })
+      setErrors({})
       await refresh()
-      onOpenChange(false)
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Could not remove")
     }
   }
 
   const fields = [
-    ["city", "Label on the map", node.name],
+    ["city", "Place", "Sydney office"],
     ["latitude", "Latitude", "-2.2136"],
     ["longitude", "Longitude", "113.9213"],
   ] as const
@@ -139,17 +166,30 @@ export function NodeLocationDialog({
         <form onSubmit={save} noValidate className="space-y-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <MapPinIcon className="size-4 shrink-0 text-primary" />
-              <span className="min-w-0 break-words">
-                Map label and location
-              </span>
+              <PencilSimpleIcon className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">Edit node</span>
             </DialogTitle>
-            <DialogDescription className="text-xs">
-              The label is the name shown for {node.name} on the Live map. Until
-              you place it, the pin sits at the country of the node's public IP,
-              looked up on this server.
-            </DialogDescription>
           </DialogHeader>
+
+          <label className="block text-xs">
+            <span className="font-medium text-foreground">Name</span>
+            <Input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                setSubmitError(null)
+              }}
+              placeholder={node.hostname || node.id}
+              maxLength={MAX_NAME}
+              disabled={busy}
+              className="mt-1"
+            />
+            {node.hostname && (
+              <span className="mt-1 block text-muted-foreground">
+                Leave it empty to show the hostname.
+              </span>
+            )}
+          </label>
 
           <LocationPinPicker
             value={picked}
@@ -221,7 +261,7 @@ export function NodeLocationDialog({
               <span className="max-sm:hidden" />
             )}
             <Button type="submit" disabled={busy}>
-              {setLocation.isPending ? "Saving..." : "Save"}
+              {isSaving ? "Saving..." : "Save"}
             </Button>
           </DialogFooter>
         </form>

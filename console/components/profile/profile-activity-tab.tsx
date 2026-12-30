@@ -8,16 +8,18 @@ import { Button } from "@/components/ui/button"
 import { Timeline, TimelineItem } from "@/components/ui/timeline"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatDateTime } from "@/lib/adapters"
-import { useAuditLogs } from "@/hooks/use-audit"
+import { useAuditLogPage } from "@/hooks/use-audit"
+import { usePageNumber } from "@/hooks/use-pages"
+import { Pager } from "@/components/ui/pager"
 
 export function ProfileActivityTab() {
   const { currentUser } = usePlatformData()
-  const { data: auditLogs = [], isPending, error } = useAuditLogs()
-
-  // The API cannot filter by actor: this only sees the latest entries of everyone.
-  const operatorLogs = auditLogs
-    .filter((log) => log.actor.id === currentUser.id)
-    .slice(0, 10)
+  const [page, setPage] = usePageNumber()
+  const { data, isPending, isPlaceholderData, error } = useAuditLogPage(
+    { actorId: currentUser.id },
+    page
+  )
+  const logs = data?.items ?? []
 
   return (
     <div className="space-y-6">
@@ -30,9 +32,6 @@ export function ProfileActivityTab() {
                 Your activity
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Your latest entries in the audit log.
-            </p>
           </div>
 
           <Link href="/audit-logs">
@@ -48,17 +47,13 @@ export function ProfileActivityTab() {
           <p role="alert" className="text-xs text-destructive">
             The audit log could not be read: {error.message}
           </p>
-        ) : operatorLogs.length === 0 ? (
+        ) : logs.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted-foreground">
-            {isPending
-              ? "Loading..."
-              : auditLogs.length === 0
-                ? "No activity yet."
-                : `None of the latest ${auditLogs.length} audit log entries are yours.`}
+            {isPending ? "Loading..." : "No activity yet."}
           </div>
         ) : (
           <Timeline>
-            {operatorLogs.map((log) => (
+            {logs.map((log) => (
               <TimelineItem
                 key={log.id}
                 dotClass={
@@ -80,6 +75,12 @@ export function ProfileActivityTab() {
             ))}
           </Timeline>
         )}
+        <Pager
+          page={page}
+          isLoading={isPlaceholderData}
+          onNewer={page > 1 ? () => setPage(page - 1) : undefined}
+          onOlder={data?.hasOlder ? () => setPage(page + 1) : undefined}
+        />
       </div>
     </div>
   )

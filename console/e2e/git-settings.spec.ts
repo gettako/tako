@@ -192,7 +192,7 @@ test("accepts the state it sent to GitHub, once", async ({ page }) => {
   })
   await page.goto("/settings#git")
   await page.getByRole("button", { name: "More actions for Git" }).click()
-  await page.getByRole("menuitem", { name: "Connect Provider" }).click()
+  await page.getByRole("menuitem", { name: "Connect provider" }).click()
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Personal Account" })
@@ -295,7 +295,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
   }
 
   await page.goto("/settings#git")
-  await page.getByRole("button", { name: "Connect Provider" }).click()
+  await page.getByRole("button", { name: "Connect provider" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("button", { name: "Personal Account" }).click()
   await dialog.locator("button[type=submit]").click()

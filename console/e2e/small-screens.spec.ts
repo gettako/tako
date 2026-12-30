@@ -106,11 +106,11 @@ test("a phone keeps the rarer service actions in a menu", async ({ page }) => {
   await page.getByRole("button", { name: "More actions" }).click()
   const menu = page.getByRole("menu")
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Start Maintenance",
-    "Stop Service",
+    "Start maintenance",
+    "Stop service",
   ])
   await expect(
-    menu.getByRole("menuitem", { name: "Stop Service" })
+    menu.getByRole("menuitem", { name: "Stop service" })
   ).toHaveClass(/text-destructive/)
 })
 

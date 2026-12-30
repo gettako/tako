@@ -38,7 +38,7 @@ import {
 } from "@/hooks/use-services"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
-import type { ApiCronJob, ApiCronRun } from "@/lib/api"
+import type { ApiCronJob } from "@/lib/api"
 import type { ProjectService } from "@/types/platform"
 import { cn } from "@/lib/utils"
 

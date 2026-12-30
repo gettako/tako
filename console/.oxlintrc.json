@@ -6,8 +6,25 @@
   },
   "rules": {
     "react/set-state-in-effect": "warn",
-    "jsx-a11y/control-has-associated-label": "warn",
-    "jsx-a11y/label-has-associated-control": "warn",
+    "jsx-a11y/control-has-associated-label": [
+      "warn",
+      {
+        "ignoreElements": [
+          "td",
+          "audio",
+          "canvas",
+          "embed",
+          "input",
+          "textarea",
+          "tr",
+          "video"
+        ]
+      }
+    ],
+    "jsx-a11y/label-has-associated-control": [
+      "warn",
+      { "controlComponents": ["Checkbox"], "depth": 4 }
+    ],
     "no-unused-vars": "warn"
   },
   "overrides": [

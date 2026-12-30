@@ -31,10 +31,6 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
-import {
-  SearchableSelect,
-  SelectOption,
-} from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useAddPasskey, usePasskeys, useRemovePasskey } from "@/hooks/use-auth"
 import { useZodForm } from "@/hooks/use-zod-form"
@@ -874,7 +870,7 @@ export function ProfileSecurityTab() {
             className={cn("space-y-4 py-2 text-xs", !totpSecret && "hidden")}
           >
             {/* Themed QR Code Display */}
-            <div className="flex flex-col items-center justify-center border-t border-border pt-3">
+            <div className="flex flex-col items-center justify-center">
               <div className="flex size-44 items-center justify-center border border-border bg-white p-2.5">
                 {qrCodeUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

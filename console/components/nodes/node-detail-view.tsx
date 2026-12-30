@@ -14,7 +14,6 @@ import {
   ArrowClockwiseIcon,
   ArrowLeftIcon,
   ArrowSquareOutIcon,
-  CaretDownIcon,
   CheckCircleIcon,
   CheckIcon,
   CopyIcon,
@@ -29,6 +28,7 @@ import {
   StackIcon,
   TrashIcon,
   CircleNotchIcon,
+  BroomIcon,
 } from "@phosphor-icons/react"
 
 import { Meter } from "@/components/nodes/node-load"
@@ -39,10 +39,9 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { DrainNodeDialog } from "@/components/nodes/drain-node-dialog"
 import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
-import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
+import { EditNodeDialog } from "@/components/nodes/edit-node-dialog"
 import { DeployLimitsDialog } from "@/components/nodes/deploy-limits-dialog"
 import { NodeReportDialog } from "@/components/nodes/node-report-dialog"
-import { RenameNodeDialog } from "@/components/nodes/rename-node-dialog"
 import {
   NodeMetricsCharts,
   TimeRangePicker,
@@ -50,13 +49,8 @@ import {
 } from "@/components/nodes/node-metrics-charts"
 import { NodeFuguTab } from "@/components/nodes/node-fugu-tab"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { ActionsMenu, type Action } from "@/components/ui/actions-menu"
+import { useReloadNodeTraefik } from "@/hooks/use-domain"
 import { undrainNode } from "@/services/nodes.service"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
@@ -132,6 +126,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const { data: systemVersion } = useSystemVersion()
   const restartAgentMutation = useRestartNodeAgent()
   const pruneDiskMutation = usePruneNodeDisk()
+  const restartTraefik = useReloadNodeTraefik(nodeId)
+  const [traefikRestarted, setTraefikRestarted] = React.useState(false)
 
   const { nodes, services, currentUser, updateService, deleteNode, refresh } =
     usePlatformData()
@@ -149,8 +145,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [enrollDialogOpen, setEnrollDialogOpen] = React.useState(false)
   const [range, setRange] = React.useState<TimeRange>("1h")
-  const [locationDialogOpen, setLocationDialogOpen] = React.useState(false)
-  const [renameDialogOpen, setRenameDialogOpen] = React.useState(false)
+  const [editDialogOpen, setEditDialogOpen] = React.useState(false)
   const [reportDialogOpen, setReportDialogOpen] = React.useState(false)
   const [limitsDialogOpen, setLimitsDialogOpen] = React.useState(false)
   const [drainDialogOpen, setDrainDialogOpen] = React.useState(false)
@@ -270,6 +265,29 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     }
   }
 
+  /** Says whether Traefik came back. */
+  const handleRestartTraefik = async () => {
+    const confirmed = await confirmAction({
+      title: `Restart Traefik on ${node.name}?`,
+      description:
+        "Traefik reads traefik.yml again. Sites on this node are unreachable for a few seconds. With a mistake in traefik.yml, Traefik does not come back and they stay offline until it is fixed.",
+      label: "Restart Traefik",
+      destructive: true,
+    })
+    if (!confirmed) return false
+    setActionError(null)
+    setTraefikRestarted(false)
+    try {
+      await restartTraefik.mutateAsync()
+      setTraefikRestarted(true)
+      setTimeout(() => setTraefikRestarted(false), STATUS_RESET_MS)
+      return true
+    } catch (err) {
+      setActionError(failureMessage("restart Traefik", err))
+      return false
+    }
+  }
+
   const handleRestartService = async (serviceId: string) => {
     setRestartingServiceId(serviceId)
     setRestartError(null)
@@ -281,6 +299,93 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       setRestartingServiceId(null)
     }
   }
+
+  const done =
+    pruneSuccess ??
+    (traefikRestarted
+      ? "Traefik restarted"
+      : agentRestartSuccess
+        ? "Update started"
+        : null)
+  const actions: Action[] = [
+    {
+      label: "Deploy limits",
+      icon: GaugeIcon,
+      onClick: () => setLimitsDialogOpen(true),
+    },
+    {
+      label: "Diagnostics",
+      icon: FileTextIcon,
+      onClick: () => setReportDialogOpen(true),
+    },
+    {
+      label: "Prune Docker cache",
+      icon: BroomIcon,
+      separatorBefore: true,
+      disabled: isPruning || !node.agentConnected,
+      onClick: () =>
+        void ask({
+          title: `Prune the Docker cache on ${node.name}?`,
+          description:
+            "Removes untagged images, and the build cache if the cleanup settings include it. Containers, volumes and tagged images stay.",
+          label: "Prune",
+          run: handlePruneDisk,
+        }),
+    },
+    {
+      label: "Restart Traefik",
+      icon: ArrowClockwiseIcon,
+      disabled:
+        restartTraefik.isPending ||
+        !node.agentConnected ||
+        node.ingressStatus === "disabled",
+      onClick: () => void handleRestartTraefik(),
+    },
+    ...(node.draining
+      ? []
+      : [
+          {
+            label: "Drain node",
+            icon: SignOutIcon,
+            onClick: () => setDrainDialogOpen(true),
+          },
+        ]),
+    {
+      label: "Update agent",
+      icon: ArrowCircleUpIcon,
+      disabled:
+        !hasUpdate ||
+        isRestartingAgent ||
+        agentRestartSuccess ||
+        !node.agentConnected,
+      onClick: () =>
+        void ask({
+          title: `Update ${node.name}?`,
+          description: `Installs the newest Tako on this node${isMaster ? " and restarts the console" : ""}. If a check fails, the previous version is put back.`,
+          label: "Update",
+          run: handleRestartAgent,
+        }),
+    },
+    ...(!isMaster && !isOnline
+      ? [
+          {
+            label: "Enroll again",
+            icon: PlugsIcon,
+            onClick: () => setEnrollDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(isMaster
+      ? []
+      : [
+          {
+            label: "Remove node",
+            icon: TrashIcon,
+            onClick: () => setDeleteDialogOpen(true),
+            destructive: true,
+          },
+        ]),
+  ]
 
   return (
     <div className="space-y-6">
@@ -328,20 +433,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   {node.hostname}
                 </span>
               )}
-              {isAdmin ? (
-                <button
-                  type="button"
-                  onClick={() => setLocationDialogOpen(true)}
-                  className="tk-hit inline-flex items-center gap-1.5 hover:text-foreground hover:underline"
-                  title="Edit label and location"
-                  aria-label={`Edit label and location: ${node.location.city || node.location.name}`}
-                >
-                  <span>{node.location.city || node.location.name}</span>
-                  <PencilSimpleIcon className="size-3" />
-                </button>
-              ) : (
-                <span>{node.location.city || node.location.name}</span>
-              )}
+              <span>{node.location.city || node.location.name}</span>
               <div className="flex items-center gap-1 font-mono">
                 <span>IP:</span>
                 <span className="text-foreground">{node.ipAddress}</span>
@@ -374,120 +466,32 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
         {/* Quick Operations */}
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {(pruneSuccess || agentRestartSuccess) && (
-            <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
-              <CheckCircleIcon className="size-3" />
-              <span>{pruneSuccess ?? "Update started"}</span>
+          {isPruning || restartTraefik.isPending ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <CircleNotchIcon className="size-3.5 animate-spin" />
+              {isPruning ? "Pruning..." : "Restarting Traefik..."}
             </span>
+          ) : (
+            done && (
+              <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-500">
+                <CheckCircleIcon className="size-3" />
+                <span>{done}</span>
+              </span>
+            )
           )}
 
           {isAdmin && (
-            <Button
-              variant="outline"
-              disabled={isPruning || !node.agentConnected}
-              onClick={() =>
-                ask({
-                  title: `Prune the Docker cache on ${node.name}?`,
-                  description:
-                    "Removes untagged images, and the build cache if the cleanup settings include it. Containers, volumes and tagged images stay.",
-                  label: "Prune",
-                  run: handlePruneDisk,
-                })
-              }
-            >
-              {isPruning ? (
-                <CircleNotchIcon className="animate-spin" />
-              ) : (
-                <HardDriveIcon />
-              )}
-              <span>{isPruning ? "Pruning..." : "Prune Docker Cache"}</span>
-            </Button>
-          )}
-
-          {isAdmin && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="outline">
-                    <span>Actions</span>
-                    <CaretDownIcon className="text-muted-foreground" />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem
-                  onClick={() => setRenameDialogOpen(true)}
-                  className="gap-2 text-xs"
-                >
-                  <PencilSimpleIcon className="size-3.5 text-muted-foreground" />
-                  <span>Rename</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setLimitsDialogOpen(true)}
-                  className="gap-2 text-xs"
-                >
-                  <GaugeIcon className="size-3.5 text-muted-foreground" />
-                  <span>Deploy limits</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setReportDialogOpen(true)}
-                  className="gap-2 text-xs"
-                >
-                  <FileTextIcon className="size-3.5 text-muted-foreground" />
-                  <span>Diagnostics</span>
-                </DropdownMenuItem>
-                {!node.draining && (
-                  <DropdownMenuItem
-                    onClick={() => setDrainDialogOpen(true)}
-                    className="gap-2 text-xs"
-                  >
-                    <SignOutIcon className="size-3.5 text-muted-foreground" />
-                    <span>Drain node</span>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  disabled={
-                    !hasUpdate ||
-                    isRestartingAgent ||
-                    agentRestartSuccess ||
-                    !node.agentConnected
-                  }
-                  onClick={() =>
-                    ask({
-                      title: `Update ${node.name}?`,
-                      description: `Installs the newest Tako on this node${isMaster ? " and restarts the console" : ""}. If a check fails, the previous version is put back.`,
-                      label: "Update",
-                      run: handleRestartAgent,
-                    })
-                  }
-                  className="gap-2 text-xs"
-                >
-                  <ArrowCircleUpIcon className="size-3.5 text-muted-foreground" />
-                  <span>Update agent</span>
-                </DropdownMenuItem>
-                {!isMaster && !isOnline && (
-                  <DropdownMenuItem
-                    onClick={() => setEnrollDialogOpen(true)}
-                    className="gap-2 text-xs"
-                  >
-                    <PlugsIcon className="size-3.5 text-muted-foreground" />
-                    <span>Enroll again</span>
-                  </DropdownMenuItem>
-                )}
-                {!isMaster && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={() => setDeleteDialogOpen(true)}
-                      className="gap-2 text-xs text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
-                    >
-                      <TrashIcon className="size-3.5" />
-                      <span>Remove Node</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditDialogOpen(true)}
+              >
+                <PencilSimpleIcon />
+                Edit
+              </Button>
+              <ActionsMenu inHeader actions={actions} />
+            </>
           )}
         </div>
       </div>
@@ -860,17 +864,12 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
         {/* Tab 3: Traefik Ingress & Configuration Manager */}
         {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
-          <NodeTraefikConfigView node={node} />
+          <NodeTraefikConfigView node={node} onRestart={handleRestartTraefik} />
         )}
 
         {activeTab === NODE_DETAIL_TAB.FUGU && <NodeFuguTab node={node} />}
       </motion.div>
 
-      <RenameNodeDialog
-        node={node}
-        open={renameDialogOpen}
-        onOpenChange={setRenameDialogOpen}
-      />
       <NodeReportDialog
         node={node}
         open={reportDialogOpen}
@@ -881,10 +880,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         open={limitsDialogOpen}
         onOpenChange={setLimitsDialogOpen}
       />
-      <NodeLocationDialog
+      <EditNodeDialog
         node={node}
-        open={locationDialogOpen}
-        onOpenChange={setLocationDialogOpen}
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
       />
 
       <DrainNodeDialog

@@ -99,7 +99,9 @@ test("a Compose service keeps its manifest and omits the app resource settings",
 }) => {
   await mockApi(page)
   await page.route("**/api/v1/services", (route) =>
-    route.fulfill({ json: [{ ...MOCK_SERVICE, type: "docker-compose" }] })
+    route.fulfill({
+      json: [{ ...MOCK_SERVICE, type: "docker-compose", repository: "" }],
+    })
   )
   await page.goto(`${SERVICE_URL}?tab=settings&section=specs`)
   await expect(

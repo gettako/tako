@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   ArchiveIcon,
   ArrowsClockwiseIcon,
@@ -193,7 +194,6 @@ export function ServiceSettingsView({
 }: ServiceSettingsViewProps) {
   const {
     updateService,
-    deleteService,
     settings,
     registries = [],
     activeDeployingId,
@@ -990,6 +990,14 @@ export function ServiceSettingsView({
                           {lastComposeFile &&
                             ` The last deploy used ${lastComposeFile}.`}
                         </FieldDescription>
+                      )}
+                      {service.gitRepo && !service.composeContent.trim() && (
+                        <Link
+                          href="?tab=config"
+                          className="tk-hit w-fit text-xs underline underline-offset-4"
+                        >
+                          Write the file here instead
+                        </Link>
                       )}
                     </Field>
                   </div>

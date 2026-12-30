@@ -59,7 +59,7 @@ async function serveNode(page: Page) {
 }
 
 test.describe("Node map location", () => {
-  test("label and position are edited in a dialog from the page header", async ({
+  test("place and position are edited in a dialog from the page header", async ({
     page,
   }) => {
     await mockApi(page, { authenticated: true })
@@ -70,9 +70,7 @@ test.describe("Node map location", () => {
     await expect(page.getByText("Map location")).toHaveCount(0)
 
     const open = async () => {
-      await page
-        .getByRole("button", { name: /Edit label and location/ })
-        .click()
+      await page.getByRole("button", { name: "Edit", exact: true }).click()
       return page.getByRole("dialog")
     }
 
@@ -84,7 +82,7 @@ test.describe("Node map location", () => {
     expect(sent.puts).toHaveLength(0)
 
     await dialog.getByLabel("Latitude").fill("-2.2136")
-    await dialog.getByLabel("Label on the map").fill("Palangka Raya")
+    await dialog.getByLabel("Place").fill("Palangka Raya")
     await dialog.getByRole("button", { name: "Save" }).click()
     await expect(dialog).toBeHidden()
     expect(sent.puts).toEqual([
@@ -102,11 +100,10 @@ test.describe("Node map location", () => {
     await dialog.getByRole("button", { name: "Reset to automatic" }).click()
     await reset.getByRole("button", { name: "Reset location" }).click()
     await expect(reset).toBeHidden()
-    await expect(dialog).toBeHidden()
     expect(sent.deletes()).toBe(1)
+    await expect(dialog.getByLabel("Latitude")).toHaveValue("")
 
-    dialog = await open()
-    await dialog.getByLabel("Label on the map").fill("Rack 3")
+    await dialog.getByLabel("Place").fill("Rack 3")
     await dialog.getByRole("button", { name: "Save" }).click()
     await expect(dialog).toBeHidden()
     expect(sent.puts.at(-1)).toEqual({ city: "Rack 3" })
@@ -117,7 +114,7 @@ test.describe("Node map location", () => {
     await serveNode(page)
 
     await page.goto(`/nodes/${MOCK_NODE.id}`)
-    await page.getByRole("button", { name: /Edit label and location/ }).click()
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
     const dialog = page.getByRole("dialog")
 
     const picker = dialog.getByRole("button", { name: /Pick a position/ })

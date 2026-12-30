@@ -9,7 +9,6 @@ import {
   CircleNotchIcon,
   ClockCounterClockwiseIcon,
   CopyIcon,
-  DotsThreeIcon,
   DownloadSimpleIcon,
   GitBranchIcon,
   RocketLaunchIcon,
@@ -26,12 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { FilterBar } from "@/components/ui/filter-bar"
 import { Segmented } from "@/components/ui/segmented"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -578,42 +572,27 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   Jump to Error
                 </Button>
               )}
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-muted-foreground"
-                      title="More actions"
-                      aria-label="More actions for the log"
-                    />
-                  }
-                >
-                  {copiedLog ? (
-                    <CheckIcon className="text-emerald-500" />
-                  ) : (
-                    <DotsThreeIcon weight="bold" />
-                  )}
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem
-                    onClick={() => setAutoScroll((prev) => !prev)}
-                  >
-                    <ArrowDownIcon className="size-3.5" />
-                    {autoScroll ? "Stop auto-scroll" : "Auto-scroll"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleCopyLogs}>
-                    <CopyIcon className="size-3.5" />
-                    Copy logs
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleDownloadLogs}>
-                    <DownloadSimpleIcon className="size-3.5" />
-                    Download logs
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ActionsMenu
+                label="More actions for the log"
+                icon={copiedLog && <CheckIcon className="text-emerald-500" />}
+                actions={[
+                  {
+                    label: autoScroll ? "Stop auto-scroll" : "Auto-scroll",
+                    icon: ArrowDownIcon,
+                    onClick: () => setAutoScroll((prev) => !prev),
+                  },
+                  {
+                    label: "Copy logs",
+                    icon: CopyIcon,
+                    onClick: handleCopyLogs,
+                  },
+                  {
+                    label: "Download logs",
+                    icon: DownloadSimpleIcon,
+                    onClick: handleDownloadLogs,
+                  },
+                ]}
+              />
             </div>
 
             {/* Terminal Viewport */}

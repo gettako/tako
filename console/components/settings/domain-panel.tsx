@@ -89,13 +89,18 @@ function DomainForm({
   // Keyed on each value, so a reload of the config keeps unsaved input.
   const storedDomain = domainConfig.domain
   const storedIp = domainConfig.customDnsIp || ""
-  React.useEffect(() => {
-    setDomain(storedDomain)
-  }, [storedDomain])
-  React.useEffect(() => {
-    setCustomIp(storedIp)
-    setShowCustomIp(Boolean(storedIp))
-  }, [storedIp])
+  const [stored, setStored] = React.useState({
+    domain: storedDomain,
+    ip: storedIp,
+  })
+  if (stored.domain !== storedDomain || stored.ip !== storedIp) {
+    setStored({ domain: storedDomain, ip: storedIp })
+    if (stored.domain !== storedDomain) setDomain(storedDomain)
+    if (stored.ip !== storedIp) {
+      setCustomIp(storedIp)
+      setShowCustomIp(Boolean(storedIp))
+    }
+  }
 
   const [checked, setChecked] = React.useState<{
     ok: boolean
@@ -120,7 +125,6 @@ function DomainForm({
   const [copiedIp, setCopiedIp] = React.useState(false)
 
   const isVerifying = verifyDomainMutation.isPending
-  const isSaving = updateDomainMutation.isPending
 
   const effectiveIp = customIp.trim() || detectedLeaderIp
 

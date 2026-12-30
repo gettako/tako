@@ -46,3 +46,20 @@ test("shows the offline node and gates retirement until it reconnects", async ({
   await retire.click()
   await expect(dialog.getByRole("status")).toHaveText("The new CA is active.")
 })
+
+test("the menu of the page header does not repeat its buttons", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  await page.goto("/nodes")
+  const menu = page.getByRole("button", { name: "More actions" })
+  await menu.click()
+  await expect(page.getByRole("menuitem")).toHaveText(["CA rotation"])
+  await page.keyboard.press("Escape")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await menu.click()
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "CA rotation",
+    "Live Traffic",
+  ])
+})

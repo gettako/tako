@@ -70,7 +70,6 @@ function ChartHeader({
 }
 
 export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
-  const [points, setPoints] = React.useState<NodeMetricPoint[]>([])
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
   const { data: rawMetrics, isPending: isMetricsPending } = useNodeMetrics(
@@ -80,28 +79,22 @@ export function NodeMetricsCharts({ node, range }: NodeMetricsChartsProps) {
     true
   )
 
-  // Sync metrics from TanStack Query hook
-  React.useEffect(() => {
-    if (rawMetrics && rawMetrics.length > 0) {
-      const mapped: NodeMetricPoint[] = rawMetrics.map((p) => {
-        const d = new Date(p.time)
-        const timeStr = !isNaN(d.getTime())
-          ? d.toTimeString().slice(0, 5)
-          : p.time
-        const ramGb = Number((p.memoryUsedMb / 1024).toFixed(1))
-        return {
-          time: timeStr,
-          cpu: Math.max(0, Math.round(p.cpu * 10) / 10),
-          ramGb,
-          ramPercent: p.memoryPercent,
-          rxMb: Math.max(0, Math.round((p.networkRxKbps / 1024) * 10) / 10),
-          txMb: Math.max(0, Math.round((p.networkTxKbps / 1024) * 10) / 10),
-        }
-      })
-      setPoints(mapped)
-    } else {
-      setPoints([])
-    }
+  const points = React.useMemo((): NodeMetricPoint[] => {
+    return (rawMetrics ?? []).map((p) => {
+      const d = new Date(p.time)
+      const timeStr = !isNaN(d.getTime())
+        ? d.toTimeString().slice(0, 5)
+        : p.time
+      const ramGb = Number((p.memoryUsedMb / 1024).toFixed(1))
+      return {
+        time: timeStr,
+        cpu: Math.max(0, Math.round(p.cpu * 10) / 10),
+        ramGb,
+        ramPercent: p.memoryPercent,
+        rxMb: Math.max(0, Math.round((p.networkRxKbps / 1024) * 10) / 10),
+        txMb: Math.max(0, Math.round((p.networkTxKbps / 1024) * 10) / 10),
+      }
+    })
   }, [rawMetrics])
 
   // Chart layout sizing

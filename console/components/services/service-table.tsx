@@ -6,9 +6,10 @@ import {
   ArrowRightIcon,
   CircleNotchIcon,
   RocketLaunchIcon,
+  TrashIcon,
 } from "@phosphor-icons/react"
 
-import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
+import { RowActions } from "@/components/ui/actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/adapters"
@@ -193,9 +194,16 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                     </Link>
 
                     {onDelete && (
-                      <ServiceActionsMenu
-                        service={service}
-                        onDelete={onDelete}
+                      <RowActions
+                        name={service.name}
+                        actions={[
+                          {
+                            label: "Delete service",
+                            icon: TrashIcon,
+                            onClick: () => onDelete(service.id),
+                            destructive: true,
+                          },
+                        ]}
                       />
                     )}
                   </div>

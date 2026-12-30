@@ -162,7 +162,8 @@ test("actions leave the audit log to the server", async ({ page }) => {
   await page.getByRole("button", { name: "Restart", exact: true }).click()
   await expect.poll(() => calls.length).toBe(1)
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  await page.getByRole("button", { name: "Prune Docker Cache" }).click()
+  await page.getByRole("button", { name: "More actions" }).click()
+  await page.getByRole("menuitem", { name: "Prune Docker cache" }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Prune" }).click()
   await expect(page.getByText("Freed 1")).toBeVisible()
   expect(calls).toEqual([

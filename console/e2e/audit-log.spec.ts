@@ -14,9 +14,7 @@ const entry = (index: number) => ({
 })
 
 // #424
-test("the audit log says how far it goes and finds older entries", async ({
-  page,
-}) => {
+test("the audit log has pages and finds older entries", async ({ page }) => {
   await mockApi(page, { authenticated: true })
   const log = Array.from({ length: 251 }, (_, i) => entry(i))
   await page.route("**/api/v1/audit-logs**", (route) => {
@@ -30,11 +28,18 @@ test("the audit log says how far it goes and finds older entries", async ({
     })
   })
   await page.goto("/audit-logs")
-  await expect(page.getByText("Latest 200 entries")).toBeVisible()
+  const rows = page.getByRole("button", { name: /^Inspect audit record/ })
+  await expect(rows).toHaveCount(50)
+  const older = page.getByRole("button", { name: "Older" })
+  await older.click()
+  await expect(page.getByText("Page 2")).toBeVisible()
+  await expect(rows).toHaveCount(50)
 
   const search = page.getByLabel("Search the audit log")
   await search.fill("delete_project")
-  await expect(page.getByText("All 1 matching entries")).toBeVisible()
+  // Another list starts on its first page, and a single page has nothing to turn.
+  await expect(rows).toHaveCount(1)
+  await expect(older).toHaveCount(0)
   await expect(
     page.getByRole("button", { name: "delete_project", exact: true })
   ).toBeVisible()
@@ -43,8 +48,13 @@ test("the audit log says how far it goes and finds older entries", async ({
   await expect(page.getByText("No Matching Audit Records")).toBeVisible()
   await search.fill("")
 
-  await page.getByRole("button", { name: "Show older entries" }).click()
-  await expect(page.getByText("All 251 entries")).toBeVisible()
+  await expect(page.getByText("Page 1")).toBeVisible()
+
+  await rows.first().click()
+  const dialog = page.getByRole("dialog", { name: "deploy_service" })
+  await expect(dialog.getByText("Succeeded")).toBeVisible()
+  await expect(dialog.getByText("Event details")).toBeVisible()
+  await page.keyboard.press("Escape")
 
   const download = page.waitForEvent("download")
   await page.getByRole("button", { name: "Export CSV" }).click()

@@ -24,27 +24,33 @@ async function openActivity(page: Page, reply: unknown[] | null) {
   await page.getByRole("button", { name: /Activity/ }).click()
 }
 
-const others = Array.from({ length: 199 }, (_, i) =>
-  log(i, i % 2 ? "github" : "usr-other", "not-mine")
-)
-
 // #310
-test("lists the signed-in user's entries even below many of other people", async ({
+test("the server is asked for the entries of the signed-in user, page by page", async ({
   page,
 }) => {
-  await openActivity(page, [...others, log(199, MOCK_USER.id, "mine")])
-  await expect(page.getByText("mine", { exact: true })).toBeVisible()
-  await expect(page.getByText("not-mine", { exact: true })).toHaveCount(0)
+  const mine = Array.from({ length: 60 }, (_, i) =>
+    log(i, MOCK_USER.id, `mine-${i}`)
+  )
+  await openActivity(page, mine)
+  await page.unroute("**/api/v1/audit-logs**")
+  const actors: (string | null)[] = []
+  await page.route("**/api/v1/audit-logs**", (route) => {
+    const query = new URL(route.request().url()).searchParams
+    actors.push(query.get("actorId"))
+    const offset = Number(query.get("offset") ?? 0)
+    return route.fulfill({
+      json: mine.slice(offset, offset + Number(query.get("limit"))),
+    })
+  })
+  await page.getByRole("button", { name: "Older" }).click()
+  await expect(page.getByText("mine-59", { exact: true })).toBeVisible()
+  await expect(page.getByText("mine-0", { exact: true })).toHaveCount(0)
+  expect(new Set(actors)).toEqual(new Set([MOCK_USER.id]))
 })
 
-// #310: the API returns at most the latest 200 entries of everyone.
-test("says how far it looked when none of the entries are the user's", async ({
-  page,
-}) => {
-  await openActivity(page, others)
-  await expect(
-    page.getByText("None of the latest 199 audit log entries are yours.")
-  ).toBeVisible()
+test("no entries of the user are no activity", async ({ page }) => {
+  await openActivity(page, [])
+  await expect(page.getByText("No activity yet.")).toBeVisible()
 })
 
 test("an audit log that cannot be read is not shown as no activity", async ({

@@ -12,7 +12,6 @@ import {
   saveNodeTraefikFile,
   setTraefikAccessLog,
   updateDomainConfig,
-  upgradeNodeTraefik,
   verifyDomain,
   type TraefikConfigFileFull,
 } from "@/services/domain.service"
@@ -145,18 +144,6 @@ export function useSetTraefikAccessLog() {
       })
       // traefik.yml changed on the nodes.
       queryClient.invalidateQueries({ queryKey: domainKeys.all })
-    },
-  })
-}
-
-export function useUpgradeNodeTraefik(nodeId: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: () => upgradeNodeTraefik(nodeId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: domainKeys.traefikVersion(nodeId),
-      })
     },
   })
 }

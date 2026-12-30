@@ -3,7 +3,7 @@
 import * as React from "react"
 import {
   ArrowsClockwiseIcon,
-  ArrowsOutIcon,
+  BroadcastIcon,
   PauseIcon,
   PlayIcon,
   PulseIcon,
@@ -78,9 +78,9 @@ export function ClusterMonitorView() {
         description="CPU, memory and services across all nodes."
         secondary={[
           {
-            label: "Fullscreen",
-            icon: ArrowsOutIcon,
-            iconClassName: "text-emerald-500",
+            label: "Live Traffic",
+            icon: BroadcastIcon,
+            iconClassName: "animate-pulse text-emerald-500",
             href: "/live?from=monitor",
           },
           isStreaming

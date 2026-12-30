@@ -45,14 +45,19 @@ export function EditProjectDialog({
     React.useState<ProjectEnvironment>("production")
   const [serverError, setServerError] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    if (!open || !project) return
-    setName(project.name)
-    setSlug(project.slug)
-    setDescription(project.description)
-    setEnvironment(project.environment)
-    setServerError(null)
-  }, [open, project])
+  // Start from the saved values each time the dialog opens, not when the list is read again.
+  const opened = open && project ? project.id : null
+  const [shown, setShown] = React.useState<string | null>(null)
+  if (opened !== shown) {
+    setShown(opened)
+    if (opened && project) {
+      setName(project.name)
+      setSlug(project.slug)
+      setDescription(project.description)
+      setEnvironment(project.environment)
+      setServerError(null)
+    }
+  }
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
