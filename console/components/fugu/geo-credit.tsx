@@ -1,4 +1,7 @@
-/** DB-IP asks for this link on every page that shows a country or network from its database. */
+/**
+ * DB-IP asks for this link on every page that shows a country or network from its database. Once is
+ * enough, so the dialogs of a page leave it to the page.
+ */
 export function GeoCredit() {
   return (
     <a

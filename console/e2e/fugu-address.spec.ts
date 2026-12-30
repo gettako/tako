@@ -135,6 +135,7 @@ test("without a CTI key CrowdSec is not asked", async ({ page }) => {
   await panel.getByRole("button", { name: "Close" }).first().click()
   expect(asked).toEqual([])
 
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   const key = page.getByLabel("CrowdSec CTI key")
   await key.fill("a-test-key")
   await page.getByRole("button", { name: "Save", exact: true }).click()

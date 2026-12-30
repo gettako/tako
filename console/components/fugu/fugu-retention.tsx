@@ -28,7 +28,7 @@ export function FuguRetention() {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-end gap-3 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between gap-3 text-xs text-foreground">
         <span aria-hidden="true">Keep requests for</span>
         <SearchableSelect
           aria-label="Keep requests for"
@@ -40,7 +40,7 @@ export function FuguRetention() {
         />
       </div>
       {save.error && (
-        <p role="alert" className="text-right text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive">
           {failureMessage("save it", save.error)}
         </p>
       )}

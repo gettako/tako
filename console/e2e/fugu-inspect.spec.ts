@@ -119,8 +119,14 @@ test("a caught request can be inspected, with its repeats", async ({
   await singapore.click()
   await expect(singapore).toHaveAttribute("aria-pressed", "true")
   await expect.poll(() => asked.at(-1)?.get("country")).toBe("SG")
-  await singapore.click()
+  const chosen = page.getByRole("combobox", { name: "Filter by country" })
+  await expect(chosen).toContainText("Singapore")
+  await chosen.click()
+  await page.getByRole("option", { name: "Indonesia", exact: true }).click()
   await expect(singapore).toHaveAttribute("aria-pressed", "false")
+  await expect.poll(() => asked.at(-1)?.get("country")).toBe("ID")
+  await page.getByRole("button", { name: /^Indonesia/ }).click()
+  await expect(chosen).toContainText("All countries")
 
   await page.getByRole("button", { name: "Inspect" }).click()
 
@@ -154,6 +160,11 @@ test("a caught request can be inspected, with its repeats", async ({
   await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(
     "A rule for a known vulnerability in a specific application."
   )
+  await expect(
+    dialog.getByRole("heading", { name: "CVE-2025-55182" })
+  ).toBeVisible()
+  // One credit is enough for the page and its dialogs.
+  await expect(page.getByText("IP geolocation by DB-IP")).toHaveCount(1)
   // The repeats are there one by one, also those on the next page.
   for (let i = 0; i < 50; i++) {
     await dialog.getByRole("button", { name: "Older" }).click()
@@ -167,4 +178,84 @@ test("a caught request can be inspected, with its repeats", async ({
   await dialog.getByRole("button", { name: "Show all from" }).click()
   await expect(dialog).toBeHidden()
   await expect.poll(() => asked.at(-1)?.get("search")).toBe("192.0.2.7")
+})
+
+test("the list has pages, and follows the server on its own", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  await page.addInitScript(() => {
+    class FakeEventSource extends EventTarget {
+      static CLOSED = 2
+      readyState = 1
+      constructor(url: string) {
+        super()
+        if (url.includes("/events/nodes")) {
+          Object.assign(window, { stream: this })
+        }
+      }
+      close() {}
+    }
+    Object.assign(window, { EventSource: FakeEventSource })
+  })
+  await page.route("**/api/v1/fugu", (route) =>
+    route.fulfill({ json: { inUse: true, eventDays: 14 } })
+  )
+  await page.route("**/api/v1/fugu/pro", (route) =>
+    route.fulfill({ json: { available: false, installed: false } })
+  )
+  for (const list of ["hours", "countries"]) {
+    await page.route(`**/api/v1/fugu/${list}*`, (route) =>
+      route.fulfill({ json: [] })
+    )
+  }
+  let newest = 70
+  await page.route("**/api/v1/fugu/events*", (route) => {
+    const params = new URL(route.request().url()).searchParams
+    const before = Number(params.get("before") ?? newest + 1)
+    return route.fulfill({
+      json: Array.from({ length: Math.min(50, before - 1) }, (_, i) => ({
+        seq: before - 1 - i,
+        id: `01TEST${before - 1 - i}`,
+        serviceId: "s",
+        serviceName: "Shop",
+        projectId: "p",
+        at: new Date().toISOString(),
+        action: "blocked",
+        clientIp: "192.0.2.7",
+        method: "GET",
+        host: "shop.example.com",
+        path: `/request-${before - 1 - i}`,
+        rules: [],
+      })),
+    })
+  })
+  await page.goto("/fugu")
+  const rows = page.locator("tbody tr").filter({ hasText: "/request-" })
+  const older = page.getByRole("button", { name: "Older", exact: true })
+  const newer = page.getByRole("button", { name: "Newer", exact: true })
+  await expect(rows).toHaveCount(50)
+  await expect(newer).toBeDisabled()
+  await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0)
+
+  await older.click()
+  await expect(rows).toHaveCount(20)
+  await expect(page.getByText("Page 2")).toBeVisible()
+  await expect(older).toBeDisabled()
+  await newer.click()
+  await expect(page.getByText("Page 1")).toBeVisible()
+
+  newest = 71
+  await page.evaluate(() => {
+    const { stream } = window as unknown as { stream: EventTarget }
+    stream.dispatchEvent(new MessageEvent("fugu", { data: "{}" }))
+  })
+  await expect(rows.first()).toContainText("/request-71")
+
+  // Another filter starts at the first page.
+  await older.click()
+  await expect(page.getByText("Page 2")).toBeVisible()
+  await page.getByRole("combobox", { name: "Filter by result" }).click()
+  await page.getByRole("option", { name: "Blocked", exact: true }).click()
+  await expect(page.getByText("Page 1")).toBeVisible()
 })

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/buildinfo"
+	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -868,7 +869,7 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	}
 	defer func() { _ = tx.Rollback() }()
 	services := map[string]string{}
-	banned := false
+	banned, caught := false, false
 	for _, raw := range req.GetFuguLog() {
 		var l fuguLine
 		if json.Unmarshal(raw, &l) != nil {
@@ -924,6 +925,7 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 			fuguAttack(l.Rules), fuguGroupPause.Milliseconds()); err != nil {
 			return err
 		}
+		caught = true
 	}
 	for _, service := range services {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM fugu_events WHERE service_id = ?1 AND seq <= (
@@ -936,6 +938,9 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	}
 	if err := tx.Commit(); err != nil {
 		return err
+	}
+	if caught {
+		o.bus.Publish(events.Event{Type: events.EventFuguCaught, Payload: struct{}{}})
 	}
 	if banned {
 		o.carryFuguBans(nodeID)

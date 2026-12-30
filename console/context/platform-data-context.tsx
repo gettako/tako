@@ -30,6 +30,7 @@ import {
   type SaveEnvVarItem,
 } from "@/services/env.service"
 import { deploymentKeys } from "@/hooks/use-deployments"
+import { refreshCaughtRequests } from "@/hooks/use-fugu"
 import { nodeKeys } from "@/hooks/use-nodes"
 import { settingsKeys } from "@/hooks/use-settings"
 import {
@@ -793,6 +794,10 @@ export function PlatformDataProvider({
           // Sent on every connection, so also after changes of services were missed.
           scheduleServiceRefresh()
         }
+        if (event === "snapshot" || event === "fugu") {
+          refreshCaughtRequests(queryClient)
+        }
+        if (event === "fugu") return
         if (event === "snapshot" || event === "alerts") {
           void queryClient.invalidateQueries({
             queryKey: settingsKeys.alerts(),

@@ -66,7 +66,12 @@ function Found({ id, onClose }: { id: string; onClose: () => void }) {
   const query = useFuguEvent(id)
   if (query.data) {
     return (
-      <InspectEventDialog event={query.data} filters={{}} onClose={onClose} />
+      <InspectEventDialog
+        event={query.data}
+        filters={{}}
+        credit
+        onClose={onClose}
+      />
     )
   }
   return (

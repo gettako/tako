@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -7,6 +8,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query"
 
 import { withoutRules } from "@/lib/fugu"
@@ -46,6 +48,22 @@ const fuguKeys = {
     [...fuguKeys.all, "hours", filters, days] as const,
   countries: (filters: FuguEventFilters, days: number) =>
     [...fuguKeys.all, "countries", filters, days] as const,
+}
+
+/** The server says when requests were caught, but the period of a chart also moves without any. */
+const PERIOD_MOVES = 5 * 60_000
+
+/** Reads the caught requests again. The repeats in an open Inspect stand still while someone reads. */
+export function refreshCaughtRequests(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({
+    queryKey: fuguKeys.all,
+    predicate: ({ queryKey: [, kind, filters] }) =>
+      kind === "hours" ||
+      kind === "countries" ||
+      (kind === "events" && (filters as FuguEventFilters).grouped === true),
+    // A tab in the background reads them when it is looked at again.
+    refetchType: document.visibilityState === "hidden" ? "none" : "active",
+  })
 }
 
 /** Fast while something is about to change: also until a Fugu that just started has its first figures. */
@@ -213,14 +231,37 @@ const eventPages = (filters: FuguEventFilters) =>
       page.length < FUGU_EVENTS_PAGE ? undefined : page.at(-1)?.seq,
   })
 
-/** Attacks, each with its repeats as one. */
+/** Attacks, each with its repeats as one, a page at a time. Other filters start at the first page. */
 export function useFuguEvents(filters: FuguEventFilters) {
-  return useInfiniteQuery({
-    ...eventPages({ ...filters, grouped: true }),
+  const chosen = JSON.stringify(filters)
+  const [place, setPlace] = React.useState({ chosen, cursors: [] as number[] })
+  const cursors = place.chosen === chosen ? place.cursors : []
+  const before = cursors.at(-1)
+  const query = useQuery({
+    queryKey: [...fuguKeys.events({ ...filters, grouped: true }), before],
+    queryFn: () => getFuguEvents({ ...filters, grouped: true }, before),
     placeholderData: keepPreviousData,
-    refetchInterval: 10_000,
   })
+  const last = query.data?.at(-1)?.seq
+  const isFull = query.data?.length === FUGU_EVENTS_PAGE
+  return {
+    query,
+    pages: {
+      page: cursors.length + 1,
+      isLoading: query.isPlaceholderData,
+      onNewer:
+        cursors.length > 0
+          ? () => setPlace({ chosen, cursors: cursors.slice(0, -1) })
+          : undefined,
+      onOlder:
+        isFull && last !== undefined
+          ? () => setPlace({ chosen, cursors: [...cursors, last] })
+          : undefined,
+    },
+  }
 }
+
+export type FuguPages = ReturnType<typeof useFuguEvents>["pages"]
 
 /** The repeats of an attack. They stand still while someone reads them. */
 export function useFuguRepeats(filters: FuguEventFilters, enabled: boolean) {
@@ -236,7 +277,7 @@ export function useFuguHours(filters: FuguEventFilters, days: number) {
     queryKey: fuguKeys.hours(filters, days),
     queryFn: () => getFuguHours(filters, days),
     placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
+    refetchInterval: PERIOD_MOVES,
   })
 }
 
@@ -245,7 +286,7 @@ export function useFuguCountries(filters: FuguEventFilters, days: number) {
     queryKey: fuguKeys.countries(filters, days),
     queryFn: () => getFuguCountries(filters, days),
     placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
+    refetchInterval: PERIOD_MOVES,
   })
 }
 

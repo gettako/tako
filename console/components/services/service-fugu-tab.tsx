@@ -447,11 +447,11 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
 
 function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
   const filters = { service: serviceId }
-  const query = useFuguEvents(filters)
+  const { query, pages } = useFuguEvents(filters)
   const [skipping, setSkipping] = React.useState<FuguEvent | null>(null)
-  const events = query.data?.pages.flat() ?? []
+  const events = query.data ?? []
 
-  if (query.data && events.length === 0) {
+  if (query.data && events.length === 0 && pages.page === 1) {
     return (
       <EmptyState
         icon={ShieldCheckIcon}
@@ -474,19 +474,6 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
         <h2 id="fugu-events" className="text-sm font-medium text-foreground">
           Caught requests
         </h2>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="max-sm:min-h-11"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          <ArrowClockwiseIcon
-            className={cn("size-3.5", query.isRefetching && "animate-spin")}
-          />
-          Refresh
-        </Button>
       </div>
 
       {query.error && (
@@ -500,10 +487,11 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
         </p>
       )}
 
-      {events.length > 0 && (
+      {query.data && (
         <FuguEventTable
           events={events}
           filters={filters}
+          pages={pages}
           action={(event) =>
             canEdit &&
             event.rules.length > 0 &&
@@ -524,21 +512,6 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
             ))
           }
         />
-      )}
-
-      {query.hasNextPage && (
-        <div className="border-t border-border px-5 py-3 text-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-sm:min-h-11"
-            disabled={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-          >
-            {query.isFetchingNextPage ? "Loading..." : "Show older"}
-          </Button>
-        </div>
       )}
 
       {skipping && (

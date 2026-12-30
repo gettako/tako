@@ -74,10 +74,11 @@ test("a shorter retention asks first, as it deletes", async ({ page }) => {
     await page.getByRole("combobox", { name: "Keep requests for" }).click()
     await page.getByRole("option", { name: label, exact: true }).click()
   }
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   await choose("30 days")
   await expect.poll(() => saved).toEqual([30])
   await choose("7 days")
-  const dialog = page.getByRole("dialog")
+  const dialog = page.getByRole("dialog", { name: "Keep caught requests" })
   await expect(dialog).toContainText("older than 7 days")
   await dialog.getByRole("button", { name: "Cancel" }).click()
   await expect(dialog).toBeHidden()

@@ -756,6 +756,7 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
     "snapshot",
     "services",
     "alerts",
+    "fugu",
     "changed",
     "node.status_changed",
     "node.ingress_changed",
