@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/buildinfo"
+	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/store/db"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -938,6 +939,31 @@ func TestFuguSettingsAreChecked(t *testing.T) {
 		change(&s)
 		if s.Check() == nil {
 			t.Errorf("%s was accepted", name)
+		}
+	}
+}
+
+func TestConsolesHearOfCaughtRequests(t *testing.T) {
+	r := newFuguRig(t)
+	r.addService("a", "shop")
+	sub := r.orch.bus.Subscribe()
+	defer r.orch.bus.Unsubscribe(sub)
+	for line, want := range map[string]int{
+		`{"id":"1","ts":"2026-12-27T00:00:00Z","action":"blocked","service":"shop"}`: 1,
+		`{"id":"2","ts":"2026-12-27T00:00:00Z","action":"blocked","service":"gone"}`: 0,
+		`{"ts":"2026-12-27T00:00:00Z","action":"engine_up"}`:                         0,
+	} {
+		if err := r.orch.recordFugu(context.Background(), "a", &takov1.HeartbeatRequest{FuguLog: [][]byte{[]byte(line)}, FuguStatus: "running"}); err != nil {
+			t.Fatal(err)
+		}
+		heard := 0
+		for len(sub) > 0 {
+			if ev := <-sub; ev.Type == events.EventFuguCaught {
+				heard++
+			}
+		}
+		if heard != want {
+			t.Errorf("%s: heard %d, want %d", line, heard, want)
 		}
 	}
 }

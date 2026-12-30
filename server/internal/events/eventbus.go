@@ -16,6 +16,7 @@ const (
 	EventDeploymentLog      EventType = "deployment.log"
 	EventAuditCreated       EventType = "audit.created"
 	EventServiceUpdated     EventType = "service.updated"
+	EventFuguCaught         EventType = "fugu.caught"
 	EventAlertsChanged      EventType = "alerts.changed"
 )
 

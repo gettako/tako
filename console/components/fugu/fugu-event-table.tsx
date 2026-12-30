@@ -2,11 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { EyeIcon } from "@phosphor-icons/react"
 
 import { AddressButton } from "@/components/fugu/address-dialog"
 import { AttackLabel } from "@/components/fugu/attack-label"
+import { GeoCredit } from "@/components/fugu/geo-credit"
 import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
 import { Button } from "@/components/ui/button"
+import type { FuguPages } from "@/hooks/use-fugu"
 import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
 import {
   attackKinds,
@@ -23,6 +26,7 @@ import type { FuguEvent, FuguEventFilters } from "@/services/fugu.service"
 export function FuguEventTable({
   events,
   filters,
+  pages,
   showService = false,
   action,
   onSearch,
@@ -30,15 +34,21 @@ export function FuguEventTable({
   events: FuguEvent[]
   /** What the events were chosen by. */
   filters: FuguEventFilters
+  pages: FuguPages
   showService?: boolean
   action?: (event: FuguEvent) => React.ReactNode
   /** Lists the events that contain a text. */
   onSearch?: (text: string) => void
 }) {
   const [inspecting, setInspecting] = React.useState<FuguEvent | null>(null)
+  const top = React.useRef<HTMLDivElement>(null)
+  const turn = (page?: () => void) => {
+    page?.()
+    top.current?.scrollIntoView({ block: "start" })
+  }
 
   return (
-    <div className="@container">
+    <div ref={top} className="@container scroll-mt-4">
       <table className="w-full table-fixed text-left text-[13px]">
         <thead className="border-b border-border tk-label text-muted-foreground @max-2xl:sr-only">
           <tr>
@@ -51,7 +61,7 @@ export function FuguEventTable({
             {showService && (
               <th className="w-36 px-3 py-2.5 @max-4xl:hidden">Service</th>
             )}
-            <th className={cn("py-2.5 pr-6 pl-3", action ? "w-52" : "w-28")}>
+            <th className={cn("py-2.5 pr-6 pl-3", action ? "w-44" : "w-18")}>
               <span className="sr-only">Actions</span>
             </th>
           </tr>
@@ -68,6 +78,42 @@ export function FuguEventTable({
           ))}
         </tbody>
       </table>
+      {events.length === 0 && (
+        <p className="px-6 py-4 text-xs text-muted-foreground">
+          No older requests.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-5 py-3 empty:hidden sm:px-6">
+        {events.some(({ country, asn }) => country || asn) && <GeoCredit />}
+        {(pages.onOlder || pages.onNewer) && (
+          <nav
+            aria-label="Pages"
+            className="ml-auto flex items-center gap-2 text-xs text-muted-foreground tabular-nums"
+          >
+            <span className="mr-2">Page {pages.page.toLocaleString()}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-sm:min-h-11"
+              disabled={!pages.onNewer || pages.isLoading}
+              onClick={() => turn(pages.onNewer)}
+            >
+              Newer
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-sm:min-h-11"
+              disabled={!pages.onOlder || pages.isLoading}
+              onClick={() => turn(pages.onOlder)}
+            >
+              Older
+            </Button>
+          </nav>
+        )}
+      </div>
       {inspecting && (
         <InspectEventDialog
           event={inspecting}
@@ -184,11 +230,13 @@ function EventRow({
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="max-md:min-h-11"
+            size="icon-sm"
+            className="max-md:size-11"
+            aria-label="Inspect"
+            title="Inspect"
             onClick={onInspect}
           >
-            Inspect
+            <EyeIcon className="size-4" />
           </Button>
           {action}
         </div>

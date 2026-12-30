@@ -19,6 +19,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)
 - **Inspect is easier to read.** A stamp says whether a request was banned, blocked or allowed, and the request, with the matched parts marked, is apart from the reason. It names the country and network of the address, looked up in databases inside Tako. The list and the chart use the same colors. (#584)
 - **The Fugu WAF page shows the top source countries**, with their events and addresses. Choose one to list only its requests. (#585)
+- **The Fugu WAF page is tidier and live.** New requests appear by themselves, 50 on a page. The search and the filters, now also by country, are right above the list. How long requests are kept and the CTI key are under **Settings**.
 - **Click an address to see who it is.** Its country, network and history on your services open in place, from the list and from Inspect. With your own CrowdSec CTI key it also shows what others reported. (#583)
 - **Shorter maintenance links.** They end in `/.tako/bypass#` and a token of 22 characters, of which Tako keeps only the hash. Links made before the update keep working until they expire. Nodes need the agent of this release for new links. (#597)
 

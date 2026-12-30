@@ -2,19 +2,19 @@
 
 import * as React from "react"
 import {
-  ArrowClockwiseIcon,
+  GearIcon,
   MagnifyingGlassIcon,
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
-import { CtiKey } from "@/components/fugu/cti-key"
 import { FuguCountries } from "@/components/fugu/fugu-countries"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import {
   FuguHoursChart,
   type FuguPeriod,
 } from "@/components/fugu/fugu-hours-chart"
-import { FuguRetention } from "@/components/fugu/fugu-retention"
+import { FuguSettingsDialog } from "@/components/fugu/fugu-settings-dialog"
+import { GeoCredit } from "@/components/fugu/geo-credit"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -23,6 +23,7 @@ import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useFuguCountries, useFuguEvents, useFuguHours } from "@/hooks/use-fugu"
+import { countryName } from "@/lib/adapters"
 import { isAdminRole } from "@/lib/roles"
 import type { FuguResult } from "@/services/fugu.service"
 
@@ -55,12 +56,14 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
   }
   const filters = { ...anywhere, country }
   const isFiltered = Object.values(filters).some(Boolean)
-  const query = useFuguEvents(filters)
+  const { query, pages } = useFuguEvents(filters)
   const [period, setPeriod] = React.useState<FuguPeriod>("1")
   const hours = useFuguHours(filters, Number(period))
   // All countries stay in view when one is chosen.
   const countries = useFuguCountries(anywhere, Number(period))
-  const events = query.data?.pages.flat() ?? []
+  const events = query.data ?? []
+  const hasRows = events.length > 0 || pages.page > 1
+  const [isChangingSettings, setIsChangingSettings] = React.useState(false)
 
   const projectNames = new Map(projects.map((p) => [p.id, p.name]))
   const serviceOptions = [
@@ -72,6 +75,17 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
         label: s.name,
         description: projectNames.get(s.projectId),
       })),
+  ]
+
+  // The chosen one stays, also when it has no requests with the other filters.
+  const countryOptions = [
+    { value: "all", label: "All countries" },
+    ...[
+      ...new Set([
+        ...(countries.data ?? []).map((c) => c.country),
+        ...(country ? [country] : []),
+      ]),
+    ].map((code) => ({ value: code, label: countryName(code) })),
   ]
 
   const reset = () => {
@@ -87,28 +101,51 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
       <PageHeader
         title="Fugu WAF"
         description="Requests that Fugu caught, from all services."
-        primary={{
-          label: "Refresh",
-          icon: ArrowClockwiseIcon,
-          iconClassName: query.isRefetching ? "animate-spin" : undefined,
-          variant: "outline",
-          onClick: () => {
-            void query.refetch()
-            void hours.refetch()
-            void countries.refetch()
-          },
-          disabled: query.isFetching,
-        }}
+        primary={
+          isAdminRole(currentUser.role)
+            ? {
+                label: "Settings",
+                icon: GearIcon,
+                variant: "outline",
+                onClick: () => setIsChangingSettings(true),
+              }
+            : undefined
+        }
       />
 
       {tabs}
+
+      <LoadError what="the chart" query={hours} />
+      <LoadError what="the countries" query={countries} />
+
+      {hours.data && (hasRows || isFiltered) && (
+        <div className="flex flex-col gap-6 lg:flex-row">
+          <div className="min-w-0 flex-1 [&>section]:h-full">
+            <FuguHoursChart
+              hours={hours.data}
+              until={hours.dataUpdatedAt}
+              period={period}
+              onPeriod={setPeriod}
+            />
+          </div>
+          {countries.data && countries.data.length > 0 && (
+            <FuguCountries
+              countries={countries.data}
+              selected={country}
+              onSelect={setCountry}
+              className="lg:w-80"
+            />
+          )}
+        </div>
+      )}
 
       <FilterBar
         searchLabel="Search by IP, address or rule"
         search={typed}
         onSearch={setTyped}
         activeCount={
-          [service, result].filter((value) => value !== "all").length
+          [service, result].filter((value) => value !== "all").length +
+          (country ? 1 : 0)
         }
         end={
           (isFiltered || typed.trim()) && (
@@ -137,42 +174,31 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
           options={RESULTS}
           className="w-36"
         />
+        {countryOptions.length > 1 && (
+          <SearchableSelect
+            aria-label="Filter by country"
+            value={country ?? "all"}
+            onChange={(value) =>
+              setCountry(value === "all" ? undefined : value)
+            }
+            options={countryOptions}
+            className="w-44"
+          />
+        )}
       </FilterBar>
 
       <LoadError what="the requests" query={query} />
-      <LoadError what="the chart" query={hours} />
-      <LoadError what="the countries" query={countries} />
-
-      {hours.data && events.length > 0 && (
-        <div className="flex flex-col gap-6 lg:flex-row">
-          <div className="min-w-0 flex-1 [&>section]:h-full">
-            <FuguHoursChart
-              hours={hours.data}
-              until={hours.dataUpdatedAt}
-              period={period}
-              onPeriod={setPeriod}
-            />
-          </div>
-          {countries.data && countries.data.length > 0 && (
-            <FuguCountries
-              countries={countries.data}
-              selected={country}
-              onSelect={setCountry}
-              className="lg:w-80"
-            />
-          )}
-        </div>
-      )}
 
       {query.isPending ? (
         <p className="border border-border bg-card p-5 text-xs text-muted-foreground">
           Loading...
         </p>
-      ) : events.length > 0 ? (
+      ) : hasRows ? (
         <div className="tk-enter border border-border bg-card">
           <FuguEventTable
             events={events}
             filters={filters}
+            pages={pages}
             showService
             onSearch={setTyped}
           />
@@ -193,26 +219,9 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
         />
       )}
 
-      {query.hasNextPage && (
-        <div className="text-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-sm:min-h-11"
-            disabled={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-          >
-            {query.isFetchingNextPage ? "Loading..." : "Show older"}
-          </Button>
-        </div>
-      )}
-
-      {isAdminRole(currentUser.role) && (
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-6">
-          <CtiKey />
-          <FuguRetention />
-        </div>
+      {!hasRows && countries.data && countries.data.length > 0 && <GeoCredit />}
+      {isChangingSettings && (
+        <FuguSettingsDialog onClose={() => setIsChangingSettings(false)} />
       )}
     </div>
   )

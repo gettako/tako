@@ -1,13 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { MagnifyingGlassIcon } from "@phosphor-icons/react"
+import { EyeIcon } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { BanAddress } from "@/components/fugu/ban-address"
 import { AddressButton } from "@/components/fugu/address-dialog"
-import { Item, Section, SourcePlace } from "@/components/fugu/details"
+import { Item, Section } from "@/components/fugu/details"
 import { GeoCredit } from "@/components/fugu/geo-credit"
+import { Flag } from "@/components/ui/flag"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,11 +21,12 @@ import {
 import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useForgetFuguAddress, useFuguRepeats } from "@/hooks/use-fugu"
-import { formatDateTime } from "@/lib/adapters"
+import { countryFlag, countryName, formatDateTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import {
+  attackKinds,
   describeFuguAction,
   describeRule,
   fuguReport,
@@ -43,6 +45,7 @@ export function InspectEventDialog({
   event: newest,
   filters,
   onSearch,
+  credit = false,
   onClose,
 }: {
   event: FuguEvent
@@ -50,6 +53,8 @@ export function InspectEventDialog({
   filters: FuguEventFilters
   /** Lists the events that contain a text. */
   onSearch?: (text: string) => void
+  /** For a page that does not credit DB-IP itself. */
+  credit?: boolean
   onClose: () => void
 }) {
   const [copied, setCopied] = React.useState(false)
@@ -111,17 +116,14 @@ export function InspectEventDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader className="flex-row items-start justify-between gap-4 pr-8 text-left">
           <div className="min-w-0 space-y-2">
-            <DialogTitle className="flex items-center gap-2 font-mono text-lg leading-tight sm:text-xl">
-              <MagnifyingGlassIcon className="size-4 shrink-0" />
-              <AddressButton
-                address={event.clientIp}
-                className="wrap-anywhere"
-              />
+            <DialogTitle className="flex items-center gap-2 text-lg leading-tight sm:text-xl">
+              <EyeIcon className="size-4 shrink-0" />
+              {attackKinds(event.rules)[0] ??
+                describeFuguAction(event.action).label}
             </DialogTitle>
-            <SourcePlace place={event} />
             <DialogDescription>
               {event.serviceName}, {formatDateTime(event.at)}
             </DialogDescription>
@@ -163,6 +165,35 @@ export function InspectEventDialog({
           </div>
         )}
         <LoadError what="the repeats" query={repeats} />
+
+        <Section title="Source">
+          <Item label="Address">
+            <AddressButton
+              address={event.clientIp}
+              className="font-mono text-[13px] wrap-anywhere decoration-current"
+            />
+          </Item>
+          {event.country && (
+            <Item label="Country">
+              <span className="flex items-center gap-2">
+                <Flag
+                  src={countryFlag(event.country)}
+                  alt=""
+                  width={18}
+                  height={12}
+                />
+                {countryName(event.country)}
+              </span>
+            </Item>
+          )}
+          {event.asn && (
+            <Item label="Network">
+              <span className="wrap-anywhere">
+                AS{event.asn} {event.asOwner}
+              </span>
+            </Item>
+          )}
+        </Section>
 
         <Section title="Request">
           <Item label="Method">
@@ -302,7 +333,7 @@ export function InspectEventDialog({
         </div>
 
         <DialogFooter className="sm:items-center">
-          {(event.country || event.asn) && (
+          {credit && (event.country || event.asn) && (
             <span className="max-sm:text-center sm:mr-auto">
               <GeoCredit />
             </span>

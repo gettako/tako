@@ -1,6 +1,5 @@
 "use client"
 
-import { GeoCredit } from "@/components/fugu/geo-credit"
 import { Flag } from "@/components/ui/flag"
 import { countryFlag, countryName } from "@/lib/adapters"
 import { cn } from "@/lib/utils"
@@ -71,9 +70,6 @@ export function FuguCountries({
           </li>
         ))}
       </ul>
-      <p className="mt-2">
-        <GeoCredit />
-      </p>
     </section>
   )
 }

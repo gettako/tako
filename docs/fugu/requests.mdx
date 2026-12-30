@@ -8,7 +8,8 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx";
 <FuguExperimental />
 
 The **Fugu** tab of a service lists its caught requests. The **Fugu WAF** page
-in the menu shows those of all services, with a search and filters.
+in the menu shows those of all services, with a search and filters. New ones
+appear by themselves, with 50 on a page.
 
 Each request has the kind of attack, such as SQLi (SQL injection), XSS
 (cross-site scripting) or RCE (running commands on the server). A CVE number
@@ -23,8 +24,9 @@ The chart on the **Fugu WAF** page counts the caught requests of each hour, of
 the last 24 hours or 7 days. It follows the search and the filters.
 
 **Top source countries** counts the same requests by the country of the address.
-Choose one to list only its requests, and again to list all. The country is
-where the address is registered, not who is behind it.
+Choose one to list only its requests, and again to list all. The filter by
+country above the list does the same. The country is where the address is registered,
+not who is behind it.
 
 <img
   className="block dark:hidden"
@@ -41,7 +43,7 @@ Requests that no rule matches are not listed.
 
 ## Study an attack
 
-**Inspect** at a request shows all that is known about it. A stamp says what
+**Inspect**, the eye at a request, shows all that is known about it. A stamp says what
 happened: **Banned**, **Blocked** or **Allowed**. The colors are the same in the
 list and in the chart.
 
@@ -73,7 +75,7 @@ know more.
 
 An admin can add what CrowdSec knows, such as whether others reported the
 address and for what. Enter your own [CTI key](https://docs.crowdsec.net/u/console/cti/cti_api_keys)
-under the list on the **Fugu WAF** page. CrowdSec gives one for free, with
+under **Settings** on the **Fugu WAF** page. CrowdSec gives one for free, with
 120 lookups a month. The key is stored encrypted and never shown again.
 
 With a key, the address you open is sent to CrowdSec. This happens only when

@@ -618,6 +618,7 @@ func TestStreamEventsMatchTheirDescription(t *testing.T) {
 			{Type: events.EventNodeIngressChanged, Payload: map[string]string{"node_id": "n1"}},
 			{Type: events.EventServiceUpdated, Payload: map[string]any{"service_id": "s1", "status": "healthy"}},
 			{Type: events.EventAlertsChanged, Payload: struct{}{}},
+			{Type: events.EventFuguCaught, Payload: struct{}{}},
 		},
 		"/api/v1/events/services": {{Type: events.EventServiceUpdated, Payload: map[string]any{"service_id": "s1", "status": "healthy"}}},
 	} {

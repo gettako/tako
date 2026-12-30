@@ -31,6 +31,7 @@ func TestEventStreams(t *testing.T) {
 		{"nodes", "snapshot", events.EventServiceUpdated, "services"},
 		{"services", "ready", events.EventServiceUpdated, "services"},
 		{"nodes", "snapshot", events.EventAlertsChanged, "alerts"},
+		{"nodes", "snapshot", events.EventFuguCaught, "fugu"},
 		// #428: other tabs learn of a change without polling.
 		{"nodes", "snapshot", events.EventAuditCreated, "changed"},
 	} {

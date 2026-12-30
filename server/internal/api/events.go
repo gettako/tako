@@ -41,6 +41,7 @@ func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				// So that a console tab needs one stream: over HTTP/1.1 a browser opens six
 				// connections to a host, for all tabs together.
 				events.EventServiceUpdated: "services",
+				events.EventFuguCaught:     "fugu",
 				events.EventAlertsChanged:  "alerts",
 				// Everything that someone changes is audited.
 				events.EventAuditCreated: "changed",

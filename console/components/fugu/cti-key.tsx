@@ -16,7 +16,7 @@ export function CtiKey() {
 
   return (
     <form
-      className="w-full max-w-sm space-y-2 text-xs text-muted-foreground"
+      className="space-y-2 text-xs text-muted-foreground"
       onSubmit={(event) => {
         event.preventDefault()
         save.mutate(key.trim(), { onSuccess: () => setKey("") })

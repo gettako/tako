@@ -5,7 +5,6 @@ import Link from "next/link"
 import { FingerprintIcon } from "@phosphor-icons/react"
 
 import { Item, Section, SourcePlace } from "@/components/fugu/details"
-import { GeoCredit } from "@/components/fugu/geo-credit"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -130,12 +129,7 @@ function AddressDialog({
           </p>
         )}
 
-        <DialogFooter className="sm:items-center">
-          {(known?.country || known?.asn) && (
-            <span className="max-sm:text-center sm:mr-auto">
-              <GeoCredit />
-            </span>
-          )}
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"
