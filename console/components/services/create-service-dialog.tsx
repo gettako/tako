@@ -311,7 +311,7 @@ function CreateServiceContent({
 
           disabled={createServiceMutation.isPending}
         >
-          {createServiceMutation.isPending ? "Creating..." : "Create service"}
+          {createServiceMutation.isPending ? "Creating..." : "Create Service"}
         </Button>
       </DialogFooter>
     </>

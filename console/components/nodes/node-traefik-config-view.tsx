@@ -109,7 +109,7 @@ export function NodeTraefikConfigView({
     (await confirmAction({
       title: `Discard your changes to ${selectedFileName}?`,
       description: "They have not been saved to the node.",
-      label: "Discard changes",
+      label: "Discard Changes",
       destructive: true,
     }))
 
@@ -170,7 +170,7 @@ export function NodeTraefikConfigView({
           title: `${fileName} changed on the node`,
           description:
             "Someone or a deployment changed it after you opened it. Saving replaces that version with yours. To see it first, copy your changes and refresh.",
-          label: "Replace it",
+          label: "Replace It",
           destructive: true,
         }))
       ) {
@@ -198,7 +198,7 @@ export function NodeTraefikConfigView({
     const confirmed = await confirmAction({
       title: `Delete ${filename}?`,
       description: "Traefik drops its routing rules immediately.",
-      label: "Delete file",
+      label: "Delete File",
       destructive: true,
     })
     if (!confirmed) return
@@ -276,7 +276,7 @@ export function NodeTraefikConfigView({
             onClick={() => void handleRefresh()}
             disabled={isFetchingList}
 
-            title="Refresh files"
+            title="Refresh Files"
           >
             <ArrowsClockwiseIcon
               className={cn(isFetchingList && "animate-spin")}
@@ -296,7 +296,7 @@ export function NodeTraefikConfigView({
             disabled={Boolean(listError)}
           >
             <PlusIcon />
-            <span>New dynamic file</span>
+            <span>New Dynamic File</span>
           </Button>
         </div>
       </div>
@@ -515,7 +515,7 @@ export function NodeTraefikConfigView({
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>{isSaving ? "Saving..." : "Save file"}</span>
+                    <span>{isSaving ? "Saving..." : "Save File"}</span>
                   </>
                 )}
               </Button>
@@ -617,7 +617,7 @@ export function NodeTraefikConfigView({
 
             <DialogFooter>
               <Button type="submit" disabled={!newFileName.trim()}>
-                Create file
+                Create File
               </Button>
             </DialogFooter>
           </form>

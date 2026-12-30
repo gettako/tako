@@ -66,7 +66,7 @@ test("saves the branch and repository and shows them after a reload", async ({
   const state = await mockService(page)
   await page.getByPlaceholder("owner/repo").fill("example/web")
   await branchInput(page).fill("release")
-  await page.getByRole("button", { name: "Save changes" }).click()
+  await page.getByRole("button", { name: "Save Changes" }).click()
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible()
   expect(state.service.branch).toBe("release")
   expect(state.service.repository).toBe("https://github.com/example/web.git")
@@ -85,7 +85,7 @@ test("a refused save shows the reason and never says Saved", async ({
   const state = await mockService(page)
   state.reject = true
   await branchInput(page).fill("release")
-  await page.getByRole("button", { name: "Save changes" }).click()
+  await page.getByRole("button", { name: "Save Changes" }).click()
   await expect(page.getByText("refused: by the test")).toBeVisible()
   await expect(page.getByRole("button", { name: "Saved" })).toHaveCount(0)
 })

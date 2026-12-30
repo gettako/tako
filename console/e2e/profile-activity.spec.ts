@@ -42,7 +42,7 @@ test("the server is asked for the entries of the signed-in user, and older ones 
       json: mine.slice(offset, offset + Number(query.get("limit"))),
     })
   })
-  await page.getByRole("button", { name: "Show older" }).click()
+  await page.getByRole("button", { name: "Show Older" }).click()
   await expect(page.getByText("mine-39", { exact: true })).toBeVisible()
   await expect(page.getByText("mine-0", { exact: true })).toBeVisible()
   await expect(page.getByText("mine-40", { exact: true })).toHaveCount(0)

@@ -115,19 +115,19 @@ export function UserMenu() {
               href="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center gap-2.5 px-2.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
-              <UserIcon className="size-3.5 text-muted-foreground" />
-              <span>Profile & account</span>
+              <UserIcon className="size-4 text-muted-foreground" />
+              <span>Profile & Account</span>
             </Link>
             <Link
               href="/settings"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center gap-2.5 px-2.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
-              <GearIcon className="size-3.5 text-muted-foreground" />
-              <span>Cluster settings</span>
+              <GearIcon className="size-4 text-muted-foreground" />
+              <span>Cluster Settings</span>
             </Link>
             <a
               href="https://docs.gettako.dev"
@@ -135,10 +135,10 @@ export function UserMenu() {
               rel="noopener noreferrer"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-between px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center justify-between px-2.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
               <div className="flex items-center gap-2.5">
-                <BookOpenIcon className="size-3.5 text-muted-foreground" />
+                <BookOpenIcon className="size-4 text-muted-foreground" />
                 <span>Documentation</span>
               </div>
               <ArrowSquareOutIcon className="size-3 text-muted-foreground/60" />
@@ -152,10 +152,10 @@ export function UserMenu() {
               role="menuitem"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
             >
-              <SignOutIcon className="size-3.5" />
-              <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+              <SignOutIcon className="size-4" />
+              <span>{isLoggingOut ? "Logging Out..." : "Log Out"}</span>
             </button>
           </div>
         </div>

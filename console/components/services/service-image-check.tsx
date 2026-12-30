@@ -47,7 +47,7 @@ export function ServiceImageCheck({ service }: { service: ProjectService }) {
           onClick={() => checkImage.mutate(service.id)}
         >
           {checkImage.isPending && <CircleNotchIcon className="animate-spin" />}
-          Check for update
+          Check for Update
         </Button>
         {result && !checkImage.isPending && (
           <output

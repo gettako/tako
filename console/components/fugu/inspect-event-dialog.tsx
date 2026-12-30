@@ -102,7 +102,7 @@ export function InspectEventDialog({
       confirmed = await confirmAction({
         title: "CrowdSec still has alerts of this address",
         description: `The caught requests are deleted. The alerts end by themselves within 7 days. Not deleted on ${left.map(({ node, error }) => `${node} (${error})`).join(", ")}.`,
-        label: "Try again",
+        label: "Try Again",
       })
     }
   }
@@ -294,7 +294,7 @@ export function InspectEventDialog({
                   onClose()
                 }}
               >
-                Show all from this address
+                Show All from This Address
               </button>
             )}
             {isAdminRole(currentUser.role) && !banning && (
@@ -303,7 +303,7 @@ export function InspectEventDialog({
                 className="underline underline-offset-4 hover:text-primary max-md:min-h-11"
                 onClick={() => setBanning(true)}
               >
-                Ban this address
+                Ban This Address
               </button>
             )}
             {isAdminRole(currentUser.role) && (
@@ -315,7 +315,7 @@ export function InspectEventDialog({
               >
                 {forget.isPending
                   ? "Deleting..."
-                  : "Delete all from this address"}
+                  : "Delete All from This Address"}
               </button>
             )}
           </div>
@@ -356,7 +356,7 @@ export function InspectEventDialog({
             className="max-sm:min-h-11"
             onClick={() => void handleCopy()}
           >
-            {copied ? "Copied" : "Copy report"}
+            {copied ? "Copied" : "Copy Report"}
           </Button>
         </DialogFooter>
       </DialogContent>

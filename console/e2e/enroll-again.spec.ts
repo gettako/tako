@@ -53,9 +53,9 @@ for (const { name, node, offered } of [
     await page.goto("/nodes/worker%201")
     await page.getByRole("button", { name: "Actions" }).click()
     await expect(
-      page.getByRole("menuitem", { name: "Drain node" })
+      page.getByRole("menuitem", { name: "Drain Node" })
     ).toBeVisible()
-    const item = page.getByRole("menuitem", { name: "Enroll again" })
+    const item = page.getByRole("menuitem", { name: "Enroll Again" })
     if (!offered) return expect(item).toHaveCount(0)
 
     await item.click()

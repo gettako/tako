@@ -47,7 +47,7 @@ export function SnapshotEncryptionPanel() {
         title: "Turn off snapshot encryption?",
         description:
           "New snapshots will be readable without a key. Keep your old keys for existing encrypted snapshots.",
-        label: "Turn off encryption",
+        label: "Turn Off Encryption",
         destructive: true,
       })
     ) {
@@ -101,7 +101,7 @@ export function SnapshotEncryptionPanel() {
                   setCopied(await copyToClipboard(key.identity))
                 }
               >
-                {copied ? "Key copied" : "Copy key"}
+                {copied ? "Key Copied" : "Copy Key"}
               </Button>
             </div>
           </Field>
@@ -124,7 +124,7 @@ export function SnapshotEncryptionPanel() {
                 save.mutate(key.recipient, { onSuccess: clearKey })
               }
             >
-              {enabled ? "Use new key" : "Turn on encryption"}
+              {enabled ? "Use New Key" : "Turn On Encryption"}
             </Button>
             <Button
               type="button"
@@ -153,7 +153,7 @@ export function SnapshotEncryptionPanel() {
                 generate.mutate()
               }}
             >
-              {enabled ? "Generate replacement key" : "Generate private key"}
+              {enabled ? "Generate Replacement Key" : "Generate Private Key"}
             </Button>
             {enabled && (
               <Button
@@ -163,7 +163,7 @@ export function SnapshotEncryptionPanel() {
                 disabled={pending}
                 onClick={disableEncryption}
               >
-                Turn off encryption
+                Turn Off Encryption
               </Button>
             )}
           </div>

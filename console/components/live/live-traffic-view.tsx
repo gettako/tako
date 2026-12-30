@@ -244,8 +244,8 @@ export function LiveTrafficView() {
             variant="outline"
             onClick={toggleLog}
             aria-pressed={logOpen}
-            title={logOpen ? "Hide the access log" : "Show the access log"}
-            aria-label={logOpen ? "Hide the access log" : "Show the access log"}
+            title={logOpen ? "Hide the Access Log" : "Show the Access Log"}
+            aria-label={logOpen ? "Hide the Access Log" : "Show the Access Log"}
             className="hidden md:inline-flex"
           >
             {logOpen ? <SquareHalfBottomIcon /> : <SquareHalfBottomIcon />}
@@ -258,7 +258,7 @@ export function LiveTrafficView() {
             variant="outline"
             onClick={() => setIsStreaming((prev) => !prev)}
             className="text-foreground hover:bg-muted"
-            title={isStreaming ? "Pause live updates" : "Resume live updates"}
+            title={isStreaming ? "Pause Live Updates" : "Resume Live Updates"}
           >
             {isStreaming ? (
               <>
@@ -279,8 +279,8 @@ export function LiveTrafficView() {
             variant="ghost"
             onClick={toggleFullscreen}
             className="hidden sm:inline-flex"
-            title={isFullscreen ? "Exit full screen" : "Full screen"}
-            aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+            title={isFullscreen ? "Exit Full Screen" : "Full Screen"}
+            aria-label={isFullscreen ? "Exit Full Screen" : "Full Screen"}
           >
             {isFullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
           </Button>

@@ -264,12 +264,12 @@ export function BackupsPanel() {
               ) : snapshotSuccess ? (
                 <>
                   <CheckIcon className="text-emerald-500" />
-                  <span>Snapshot created</span>
+                  <span>Snapshot Created</span>
                 </>
               ) : (
                 <>
                   <PlusIcon />
-                  <span>Create snapshot now</span>
+                  <span>Create Snapshot Now</span>
                 </>
               )}
             </Button>
@@ -393,12 +393,12 @@ export function BackupsPanel() {
                 {scheduleSaved ? (
                   <>
                     <CheckIcon className="text-emerald-500" />
-                    <span>Schedule saved</span>
+                    <span>Schedule Saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save snapshot schedule</span>
+                    <span>Save Snapshot Schedule</span>
                   </>
                 )}
               </Button>
@@ -518,11 +518,11 @@ export function BackupsPanel() {
                               type="button"
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={`Copy checksum of ${snap.filename}`}
+                              aria-label={`Copy Checksum of ${snap.filename}`}
                               title={
                                 copiedChecksum === snap.id
                                   ? "Copied"
-                                  : `Copy checksum ${snap.checksum}`
+                                  : `Copy Checksum ${snap.checksum}`
                               }
                               disabled={!snap.checksum}
                               onClick={() =>
@@ -726,11 +726,11 @@ export function BackupsPanel() {
               {isRestoring ? (
                 <>
                   <CircleNotchIcon className="animate-spin" />
-                  <span>Restoring state...</span>
+                  <span>Restoring State...</span>
                 </>
               ) : (
                 <>
-                  <span>Confirm restore</span>
+                  <span>Confirm Restore</span>
                 </>
               )}
             </Button>

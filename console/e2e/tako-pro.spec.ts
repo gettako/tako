@@ -74,7 +74,7 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
 
 test("a licence installs Tako Pro and is then checked", async ({ page }) => {
   const calls = await mockPro(page)
-  await page.getByRole("button", { name: "I have a licence" }).click()
+  await page.getByRole("button", { name: "I Have a Licence" }).click()
   await expect(page.getByText("0123456789abcdef0123456789abcdef")).toBeVisible()
   await page.getByLabel("Paste your licence").fill(" good\n")
   await page.getByRole("button", { name: "Activate" }).click()
@@ -88,7 +88,7 @@ test("a licence installs Tako Pro and is then checked", async ({ page }) => {
 
 test("a refused licence leaves nothing installed", async ({ page }) => {
   const calls = await mockPro(page)
-  await page.getByRole("button", { name: "I have a licence" }).click()
+  await page.getByRole("button", { name: "I Have a Licence" }).click()
   await page.getByLabel("Paste your licence").fill("bad")
   await page.getByRole("button", { name: "Activate" }).click()
 
@@ -105,13 +105,13 @@ test("a refused licence leaves nothing installed", async ({ page }) => {
 
 test("a refused licence keeps a Tako Pro that was there", async ({ page }) => {
   const calls = await mockPro(page)
-  await page.getByRole("button", { name: "I have a licence" }).click()
+  await page.getByRole("button", { name: "I Have a Licence" }).click()
   await page.getByLabel("Paste your licence").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
-  await page.getByRole("button", { name: "Replace licence" }).click()
+  await page.getByRole("button", { name: "Replace Licence" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByLabel("Paste your licence").fill("bad")
-  await dialog.getByRole("button", { name: "Replace licence" }).click()
+  await dialog.getByRole("button", { name: "Replace Licence" }).click()
 
   await expect(page.getByText("it is cut short")).toBeVisible()
   await expect(page.getByText("15 Jan 2099")).toBeVisible()
@@ -128,7 +128,7 @@ test("a member cannot ask for or add a licence", async ({ page }) => {
 
 test("the settings are saved together", async ({ page }) => {
   await mockPro(page)
-  await page.getByRole("button", { name: "I have a licence" }).click()
+  await page.getByRole("button", { name: "I Have a Licence" }).click()
   await page.getByLabel("Paste your licence").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
   let saved: unknown
@@ -142,9 +142,9 @@ test("the settings are saved together", async ({ page }) => {
     return route.fulfill({ json: {} })
   })
 
-  await page.getByRole("button", { name: "Paste a list" }).click()
+  await page.getByRole("button", { name: "Paste a List" }).click()
   await page.getByLabel("Content of license.json").fill("{}")
-  await page.getByRole("button", { name: "Save list" }).click()
+  await page.getByRole("button", { name: "Save List" }).click()
   await expect(page.getByRole("dialog")).toHaveCount(0)
   expect(list).toBeDefined()
   expect(saved).toBeUndefined()
@@ -161,7 +161,7 @@ test("without an image the form says why it cannot activate", async ({
   page,
 }) => {
   const calls = await mockPro(page, { available: false })
-  await page.getByRole("button", { name: "I have a licence" }).click()
+  await page.getByRole("button", { name: "I Have a Licence" }).click()
   await page.getByLabel("Paste your licence").fill("good")
   await expect(page.getByText("cannot activate a licence yet")).toBeVisible()
   await expect(page.getByRole("button", { name: "Activate" })).toBeDisabled()
@@ -172,13 +172,13 @@ test("an admin can ask for a trial while there is nothing to buy", async ({
   page,
 }) => {
   const calls = await mockPro(page, { available: false })
-  await page.getByRole("button", { name: "Get a licence" }).click()
+  await page.getByRole("button", { name: "Get a Licence" }).click()
 
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByText("not available to everyone yet")).toBeVisible()
   await expect(dialog.getByText("license@octopy.dev")).toBeVisible()
   await expect(
-    dialog.getByRole("link", { name: "Request a trial by email" })
+    dialog.getByRole("link", { name: "Request a Trial by Email" })
   ).toHaveAttribute(
     "href",
     /^mailto:license@octopy\.dev\?subject=Tako%20Pro%20trial%20request&body=.*0123456789abcdef0123456789abcdef/

@@ -84,7 +84,7 @@ export function DeleteSnapshotDialog({
             {deleteSnapshot.isPending && (
               <CircleNotchIcon className="animate-spin" />
             )}
-            Delete snapshot
+            Delete Snapshot
           </Button>
         </DialogFooter>
       </DialogContent>

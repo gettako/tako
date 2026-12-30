@@ -43,7 +43,7 @@ can connect as well, see [The agent port](/guides/security#the-agent-port).
 
 </Step>
 <Step title="Get the command">
-  Open **Nodes → Connect node**. The dialog shows a command with a token. The
+  Open **Nodes → Connect Node**. The dialog shows a command with a token. The
   token works once and expires after an hour.
 </Step>
 <Step title="Run it on the new server">
@@ -111,10 +111,10 @@ back. See [Troubleshooting](/guides/troubleshooting#a-node-shows-offline).
 This happens when the folder `/opt/tako/data/agent` was deleted, or when a node
 was offline until its certificate of 90 days ran out.
 
-1. Open the node and choose **Actions → Enroll again**.
+1. Open the node and choose **Actions → Enroll Again**.
 2. Run the command on that server. Its Traefik can keep running.
 
-It comes back as the same node, with its services. Do not use **Connect node**
+It comes back as the same node, with its services. Do not use **Connect Node**
 for this, because that adds a new one. If that already happened,
 [remove](/guides/uninstall#remove-a-node-in-the-console) the second one with
 **Detach only** and enroll the old one again.
@@ -140,12 +140,12 @@ Traefik](/guides/traefik#move-from-another-traefik).
 ## Rotate the internal CA
 
 Update the master and all agents to a version that supports CA rotation.
-In **Nodes → CA rotation**, choose **Start rotation**. Tako stages a new
+In **Nodes → CA Rotation**, choose **Start Rotation**. Tako stages a new
 authority alongside the active one. Agents use their existing connection
 to request a new certificate and reconnect. An offline agent can continue
 the rotation when it comes back.
 
-When all enrolled nodes have reconnected, choose **Retire old CA**. This
+When all enrolled nodes have reconnected, choose **Retire Old CA**. This
 switches the master's certificate to the new authority and expires unused
 enrollment tokens. Generate a new install command if you had one waiting.
 Agents keep their node IDs and services.
@@ -170,5 +170,5 @@ have to change its record.
 ## Remove a node
 
 [Move its services away](/guides/move-services#empty-a-node) first, if you want
-to keep them. Then choose **Remove node**, either with a clean-up of the machine
+to keep them. Then choose **Remove Node**, either with a clean-up of the machine
 or as **Detach only**. [Uninstall](/guides/uninstall) explains both.

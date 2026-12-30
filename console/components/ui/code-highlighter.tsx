@@ -66,8 +66,8 @@ export function CodeHighlighter({
             variant="outline"
             onClick={handleCopy}
             className="border-border/80 bg-background/80 hover:bg-background"
-            title={copied ? "Copied code" : "Copy code"}
-            aria-label={copied ? "Copied code" : "Copy code"}
+            title={copied ? "Copied Code" : "Copy Code"}
+            aria-label={copied ? "Copied Code" : "Copy Code"}
           >
             {copied ? (
               <>

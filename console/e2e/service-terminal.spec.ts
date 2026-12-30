@@ -67,14 +67,14 @@ test("passes every key to the shell and draws what it answers", async ({
   await expect.poll(acked).toBe(16 + 6)
 
   // Escape belongs to the program in the terminal, so it must not leave full screen.
-  await page.getByRole("button", { name: "Full screen" }).click()
+  await page.getByRole("button", { name: "Full Screen" }).click()
   await expect
     .poll(() => received.control.some((m) => m.type === "resize"))
     .toBe(true)
   await page.locator(".xterm").click()
   await page.keyboard.press("Escape")
   await expect(
-    page.getByRole("button", { name: "Exit full screen" })
+    page.getByRole("button", { name: "Exit Full Screen" })
   ).toBeVisible()
   await expect.poll(() => received.bytes.endsWith("\x1b")).toBe(true)
 })

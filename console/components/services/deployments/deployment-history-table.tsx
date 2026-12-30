@@ -137,8 +137,8 @@ export function DeploymentHistoryTable({
               size="icon"
               onClick={onRefresh}
               disabled={isLoading}
-              title="Refresh deployments"
-              aria-label="Refresh deployments"
+              title="Refresh Deployments"
+              aria-label="Refresh Deployments"
             >
               <ArrowsClockwiseIcon
                 className={cn(isLoading && "animate-spin")}
@@ -185,7 +185,7 @@ export function DeploymentHistoryTable({
                     }}
                     className="mt-2 text-primary"
                   >
-                    Clear filters
+                    Clear Filters
                   </Button>
                 </td>
               </tr>
@@ -235,7 +235,7 @@ export function DeploymentHistoryTable({
                             type="button"
                             onClick={() => onSelectDeployment(dep)}
                             className="block max-w-full truncate text-left text-sm font-medium text-foreground after:absolute after:inset-0"
-                            aria-label={`Inspect deployment commit ${dep.commitHash}: ${dep.message}`}
+                            aria-label={`Inspect Deployment Commit ${dep.commitHash}: ${dep.message}`}
                           >
                             {dep.message}
                           </button>
@@ -283,12 +283,12 @@ export function DeploymentHistoryTable({
                             size="icon-sm"
                             title={
                               dep.rawStatus === "queued"
-                                ? "Cancel queue"
+                                ? "Cancel Queue"
                                 : "Cancel"
                             }
                             aria-label={
                               dep.rawStatus === "queued"
-                                ? "Cancel queue"
+                                ? "Cancel Queue"
                                 : "Cancel"
                             }
                             disabled={cancellingId === dep.id}
@@ -311,7 +311,7 @@ export function DeploymentHistoryTable({
                             disabled={!rollbackAllowed}
                             title={
                               rollbackAllowed
-                                ? `Rollback to commit ${dep.commitHash.slice(0, 7)}`
+                                ? `Rollback to Commit ${dep.commitHash.slice(0, 7)}`
                                 : isDeploying
                                   ? "Wait for the active deployment to finish before rolling back"
                                   : `Cannot rollback to a ${getDeploymentStatusMeta(status).label.toLowerCase()} deployment`

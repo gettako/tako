@@ -60,20 +60,20 @@ async function slowSettings(page: Page) {
 for (const form of [
   {
     path: "/settings#notifications",
-    save: "Save notification settings",
-    done: "Notification settings saved",
+    save: "Save Notification Settings",
+    done: "Notification Settings Saved",
     key: "platform_settings" as const,
   },
   {
     path: "/settings#backups",
-    save: "Save snapshot schedule",
-    done: "Schedule saved",
+    save: "Save Snapshot Schedule",
+    done: "Schedule Saved",
     key: "backup_schedule" as const,
   },
   {
     path: "/settings#domain",
-    save: "Save domain settings",
-    done: "Domain settings saved",
+    save: "Save Domain Settings",
+    done: "Domain Settings Saved",
     key: "domain_settings" as const,
   },
 ]) {
@@ -129,8 +129,8 @@ test("a saved schedule is what the form shows the next time", async ({
   settings.answer()
   await page.goto("/settings#backups")
   await page.getByLabel("Keep snapshots for (days)").fill("21")
-  await page.getByRole("button", { name: "Save snapshot schedule" }).click()
-  await expect(page.getByText("Schedule saved")).toBeVisible()
+  await page.getByRole("button", { name: "Save Snapshot Schedule" }).click()
+  await expect(page.getByText("Schedule Saved")).toBeVisible()
   await page.evaluate(() => (location.hash = "users"))
   await expect(page.getByLabel("Keep snapshots for (days)")).toHaveCount(0)
   await page.evaluate(() => (location.hash = "backups"))
@@ -142,8 +142,8 @@ test("a saved domain is what the overview shows", async ({ page }) => {
   settings.answer()
   await page.goto("/settings#domain")
   await page.getByPlaceholder("e.g. tako.example.com").fill("new.example.com")
-  await page.getByRole("button", { name: "Save domain settings" }).click()
-  await expect(page.getByText("Domain settings saved")).toBeVisible()
+  await page.getByRole("button", { name: "Save Domain Settings" }).click()
+  await expect(page.getByText("Domain Settings Saved")).toBeVisible()
   await page.evaluate(() => (location.hash = "overview"))
   await expect(
     page.getByRole("button", { name: "Domain new.example.com" })

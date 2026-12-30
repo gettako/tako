@@ -395,12 +395,12 @@ function TopologyCanvas({
             setView(null)
           }}
         >
-          Reset layout
+          Reset Layout
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Zoom out"
+          aria-label="Zoom Out"
           onClick={() => zoomBy(1 / 1.25)}
         >
           <MinusIcon />
@@ -411,7 +411,7 @@ function TopologyCanvas({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Zoom in"
+          aria-label="Zoom In"
           onClick={() => zoomBy(1.25)}
         >
           <PlusIcon />
@@ -419,8 +419,8 @@ function TopologyCanvas({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Fit to screen"
-          title="Fit to screen"
+          aria-label="Fit to Screen"
+          title="Fit to Screen"
           onClick={() => canvas && setView(fitView(cards, canvas))}
         >
           <ArrowsOutIcon />

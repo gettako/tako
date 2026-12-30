@@ -61,7 +61,7 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: /Save changes|Saved/i }).click(),
+      page.getByRole("button", { name: /Save Changes|Saved/i }).click(),
     ])
 
     expect(capturedPatch.triggerType).toBe("push")
@@ -77,7 +77,7 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: /Save changes|Saved/i }).click(),
+      page.getByRole("button", { name: /Save Changes|Saved/i }).click(),
     ])
 
     expect(capturedPatch.triggerType).toBe("tag")

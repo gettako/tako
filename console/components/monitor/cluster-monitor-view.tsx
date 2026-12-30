@@ -63,7 +63,7 @@ export function ClusterMonitorView() {
           icon={PulseIcon}
           title="No connected nodes"
           description="No node has connected to the master yet."
-          actionLabel="Connect node"
+          actionLabel="Connect Node"
           actionIcon={PlusIcon}
           onAction={() => window.location.assign("/nodes")}
         />
@@ -78,20 +78,20 @@ export function ClusterMonitorView() {
         description="CPU, memory and services across all nodes."
         secondary={[
           {
-            label: "Live traffic",
+            label: "Live Traffic",
             icon: BroadcastIcon,
             iconClassName: "animate-pulse text-emerald-500",
             href: "/live?from=monitor",
           },
           isStreaming
             ? {
-                label: "Pause updates",
+                label: "Pause Updates",
                 icon: PauseIcon,
                 iconClassName: "text-amber-500",
                 onClick: () => setIsStreaming(false),
               }
             : {
-                label: "Resume updates",
+                label: "Resume Updates",
                 icon: PlayIcon,
                 iconClassName: "text-emerald-500",
                 onClick: () => setIsStreaming(true),

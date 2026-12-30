@@ -20,7 +20,7 @@ test("saves and tests a webhook, and a heartbeat with notifications off", async 
   })
 
   await page.goto("/settings#notifications")
-  const save = page.getByRole("button", { name: "Save notification settings" })
+  const save = page.getByRole("button", { name: "Save Notification Settings" })
   const heartbeat = page.getByLabel("Heartbeat URL")
 
   const dispatch = page.getByRole("checkbox", {
@@ -43,9 +43,9 @@ test("saves and tests a webhook, and a heartbeat with notifications off", async 
     .getByLabel("Webhook URL", { exact: true })
     .fill(hook.alertWebhookUrl)
   await page.getByLabel(/Signing secret/).fill(hook.alertWebhookSecret)
-  await page.getByRole("button", { name: "Send test alert" }).click()
+  await page.getByRole("button", { name: "Send Test Alert" }).click()
   await expect(
-    page.getByRole("button", { name: "Test alert sent" })
+    page.getByRole("button", { name: "Test Alert Sent" })
   ).toBeVisible()
   expect(tested).toMatchObject(hook)
 
@@ -54,7 +54,7 @@ test("saves and tests a webhook, and a heartbeat with notifications off", async 
   await heartbeat.fill("https://ping.example.com/abc")
   await save.click()
   await expect(
-    page.getByRole("button", { name: "Notification settings saved" })
+    page.getByRole("button", { name: "Notification Settings Saved" })
   ).toBeVisible()
   expect(saved).toMatchObject({
     ...hook,

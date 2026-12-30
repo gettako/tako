@@ -143,10 +143,10 @@ test("cards can be rearranged and stay where they were put", async ({
   await expect(page.getByRole("region", { name: "worker-a" })).toBeVisible()
   expect(Math.abs((await offset()) - arranged)).toBeLessThanOrEqual(1)
 
-  await page.getByRole("button", { name: "Reset layout" }).click()
+  await page.getByRole("button", { name: "Reset Layout" }).click()
   await expect.poll(offset).toBe(0)
   await expect(
-    page.getByRole("button", { name: "Reset layout" })
+    page.getByRole("button", { name: "Reset Layout" })
   ).toBeDisabled()
 })
 
@@ -171,7 +171,7 @@ test("the canvas pans, zooms and fits", async ({ page }) => {
     .toBeGreaterThan(panned.width * 1.2)
   expect(await page.evaluate(() => window.scrollY)).toBe(scroll)
 
-  await page.getByRole("button", { name: "Fit to screen" }).click()
+  await page.getByRole("button", { name: "Fit to Screen" }).click()
   for (const name of [MOCK_NODE.name, "worker-a", "worker-b"]) {
     const card = await place(page, name)
     expect(card.x).toBeGreaterThanOrEqual(canvas.x)

@@ -104,7 +104,7 @@ export function DeleteProjectDialog({
                 onClick={() => handleOpenChange(false)}
                 className={buttonVariants({ size: "sm" })}
               >
-                <span>View services</span>
+                <span>View Services</span>
                 <ArrowRightIcon />
               </Link>
             </DialogFooter>
@@ -208,7 +208,7 @@ export function DeleteProjectDialog({
                   }
                 }}
               >
-                {isDeleting ? "Deleting..." : "Delete project"}
+                {isDeleting ? "Deleting..." : "Delete Project"}
               </Button>
             </DialogFooter>
           </>

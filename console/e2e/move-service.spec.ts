@@ -57,11 +57,11 @@ test("moves a service to another project after showing the variable changes", as
     .getByRole("button", { name: /Danger zone/i })
     .first()
     .click()
-  await page.getByRole("button", { name: "Move service" }).first().click()
+  await page.getByRole("button", { name: "Move Service" }).first().click()
 
   const dialog = page.getByRole("dialog")
   await expect(
-    dialog.getByRole("button", { name: "Move service" })
+    dialog.getByRole("button", { name: "Move Service" })
   ).toBeDisabled()
 
   await dialog.getByRole("combobox", { name: "Target project" }).click()
@@ -70,7 +70,7 @@ test("moves a service to another project after showing the variable changes", as
   await expect(dialog.getByText("SENTRY_DSN")).toBeVisible()
   await expect(dialog.getByText("STRIPE_KEY")).toBeVisible()
 
-  await dialog.getByRole("button", { name: "Move service" }).click()
+  await dialog.getByRole("button", { name: "Move Service" }).click()
   await expect.poll(() => moved).toEqual({ projectId: OTHER.id })
   await expect(page).toHaveURL(
     new RegExp(`/projects/${OTHER.id}/services/${MOCK_SERVICE.id}`)

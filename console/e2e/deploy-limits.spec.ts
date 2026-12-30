@@ -23,9 +23,9 @@ test("an admin sets what a node needs free for a deployment", async ({
   })
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   await page.getByRole("button", { name: "Actions" }).click()
-  await page.getByRole("menuitem", { name: "Deploy limits" }).click()
+  await page.getByRole("menuitem", { name: "Deploy Limits" }).click()
 
-  const dialog = page.getByRole("dialog", { name: "Deploy limits" })
+  const dialog = page.getByRole("dialog", { name: "Deploy Limits" })
   const disk = dialog.getByLabel("Free disk (MB)")
   const save = dialog.getByRole("button", { name: "Save" })
   await expect(disk).toHaveValue("1024")

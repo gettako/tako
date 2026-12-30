@@ -62,11 +62,11 @@ commits.
 </Step>
 <Step title="Create a service">
 
-1. Open **Projects → Create project** and give it a name.
-2. In the project, choose **New service**.
+1. Open **Projects → Create Project** and give it a name.
+2. In the project, choose **New Service**.
 3. Choose **Container image** and enter `traefik/whoami`, a small web server
    that shows the request it gets.
-4. Enter the name `hello`, choose your node and click **Create service**.
+4. Enter the name `hello`, choose your node and click **Create Service**.
 
 Nothing runs yet. The service shows as **Not deployed**, so that you can set it
 up first.
@@ -74,7 +74,7 @@ up first.
 </Step>
 <Step title="Deploy it">
 
-Click **Deploy now**. The **Deployments** tab shows each step while it runs.
+Click **Deploy Now**. The **Deployments** tab shows each step while it runs.
 When the last step, **Live**, is done, the service has an address that ends in
 `sslip.io`. Open it from the **Overview** tab.
 
@@ -87,7 +87,7 @@ Domains & Ports → App port**.
 
 1. At your DNS provider, point an A record, such as `hello.example.com`, at the
    IP address of the node.
-2. In **Service settings → Domains & ports**, choose **Add domain**, enter the
+2. In **Service settings → Domains & ports**, choose **Add Domain**, enter the
    domain, the port and the entry point with TLS.
 
 Traefik gets a certificate from Let's Encrypt as soon as the domain points to

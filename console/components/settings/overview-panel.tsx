@@ -427,7 +427,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <ArrowsClockwiseIcon
                 className={cn(isCheckingUpdate && "animate-spin")}
               />
-              <span>{isCheckingUpdate ? "Checking..." : "Check updates"}</span>
+              <span>{isCheckingUpdate ? "Checking..." : "Check Updates"}</span>
             </Button>
             <Button
               type="button"
@@ -662,7 +662,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                         ? `Move to ${switchOption.channel}`
                         : otaNodeIds.length > 0
                           ? `Update ${count(otaNodeIds.length, "node")}`
-                          : "Start update"}
+                          : "Start Update"}
                     </span>
                   </>
                 )}

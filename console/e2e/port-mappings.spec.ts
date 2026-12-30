@@ -71,7 +71,7 @@ test.describe("Multi-port TCP and UDP portMappings (#3)", () => {
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: "Bind port" }).click(),
+      page.getByRole("button", { name: "Bind Port" }).click(),
     ])
 
     expect(patchedBody.portMappings).toEqual([

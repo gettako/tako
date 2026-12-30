@@ -18,14 +18,15 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 - **Buttons and icons follow one rule in the whole console.** The main action of a page, a dialog or a form is a full-size button, and the same action has the same icon everywhere. Corners are less round, and the border of a card under the pointer fits both themes.
 - **Menus look and work the same everywhere.** Every header has the same **⋯** menu, with an icon for each action and what deletes something last and in red. It no longer repeats the buttons beside it. Tables show up to three actions as icons in the row.
-- **Edit node** changes the name and the place on the map in one dialog, from the list and from the page of a node. A new name leaves a place that was found automatically alone.
+- **Edit Node** changes the name and the place on the map in one dialog, from the list and from the page of a node. A new name leaves a place that was found automatically alone.
 - **Prune Docker cache and Restart Traefik are in the menu of a node.** **Upgrade Traefik** is gone from there: **Update Tako → Traefik** in the settings does it for all nodes, one after the other.
 - **A Compose service from Git has no Docker Compose tab** as long as its file is in the repository. **Service Settings** has a link to write one in the console instead.
 - **The only admin has no role to choose**, and an admin who becomes a member is asked first.
 - **The audit log and the recent deployments have pages of 50.** **Your activity** in the profile can show all your entries, not only those among the latest 200 of everybody. The details of an entry are easier to read.
-- **The names in the console are written one way.** Buttons, titles and labels start with one capital letter, as in "Create service". The menu says **Audit log** and **Monitoring**, like the pages. The audit log says "Deploy service" instead of `deploy_service`, and its search finds both.
+- **The names in the console are written one way.** Titles and labels start with one capital letter, as in "Service settings". Buttons and menu actions have one on every word, as in "Deploy Now". The text in menus is as large as on a button. The menu says **Audit log** and **Monitoring**, like the pages. The audit log says "Deploy service" instead of `deploy_service`, and its search finds both.
 - **Rows of a table have icons for their actions, without a label or a border.** Services, backups, deployments, cron jobs and invites did not follow that. The name shows when you point at an icon. Every field has its label above it, at the same distance.
 - **The head of a service shows its domain.** Open it or copy it there. Other domains are in the menu next to it.
+- **The page of a node says how Fugu is doing**, next to the kernel, Docker and the agent.
 - **The deployments of a service have columns for the commit and for who started them.** They were all in the first column.
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)
 - **Inspect is easier to read.** A stamp says whether a request was banned, blocked or allowed, and the request, with the matched parts marked, is apart from the reason. It names the country and network of the address, looked up in databases inside Tako. The list and the chart use the same colors. (#584)

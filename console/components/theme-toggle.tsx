@@ -22,7 +22,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         variant="ghost"
         size="icon-sm"
         className={`text-muted-foreground ${className}`}
-        aria-label="Toggle theme"
+        aria-label="Toggle Theme"
         disabled
       >
         <span className="size-4" />
@@ -38,12 +38,12 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       size="icon-sm"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className={`relative text-muted-foreground transition-colors hover:text-foreground ${className}`}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={isDark ? "Switch to Light Theme" : "Switch to Dark Theme"}
+      title={isDark ? "Switch to Light Theme" : "Switch to Dark Theme"}
     >
       <SunIcon className="scale-100 rotate-0 transition-all duration-240 dark:scale-0 dark:-rotate-90" />
       <MoonIcon className="absolute scale-0 rotate-90 transition-all duration-240 dark:scale-100 dark:rotate-0" />
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">Toggle Theme</span>
     </Button>
   )
 }

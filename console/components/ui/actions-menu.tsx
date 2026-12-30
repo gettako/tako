@@ -85,7 +85,7 @@ export function ActionsMenu({
               >
                 <Icon
                   className={cn(
-                    "size-3.5 shrink-0",
+                    "size-4 shrink-0",
                     !action.destructive && "text-muted-foreground",
                     action.iconClassName
                   )}

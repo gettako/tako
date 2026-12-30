@@ -58,7 +58,7 @@ export function VisitorCountryToggle() {
         }
       >
         <GlobeIcon />
-        <span className="hidden xl:inline">Visitor countries</span>
+        <span className="hidden xl:inline">Visitor Countries</span>
       </Button>
       {mutation.isError && (
         <p

@@ -133,7 +133,7 @@ export function ProfileSessionsTab() {
               className="text-destructive hover:bg-destructive/10"
             >
               <SignOutIcon />
-              <span>Revoke all other sessions</span>
+              <span>Revoke All Other Sessions</span>
             </Button>
           )}
         </div>
@@ -302,7 +302,7 @@ export function ProfileSessionsTab() {
               {revokeSessionMutation.isPending && (
                 <CircleNotchIcon className="animate-spin" />
               )}
-              <span>Revoke session</span>
+              <span>Revoke Session</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -348,7 +348,7 @@ export function ProfileSessionsTab() {
               {revokeAllOtherSessionsMutation.isPending && (
                 <CircleNotchIcon className="animate-spin" />
               )}
-              <span>Revoke all other sessions</span>
+              <span>Revoke All Other Sessions</span>
             </Button>
           </DialogFooter>
         </DialogContent>

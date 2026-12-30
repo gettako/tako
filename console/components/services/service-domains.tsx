@@ -92,7 +92,7 @@ export function ServiceDomains({
               <DropdownMenuItem
                 key={domain.id}
                 closeOnClick={false}
-                title="Copy address"
+                title="Copy Address"
                 onClick={() => void copy(domain)}
               >
                 <span className="min-w-0 flex-1 truncate">

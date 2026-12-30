@@ -190,12 +190,12 @@ function InviteFormContent() {
                   {isSubmitting ? (
                     <>
                       <CircleNotchIcon className="animate-spin" />
-                      <span>Creating account...</span>
+                      <span>Creating Account...</span>
                     </>
                   ) : (
                     <>
                       <UserPlusIcon />
-                      <span>Accept invitation</span>
+                      <span>Accept Invitation</span>
                     </>
                   )}
                 </Button>
@@ -210,7 +210,7 @@ function InviteFormContent() {
             href="/login"
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            Sign in to existing account
+            Sign In to Existing Account
           </Link>
         </div>
       </div>

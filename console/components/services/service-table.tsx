@@ -180,7 +180,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       ...(onDelete
                         ? [
                             {
-                              label: "Delete service",
+                              label: "Delete Service",
                               icon: TrashIcon,
                               onClick: () => onDelete(service.id),
                               destructive: true,

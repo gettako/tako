@@ -50,11 +50,11 @@ for (const mode of ["grid", "table"]) {
       await page
         .getByRole("button", { name: `Actions for ${MOCK_SERVICE.name}` })
         .click()
-      await page.getByRole("menuitem", { name: "Delete service" }).click()
+      await page.getByRole("menuitem", { name: "Delete Service" }).click()
     }
     await askToDelete()
     const dialog = page.getByRole("dialog")
-    const confirm = dialog.getByRole("button", { name: "Delete service" })
+    const confirm = dialog.getByRole("button", { name: "Delete Service" })
     await expect(confirm).toBeDisabled()
     await dialog.getByRole("button", { name: "Cancel" }).click()
     await expect(dialog).toHaveCount(0)
@@ -96,7 +96,7 @@ test("deleting a Traefik file asks in the console", async ({ page }) => {
 
   await page.getByText("custom.yml").hover()
   await page.getByTitle("Delete custom.yml").click()
-  await dialog.getByRole("button", { name: "Delete file" }).click()
+  await dialog.getByRole("button", { name: "Delete File" }).click()
   await expect.poll(() => seen.deletes).toBe(1)
 })
 
@@ -127,11 +127,11 @@ test("deleting a cron job asks, and a failure is shown on the page", async ({
   await page.goto(
     `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=crons`
   )
-  await page.getByRole("button", { name: "Delete cron job" }).click()
+  await page.getByRole("button", { name: "Delete Cron Job" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toContainText("Delete cleanup?")
   expect(deletes).toBe(0)
-  await dialog.getByRole("button", { name: "Delete cron job" }).click()
+  await dialog.getByRole("button", { name: "Delete Cron Job" }).click()
   await expect(
     page.getByText("Could not delete the cron job: disk full")
   ).toBeVisible()
@@ -154,10 +154,10 @@ test("an update during a deployment asks in the console", async ({ page }) => {
   })
   await page.goto("/settings")
   await page.getByRole("button", { name: "Update Tako" }).click()
-  await page.getByRole("button", { name: "Start update" }).click()
+  await page.getByRole("button", { name: "Start Update" }).click()
   await page
     .getByRole("dialog", { name: "Update anyway?" })
-    .getByRole("button", { name: "Update anyway" })
+    .getByRole("button", { name: "Update Anyway" })
     .click()
   await expect.poll(() => asked.length).toBe(2)
   await expect(page.getByText("stopped here")).toBeVisible()

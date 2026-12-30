@@ -16,11 +16,11 @@ import { Nightly } from "/snippets/nightly.jsx";
 
 ## Create a service
 
-1. Open **Projects**, choose a project, or create one with **Create project**.
-2. Click **New service** and choose the type. Only admins can create a Compose
+1. Open **Projects**, choose a project, or create one with **Create Project**.
+2. Click **New Service** and choose the type. Only admins can create a Compose
    service.
 3. Enter the source and a name, and choose the node.
-4. Click **Create service**.
+4. Click **Create Service**.
 
 <img
   className="block dark:hidden"
@@ -50,7 +50,7 @@ service](/guides/move-services) instead.
 
 ## Deploy
 
-Click **Deploy now**. The **Deployments** tab shows the steps and the log:
+Click **Deploy Now**. The **Deployments** tab shows the steps and the log:
 
 <img
   className="block dark:hidden"
@@ -119,7 +119,7 @@ first](#when-the-old-container-stops-first).
 does not start with less than 1 GB of disk or 100 MB of memory free, swap included. The log says how
 much is there and how much is needed.
 
-Change both numbers for a node under **Actions → Deploy limits** on its page. 0
+Change both numbers for a node under **Actions → Deploy Limits** on its page. 0
 turns a check off. Tako cannot know how much a build will need, so raise the
 limits on a node that builds large images. A rollback always starts.
 
@@ -128,7 +128,7 @@ limits on a node that builds large images. A rollback always starts.
 | What                             | Result                                                                           |
 | :------------------------------- | :------------------------------------------------------------------------------- |
 | **Push to GitHub**               | Deploys the new commit, see [Git repositories](/guides/git#deploy-on-every-push) |
-| **Deploy now**                   | Gets the newest commit or image and deploys it                                   |
+| **Deploy Now**                   | Gets the newest commit or image and deploys it                                   |
 | **Change environment variables** | Saving them deploys a running service again                                      |
 | **Restart**                      | Restarts the containers without a build                                          |
 | [From CI](/guides/ci)            | A request to the API                                                             |
@@ -137,16 +137,16 @@ When the commit was built on the node before, Tako uses that image again.
 
 ## Stop a service
 
-**Stop service** in the **⋯** menu of the header stops the containers. Its volumes, settings and
+**Stop Service** in the **⋯** menu of the header stops the containers. Its volumes, settings and
 domains stay, and visitors see a page that says the site has been stopped.
-**Start service** brings it back.
+**Start Service** brings it back.
 
 To keep the containers running but show a message to visitors, use [maintenance
 mode](/guides/maintenance).
 
 ## Delete a service
 
-**Service settings → Danger zone → Delete service** stops and removes the
+**Service settings → Danger zone → Delete Service** stops and removes the
 containers and deletes the settings and metrics of the service. The files in its
 volumes stay on the node.
 

@@ -41,7 +41,7 @@ export function AccessLogSection() {
       description: next
         ? "Traefik restarts on every node, one after the other, and its sites are unreachable for a few seconds."
         : "The Live page and the access logs of services stop showing traffic. Traefik restarts on every node, one after the other, and its sites are unreachable for a few seconds. An access log set up by hand in traefik.yml is removed.",
-      label: next ? "Turn on and restart" : "Turn off and restart",
+      label: next ? "Turn On and Restart" : "Turn Off and Restart",
       destructive: !next,
     })
     if (!ok) return
@@ -80,8 +80,8 @@ export function AccessLogSection() {
               {setAccessLog.isPending
                 ? "Restarting Traefik..."
                 : enabled === false
-                  ? "Turn on"
-                  : "Turn off"}
+                  ? "Turn On"
+                  : "Turn Off"}
             </Button>
           )
         }

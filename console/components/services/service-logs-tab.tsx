@@ -180,8 +180,8 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           title={
             canStream
               ? isStreaming
-                ? "Pause updates"
-                : "Resume updates"
+                ? "Pause Updates"
+                : "Resume Updates"
               : "Service is not running"
           }
         >
@@ -194,23 +194,23 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           icon={copied && <CheckIcon className="text-emerald-500" />}
           actions={[
             {
-              label: autoScroll ? "Stop auto-scroll" : "Auto-scroll",
+              label: autoScroll ? "Stop Auto-Scroll" : "Auto-scroll",
               icon: ArrowDownIcon,
               onClick: () => setAutoScroll((previous) => !previous),
             },
             {
-              label: "Copy logs",
+              label: "Copy Logs",
               icon: CopyIcon,
               onClick: copyLogs,
               disabled: filteredLogs.length === 0,
             },
             {
-              label: "Download logs",
+              label: "Download Logs",
               icon: DownloadSimpleIcon,
               onClick: downloadLogs,
               disabled: filteredLogs.length === 0,
             },
-            { label: "Clear log", icon: BroomIcon, onClick: clearLogs },
+            { label: "Clear Log", icon: BroomIcon, onClick: clearLogs },
           ]}
         />
       </div>

@@ -59,8 +59,8 @@ be a VPN or a rented server.
 
 At an attack that repeats, **Older** and **Newer** go through its requests.
 
-**Copy report** copies this as JSON, with the address as it was sent, for an abuse report or your own research.
-On the **Fugu WAF** page, **Show all from this address** lists everything else the
+**Copy Report** copies this as JSON, with the address as it was sent, for an abuse report or your own research.
+On the **Fugu WAF** page, **Show All from This Address** lists everything else the
 same visitor tried.
 
 The body is not stored, so for an attack in a form you see the field under
@@ -129,7 +129,7 @@ to the website of Tako.
 
 ## Skip a rule
 
-When a rule matches an honest request, choose **Not an attack** at that request.
+When a rule matches an honest request, choose **Not an Attack** at that request.
 
 1. Choose where. **Only where it matched** skips the rule in the fields it
    matched, such as the text of an editor, and still protects the rest of the
@@ -139,7 +139,7 @@ When a rule matches an honest request, choose **Not an attack** at that request.
    can still block it.
 3. Check the path. `/notes` is only that page. `/notes/*` is everything below
    it, but not `/notes` itself.
-4. Choose **Skip rule**.
+4. Choose **Skip Rule**.
 
 All other rules still apply to the path, and the rule still applies to all
 other paths. CrowdSec cannot skip a rule for one field, so Fugu asks it a
@@ -168,7 +168,7 @@ query and the text that matched.
 ### Delete all about one address
 
 When a visitor asks for it, open **Inspect** at one of their requests and choose
-**Delete all from this address**. It deletes:
+**Delete All from This Address**. It deletes:
 
 - the caught requests of that address, from all services
 - the alerts of CrowdSec for it, on every node with Fugu

@@ -32,10 +32,10 @@ test("turning the access log off warns of the restart and shows what each node d
   })
   await page.goto("/settings")
 
-  await page.getByRole("button", { name: "Turn off" }).click()
+  await page.getByRole("button", { name: "Turn Off" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toContainText("unreachable for a few seconds")
-  await dialog.getByRole("button", { name: "Turn off and restart" }).click()
+  await dialog.getByRole("button", { name: "Turn Off and Restart" }).click()
 
   const nodes = page.getByRole("list", { name: "Nodes" })
   await expect(nodes).toContainText("master")
@@ -44,7 +44,7 @@ test("turning the access log off warns of the restart and shows what each node d
   await expect(nodes).toContainText(
     "Offline: it gets the change when it connects again"
   )
-  await expect(page.getByRole("button", { name: "Turn on" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Turn On" })).toBeVisible()
 })
 
 test("the live page says the access log is off and links to the setting", async ({

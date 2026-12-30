@@ -113,21 +113,21 @@ test("a domain change the node did not apply shows the warning, and a clean one 
 }) => {
   const state = await mockServer(page)
   await openDomains(page)
-  await page.getByTitle("Delete domain").last().click()
+  await page.getByTitle("Delete Domain").last().click()
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Delete domain" })
+    .getByRole("button", { name: "Delete Domain" })
     .click()
   await expect(page.getByText(WARNING)).toBeVisible()
   expect(state.service.domainDetails).toHaveLength(1)
 
   state.warning = undefined
-  await page.getByRole("button", { name: "Add domain" }).click()
+  await page.getByRole("button", { name: "Add Domain" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("textbox").first().fill("c.example.com")
   await dialog.getByRole("combobox", { name: "Entry point" }).click()
   await page.getByRole("option").first().click()
-  await dialog.getByRole("button", { name: "Add domain" }).click()
+  await dialog.getByRole("button", { name: "Add Domain" }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText("c.example.com").first()).toBeVisible()
   await expect(page.getByText(WARNING)).toHaveCount(0)
@@ -148,7 +148,7 @@ test("a domain of a Compose stack from a repository targets the chosen service",
     ],
   })
   await openDomains(page)
-  await page.getByRole("button", { name: "Add domain" }).click()
+  await page.getByRole("button", { name: "Add Domain" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("textbox").first().fill("league.example.com")
   await dialog.getByRole("combobox", { name: "Target container" }).click()
@@ -159,7 +159,7 @@ test("a domain of a Compose stack from a repository targets the chosen service",
   await dialog.getByRole("combobox", { name: "Entry point" }).click()
   await page.getByRole("option").first().click()
   const saved = page.waitForRequest((r) => r.method() === "PATCH")
-  await dialog.getByRole("button", { name: "Add domain" }).click()
+  await dialog.getByRole("button", { name: "Add Domain" }).click()
   expect((await saved).postDataJSON().domains.at(-1)).toMatchObject({
     domain: "league.example.com",
     port: 8000,
@@ -170,8 +170,8 @@ test("a domain of a Compose stack from a repository targets the chosen service",
 // #257
 for (const [status, button, error] of [
   ["running", "Restart", "The agent did not restart the service: offline"],
-  ["running", "Stop service", "The agent did not stop the service: offline"],
-  ["stopped", "Start service", "The agent did not start the service: offline"],
+  ["running", "Stop Service", "The agent did not stop the service: offline"],
+  ["stopped", "Start Service", "The agent did not start the service: offline"],
 ]) {
   test(`a refused ${button} shows the reason and keeps the status`, async ({
     page,
@@ -179,14 +179,14 @@ for (const [status, button, error] of [
     const state = await mockServer(page, status)
     state.failure = { error, status }
     await page.goto(servicePage)
-    if (button === "Stop service") {
+    if (button === "Stop Service") {
       await chooseServiceAction(page, button)
     } else {
       await page.getByRole("button", { name: button, exact: true }).click()
     }
 
     await expect(page.getByRole("alert").getByText(error)).toBeVisible()
-    if (button === "Stop service") {
+    if (button === "Stop Service") {
       await page.getByRole("button", { name: "More actions" }).click()
       await expect(page.getByRole("menuitem", { name: button })).toBeVisible()
     } else {
@@ -206,10 +206,10 @@ test("a stop that worked only halfway shows the real status", async ({
     "The service is stopped, but its routes are still there: offline"
   state.failure = { error, status: "stopped" }
   await page.goto(servicePage)
-  await chooseServiceAction(page, "Stop service")
+  await chooseServiceAction(page, "Stop Service")
   await expect(page.getByRole("alert").getByText(error)).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "Start service" })
+    page.getByRole("button", { name: "Start Service" })
   ).toBeVisible()
 })
 
@@ -221,7 +221,7 @@ test("a refused restart from the node page shows the reason", async ({
   state.failure = { error: "The agent did not restart it", status: "running" }
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   await page.getByRole("button", { name: /Containers/i }).click()
-  await page.getByRole("button", { name: "Restart service" }).click()
+  await page.getByRole("button", { name: "Restart Service" }).click()
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Restart" })
@@ -241,11 +241,11 @@ for (const { width, height } of [
     await page.goto(servicePage)
     const header = page.locator("header").filter({ hasText: MOCK_SERVICE.name })
     await expect(header.getByRole("button", { name: "Restart" })).toBeVisible()
-    const deploy = header.getByRole("button", { name: "Deploy now" })
+    const deploy = header.getByRole("button", { name: "Deploy Now" })
     await expect(deploy).toBeVisible()
     await expect(deploy).toHaveClass(/bg-primary/)
     await expect(
-      header.getByRole("button", { name: /Start maintenance|Stop service/ })
+      header.getByRole("button", { name: /Start Maintenance|Stop Service/ })
     ).toHaveCount(0)
 
     const tabs = page.getByRole("navigation", { name: "Service sections" })
@@ -257,8 +257,8 @@ for (const { width, height } of [
     await header.getByRole("button", { name: "More actions" }).click()
     const menu = page.getByRole("menu")
     await expect(menu.getByRole("menuitem")).toHaveText([
-      "Start maintenance",
-      "Stop service",
+      "Start Maintenance",
+      "Stop Service",
     ])
     await expect(menu.getByRole("separator")).toHaveCount(1)
     await expect(menu.getByRole("menuitem").last()).toHaveClass(
@@ -275,23 +275,23 @@ test("maintenance has its own state and can be ended", async ({ page }) => {
   const button = (name: string) =>
     header.getByRole("button", { name, exact: true })
 
-  await chooseServiceAction(page, "Start maintenance")
+  await chooseServiceAction(page, "Start Maintenance")
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))
-    .getByRole("button", { name: "Start maintenance" })
+    .getByRole("button", { name: "Start Maintenance" })
     .click()
   await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
 
   // The containers still run, so they can be restarted and stopped.
   await button("Restart").click()
   await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
-  await chooseServiceAction(page, "Stop service")
+  await chooseServiceAction(page, "Stop Service")
   await expect(header.getByText("stopped", { exact: true })).toBeVisible()
-  await button("Start service").click()
+  await button("Start Service").click()
   await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
 
-  await chooseServiceAction(page, "End maintenance")
+  await chooseServiceAction(page, "End Maintenance")
   await expect(header.getByText("running", { exact: true })).toBeVisible()
 })
 
@@ -323,18 +323,18 @@ test("an admin can create and revoke a maintenance link", async ({ page }) => {
     }
   )
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await chooseServiceAction(page, "Start maintenance")
+  await chooseServiceAction(page, "Start Maintenance")
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))
-    .getByRole("button", { name: "Start maintenance" })
+    .getByRole("button", { name: "Start Maintenance" })
     .click()
-  await chooseServiceAction(page, "Maintenance links")
-  const dialog = page.getByRole("dialog", { name: "Maintenance links" })
+  await chooseServiceAction(page, "Maintenance Links")
+  const dialog = page.getByRole("dialog", { name: "Maintenance Links" })
   await expect(dialog.getByText("No active links.")).toBeVisible()
-  await dialog.getByRole("button", { name: "Create link" }).click()
+  await dialog.getByRole("button", { name: "Create Link" }).click()
   await expect(dialog.getByLabel("New link")).toHaveValue(url)
-  await expect(dialog.getByRole("link", { name: "Open link" })).toHaveAttribute(
+  await expect(dialog.getByRole("link", { name: "Open Link" })).toHaveAttribute(
     "href",
     url
   )

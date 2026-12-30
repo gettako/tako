@@ -461,9 +461,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 size="sm"
                 onClick={handleSelectActiveProduction}
                 className="text-foreground hover:text-primary"
-                title="Back to the active deployment"
+                title="Back to the Active Deployment"
               >
-                <span>Jump to active</span>
+                <span>Jump to Active</span>
                 <ArrowRightIcon />
               </Button>
             )}
@@ -481,7 +481,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               )}
             >
               <TerminalIcon />
-              <span>{showLogs ? "Hide output" : "View output"}</span>
+              <span>{showLogs ? "Hide Output" : "View Output"}</span>
             </Button>
           </div>
         </div>
@@ -517,7 +517,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   onClick={() => setSelectedStepName(null)}
                   className="text-primary hover:underline"
                 >
-                  Clear filter ({selectedStepName})
+                  Clear Filter ({selectedStepName})
                 </button>
               )}
             </div>
@@ -569,7 +569,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   className="max-sm:order-first max-sm:w-full"
                 >
                   <WarningIcon />
-                  Jump to error
+                  Jump to Error
                 </Button>
               )}
               <ActionsMenu
@@ -577,17 +577,17 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 icon={copiedLog && <CheckIcon className="text-emerald-500" />}
                 actions={[
                   {
-                    label: autoScroll ? "Stop auto-scroll" : "Auto-scroll",
+                    label: autoScroll ? "Stop Auto-Scroll" : "Auto-scroll",
                     icon: ArrowDownIcon,
                     onClick: () => setAutoScroll((prev) => !prev),
                   },
                   {
-                    label: "Copy logs",
+                    label: "Copy Logs",
                     icon: CopyIcon,
                     onClick: handleCopyLogs,
                   },
                   {
-                    label: "Download logs",
+                    label: "Download Logs",
                     icon: DownloadSimpleIcon,
                     onClick: handleDownloadLogs,
                   },
@@ -824,11 +824,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
               {isRollingBack ? (
                 <>
                   <CircleNotchIcon className="animate-spin" />
-                  <span>Rolling back...</span>
+                  <span>Rolling Back...</span>
                 </>
               ) : (
                 <>
-                  <span>Execute rollback</span>
+                  <span>Execute Rollback</span>
                 </>
               )}
             </Button>

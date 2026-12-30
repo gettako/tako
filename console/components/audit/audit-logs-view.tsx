@@ -215,7 +215,7 @@ export function AuditLogsView() {
           label: isExporting
             ? "Exporting..."
             : exportNotice
-              ? "CSV exported"
+              ? "CSV Exported"
               : "Export CSV",
           icon: exportNotice ? CheckIcon : DownloadSimpleIcon,
           iconClassName: exportNotice ? "text-emerald-500" : undefined,
@@ -284,7 +284,7 @@ export function AuditLogsView() {
           icon={MagnifyingGlassIcon}
           title="No matching audit records"
           description="No audit records matched your current query and filter criteria."
-          actionLabel="Clear filters"
+          actionLabel="Clear Filters"
           onAction={resetFilters}
         />
       ) : (
@@ -382,8 +382,8 @@ export function AuditLogsView() {
                           variant="ghost"
                           onClick={() => setSelectedEntry(entry)}
                           className="shrink-0 text-muted-foreground hover:text-foreground max-sm:hidden"
-                          title="Inspect audit record"
-                          aria-label={`Inspect audit record: ${auditActionLabel(entry.action)}`}
+                          title="Inspect Audit Record"
+                          aria-label={`Inspect Audit Record: ${auditActionLabel(entry.action)}`}
                         >
                           <EyeIcon />
                         </Button>

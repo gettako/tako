@@ -226,8 +226,8 @@ export function SkipRuleDialog({
               {save.isPending
                 ? "Saving..."
                 : chosen.length > 1
-                  ? "Skip rules"
-                  : "Skip rule"}
+                  ? "Skip Rules"
+                  : "Skip Rule"}
             </Button>
           </DialogFooter>
         </form>

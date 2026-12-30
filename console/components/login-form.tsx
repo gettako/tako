@@ -210,7 +210,7 @@ export function LoginForm({
                       Verifying...
                     </>
                   ) : (
-                    "Verify and sign in"
+                    "Verify and Sign In"
                   )}
                 </Button>
                 <Button
@@ -225,7 +225,7 @@ export function LoginForm({
                   }}
                   className="w-full text-muted-foreground"
                 >
-                  Back to email & password
+                  Back to Email & Password
                 </Button>
               </Field>
             </>
@@ -288,7 +288,7 @@ export function LoginForm({
                   <button
                     type="button"
                     aria-label={
-                      showPassword ? "Hide password" : "Show password"
+                      showPassword ? "Hide Password" : "Show Password"
                     }
                     onClick={() => setShowPassword((shown) => !shown)}
                     className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground hover:text-foreground"
@@ -314,10 +314,10 @@ export function LoginForm({
                   {isSubmitting ? (
                     <>
                       <CircleNotchIcon className="mr-2 animate-spin" />
-                      Signing in...
+                      Signing In...
                     </>
                   ) : (
-                    "Sign in"
+                    "Sign In"
                   )}
                 </Button>
               </Field>
@@ -338,7 +338,7 @@ export function LoginForm({
                   ) : (
                     <FingerprintIcon className="mr-2" />
                   )}
-                  Sign in with passkey
+                  Sign In with Passkey
                 </Button>
                 {passkeyError && (
                   <p
@@ -383,8 +383,8 @@ export function LoginForm({
                 variant="secondary"
                 onClick={handleCopyCommand}
                 className="shrink-0"
-                title={isCopied ? "Command copied" : "Copy command"}
-                aria-label={isCopied ? "Command copied" : "Copy command"}
+                title={isCopied ? "Command Copied" : "Copy Command"}
+                aria-label={isCopied ? "Command Copied" : "Copy Command"}
               >
                 {isCopied ? (
                   <>

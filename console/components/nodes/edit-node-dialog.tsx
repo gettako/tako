@@ -146,7 +146,7 @@ export function EditNodeDialog({
     const confirmed = await confirmAction({
       title: `Reset the location of ${node.name}?`,
       description: "The place and position you set are deleted.",
-      label: "Reset location",
+      label: "Reset Location",
       destructive: true,
     })
     if (!confirmed) return
@@ -258,7 +258,7 @@ export function EditNodeDialog({
                 onClick={remove}
                 disabled={busy}
               >
-                Reset to automatic
+                Reset to Automatic
               </Button>
             ) : (
               <span className="max-sm:hidden" />

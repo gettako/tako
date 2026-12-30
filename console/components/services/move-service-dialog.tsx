@@ -170,7 +170,7 @@ export function MoveServiceDialog({
             onClick={confirm}
             disabled={!preview.data || moving}
           >
-            {moving ? "Moving..." : "Move service"}
+            {moving ? "Moving..." : "Move Service"}
           </Button>
         </DialogFooter>
       </DialogContent>

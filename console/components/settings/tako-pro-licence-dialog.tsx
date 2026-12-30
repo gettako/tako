@@ -155,7 +155,7 @@ export function TakoProLicenceDialog({
               className="max-sm:min-h-11"
               disabled={!canActivate || !text.trim() || activate.isPending}
             >
-              {replace ? "Replace licence" : "Activate"}
+              {replace ? "Replace Licence" : "Activate"}
             </Button>
           </DialogFooter>
         </form>
@@ -234,7 +234,7 @@ export function LicenceListDialog({
               className="max-sm:min-h-11"
               disabled={!text.trim() || list.isPending}
             >
-              Save list
+              Save List
             </Button>
           </DialogFooter>
         </form>

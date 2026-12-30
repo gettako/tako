@@ -107,7 +107,7 @@ test.describe("User sessions management", () => {
     await mobileRow.getByRole("button", { name: "Revoke" }).click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Revoke session" })
+      .getByRole("button", { name: "Revoke Session" })
       .click()
 
     await expect(page.getByRole("status")).toContainText("Pixel 9 Mobile")
@@ -124,7 +124,7 @@ test.describe("User sessions management", () => {
     await staleRow.getByRole("button", { name: "Revoke" }).click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Revoke session" })
+      .getByRole("button", { name: "Revoke Session" })
       .click()
 
     await expect(
@@ -136,11 +136,11 @@ test.describe("User sessions management", () => {
 
     // 3. Revoke All Other Sessions
     await page
-      .getByRole("button", { name: "Revoke all other sessions" })
+      .getByRole("button", { name: "Revoke All Other Sessions" })
       .click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Revoke all other sessions" })
+      .getByRole("button", { name: "Revoke All Other Sessions" })
       .click()
 
     await expect(

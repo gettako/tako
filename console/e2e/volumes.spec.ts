@@ -40,12 +40,12 @@ test.describe("Persistent volumes and bind mounts (#2)", () => {
       .click()
 
     // Add named volume
-    await page.getByRole("button", { name: "Add volume" }).click()
+    await page.getByRole("button", { name: "Add Volume" }).click()
     await page.getByLabel("Volume source 1").fill("vault_data")
     await page.getByLabel("Volume target 1").fill("/data")
 
     // Add read-only bind mount
-    await page.getByRole("button", { name: "Add volume" }).click()
+    await page.getByRole("button", { name: "Add Volume" }).click()
     await page.getByRole("combobox", { name: "Volume type 2" }).click()
     const list = await page.getByRole("listbox").boundingBox()
     expect(list!.width).toBeGreaterThanOrEqual(220)
@@ -60,11 +60,11 @@ test.describe("Persistent volumes and bind mounts (#2)", () => {
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: "Save volumes" }).click(),
+      page.getByRole("button", { name: "Save Volumes" }).click(),
     ])
 
     await expect(
-      page.getByRole("button", { name: "Volumes saved" })
+      page.getByRole("button", { name: "Volumes Saved" })
     ).toBeVisible()
 
     expect(patchedBody.volumes).toEqual([

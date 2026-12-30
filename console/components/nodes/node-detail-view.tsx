@@ -19,11 +19,9 @@ import {
   CopyIcon,
   FileTextIcon,
   GaugeIcon,
-  HardDriveIcon,
   HardDrivesIcon,
   PencilSimpleIcon,
   PlugsIcon,
-  ShieldIcon,
   SignOutIcon,
   StackIcon,
   TrashIcon,
@@ -47,6 +45,7 @@ import {
   TimeRangePicker,
   type TimeRange,
 } from "@/components/nodes/node-metrics-charts"
+import { NodeSystemCard } from "@/components/nodes/node-system-card"
 import { NodeFuguTab } from "@/components/nodes/node-fugu-tab"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import { ActionsMenu, type Action } from "@/components/ui/actions-menu"
@@ -65,7 +64,6 @@ import { failureMessage } from "@/lib/failure"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
 import { confirmAction, type ConfirmOptions } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
-import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import { OsIcon } from "@/components/ui/os-icon"
 import {
   NODE_ROLE,
@@ -196,14 +194,14 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon className="size-3.5" />
-            <span>Back to nodes</span>
+            <span>Back to Nodes</span>
           </Link>
         </div>
         <EmptyState
           icon={HardDrivesIcon}
           title="Node not found"
           description="That node is not in this cluster."
-          actionLabel="Return to nodes"
+          actionLabel="Return to Nodes"
           onAction={() => window.location.assign("/nodes")}
         />
       </div>
@@ -309,7 +307,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         : null)
   const actions: Action[] = [
     {
-      label: "Deploy limits",
+      label: "Deploy Limits",
       icon: GaugeIcon,
       onClick: () => setLimitsDialogOpen(true),
     },
@@ -319,7 +317,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       onClick: () => setReportDialogOpen(true),
     },
     {
-      label: "Prune Docker cache",
+      label: "Prune Docker Cache",
       icon: BroomIcon,
       separatorBefore: true,
       disabled: isPruning || !node.agentConnected,
@@ -345,13 +343,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       ? []
       : [
           {
-            label: "Drain node",
+            label: "Drain Node",
             icon: SignOutIcon,
             onClick: () => setDrainDialogOpen(true),
           },
         ]),
     {
-      label: "Update agent",
+      label: "Update Agent",
       icon: ArrowCircleUpIcon,
       disabled:
         !hasUpdate ||
@@ -369,7 +367,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     ...(!isMaster && !isOnline
       ? [
           {
-            label: "Enroll again",
+            label: "Enroll Again",
             icon: PlugsIcon,
             onClick: () => setEnrollDialogOpen(true),
           },
@@ -379,7 +377,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       ? []
       : [
           {
-            label: "Remove node",
+            label: "Remove Node",
             icon: TrashIcon,
             onClick: () => setDeleteDialogOpen(true),
             destructive: true,
@@ -443,9 +441,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   variant="ghost"
                   onClick={handleCopyIp}
                   className="-my-2 text-muted-foreground hover:text-foreground"
-                  title={copiedIp ? "Copied IP address" : "Copy IP address"}
+                  title={copiedIp ? "Copied IP Address" : "Copy IP Address"}
                   aria-label={
-                    copiedIp ? "Copied IP address" : "Copy IP address"
+                    copiedIp ? "Copied IP Address" : "Copy IP Address"
                   }
                 >
                   {copiedIp ? (
@@ -521,7 +519,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
                   onClick={() => setDrainDialogOpen(true)}
                 >
-                  Move services
+                  Move Services
                 </Button>
               )}
               <Button
@@ -531,7 +529,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 disabled={undrain.isPending}
                 onClick={() => undrain.mutate(node.id)}
               >
-                Stop draining
+                Stop Draining
               </Button>
             </div>
           )}
@@ -591,7 +589,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Disk allocation</span>
-            <HardDriveIcon className="size-4 text-muted-foreground" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -615,54 +612,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           )}
         </div>
 
-        {/* gRPC & Docker Engine */}
-        <div className="bg-card p-4">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Agent & engine</span>
-            <ShieldIcon className="size-4 text-primary" />
-          </div>
-          <div className="mt-2 space-y-1.5 font-mono text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Docker engine:</span>
-              <span className="font-semibold text-foreground">
-                {node.dockerVersion}
-              </span>
-            </div>
-            {node.agentVersion && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Agent:</span>
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate font-semibold text-foreground">
-                    {node.agentVersion}
-                  </span>
-                  <AgentBuildBadge build={node.agentBuild} />
-                </span>
-              </div>
-            )}
-            {node.kernelVersion && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Kernel:</span>
-                <span className="truncate text-foreground">
-                  {node.kernelVersion}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Last heartbeat:</span>
-              <span className="text-foreground">{node.lastHeartbeat}</span>
-            </div>
-            {node.networkRxKbps !== undefined &&
-              node.networkTxKbps !== undefined && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Network:</span>
-                  <span className="text-foreground tabular-nums">
-                    rx {node.networkRxKbps.toFixed(1)} · tx{" "}
-                    {node.networkTxKbps.toFixed(1)} kB/s
-                  </span>
-                </div>
-              )}
-          </div>
-        </div>
+        <NodeSystemCard node={node} />
       </div>
 
       {/* Tabs Toolbar */}
@@ -728,7 +678,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                     nativeButton={false}
                     render={<Link href="/projects" />}
                   >
-                    Go to projects
+                    Go to Projects
                   </Button>
                 </div>
               </div>
@@ -820,8 +770,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                   nativeButton={false}
                                   render={<Link href={detailHref} />}
                                   className="text-muted-foreground hover:text-foreground"
-                                  title="View service details"
-                                  aria-label="View service details"
+                                  title="View Service Details"
+                                  aria-label="View Service Details"
                                 >
                                   <ArrowSquareOutIcon />
                                 </Button>
@@ -841,8 +791,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                 }
                                 disabled={isRestarting}
                                 className="text-muted-foreground hover:text-foreground"
-                                title="Restart service"
-                                aria-label="Restart service"
+                                title="Restart Service"
+                                aria-label="Restart Service"
                               >
                                 <ArrowClockwiseIcon
                                   className={cn(

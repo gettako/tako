@@ -26,8 +26,8 @@ test("the fields and buttons of the login page share one height", async ({
   for (const control of [
     page.getByLabel("Email"),
     page.getByLabel("Password", { exact: true }),
-    page.getByRole("button", { name: "Sign in", exact: true }),
-    page.getByRole("button", { name: "Sign in with passkey" }),
+    page.getByRole("button", { name: "Sign In", exact: true }),
+    page.getByRole("button", { name: "Sign In with Passkey" }),
   ]) {
     await expect(control).toBeVisible()
     expect(await height(control)).toBe(44)

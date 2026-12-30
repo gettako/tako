@@ -20,7 +20,7 @@ export async function withDeployDrain<T>(
       (await ask({
         title: "Update anyway?",
         description: error.message,
-        label: "Update anyway",
+        label: "Update Anyway",
       }))
     ) {
       return run(true)

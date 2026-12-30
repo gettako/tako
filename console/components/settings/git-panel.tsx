@@ -309,7 +309,7 @@ export function GitPanel() {
                     ? "Syncing..."
                     : syncedSuccess
                       ? "Synced"
-                      : "Sync repos"}
+                      : "Sync Repos"}
                 </span>
               </Button>
               {primaryAppProvider ? (
@@ -325,14 +325,14 @@ export function GitPanel() {
                     })}
                   >
                     <PlusIcon />
-                    Add account
+                    Add Account
                   </a>
                   {/* All accounts are on one app, so disconnecting is not an action of a single row. */}
                   <ActionsMenu
                     label="More actions for Git"
                     actions={[
                       {
-                        label: "Connect provider",
+                        label: "Connect Provider",
                         icon: PlusIcon,
                         onClick: () => setConnectModalOpen(true),
                       },
@@ -354,7 +354,7 @@ export function GitPanel() {
                   onClick={() => setConnectModalOpen(true)}
                 >
                   <PlusIcon />
-                  <span>Connect provider</span>
+                  <span>Connect Provider</span>
                 </Button>
               )}
             </div>
@@ -423,7 +423,7 @@ export function GitPanel() {
                 )}
               >
                 <ArrowSquareOutIcon />
-                <span>Open app settings</span>
+                <span>Open App Settings</span>
               </a>
               <Button
                 type="button"

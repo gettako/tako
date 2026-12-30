@@ -73,7 +73,7 @@ export function ShowOlder({
         disabled={isLoading}
         onClick={onClick}
       >
-        {isLoading ? "Loading..." : "Show older"}
+        {isLoading ? "Loading..." : "Show Older"}
       </Button>
     </div>
   )

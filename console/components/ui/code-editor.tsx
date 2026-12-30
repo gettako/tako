@@ -154,8 +154,8 @@ export function CodeEditor({
               variant="outline"
               onClick={handleCopy}
 
-              title={copied ? "Copied content" : "Copy content"}
-              aria-label={copied ? "Copied content" : "Copy content"}
+              title={copied ? "Copied Content" : "Copy Content"}
+              aria-label={copied ? "Copied Content" : "Copy Content"}
             >
               {copied ? (
                 <>

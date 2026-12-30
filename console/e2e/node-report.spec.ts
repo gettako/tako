@@ -23,11 +23,11 @@ test("an admin copies a report about a node", async ({ page, context }) => {
   const dialog = page.getByRole("dialog", { name: "Diagnostics" })
   await expect(dialog.getByRole("alert")).toContainText("database is locked")
   await expect(
-    dialog.getByRole("button", { name: "Copy report" })
+    dialog.getByRole("button", { name: "Copy Report" })
   ).toBeDisabled()
-  await dialog.getByRole("button", { name: "Check again" }).click()
+  await dialog.getByRole("button", { name: "Check Again" }).click()
   await expect(dialog.getByLabel("Report")).toContainText("Number 2")
-  await dialog.getByRole("button", { name: "Copy report" }).click()
+  await dialog.getByRole("button", { name: "Copy Report" }).click()
   await expect(dialog.getByRole("button", { name: "Copied" })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "# Tako node report\n\nNumber 2"

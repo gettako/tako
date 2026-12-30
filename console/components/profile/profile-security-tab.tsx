@@ -379,7 +379,7 @@ export function ProfileSecurityTab() {
                   onClick={() => setShowCurrentPassword((prev) => !prev)}
                   className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground"
                   aria-label={
-                    showCurrentPassword ? "Hide password" : "Show password"
+                    showCurrentPassword ? "Hide Password" : "Show Password"
                   }
                 >
                   {showCurrentPassword ? (
@@ -422,7 +422,7 @@ export function ProfileSecurityTab() {
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground"
                   aria-label={
-                    showNewPassword ? "Hide password" : "Show password"
+                    showNewPassword ? "Hide Password" : "Show Password"
                   }
                 >
                   {showNewPassword ? (
@@ -520,7 +520,7 @@ export function ProfileSecurityTab() {
                 <span>
                   {passwordStatus === "saving"
                     ? "Updating..."
-                    : "Update password"}
+                    : "Update Password"}
                 </span>
               </Button>
             </div>
@@ -678,7 +678,7 @@ export function ProfileSecurityTab() {
                   onClick={() => changeTwoFactorModal(true)}
                 >
                   <QrCodeIcon />
-                  <span>View QR / secret</span>
+                  <span>View QR / Secret</span>
                 </Button>
                 <Button
                   type="button"
@@ -748,7 +748,7 @@ export function ProfileSecurityTab() {
             }}
           >
             <PlusIcon />
-            <span>Register passkey</span>
+            <span>Register Passkey</span>
           </Button>
         </div>
 
@@ -803,7 +803,7 @@ export function ProfileSecurityTab() {
                   size="icon-sm"
                   onClick={() => setDeleteTarget(passkey)}
                   className="text-muted-foreground hover:text-destructive"
-                  aria-label={`Remove passkey ${passkey.name}`}
+                  aria-label={`Remove Passkey ${passkey.name}`}
                 >
                   <TrashIcon />
                 </Button>
@@ -905,8 +905,8 @@ export function ProfileSecurityTab() {
                   size="icon-sm"
                   onClick={handleCopySecret}
 
-                  title={copiedSecret ? "Copied secret" : "Copy secret"}
-                  aria-label={copiedSecret ? "Copied secret" : "Copy secret"}
+                  title={copiedSecret ? "Copied Secret" : "Copy Secret"}
+                  aria-label={copiedSecret ? "Copied Secret" : "Copy Secret"}
                 >
                   {copiedSecret ? (
                     <CheckIcon className="text-emerald-500" />
@@ -978,7 +978,7 @@ export function ProfileSecurityTab() {
                     verifyStatus === "success"
                   }
                 >
-                  {isSubmitting2FA ? "Verifying..." : "Verify & activate"}
+                  {isSubmitting2FA ? "Verifying..." : "Verify & Activate"}
                 </Button>
               </DialogFooter>
             </form>
@@ -1137,7 +1137,7 @@ export function ProfileSecurityTab() {
                 disabled={addPasskeyMutation.isPending || !proofComplete}
               >
                 {addPasskeyMutation.isPending
-                  ? "Waiting for passkey..."
+                  ? "Waiting for Passkey..."
                   : "Continue"}
               </Button>
             </DialogFooter>
@@ -1188,7 +1188,7 @@ export function ProfileSecurityTab() {
               disabled={removePasskeyMutation.isPending}
               onClick={handleDeletePasskeyConfirm}
             >
-              Remove passkey
+              Remove Passkey
             </Button>
           </DialogFooter>
         </DialogContent>

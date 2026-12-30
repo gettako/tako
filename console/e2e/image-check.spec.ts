@@ -42,7 +42,7 @@ test("checks an image service for an update and says why a check failed", async 
   })
 
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  const check = page.getByRole("button", { name: "Check for update" })
+  const check = page.getByRole("button", { name: "Check for Update" })
   await check.click()
   await expect(
     page.getByText(/Check failed: unauthorized: authentication required/)

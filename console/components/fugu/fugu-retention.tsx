@@ -21,7 +21,7 @@ export function FuguRetention() {
       (await confirmAction({
         title: "Keep caught requests for a shorter time?",
         description: `Requests older than ${days === 1 ? "1 day" : `${days} days`} are deleted now, from all services. This cannot be undone.`,
-        label: "Delete older requests",
+        label: "Delete Older Requests",
         destructive: true,
       }))
     if (confirmed) save.mutate(days)

@@ -5,7 +5,7 @@ description: "Move one service to another node, or empty a node before maintenan
 
 ## Move a service to another node
 
-An admin opens **Service settings → Danger zone → Move to node** and chooses the
+An admin opens **Service settings → Danger zone → Move to Node** and chooses the
 target. Tako
 
 1. deploys the running version on the new node,
@@ -42,23 +42,23 @@ yourself and create the service again.
 
 ## Empty a node
 
-Before you switch a server off, choose **Drain node** under **Actions** on its
+Before you switch a server off, choose **Drain Node** under **Actions** on its
 page.
 
 1. From now on nothing new is deployed to it, not even by a push.
 2. Pick the node its services should go to. Tako moves all that can be moved,
    two at a time, and lists the others with the reason.
-3. Take care of the rest, then use **Move services** again.
+3. Take care of the rest, then use **Move Services** again.
 
 What stays keeps running. The node shows **Drained** once no service is left and
 the old containers are gone. Now you can switch it off or [remove
 it](/guides/uninstall).
 
-**Stop draining** returns it to normal. Moves that have started still finish.
+**Stop Draining** returns it to normal. Moves that have started still finish.
 
 ## Move a service to another project
 
-**Danger zone → Move service** puts a service into another project. This only
+**Danger zone → Move Service** puts a service into another project. This only
 changes the group. The container keeps running, and its domains and volumes
 stay. If the projects [share
 variables](/guides/environment#share-variables-in-a-project), the dialog shows

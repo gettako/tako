@@ -193,7 +193,7 @@ export function DeploymentsQueueView() {
               ) : (
                 <ProhibitIcon />
               )}
-              <span>Cancel all queued ({queuedItems.length})</span>
+              <span>Cancel All Queued ({queuedItems.length})</span>
             </Button>
           )}
         </div>
@@ -300,8 +300,8 @@ export function DeploymentsQueueView() {
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          title={isQueued ? "Cancel queue" : "Kill build"}
-                          aria-label={isQueued ? "Cancel queue" : "Kill build"}
+                          title={isQueued ? "Cancel Queue" : "Kill Build"}
+                          aria-label={isQueued ? "Cancel Queue" : "Kill Build"}
                           disabled={cancellingId === dep.id}
                           onClick={() => handleCancelOne(dep)}
                           className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"

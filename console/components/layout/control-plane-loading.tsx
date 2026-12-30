@@ -66,7 +66,7 @@ export function ControlPlaneLoading({
               className="mt-3 inline-flex items-center gap-1.5 border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:border-ring"
             >
               <ArrowsClockwiseIcon className="size-3" aria-hidden="true" />
-              Retry connection
+              Retry Connection
             </button>
           </div>
         )}

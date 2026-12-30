@@ -130,13 +130,13 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
         >
           <ArrowLeftIcon className="size-3.5" />
-          <span>Back to projects</span>
+          <span>Back to Projects</span>
         </Link>
         <EmptyState
           icon={FolderIcon}
           title="Project not found"
           description="The requested project was not found. It may have been deleted."
-          actionLabel="View all projects"
+          actionLabel="View All Projects"
           onAction={() => window.location.assign("/projects")}
         />
       </div>
@@ -209,7 +209,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           icon={StackIcon}
           title="No services in this project"
           description="Deploy a Dockerfile, a container image or a Compose file."
-          actionLabel="Create service"
+          actionLabel="Create Service"
           actionIcon={PlusIcon}
           onAction={() => setCreateServiceOpen(true)}
         />
@@ -222,7 +222,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
               ? `No services matched the active filter${searchQuery ? ` ("${searchQuery}")` : ""}. Check the query or reset filter.`
               : "No services found."
           }
-          actionLabel="Reset filters"
+          actionLabel="Reset Filters"
           onAction={() => {
             setSearchQuery("")
             setStatusFilter("all")

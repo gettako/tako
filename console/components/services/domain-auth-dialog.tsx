@@ -134,7 +134,7 @@ export function DomainAuthDialog({
                       setRows((prev) => prev.filter((r) => r.key !== row.key))
                     }
                     className="text-muted-foreground hover:text-destructive"
-                    aria-label={`Remove user ${index + 1}`}
+                    aria-label={`Remove User ${index + 1}`}
                   >
                     <TrashIcon />
                   </Button>
@@ -155,7 +155,7 @@ export function DomainAuthDialog({
               }}
             >
               <PlusIcon />
-              Add user
+              Add User
             </Button>
             {opens && wasProtected && (
               <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -176,7 +176,7 @@ export function DomainAuthDialog({
               disabled={save.isPending || (opens && !wasProtected)}
             >
               {save.isPending && <CircleNotchIcon className="animate-spin" />}
-              {opens && wasProtected ? "Remove protection" : "Save"}
+              {opens && wasProtected ? "Remove Protection" : "Save"}
             </Button>
           </DialogFooter>
         </form>

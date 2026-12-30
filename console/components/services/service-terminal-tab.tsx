@@ -238,7 +238,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
     }
   }
 
-  const fullscreenLabel = isFullscreen ? "Exit full screen" : "Full screen"
+  const fullscreenLabel = isFullscreen ? "Exit Full Screen" : "Full Screen"
   const copyLabel = copied ? "Copied" : "Copy selection or all output"
 
   return (
@@ -300,8 +300,8 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             size="icon-sm"
             onClick={reconnect}
             className="text-muted-foreground hover:text-foreground"
-            title="Start a new session"
-            aria-label="Start a new session"
+            title="Start a New Session"
+            aria-label="Start a New Session"
           >
             <ArrowsClockwiseIcon />
           </Button>

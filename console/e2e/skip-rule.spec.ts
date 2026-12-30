@@ -70,7 +70,7 @@ test("Not an attack makes the narrowest exception, and says what it skips", asyn
     `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=fugu`
   )
 
-  await page.getByRole("button", { name: "Not an attack" }).click()
+  await page.getByRole("button", { name: "Not an Attack" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByText("in ARGS.content")).toBeVisible()
   await expect(dialog.getByText("on the whole path")).toBeVisible()
@@ -83,14 +83,14 @@ test("Not an attack makes the narrowest exception, and says what it skips", asyn
     path: "/tmp/claude-1000/s/208209856255/scratchpad/skip-dark.png",
   })
   await dialog.getByRole("checkbox").nth(1).uncheck()
-  await dialog.getByRole("button", { name: "Skip rule" }).click()
+  await dialog.getByRole("button", { name: "Skip Rule" }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText("/posts/1, ARGS.content")).toBeVisible()
 
   // The other rule has no field, so nothing narrower than the path is offered.
-  await page.getByRole("button", { name: "Not an attack" }).click()
+  await page.getByRole("button", { name: "Not an Attack" }).click()
   await expect(dialog).toContainText("did not see a single field")
-  await dialog.getByRole("button", { name: "Skip rule" }).click()
+  await dialog.getByRole("button", { name: "Skip Rule" }).click()
   await expect(page.getByText("Rule skipped", { exact: true })).toBeVisible()
   const first = {
     path: "/posts/1",

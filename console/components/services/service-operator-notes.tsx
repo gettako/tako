@@ -64,7 +64,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
             onClick={() => run({ pinned: !pinned })}
           >
             {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
-            {pinned ? "Unpin" : "Pin to top"}
+            {pinned ? "Unpin" : "Pin to Top"}
           </Button>
         }
       />
@@ -105,7 +105,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
           }
         >
           {justSaved && !dirty ? <CheckIcon /> : <FloppyDiskIcon />}
-          {justSaved && !dirty ? "Saved" : "Save note"}
+          {justSaved && !dirty ? "Saved" : "Save Note"}
         </Button>
       </div>
     </div>

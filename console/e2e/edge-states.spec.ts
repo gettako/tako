@@ -29,10 +29,10 @@ test.describe("Edge states, validation, and HTTP error responses", () => {
     await expect(page.getByText("No projects configured")).toBeVisible()
 
     // Open Create project modal and submit empty -> client validation blocks POST
-    await page.getByRole("button", { name: "Create first project" }).click()
+    await page.getByRole("button", { name: "Create First Project" }).click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Create project" })
+      .getByRole("button", { name: "Create Project" })
       .click()
     expect(postCalls).toBe(0)
   })

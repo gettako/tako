@@ -14,7 +14,7 @@ import { Nightly } from "/snippets/nightly.jsx";
   step shows the address.
 </Step>
 <Step title="Add it to the service">
-  Open **Service settings → Domains & ports → Add domain** and enter:
+  Open **Service settings → Domains & ports → Add Domain** and enter:
 
 | Field                     | Meaning                                                           |
 | :------------------------ | :---------------------------------------------------------------- |
@@ -67,7 +67,7 @@ The usual reasons:
 - Let's Encrypt refuses more tries for now, after too many failed ones.
 
 <Nightly /> The **Overview** names the reason, with the message from Traefik. Once you fixed it,
-choose **Try again**. A missing certificate is asked for at once. For one that was not renewed,
+choose **Try Again**. A missing certificate is asked for at once. For one that was not renewed,
 Traefik has to restart, and all sites on the node are offline for a few seconds.
 
 Let's Encrypt counts failed tries, so fix the cause first.

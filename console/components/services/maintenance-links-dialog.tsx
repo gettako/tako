@@ -132,7 +132,7 @@ export function MaintenanceLinksDialog({
                   className="min-w-32 flex-1"
                 />
                 <Button type="submit" disabled={busy || !domainId}>
-                  Create link
+                  Create Link
                 </Button>
               </div>
             </Field>
@@ -156,7 +156,7 @@ export function MaintenanceLinksDialog({
                   setCopied(await copyToClipboard(current.url))
                 }
               >
-                {copied ? "Copied" : "Copy link"}
+                {copied ? "Copied" : "Copy Link"}
               </Button>
               <a
                 className={buttonVariants({ variant: "ghost" })}
@@ -164,7 +164,7 @@ export function MaintenanceLinksDialog({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open link
+                Open Link
               </a>
             </div>
           </Field>
