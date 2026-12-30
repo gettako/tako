@@ -31,6 +31,7 @@ import {
   useRecentDeployments,
 } from "@/hooks/use-deployments"
 import { formatCommitHash } from "@/lib/adapters"
+import { confirmStopDeploys } from "@/lib/confirm"
 import { canCancelDeployment, formatCancelDeploymentError } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import type { DeploymentRecord } from "@/types/platform"
@@ -67,6 +68,7 @@ export function DeploymentsQueueView() {
 
   const handleCancelOne = async (dep: DeploymentRecord) => {
     if (!dep.id || cancellingId) return
+    if (!(await confirmStopDeploys(`the deploy of ${dep.serviceName}`))) return
     setActionError(null)
     setCancellingId(dep.id)
     try {
@@ -81,6 +83,14 @@ export function DeploymentsQueueView() {
 
   const handleCancelAllQueued = async () => {
     if (queuedItems.length === 0 || isCancellingAllQueued) return
+    if (
+      !(await confirmStopDeploys(
+        queuedItems.length === 1
+          ? "the queued deploy"
+          : `all ${queuedItems.length} queued deploys`
+      ))
+    )
+      return
     setActionError(null)
     setIsCancellingAllQueued(true)
     const failures: string[] = []

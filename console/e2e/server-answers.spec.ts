@@ -160,6 +160,10 @@ test("actions leave the audit log to the server", async ({ page }) => {
   })
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
   await page.getByRole("button", { name: "Restart", exact: true }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Restart" })
+    .click()
   await expect.poll(() => calls.length).toBe(1)
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   await page.getByRole("button", { name: "More actions" }).click()

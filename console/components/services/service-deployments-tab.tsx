@@ -46,6 +46,7 @@ import {
 import { StepBadgeBar } from "./deployments/step-badge-bar"
 import { DeploymentHistoryTable } from "./deployments/deployment-history-table"
 import { copyToClipboard } from "@/lib/clipboard"
+import { confirmStopDeploys } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import {
   generateLogsForDeployment,
@@ -89,6 +90,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
 
   const handleCancelDeployment = async (dep: DeploymentRecord) => {
     if (!dep.id || cancellingId) return
+    if (!(await confirmStopDeploys(`the deploy of ${service.name}`))) return
     setCancelError(null)
     setCancellingId(dep.id)
     try {

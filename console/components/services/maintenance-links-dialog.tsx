@@ -1,5 +1,6 @@
 "use client"
 
+import { confirmAction } from "@/lib/confirm"
 import { useEffect, useId, useState } from "react"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { LinkIcon } from "@phosphor-icons/react"
@@ -91,6 +92,16 @@ export function MaintenanceLinksDialog({
   const current =
     created && active.some(({ id }) => id === created.id) ? created : null
   const busy = create.isPending || revoke.isPending
+
+  const handleRevoke = async (link: { id: string; domain: string }) => {
+    const confirmed = await confirmAction({
+      title: `Revoke this link to ${link.domain}?`,
+      description: "Whoever uses it sees the maintenance page again.",
+      label: "Revoke Link",
+      destructive: true,
+    })
+    if (confirmed) revoke.mutate(link.id)
+  }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -208,7 +219,7 @@ export function MaintenanceLinksDialog({
                   type="button"
                   size="sm"
                   disabled={busy}
-                  onClick={() => revoke.mutate(link.id)}
+                  onClick={() => void handleRevoke(link)}
                 >
                   Revoke
                 </Button>

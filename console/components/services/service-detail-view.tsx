@@ -41,7 +41,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { useServiceFugu } from "@/hooks/use-fugu"
 import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
-import { confirmAction } from "@/lib/confirm"
+import { confirmAction, confirmRestart } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import { domainsNotRouted, nodeRouting } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
@@ -217,6 +217,7 @@ export function ServiceDetailView({
   }
 
   const handleRestartService = async () => {
+    if (!(await confirmRestart(service.name))) return
     setIsRestarting(true)
     try {
       if (!(await runAction("restart"))) return
@@ -228,8 +229,18 @@ export function ServiceDetailView({
   }
 
   const handleToggleState = async () => {
-    const nextAction = isRunning ? "stop" : "start"
-    if (!(await runAction(nextAction))) return
+    if (
+      isRunning &&
+      !(await confirmAction({
+        title: `Stop ${service.name}?`,
+        description:
+          "It does not answer until you start it again. Its data stays.",
+        label: "Stop Service",
+        destructive: true,
+      }))
+    )
+      return
+    await runAction(isRunning ? "stop" : "start")
   }
 
   const handleToggleMaintenance = async () => {

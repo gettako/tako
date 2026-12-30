@@ -141,6 +141,7 @@ test("without a CTI key CrowdSec is not asked", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click()
   await expect(key).toHaveValue("")
   await page.getByRole("button", { name: "Remove", exact: true }).click()
+  await page.getByRole("button", { name: "Remove Key" }).click()
   await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0)
   expect(saved).toEqual(["a-test-key", ""])
 })
