@@ -69,22 +69,20 @@ export function DeleteSnapshotDialog({
           </p>
         )}
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={close}>
+          <Button variant="outline" onClick={close}>
             Cancel
           </Button>
           <Button
             variant="destructive"
-            size="sm"
+
             disabled={deleteSnapshot.isPending}
             onClick={() =>
               snapshot &&
               deleteSnapshot.mutate(snapshot.id, { onSuccess: close })
             }
           >
-            {deleteSnapshot.isPending ? (
+            {deleteSnapshot.isPending && (
               <CircleNotchIcon className="animate-spin" />
-            ) : (
-              <TrashIcon />
             )}
             Delete snapshot
           </Button>
@@ -120,7 +118,7 @@ export function DownloadSnapshotDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           {snapshot && (

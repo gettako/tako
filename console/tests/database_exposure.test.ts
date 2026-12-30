@@ -22,7 +22,7 @@ describe("database exposure & connectionString masking (#25)", () => {
   })
 
   it("formats host port exposure labels accurately", () => {
-    expect(formatHostExposureLabel(false)).toBe("Private / Localhost")
+    expect(formatHostExposureLabel(false)).toBe("Private / localhost")
     expect(formatHostExposureLabel(true)).toBe("Public 0.0.0.0")
   })
 

@@ -71,12 +71,12 @@ export function CodeHighlighter({
           >
             {copied ? (
               <>
-                <CheckIcon className="size-3.5 text-emerald-500" />
+                <CheckIcon className="text-emerald-500" />
                 <span>Copied</span>
               </>
             ) : (
               <>
-                <CopyIcon className="size-3.5 text-muted-foreground" />
+                <CopyIcon className="text-muted-foreground" />
                 <span>Copy</span>
               </>
             )}

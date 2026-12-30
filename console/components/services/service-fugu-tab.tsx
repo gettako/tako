@@ -2,9 +2,9 @@
 
 import * as React from "react"
 import {
-  ArrowClockwiseIcon,
   CircleNotchIcon,
   ShieldCheckIcon,
+  FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
@@ -40,7 +40,6 @@ import {
 } from "@/lib/fugu"
 import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
-import { cn } from "@/lib/utils"
 import type {
   FuguEvent,
   FuguExclusion,
@@ -217,10 +216,11 @@ function SettingsPanel({
             <Button
               type="submit"
               variant="outline"
-              size="sm"
+
               disabled={!dirty || locked}
               className="max-sm:min-h-11 max-sm:w-full"
             >
+              <FloppyDiskIcon />
               {save.isPending ? "Saving..." : "Save"}
             </Button>
           )

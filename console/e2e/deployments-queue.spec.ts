@@ -104,7 +104,7 @@ test.describe("Deployment cancellation & global queue (#31)", () => {
           res.url().includes("/api/v1/deployments/dep-queue-2/cancel") &&
           res.request().method() === "POST"
       ),
-      page.getByRole("button", { name: /^Cancel Queue$/i }).click(),
+      page.getByRole("button", { name: /^Cancel queue$/i }).click(),
     ])
 
     expect(cancelledDepId).toBe("dep-queue-2")
@@ -112,7 +112,9 @@ test.describe("Deployment cancellation & global queue (#31)", () => {
   })
 })
 
-test("older deployments of all services can be loaded", async ({ page }) => {
+test("older deployments of all services are on the next page", async ({
+  page,
+}) => {
   await mockApi(page, { authenticated: true })
   const all = Array.from({ length: 70 }, (_, i) => ({
     id: `d${i}`,
@@ -147,7 +149,10 @@ test("older deployments of all services can be loaded", async ({ page }) => {
   await page.goto("/deployments")
   const rows = page.getByRole("link", { name: /^service-\d+$/ })
   await expect(rows).toHaveCount(50)
-  await page.getByRole("button", { name: "Show older" }).click()
-  await expect(rows).toHaveCount(70)
-  await expect(page.getByRole("button", { name: "Show older" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Older" }).click()
+  await expect(page.getByText("service-69")).toBeVisible()
+  await expect(rows).toHaveCount(21)
+  await expect(page.getByRole("button", { name: "Older" })).toBeDisabled()
+  await page.getByRole("button", { name: "Newer" }).click()
+  await expect(rows).toHaveCount(50)
 })

@@ -9,10 +9,10 @@ import {
   ShieldIcon,
   ShieldWarningIcon,
   TrashIcon,
-  UserCheckIcon,
   UserPlusIcon,
   UsersIcon,
 } from "@phosphor-icons/react"
+import { formatDate } from "@/lib/adapters"
 import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -44,6 +44,7 @@ import {
   useUpdateUserRole,
   useDeleteUser,
 } from "@/hooks/use-settings"
+import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
@@ -96,22 +97,23 @@ const INVITE_ROLE_OPTIONS: SelectOption[] = [
 const INVITE_EXPIRY_OPTIONS: SelectOption[] = [
   {
     value: "1",
-    label: "24 Hours",
+    label: "24 hours",
     description: "Invitation link expires in 1 day",
   },
   {
     value: "7",
-    label: "7 Days",
+    label: "7 days",
     description: "Standard expiration period (1 week)",
   },
   {
     value: "30",
-    label: "30 Days",
+    label: "30 days",
     description: "Extended link validity period (1 month)",
   },
 ]
 
 export function UsersPanel() {
+  const { currentUser } = usePlatformData()
   const usersQuery = useUsers()
   const { data: users = [], isPending: isUsersPending } = usersQuery
   const invitesQuery = useUserInvites()
@@ -129,6 +131,29 @@ export function UsersPanel() {
   const [generatedInvite, setGeneratedInvite] =
     React.useState<PlatformUserInvite | null>(null)
   const [copiedTokenId, setCopiedTokenId] = React.useState<string | null>(null)
+
+  const adminCount = users.filter((user) => user.role === "admin").length
+  const changeRole = async (user: PlatformUser, role: UserRole) => {
+    if (role === user.role) return
+    const isSelf = user.id === currentUser.id
+    if (
+      isSelf &&
+      !(await confirmAction({
+        title: "Give up your admin role?",
+        description:
+          "You lose access to the settings and to all admin actions at once. Only another admin can make you an admin again.",
+        label: "Become a member",
+        destructive: true,
+      }))
+    ) {
+      return
+    }
+    updateUserRoleMutation.mutate(
+      { id: user.id, role },
+      // The whole console depends on the role, so it starts again.
+      { onSuccess: () => isSelf && window.location.assign("/") }
+    )
+  }
 
   // Deactivate user modal state
   const [userToDelete, setUserToDelete] = React.useState<PlatformUser | null>(
@@ -202,7 +227,7 @@ export function UsersPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={UsersIcon}
-          title="Team Members & Permissions"
+          title="Team members & permissions"
           description="People who can sign in to this cluster."
           action={
             <Button
@@ -211,8 +236,8 @@ export function UsersPanel() {
               size="sm"
               onClick={handleOpenInvite}
             >
-              <UserPlusIcon className="size-3.5" />
-              <span>Invite Member</span>
+              <UserPlusIcon />
+              <span>Invite member</span>
             </Button>
           }
         />
@@ -237,10 +262,10 @@ export function UsersPanel() {
                   <th className="px-4 py-3 font-semibold">User</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                   <th className="hidden px-4 py-3 font-semibold sm:table-cell">
-                    2FA Security
+                    2FA security
                   </th>
                   <th className="hidden px-4 py-3 font-semibold lg:table-cell">
-                    Joined Date
+                    Joined date
                   </th>
                   <th className="px-4 py-3">
                     <span className="sr-only">Actions</span>
@@ -260,6 +285,9 @@ export function UsersPanel() {
                 ) : (
                   users.map((user) => {
                     const isOwner = user.role === "owner"
+                    // The server refuses to demote or remove them.
+                    const isLastAdmin =
+                      user.role === "admin" && adminCount === 1
                     return (
                       <tr
                         key={user.id}
@@ -293,17 +321,18 @@ export function UsersPanel() {
                               <ShieldIcon className="size-3" />
                               Owner
                             </span>
+                          ) : isLastAdmin ? (
+                            <span className="text-xs text-foreground">
+                              Admin
+                            </span>
                           ) : (
                             <SearchableSelect
                               size="sm"
                               className="w-28 sm:w-32"
-                              aria-label="Assigned Role"
+                              aria-label="Assigned role"
                               value={user.role}
                               onChange={(val) =>
-                                updateUserRoleMutation.mutate({
-                                  id: user.id,
-                                  role: val as UserRole,
-                                })
+                                void changeRole(user, val as UserRole)
                               }
                               options={TABLE_ROLE_OPTIONS}
                             />
@@ -314,22 +343,22 @@ export function UsersPanel() {
                           {user.twoFactorEnabled ? (
                             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-500">
                               <span className="size-1.5 bg-emerald-500" />
-                              <span>2FA Active</span>
+                              <span>2FA active</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                               <span className="size-1.5 bg-muted-foreground" />
-                              <span>Not Configured</span>
+                              <span>Not configured</span>
                             </span>
                           )}
                         </td>
 
                         <td className="hidden px-4 py-3 font-mono text-xs text-muted-foreground lg:table-cell">
-                          {user.createdAt}
+                          {formatDate(user.createdAt)}
                         </td>
 
                         <td className="px-4 py-3 text-right">
-                          {!isOwner && (
+                          {!isOwner && !isLastAdmin && (
                             <Button
                               type="button"
                               variant="ghost"
@@ -338,7 +367,7 @@ export function UsersPanel() {
                               className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                               title="Deactivate user"
                             >
-                              <TrashIcon className="size-3.5" />
+                              <TrashIcon />
                             </Button>
                           )}
                         </td>
@@ -358,7 +387,7 @@ export function UsersPanel() {
         <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
           <SettingsSectionHeader
             icon={EnvelopeIcon}
-            title="Pending Invite Links"
+            title="Pending invite links"
             description="Single-use links that have not been accepted yet."
           />
           {revokeUserInviteMutation.error && (
@@ -379,7 +408,7 @@ export function UsersPanel() {
                 <thead className="border-b border-border tk-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">
-                      Recipient Email
+                      Recipient email
                     </th>
                     <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
                       Role
@@ -402,7 +431,7 @@ export function UsersPanel() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {inv.expiresAt}
+                        {formatDate(inv.expiresAt)}
                       </td>
                       <td className="px-4 py-3 text-right" aria-label="Actions">
                         <div className="flex items-center justify-end gap-2">
@@ -425,13 +454,13 @@ export function UsersPanel() {
                           >
                             {copiedTokenId === inv.id ? (
                               <>
-                                <CheckIcon className="size-3.5 text-emerald-500" />
+                                <CheckIcon className="text-emerald-500" />
                                 <span>Copied</span>
                               </>
                             ) : (
                               <>
-                                <CopyIcon className="size-3.5" />
-                                <span>Copy Link</span>
+                                <CopyIcon />
+                                <span>Copy link</span>
                               </>
                             )}
                           </Button>
@@ -461,7 +490,7 @@ export function UsersPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlusIcon className="size-4 shrink-0 text-primary" />
-              <span>Invite Team Member</span>
+              <span>Invite team member</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Create a single-use link that lets one person join this cluster.
@@ -479,7 +508,7 @@ export function UsersPanel() {
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-muted-foreground">
-                  Shareable Invite Link
+                  Shareable invite link
                 </span>
                 <div className="flex gap-2">
                   <Input
@@ -506,12 +535,12 @@ export function UsersPanel() {
                   >
                     {copiedTokenId === "gen" ? (
                       <>
-                        <CheckIcon className="size-3.5 text-emerald-500" />
+                        <CheckIcon className="text-emerald-500" />
                         <span>Copied</span>
                       </>
                     ) : (
                       <>
-                        <CopyIcon className="size-3.5" />
+                        <CopyIcon />
                         <span>Copy</span>
                       </>
                     )}
@@ -522,7 +551,7 @@ export function UsersPanel() {
               <DialogFooter className="pt-2">
                 <Button
                   type="button"
-                  size="sm"
+
                   onClick={() => setInviteModalOpen(false)}
                   className="w-full"
                 >
@@ -538,7 +567,7 @@ export function UsersPanel() {
             >
               <FieldGroup className="gap-4">
                 <Field data-invalid={Boolean(errors.inviteEmail)}>
-                  <FieldLabel className="text-xs">Email Address</FieldLabel>
+                  <FieldLabel className="text-xs">Email address</FieldLabel>
                   <Input
                     type="email"
                     placeholder="colleague@company.com"
@@ -559,7 +588,7 @@ export function UsersPanel() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <Field data-invalid={Boolean(errors.inviteRole)}>
-                    <FieldLabel className="text-xs">Assigned Role</FieldLabel>
+                    <FieldLabel className="text-xs">Assigned role</FieldLabel>
                     <SearchableSelect
                       value={inviteRole}
                       onChange={(val) => {
@@ -574,7 +603,7 @@ export function UsersPanel() {
                   </Field>
 
                   <Field data-invalid={Boolean(errors.inviteExpiryDays)}>
-                    <FieldLabel className="text-xs">Link Expiration</FieldLabel>
+                    <FieldLabel className="text-xs">Link expiration</FieldLabel>
                     <SearchableSelect
                       value={String(inviteExpiryDays)}
                       onChange={(val) => {
@@ -599,11 +628,10 @@ export function UsersPanel() {
               <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
                 <Button
                   type="submit"
-                  size="sm"
+
                   disabled={addUserInviteMutation.isPending}
                 >
-                  <UserCheckIcon className="size-3.5" />
-                  <span>Generate Invite Link</span>
+                  <span>Generate invite link</span>
                 </Button>
               </DialogFooter>
             </form>
@@ -620,7 +648,7 @@ export function UsersPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldWarningIcon className="size-4 shrink-0" />
-              <span>Deactivate Team Member</span>
+              <span>Deactivate team member</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
               Are you sure you want to remove{" "}
@@ -639,7 +667,7 @@ export function UsersPanel() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               onClick={closeDeleteDialog}
             >
               Cancel
@@ -647,7 +675,7 @@ export function UsersPanel() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={deleteUserMutation.isPending}
               onClick={() =>
                 userToDelete &&
@@ -656,8 +684,7 @@ export function UsersPanel() {
                 })
               }
             >
-              <TrashIcon className="size-3.5" />
-              <span>Confirm Deactivation</span>
+              <span>Confirm deactivation</span>
             </Button>
           </DialogFooter>
         </DialogContent>

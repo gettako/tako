@@ -5,10 +5,8 @@ import Link from "next/link"
 import { CheckIcon, CircleNotchIcon, CopyIcon } from "@phosphor-icons/react"
 
 import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
-import {
-  NodeActionsMenu,
-  type NodeActions,
-} from "@/components/nodes/node-actions-menu"
+import { nodeActions, type NodeActions } from "@/components/nodes/node-actions"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeFuguShield } from "@/components/nodes/node-fugu-shield"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
@@ -62,7 +60,7 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
   return (
     <div
       data-slot="node-card"
-      className="tk-enter relative flex flex-col gap-3 border border-border bg-card p-4 transition-colors hover:border-primary/50"
+      className="tk-enter relative flex flex-col gap-3 border border-border bg-card p-4 transition-colors hover:border-line-strong"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2.5">
@@ -110,11 +108,9 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
         <div className="flex shrink-0 items-center gap-1.5">
           <NodeFuguShield state={node.fugu} />
           {actions && (
-            <NodeActionsMenu
-              {...actions}
-              node={node}
-              busy={busy}
-              onUpdate={() => void handleUpdate()}
+            <ActionsMenu
+              label={`Actions for ${node.name}`}
+              actions={nodeActions(node, actions)}
             />
           )}
         </div>

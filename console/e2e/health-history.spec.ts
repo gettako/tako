@@ -100,7 +100,7 @@ test("the three metrics show together and point at the same moment", async ({
   )
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
   const metrics = page.getByRole("region", {
-    name: "Resource Utilization Trend",
+    name: "Resource utilization trend",
   })
   for (const name of ["CPU", "Memory", "Network"]) {
     await expect(metrics.getByRole("heading", { name })).toBeVisible()

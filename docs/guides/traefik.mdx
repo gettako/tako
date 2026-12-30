@@ -16,14 +16,15 @@ page only for what the console has no setting for.
 | `/etc/tako/traefik/dynamic/*.yml` | Routes. Tako writes one for each service | At once         |
 | `/etc/tako/traefik/acme.json`     | The certificates                         | Do not edit     |
 
-Edit them in the console: open the node and choose **Traefik Config**. <Nightly
+Edit them in the console: open the node and choose **Traefik config**. <Nightly
 /> `traefik.yml` of a worker can be changed there too, up to 64 KB, and
 **Validate** finds mistakes in the YAML.
 
 A route of your own goes into a new file in the `dynamic` folder. Do not give it
 the name of a service, because Tako writes `<service>.yml` itself.
 
-After you changed `traefik.yml`, choose **Restart Traefik**. The sites of the
+After you changed `traefik.yml`, choose **Restart Traefik** in the **⋯** menu of the
+node. The sites of the
 node are unreachable for a few seconds.
 
 <Warning>

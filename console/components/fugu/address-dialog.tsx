@@ -4,7 +4,8 @@ import * as React from "react"
 import Link from "next/link"
 import { FingerprintIcon } from "@phosphor-icons/react"
 
-import { Item, Section, SourcePlace } from "@/components/fugu/details"
+import { Section, SourcePlace } from "@/components/fugu/details"
+import { DetailItem } from "@/components/ui/detail-item"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -81,9 +82,11 @@ function AddressDialog({
 
         {known && (
           <Section title="On your services">
-            <Item label="Caught requests">{known.events.toLocaleString()}</Item>
+            <DetailItem label="Caught requests">
+              {known.events.toLocaleString()}
+            </DetailItem>
             {known.services.length > 0 && (
-              <Item label="Services">
+              <DetailItem label="Services">
                 <ul className="max-h-40 space-y-1 overflow-y-auto">
                   {known.services.map((service) => (
                     <li key={service.id}>
@@ -99,13 +102,17 @@ function AddressDialog({
                     </li>
                   ))}
                 </ul>
-              </Item>
+              </DetailItem>
             )}
             {known.firstSeen && (
-              <Item label="First seen">{formatDateTime(known.firstSeen)}</Item>
+              <DetailItem label="First seen">
+                {formatDateTime(known.firstSeen)}
+              </DetailItem>
             )}
             {known.lastSeen && (
-              <Item label="Last seen">{formatDateTime(known.lastSeen)}</Item>
+              <DetailItem label="Last seen">
+                {formatDateTime(known.lastSeen)}
+              </DetailItem>
             )}
           </Section>
         )}
@@ -133,7 +140,7 @@ function AddressDialog({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+
             className="max-sm:min-h-11"
             onClick={onClose}
           >
@@ -157,7 +164,7 @@ function Reputation({ address }: { address: string }) {
       )}
       {data && (
         <Section title="At CrowdSec">
-          <Item label="Reputation">
+          <DetailItem label="Reputation">
             <span
               className={cn(
                 "capitalize",
@@ -166,15 +173,19 @@ function Reputation({ address }: { address: string }) {
             >
               {data.reputation}
             </span>
-          </Item>
+          </DetailItem>
           {data.behaviors.length > 0 && (
-            <Item label="Reported for">{data.behaviors.join(", ")}</Item>
+            <DetailItem label="Reported for">
+              {data.behaviors.join(", ")}
+            </DetailItem>
           )}
           {data.tags.length > 0 && (
-            <Item label="Known as">{data.tags.join(", ")}</Item>
+            <DetailItem label="Known as">{data.tags.join(", ")}</DetailItem>
           )}
           {data.lastSeen && (
-            <Item label="Last reported">{formatDateTime(data.lastSeen)}</Item>
+            <DetailItem label="Last reported">
+              {formatDateTime(data.lastSeen)}
+            </DetailItem>
           )}
         </Section>
       )}

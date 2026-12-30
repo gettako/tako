@@ -11,7 +11,7 @@ export default function ForbiddenRoutePage() {
   return (
     <ErrorView
       statusCode="403"
-      title="Access Forbidden"
+      title="Access forbidden"
       description="Your role does not allow this. Ask an admin if you need more access."
     />
   )

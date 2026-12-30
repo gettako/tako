@@ -133,7 +133,7 @@ export function SearchableSelect({
               </span>
               <CaretDownIcon
                 className={cn(
-                  "size-3.5 shrink-0 text-muted-foreground transition-transform duration-180",
+                  "shrink-0 text-muted-foreground transition-transform duration-180",
                   open && "rotate-180"
                 )}
               />
@@ -195,7 +195,7 @@ export function SearchableSelect({
                     className="text-muted-foreground hover:text-foreground"
                     aria-label="Clear search"
                   >
-                    <XIcon className="size-3" />
+                    <XIcon />
                   </Button>
                 )}
               </div>

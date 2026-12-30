@@ -57,7 +57,7 @@ export function VisitorCountryToggle() {
             : "Show the country each request came from. Looked up on the server from a local database; addresses are not stored."
         }
       >
-        <GlobeIcon className="size-3.5" />
+        <GlobeIcon />
         <span className="hidden xl:inline">Visitor countries</span>
       </Button>
       {mutation.isError && (

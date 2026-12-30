@@ -6,7 +6,7 @@ export default function UnauthorizedPage() {
       <title>401 - Authentication Required | Tako</title>
       <ErrorView
         statusCode="401"
-        title="Authentication Required"
+        title="Authentication required"
         description="You are not signed in, or your session has expired."
       />
     </>

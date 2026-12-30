@@ -45,15 +45,15 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: /^Service Settings$/i }).click()
+    await page.getByRole("button", { name: /^Service settings$/i }).click()
 
     // #494: the example must not read like saved paths.
-    await expect(page.getByLabel(/Watch Paths/i)).toHaveValue("")
-    await expect(page.getByLabel(/Watch Paths/i)).toHaveAttribute(
+    await expect(page.getByLabel(/Watch paths/i)).toHaveValue("")
+    await expect(page.getByLabel(/Watch paths/i)).toHaveAttribute(
       "placeholder",
       /^e\.g\. /
     )
-    await page.getByLabel(/Watch Paths/i).fill("apps/web/**, packages/ui/**")
+    await page.getByLabel(/Watch paths/i).fill("apps/web/**, packages/ui/**")
 
     await Promise.all([
       page.waitForResponse(
@@ -61,15 +61,15 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: /Save Changes|Saved/i }).click(),
+      page.getByRole("button", { name: /Save changes|Saved/i }).click(),
     ])
 
     expect(capturedPatch.triggerType).toBe("push")
     expect(capturedPatch.watchPaths).toEqual(["apps/web/**", "packages/ui/**"])
 
     // Switch to tag trigger mode and save
-    await page.getByRole("button", { name: "On Tag" }).click()
-    await page.getByLabel(/Tag Pattern/i).fill("v*")
+    await page.getByRole("button", { name: "On tag" }).click()
+    await page.getByLabel(/Tag pattern/i).fill("v*")
 
     await Promise.all([
       page.waitForResponse(
@@ -77,7 +77,7 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: /Save Changes|Saved/i }).click(),
+      page.getByRole("button", { name: /Save changes|Saved/i }).click(),
     ])
 
     expect(capturedPatch.triggerType).toBe("tag")

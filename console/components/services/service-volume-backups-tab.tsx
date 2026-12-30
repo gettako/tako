@@ -355,7 +355,7 @@ export function ServiceVolumeBackupsTab({
               onClick={onNavigateSettings}
               className="shrink-0"
             >
-              Open Service Settings
+              Open service settings
             </Button>
           )}
         </div>
@@ -395,7 +395,7 @@ export function ServiceVolumeBackupsTab({
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <HardDriveIcon className="size-4 text-primary" />
-              <span>Volume Backup Schedules</span>
+              <span>Volume backup schedules</span>
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Schedule SHA-256 verified backups of persistent Docker volumes and
@@ -416,15 +416,15 @@ export function ServiceVolumeBackupsTab({
             >
               <ArrowsClockwiseIcon
                 className={cn(
-                  "size-3.5",
+                  "",
                   (isLoadingConfigs || isLoadingBackups) && "animate-spin"
                 )}
               />
               <span>Refresh</span>
             </Button>
             <Button type="button" size="sm" onClick={openCreateModal}>
-              <PlusIcon className="size-3.5" />
-              <span>Add Backup Plan</span>
+              <PlusIcon />
+              <span>Add backup plan</span>
             </Button>
           </div>
         </div>
@@ -484,11 +484,11 @@ export function ServiceVolumeBackupsTab({
                     onClick={() => void handleTriggerNow(cfg)}
                   >
                     {triggeringConfigId === cfg.id ? (
-                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                     ) : (
-                      <PlayIcon className="size-3.5" />
+                      <PlayIcon />
                     )}
-                    <span>Backup Now</span>
+                    <span>Backup now</span>
                   </Button>
                   <Button
                     type="button"
@@ -497,7 +497,7 @@ export function ServiceVolumeBackupsTab({
                     onClick={() => openEditModal(cfg)}
                     aria-label={`Edit backup plan for ${cfg.volumeSource}`}
                   >
-                    <PencilSimpleIcon className="size-3.5" />
+                    <PencilSimpleIcon />
                   </Button>
                   <Button
                     type="button"
@@ -507,7 +507,7 @@ export function ServiceVolumeBackupsTab({
                     aria-label={`Delete backup plan for ${cfg.volumeSource}`}
                     className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
                   >
-                    <TrashIcon className="size-3.5" />
+                    <TrashIcon />
                   </Button>
                 </div>
               </div>
@@ -521,7 +521,7 @@ export function ServiceVolumeBackupsTab({
         <div className="border-b border-border px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <ArchiveIcon className="size-4 text-primary" />
-            <span>Volume Backup History</span>
+            <span>Volume backup history</span>
             <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {backups.length}
             </span>
@@ -532,7 +532,7 @@ export function ServiceVolumeBackupsTab({
           <table className="w-full text-left font-mono text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5 font-semibold">Volume / Archive</th>
+                <th className="px-4 py-2.5 font-semibold">Volume / archive</th>
                 <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
                   Size
                 </th>
@@ -642,7 +642,7 @@ export function ServiceVolumeBackupsTab({
                           disabled={b.status !== "completed"}
                           onClick={() => setRestoreTarget(b)}
                         >
-                          <ArrowCounterClockwiseIcon className="size-3.5" />
+                          <ArrowCounterClockwiseIcon />
                           <span>Restore</span>
                         </Button>
                         <Button
@@ -653,7 +653,7 @@ export function ServiceVolumeBackupsTab({
                           aria-label={`Delete backup ${b.filename}`}
                           className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
                         >
-                          <TrashIcon className="size-3.5" />
+                          <TrashIcon />
                         </Button>
                       </div>
                     </td>
@@ -673,8 +673,8 @@ export function ServiceVolumeBackupsTab({
               <ArchiveIcon className="size-4 shrink-0 text-primary" />
               <span className="min-w-0 break-words">
                 {editingConfig
-                  ? "Edit Volume Backup Plan"
-                  : "Add Volume Backup Plan"}
+                  ? "Edit volume backup plan"
+                  : "Add volume backup plan"}
               </span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -688,7 +688,7 @@ export function ServiceVolumeBackupsTab({
               {mountedVolumes.length > 0 && !editingConfig && (
                 <Field>
                   <FieldLabel className="text-xs">
-                    Quick Pick From Service Volumes
+                    Quick pick from service volumes
                   </FieldLabel>
                   <div className="flex flex-wrap gap-1.5">
                     {mountedVolumes.map((vol) => (
@@ -721,13 +721,13 @@ export function ServiceVolumeBackupsTab({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field>
                   <FieldLabel htmlFor="vb-type" className="text-xs">
-                    Mount Type
+                    Mount type
                   </FieldLabel>
                   <SearchableSelect
                     id="vb-type"
                     options={[
-                      { value: "volume", label: "Docker Volume" },
-                      { value: "bind", label: "Bind Mount" },
+                      { value: "volume", label: "Docker volume" },
+                      { value: "bind", label: "Bind mount" },
                     ]}
                     value={volumeType}
                     onChange={(value) =>
@@ -738,7 +738,7 @@ export function ServiceVolumeBackupsTab({
 
                 <Field className="sm:col-span-2">
                   <FieldLabel htmlFor="vb-source" className="text-xs">
-                    Volume Source
+                    Volume source
                   </FieldLabel>
                   <Input
                     id="vb-source"
@@ -756,7 +756,7 @@ export function ServiceVolumeBackupsTab({
 
               <Field>
                 <FieldLabel htmlFor="vb-target" className="text-xs">
-                  Container Mount Target
+                  Container mount target
                 </FieldLabel>
                 <Input
                   id="vb-target"
@@ -770,7 +770,7 @@ export function ServiceVolumeBackupsTab({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="vb-cron" className="text-xs">
-                    Cron Schedule (UTC)
+                    Cron schedule (UTC)
                   </FieldLabel>
                   <Input
                     id="vb-cron"
@@ -782,7 +782,7 @@ export function ServiceVolumeBackupsTab({
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="vb-retention" className="text-xs">
-                    Retention Count
+                    Retention count
                   </FieldLabel>
                   <Input
                     id="vb-retention"
@@ -797,7 +797,7 @@ export function ServiceVolumeBackupsTab({
               </div>
 
               <Field>
-                <FieldLabel className="text-xs">Destination Storage</FieldLabel>
+                <FieldLabel className="text-xs">Destination storage</FieldLabel>
                 <SearchableSelect
                   value={destinationBucketId}
                   onChange={setDestinationBucketId}
@@ -809,7 +809,7 @@ export function ServiceVolumeBackupsTab({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="vb-prefix" className="text-xs">
-                    S3 Object Prefix (optional)
+                    S3 object prefix (optional)
                   </FieldLabel>
                   <Input
                     id="vb-prefix"
@@ -821,7 +821,7 @@ export function ServiceVolumeBackupsTab({
                 </Field>
 
                 <Field>
-                  <FieldLabel className="text-xs">Schedule Status</FieldLabel>
+                  <FieldLabel className="text-xs">Schedule status</FieldLabel>
                   <div className="flex h-9 items-center justify-between border border-border bg-muted/20 px-3">
                     <span className="font-mono text-xs">
                       {enabled ? "Enabled" : "Paused"}
@@ -856,13 +856,13 @@ export function ServiceVolumeBackupsTab({
             <DialogFooter>
               <Button
                 type="submit"
-                size="sm"
+
                 disabled={
                   createConfigMutation.isPending ||
                   updateConfigMutation.isPending
                 }
               >
-                {editingConfig ? "Save Changes" : "Create Plan"}
+                {editingConfig ? "Save changes" : "Create plan"}
               </Button>
             </DialogFooter>
           </form>
@@ -880,7 +880,7 @@ export function ServiceVolumeBackupsTab({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 text-primary" />
-              <span>Restore Volume Backup</span>
+              <span>Restore volume backup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               This will briefly stop the service container, verify the archive
@@ -910,7 +910,7 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={restoreMutation.isPending}
               onClick={() => setRestoreTarget(null)}
             >
@@ -918,16 +918,14 @@ export function ServiceVolumeBackupsTab({
             </Button>
             <Button
               type="button"
-              size="sm"
+
               disabled={restoreMutation.isPending}
               onClick={() => void handleConfirmRestore()}
             >
-              {restoreMutation.isPending ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
-              ) : (
-                <ArrowCounterClockwiseIcon className="size-3.5" />
+              {restoreMutation.isPending && (
+                <CircleNotchIcon className="animate-spin" />
               )}
-              <span>Confirm Restore</span>
+              <span>Confirm restore</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -944,7 +942,7 @@ export function ServiceVolumeBackupsTab({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-rose-500">
               <TrashIcon className="size-4" />
-              <span>Delete Volume Backup</span>
+              <span>Delete volume backup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Permanently remove this backup archive from storage and history.
@@ -961,7 +959,7 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={deleteBackupMutation.isPending}
               onClick={() => setDeleteTarget(null)}
             >
@@ -970,11 +968,11 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={deleteBackupMutation.isPending}
               onClick={() => void handleConfirmDeleteBackup()}
             >
-              Delete Backup
+              Delete backup
             </Button>
           </DialogFooter>
         </DialogContent>

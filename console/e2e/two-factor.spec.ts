@@ -68,7 +68,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     })
 
     await page.goto("/profile")
-    await page.getByRole("button", { name: /Security & Credentials/i }).click()
+    await page.getByRole("button", { name: /Security & credentials/i }).click()
 
     // Open 2FA setup modal -> displays secret from POST /auth/2fa/setup
     await page
@@ -85,15 +85,15 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     await expect(page.getByText("MZXW6YTBOI======")).toBeVisible()
 
     // Enter wrong code -> error shown
-    await page.getByLabel("Verify 6-Digit Authenticator Code").fill("000000")
-    await page.getByRole("button", { name: "Verify & Activate" }).click()
+    await page.getByLabel("Verify 6-digit authenticator code").fill("000000")
+    await page.getByRole("button", { name: "Verify & activate" }).click()
     await expect(
       page.getByRole("alert").filter({ hasText: /Invalid TOTP/i })
     ).toBeVisible()
 
     // Enter valid code -> enabled
-    await page.getByLabel("Verify 6-Digit Authenticator Code").fill("123456")
-    await page.getByRole("button", { name: "Verify & Activate" }).click()
+    await page.getByLabel("Verify 6-digit authenticator code").fill("123456")
+    await page.getByRole("button", { name: "Verify & activate" }).click()
     await expect(page.getByText("2FA is on")).toBeVisible()
 
     // Wait for modal to close, then disable with TOTP code
@@ -103,7 +103,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
       timeout: 5000,
     })
     await page.getByRole("button", { name: /Disable 2FA/i }).click()
-    await page.getByLabel("6-Digit Authenticator Code").fill("654321")
+    await page.getByLabel("6-digit authenticator code").fill("654321")
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Disable 2FA" })
@@ -134,14 +134,14 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
       })
     })
     await page.goto("/profile")
-    await page.getByRole("button", { name: /Security & Credentials/i }).click()
-    await page.getByRole("button", { name: "Register Passkey" }).click()
+    await page.getByRole("button", { name: /Security & credentials/i }).click()
+    await page.getByRole("button", { name: "Register passkey" }).click()
     const dialog = page.getByRole("dialog")
     const go = dialog.getByRole("button", { name: "Continue" })
     await dialog.getByLabel("Name").fill("Laptop")
     await expect(go).toBeDisabled()
     await dialog.getByLabel("Current password").fill("guess")
-    await dialog.getByLabel("6-Digit Authenticator Code").fill("123456")
+    await dialog.getByLabel("6-digit authenticator code").fill("123456")
     await go.click()
     await expect(dialog.getByRole("alert")).toContainText(
       "the current password is wrong"
@@ -213,18 +213,18 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
 
     // Challenge step appears
     await expect(
-      page.getByRole("heading", { name: "Two-Factor Authentication" })
+      page.getByRole("heading", { name: "Two-factor authentication" })
     ).toBeVisible()
 
     // Invalid code -> 401 error displayed cleanly
-    await page.getByLabel("Authenticator Code").fill("111111")
+    await page.getByLabel("Authenticator code").fill("111111")
     await page.getByRole("button", { name: "Verify and sign in" }).click()
     await expect(
       page.getByRole("alert").filter({ hasText: /Invalid two-factor code/i })
     ).toBeVisible()
 
     // Valid code -> completes login and navigates to /dashboard
-    await page.getByLabel("Authenticator Code").fill("654321")
+    await page.getByLabel("Authenticator code").fill("654321")
     await page.getByRole("button", { name: "Verify and sign in" }).click()
     await expect(page).toHaveURL(/\/dashboard$/)
   })

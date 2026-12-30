@@ -328,7 +328,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
-              Master Endpoint
+              Master endpoint
             </span>
             <span className="block truncate font-semibold text-foreground">
               {masterIp}
@@ -425,9 +425,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               disabled={isCheckingUpdate}
             >
               <ArrowsClockwiseIcon
-                className={cn("size-3.5", isCheckingUpdate && "animate-spin")}
+                className={cn(isCheckingUpdate && "animate-spin")}
               />
-              <span>{isCheckingUpdate ? "Checking..." : "Check Updates"}</span>
+              <span>{isCheckingUpdate ? "Checking..." : "Check updates"}</span>
             </Button>
             <Button
               type="button"
@@ -438,9 +438,9 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               }}
             >
               {ota.running ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               ) : (
-                <ArrowCircleUpIcon className="size-3.5" />
+                <ArrowCircleUpIcon />
               )}
               <span>{ota.running ? "Updating..." : "Update Tako"}</span>
             </Button>
@@ -469,7 +469,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               <Segmented
                 label="What to update"
                 options={[
-                  { id: "all", label: "Whole cluster" },
+                  { id: "all", label: "Tako" },
                   { id: "traefik", label: "Traefik" },
                 ]}
                 value={updateTarget}
@@ -623,7 +623,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
             {updateTarget === "traefik" && !ota.running ? (
               <Button
                 type="button"
-                size="sm"
+
                 disabled={
                   traefik.running ||
                   traefik.pending.length === 0 ||
@@ -632,14 +632,14 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 onClick={traefik.start}
               >
                 {traefik.running && (
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                 )}
                 <span>{traefikLabel}</span>
               </Button>
             ) : (
               <Button
                 type="button"
-                size="sm"
+
                 disabled={
                   isUpdating || switchBlocked || ota.running || ota.unknown
                 }
@@ -647,23 +647,22 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
               >
                 {isUpdating ? (
                   <>
-                    <CircleNotchIcon className="size-3.5 animate-spin" />
+                    <CircleNotchIcon className="animate-spin" />
                     <span>Starting...</span>
                   </>
                 ) : ota.running ? (
                   <>
-                    <CircleNotchIcon className="size-3.5 animate-spin" />
+                    <CircleNotchIcon className="animate-spin" />
                     <span>Updating...</span>
                   </>
                 ) : (
                   <>
-                    <ArrowCircleUpIcon className="size-3.5" />
                     <span>
                       {switchOption
                         ? `Move to ${switchOption.channel}`
                         : otaNodeIds.length > 0
                           ? `Update ${count(otaNodeIds.length, "node")}`
-                          : "Start Update"}
+                          : "Start update"}
                     </span>
                   </>
                 )}

@@ -7,9 +7,8 @@ import {
   ArrowLeftIcon,
   FolderIcon,
   MagnifyingGlassIcon,
-  PencilSimpleIcon,
   StackIcon,
-  TrashIcon,
+  PlusIcon,
 } from "@phosphor-icons/react"
 
 import { DeleteServiceDialog } from "@/components/services/delete-service-dialog"
@@ -19,6 +18,7 @@ import { CreateServiceDialog } from "@/components/services/create-service-dialog
 import { CreateServiceDropdown } from "@/components/services/create-service-dropdown"
 import { ServiceCard } from "@/components/services/service-card"
 import { ServiceTable } from "@/components/services/service-table"
+import { projectActions } from "@/components/projects/project-actions"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FilterBar } from "@/components/ui/filter-bar"
 import { SearchableSelect } from "@/components/ui/searchable-select"
@@ -130,13 +130,13 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
         >
           <ArrowLeftIcon className="size-3.5" />
-          <span>Back to Projects</span>
+          <span>Back to projects</span>
         </Link>
         <EmptyState
           icon={FolderIcon}
-          title="Project Not Found"
+          title="Project not found"
           description="The requested project was not found. It may have been deleted."
-          actionLabel="View All Projects"
+          actionLabel="View all projects"
           onAction={() => window.location.assign("/projects")}
         />
       </div>
@@ -154,19 +154,10 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           </span>
         }
         secondaryInMenu
-        secondary={[
-          {
-            label: "Edit project",
-            icon: PencilSimpleIcon,
-            onClick: () => setEditDialogOpen(true),
-          },
-          {
-            label: "Delete project",
-            icon: TrashIcon,
-            onClick: () => setDeleteDialogOpen(true),
-            destructive: true,
-          },
-        ]}
+        secondary={projectActions(
+          () => setEditDialogOpen(true),
+          () => setDeleteDialogOpen(true)
+        )}
         primarySlot={
           <CreateServiceDropdown
             onSelectType={(type) => {
@@ -216,21 +207,22 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
       {projectServices.length === 0 ? (
         <EmptyState
           icon={StackIcon}
-          title="No Services in this Project"
+          title="No services in this project"
           description="Deploy a Dockerfile, a container image or a Compose file."
-          actionLabel="Create Service"
+          actionLabel="Create service"
+          actionIcon={PlusIcon}
           onAction={() => setCreateServiceOpen(true)}
         />
       ) : filteredServices.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}
-          title="No Matching Services"
+          title="No matching services"
           description={
             statusFilter !== "all" || searchQuery
               ? `No services matched the active filter${searchQuery ? ` ("${searchQuery}")` : ""}. Check the query or reset filter.`
               : "No services found."
           }
-          actionLabel="Reset Filters"
+          actionLabel="Reset filters"
           onAction={() => {
             setSearchQuery("")
             setStatusFilter("all")

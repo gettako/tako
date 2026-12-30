@@ -5621,7 +5621,7 @@ paths:
         - name: search
           in: query
           required: false
-          description: Text in the action, the target, the actor or the details. Case is ignored.
+          description: Text in the action, the target, the actor or the details. Case is ignored, and an action is found with spaces or underscores.
           schema:
             type: string
         - name: category
@@ -5635,6 +5635,12 @@ paths:
               - project
               - security
               - config
+        - name: actorId
+          in: query
+          required: false
+          description: Only the entries of the user with this id.
+          schema:
+            type: string
         - name: actorType
           in: query
           required: false

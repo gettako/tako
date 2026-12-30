@@ -11,7 +11,7 @@ export default function UnauthorizedRoutePage() {
   return (
     <ErrorView
       statusCode="401"
-      title="Authentication Required"
+      title="Authentication required"
       description="You are not signed in, or your session has expired."
     />
   )

@@ -89,13 +89,18 @@ function DomainForm({
   // Keyed on each value, so a reload of the config keeps unsaved input.
   const storedDomain = domainConfig.domain
   const storedIp = domainConfig.customDnsIp || ""
-  React.useEffect(() => {
-    setDomain(storedDomain)
-  }, [storedDomain])
-  React.useEffect(() => {
-    setCustomIp(storedIp)
-    setShowCustomIp(Boolean(storedIp))
-  }, [storedIp])
+  const [stored, setStored] = React.useState({
+    domain: storedDomain,
+    ip: storedIp,
+  })
+  if (stored.domain !== storedDomain || stored.ip !== storedIp) {
+    setStored({ domain: storedDomain, ip: storedIp })
+    if (stored.domain !== storedDomain) setDomain(storedDomain)
+    if (stored.ip !== storedIp) {
+      setCustomIp(storedIp)
+      setShowCustomIp(Boolean(storedIp))
+    }
+  }
 
   const [checked, setChecked] = React.useState<{
     ok: boolean
@@ -120,7 +125,6 @@ function DomainForm({
   const [copiedIp, setCopiedIp] = React.useState(false)
 
   const isVerifying = verifyDomainMutation.isPending
-  const isSaving = updateDomainMutation.isPending
 
   const effectiveIp = customIp.trim() || detectedLeaderIp
 
@@ -188,7 +192,7 @@ function DomainForm({
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={GlobeIcon}
-          title="Console Domain"
+          title="Console domain"
           description="The domain this console answers on. Traefik gets its Let's Encrypt certificate over HTTP-01."
         />
 
@@ -224,7 +228,7 @@ function DomainForm({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span className="block text-xs font-semibold text-foreground">
-                    DNS Configuration Instructions
+                    DNS configuration instructions
                   </span>
                   <p className="text-xs text-muted-foreground">
                     Add the following A-Record at your DNS provider (Cloudflare,
@@ -242,12 +246,12 @@ function DomainForm({
                 >
                   {isVerifying ? (
                     <>
-                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                       <span>Verifying...</span>
                     </>
                   ) : (
                     <>
-                      <CheckCircleIcon className="size-3.5 text-emerald-500" />
+                      <CheckCircleIcon className="text-emerald-500" />
                       <span>Verify DNS & SSL</span>
                     </>
                   )}
@@ -258,7 +262,7 @@ function DomainForm({
               <div className="grid grid-cols-1 gap-2 border border-border bg-card p-3 font-mono text-xs sm:grid-cols-3">
                 <div>
                   <span className="block font-sans text-xs text-muted-foreground">
-                    Record Type
+                    Record type
                   </span>
                   <span className="font-semibold text-foreground">A</span>
                 </div>
@@ -335,7 +339,7 @@ function DomainForm({
                     className="mt-2 max-w-sm"
                   >
                     <FieldLabel className="text-xs">
-                      Custom Ingress IP / Load Balancer IPv4
+                      Custom ingress IP / load balancer IPv4
                     </FieldLabel>
                     <Input
                       value={customIp}
@@ -369,16 +373,16 @@ function DomainForm({
             )}
 
             <div className="flex justify-end border-t border-border pt-3">
-              <Button type="submit" size="sm">
+              <Button type="submit">
                 {saved ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-500" />
-                    <span>Domain Settings Saved</span>
+                    <CheckIcon className="text-emerald-500" />
+                    <span>Domain settings saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3.5" />
-                    <span>Save Domain Settings</span>
+                    <FloppyDiskIcon />
+                    <span>Save domain settings</span>
                   </>
                 )}
               </Button>

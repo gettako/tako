@@ -92,10 +92,10 @@ export function SettingsView() {
   React.useEffect(() => {
     const sectionTitles: Record<SettingsSection, string> = {
       [SETTINGS_SECTION.OVERVIEW]: "Overview",
-      [SETTINGS_SECTION.USERS]: "Users & Access",
+      [SETTINGS_SECTION.USERS]: "Users & access",
       [SETTINGS_SECTION.REGISTRIES]: "Registries",
-      [SETTINGS_SECTION.STORAGE]: "S3 Storage",
-      [SETTINGS_SECTION.GIT]: "Git Providers",
+      [SETTINGS_SECTION.STORAGE]: "S3 storage",
+      [SETTINGS_SECTION.GIT]: "Git providers",
       [SETTINGS_SECTION.BACKUPS]: "Backups",
       [SETTINGS_SECTION.DOMAIN]: "Domains",
       [SETTINGS_SECTION.NOTIFICATIONS]: "Notifications",

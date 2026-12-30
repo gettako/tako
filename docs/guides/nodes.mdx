@@ -43,7 +43,7 @@ can connect as well, see [The agent port](/guides/security#the-agent-port).
 
 </Step>
 <Step title="Get the command">
-  Open **Nodes → Connect Node**. The dialog shows a command with a token. The
+  Open **Nodes → Connect node**. The dialog shows a command with a token. The
   token works once and expires after an hour.
 </Step>
 <Step title="Run it on the new server">
@@ -82,22 +82,23 @@ Open a node for its load, containers, [Traefik files](/guides/traefik) and
   alt="The page of a node with its CPU, memory and disk use and charts of the last 15 minutes"
 />
 
-**Actions** on this page has:
+**Edit** changes the name the console shows and the place on the map. An empty
+name gives the hostname back. The **⋯** menu beside it has:
 
 | Action                    | What it does                                                                                   |
 | :------------------------ | :--------------------------------------------------------------------------------------------- |
-| Rename <Nightly />        | Gives the node a name for the console. The hostname stays                                      |
 | Deploy limits <Nightly /> | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
 | Diagnostics <Nightly />   | A report to paste into an issue, without secrets or logs                                       |
+| Prune Docker cache        | Deletes images without a name and build leftovers. Volumes and containers stay                 |
+| Restart Traefik           | Applies a change of [`traefik.yml`](/guides/traefik). Its sites are away for a few seconds     |
 | Drain node                | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys            |
 | Update agent              | [Updates Tako](/guides/upgrading) on this node only                                            |
 | Enroll again              | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect  |
-| Prune Docker cache        | Deletes images without a name and build leftovers. Volumes and containers stay                 |
-| Remove Node               | See [below](#remove-a-node)                                                                    |
+| Remove node               | See [below](#remove-a-node)                                                                    |
 
 The location of a node is only for the [Live map](/guides/live-traffic). Tako
 finds the country from its public IP address, and you can set the place yourself
-with **Edit location**.
+with **Edit**.
 
 ## When a node is offline
 
@@ -113,7 +114,7 @@ was offline until its certificate of 90 days ran out.
 1. Open the node and choose **Actions → Enroll again**.
 2. Run the command on that server. Its Traefik can keep running.
 
-It comes back as the same node, with its services. Do not use **Connect Node**
+It comes back as the same node, with its services. Do not use **Connect node**
 for this, because that adds a new one. If that already happened,
 [remove](/guides/uninstall#remove-a-node-in-the-console) the second one with
 **Detach only** and enroll the old one again.
@@ -169,5 +170,5 @@ have to change its record.
 ## Remove a node
 
 [Move its services away](/guides/move-services#empty-a-node) first, if you want
-to keep them. Then choose **Remove Node**, either with a clean-up of the machine
+to keep them. Then choose **Remove node**, either with a clean-up of the machine
 or as **Detach only**. [Uninstall](/guides/uninstall) explains both.

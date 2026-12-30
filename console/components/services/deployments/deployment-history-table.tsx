@@ -6,10 +6,12 @@ import {
   CircleNotchIcon,
   MagnifyingGlassIcon,
   ProhibitIcon,
+  ArrowsClockwiseIcon,
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ShowOlder } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import {
   DeploymentDot,
@@ -96,7 +98,7 @@ export function DeploymentHistoryTable({
     <div className="tk-enter overflow-hidden border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-medium text-foreground">
-          {hasOlder ? "Latest Deployments" : "All Deployments"}{" "}
+          {hasOlder ? "Latest deployments" : "All deployments"}{" "}
           <span className="font-normal text-muted-foreground tabular-nums">
             {filteredDeployments.length === deployments.length
               ? deployments.length
@@ -137,8 +139,8 @@ export function DeploymentHistoryTable({
               title="Refresh deployments"
               aria-label="Refresh deployments"
             >
-              <ArrowCounterClockwiseIcon
-                className={cn("size-3.5", isLoading && "animate-spin")}
+              <ArrowsClockwiseIcon
+                className={cn(isLoading && "animate-spin")}
               />
             </Button>
           )}
@@ -265,13 +267,13 @@ export function DeploymentHistoryTable({
                             className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                           >
                             {cancellingId === dep.id ? (
-                              <CircleNotchIcon className="size-3.5 animate-spin" />
+                              <CircleNotchIcon className="animate-spin" />
                             ) : (
-                              <ProhibitIcon className="size-3.5" />
+                              <ProhibitIcon />
                             )}
                             <span>
                               {dep.rawStatus === "queued"
-                                ? "Cancel Queue"
+                                ? "Cancel queue"
                                 : "Cancel"}
                             </span>
                           </Button>
@@ -290,7 +292,7 @@ export function DeploymentHistoryTable({
                             }
                             onClick={() => onRequestRollback(dep)}
                           >
-                            <ArrowCounterClockwiseIcon className="size-3.5 text-muted-foreground" />
+                            <ArrowCounterClockwiseIcon className="text-muted-foreground" />
                             <span className="hidden sm:inline">Rollback</span>
                           </Button>
                         )}
@@ -304,18 +306,8 @@ export function DeploymentHistoryTable({
         </table>
       </div>
 
-      {hasOlder && (
-        <div className="flex justify-center border-t border-border p-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={isLoadingOlder}
-            onClick={onShowOlder}
-          >
-            {isLoadingOlder ? "Loading..." : "Show older deployments"}
-          </Button>
-        </div>
+      {hasOlder && onShowOlder && (
+        <ShowOlder isLoading={isLoadingOlder} onClick={onShowOlder} />
       )}
     </div>
   )

@@ -120,14 +120,14 @@ test.describe("Per-service Volume Backups tab (#33)", () => {
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: /^Volume Backups$/i }).click()
+    await page.getByRole("button", { name: /^Volume backups$/i }).click()
 
     await expect(
-      page.getByText("Volume Backup Schedules", { exact: true })
+      page.getByText("Volume backup schedules", { exact: true })
     ).toBeVisible()
 
     // Create a plan
-    await page.getByRole("button", { name: /Add Backup Plan/i }).click()
+    await page.getByRole("button", { name: /Add backup plan/i }).click()
     const dialog = page.getByRole("dialog")
     await Promise.all([
       page.waitForResponse(
@@ -135,7 +135,7 @@ test.describe("Per-service Volume Backups tab (#33)", () => {
           res.url().includes("/volume-backups/configs") &&
           res.request().method() === "POST"
       ),
-      dialog.getByRole("button", { name: /Create Plan/i }).click(),
+      dialog.getByRole("button", { name: /Create plan/i }).click(),
     ])
 
     await expect(page.getByText(/pg-data/).first()).toBeVisible()
@@ -147,7 +147,7 @@ test.describe("Per-service Volume Backups tab (#33)", () => {
           res.url().includes("/volume-backups/trigger") &&
           res.request().method() === "POST"
       ),
-      page.getByRole("button", { name: /Backup Now/i }).click(),
+      page.getByRole("button", { name: /Backup now/i }).click(),
     ])
 
     await expect(page.getByText("pg-data-20261217.tar.gz")).toBeVisible()
@@ -164,7 +164,7 @@ test.describe("Per-service Volume Backups tab (#33)", () => {
           res.url().includes("/volume-backups/vb-bak-1/restore") &&
           res.request().method() === "POST"
       ),
-      restoreDialog.getByRole("button", { name: /Confirm Restore/i }).click(),
+      restoreDialog.getByRole("button", { name: /Confirm restore/i }).click(),
     ])
 
     expect(restoreCalled).toBe(true)

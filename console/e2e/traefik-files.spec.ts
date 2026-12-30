@@ -69,7 +69,7 @@ test("a node that cannot be read shows the reason instead of an empty list", asy
   ).toBeVisible()
   await expect(page.getByText("No dynamic files yet")).toHaveCount(0)
   await expect(
-    page.getByRole("button", { name: "New Dynamic File" })
+    page.getByRole("button", { name: "New dynamic file" })
   ).toBeDisabled()
 })
 
@@ -123,13 +123,13 @@ test("edits are not lost or saved over a newer version without asking", async ({
   await expect(editor).toHaveValue("# mine")
 
   onNode = "# version 3"
-  await page.getByRole("button", { name: "Save File" }).click()
+  await page.getByRole("button", { name: "Save file" }).click()
   await expect(dialog).toContainText("web.yml changed on the node")
   await press("Cancel")
   await expect(editor).toHaveValue("# mine")
   expect(saved).toEqual([])
 
-  await page.getByRole("button", { name: "Save File" }).click()
+  await page.getByRole("button", { name: "Save file" }).click()
   await press("Replace it")
   await expect(page.getByText("Unsaved", { exact: true })).toHaveCount(0)
   expect(saved).toEqual(["# mine"])
@@ -158,27 +158,26 @@ test("traefik.yml warns of a mistake, and a restart says whether Traefik came ba
     }
   )
   const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"))
-  const restart = page.getByTitle(
-    "Restart Traefik so it reads traefik.yml again"
-  )
+  const restart = async () => {
+    await page.getByRole("button", { name: "More actions" }).click()
+    await page.getByRole("menuitem", { name: "Restart Traefik" }).click()
+  }
 
   await expect(
     page.getByText("A mistake here stops Traefik on this node")
   ).toBeVisible()
 
-  await restart.click()
+  await restart()
   await expect(dialog).toContainText("unreachable for a few seconds")
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
   await expect(dialog).toBeHidden()
   expect(restarts).toBe(0)
 
-  await restart.click()
+  await restart()
   await dialog
     .getByRole("button", { name: "Restart Traefik", exact: true })
     .click()
-  await expect(
-    page.getByRole("button", { name: "Traefik restarted" })
-  ).toBeVisible()
+  await expect(page.getByText("Traefik restarted")).toBeVisible()
   expect(restarts).toBe(1)
 
   answer = {
@@ -188,7 +187,7 @@ test("traefik.yml warns of a mistake, and a restart says whether Traefik came ba
         "Traefik did not keep running after the restart, so sites on this node are down. It said: field not found",
     },
   }
-  await restart.click()
+  await restart()
   await dialog
     .getByRole("button", { name: "Restart Traefik", exact: true })
     .click()

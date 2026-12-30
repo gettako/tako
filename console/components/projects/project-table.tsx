@@ -5,7 +5,8 @@ import Link from "next/link"
 import { FolderIcon } from "@phosphor-icons/react"
 
 import { ProjectHealthIcon } from "@/components/projects/project-health-icon"
-import { ProjectActionsMenu } from "@/components/projects/project-actions-menu"
+import { projectActions } from "@/components/projects/project-actions"
+import { RowActions } from "@/components/ui/actions-menu"
 import { Project } from "@/types/platform"
 
 interface ProjectTableProps {
@@ -84,11 +85,13 @@ export function ProjectTable({
                 {project.updatedAt}
               </td>
 
-              <td className="px-4 py-3 text-right">
-                <ProjectActionsMenu
-                  project={project}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
+              <td className="px-4 py-3 text-right whitespace-nowrap">
+                <RowActions
+                  name={project.name}
+                  actions={projectActions(
+                    () => onEdit(project),
+                    () => onDelete(project)
+                  )}
                 />
               </td>
             </tr>

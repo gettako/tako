@@ -11,7 +11,12 @@ import { usePlatformData } from "@/context/platform-data-context"
 export function LoginView() {
   const router = useRouter()
   const { status } = usePlatformData()
-  const [host, setHost] = React.useState("")
+  // Not known while the page is rendered on the server.
+  const host = React.useSyncExternalStore(
+    () => () => {},
+    () => window.location.host,
+    () => ""
+  )
 
   React.useEffect(() => {
     if (status === "authenticated") {
@@ -19,13 +24,9 @@ export function LoginView() {
     }
   }, [status, router])
 
-  React.useEffect(() => {
-    setHost(window.location.host)
-  }, [])
-
   return (
     <div className="grid min-h-svh bg-[var(--tk-panel-frame)] lg:grid-cols-2">
-      <aside className="tk-frame relative m-5 mr-0 hidden flex-col justify-between overflow-hidden rounded-[32px_32px_12px_12px] border border-border p-10 lg:flex">
+      <aside className="tk-frame relative m-5 mr-0 hidden flex-col justify-between overflow-hidden rounded-[var(--tk-arch)] border border-border p-10 lg:flex">
         <Link href="/login" className="relative flex items-center">
           <TakoLockup height={32} />
         </Link>

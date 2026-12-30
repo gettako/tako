@@ -7,17 +7,15 @@ import { ArrowUpRightIcon, PulseIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Timeline, TimelineItem } from "@/components/ui/timeline"
 import { usePlatformData } from "@/context/platform-data-context"
-import { formatDateTime } from "@/lib/adapters"
-import { useAuditLogs } from "@/hooks/use-audit"
+import { auditActionLabel, formatDateTime } from "@/lib/adapters"
+import { useUserActivity } from "@/hooks/use-audit"
+import { ShowOlder } from "@/components/ui/pager"
 
 export function ProfileActivityTab() {
   const { currentUser } = usePlatformData()
-  const { data: auditLogs = [], isPending, error } = useAuditLogs()
-
-  // The API cannot filter by actor: this only sees the latest entries of everyone.
-  const operatorLogs = auditLogs
-    .filter((log) => log.actor.id === currentUser.id)
-    .slice(0, 10)
+  const activity = useUserActivity(currentUser.id)
+  const { isPending, error } = activity
+  const logs = activity.data ?? []
 
   return (
     <div className="space-y-6">
@@ -30,35 +28,28 @@ export function ProfileActivityTab() {
                 Your activity
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Your latest entries in the audit log.
-            </p>
           </div>
 
           <Link href="/audit-logs">
             <Button type="button" variant="outline" size="sm">
-              <span>View All Audit Logs</span>
-              <ArrowUpRightIcon className="size-3.5" />
+              <span>View audit log</span>
+              <ArrowUpRightIcon />
             </Button>
           </Link>
         </div>
 
         {/* Activity Stream */}
-        {error ? (
+        {error && logs.length === 0 ? (
           <p role="alert" className="text-xs text-destructive">
             The audit log could not be read: {error.message}
           </p>
-        ) : operatorLogs.length === 0 ? (
+        ) : logs.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted-foreground">
-            {isPending
-              ? "Loading..."
-              : auditLogs.length === 0
-                ? "No activity yet."
-                : `None of the latest ${auditLogs.length} audit log entries are yours.`}
+            {isPending ? "Loading..." : "No activity yet."}
           </div>
         ) : (
           <Timeline>
-            {operatorLogs.map((log) => (
+            {logs.map((log) => (
               <TimelineItem
                 key={log.id}
                 dotClass={
@@ -66,7 +57,7 @@ export function ProfileActivityTab() {
                 }
                 title={
                   <>
-                    {log.action}
+                    {auditActionLabel(log.action)}
                     {log.status !== "success" && (
                       <span className="sr-only">, {log.status}</span>
                     )}
@@ -79,6 +70,12 @@ export function ProfileActivityTab() {
               </TimelineItem>
             ))}
           </Timeline>
+        )}
+        {activity.hasNextPage && (
+          <ShowOlder
+            isLoading={activity.isFetchingNextPage}
+            onClick={() => void activity.fetchNextPage()}
+          />
         )}
       </div>
     </div>

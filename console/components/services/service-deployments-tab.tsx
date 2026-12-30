@@ -9,7 +9,6 @@ import {
   CircleNotchIcon,
   ClockCounterClockwiseIcon,
   CopyIcon,
-  DotsThreeIcon,
   DownloadSimpleIcon,
   GitBranchIcon,
   RocketLaunchIcon,
@@ -26,12 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { FilterBar } from "@/components/ui/filter-bar"
 import { Segmented } from "@/components/ui/segmented"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -396,9 +390,9 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   {isSelectedDeploying
                     ? "Deploying (in progress)"
                     : isSelectedFailed
-                      ? "Build Failed"
+                      ? "Build failed"
                       : isPending
-                        ? "Not Deployed Yet"
+                        ? "Not deployed yet"
                         : isSelectedSuperseded
                           ? "Superseded"
                           : isSelectedActiveRelease
@@ -455,7 +449,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   triggerDeployMutation.mutate()
                 }}
               >
-                <RocketLaunchIcon className="size-3.5" />
+                <RocketLaunchIcon />
                 <span>Deploy</span>
               </Button>
             )}
@@ -466,11 +460,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 variant="outline"
                 size="sm"
                 onClick={handleSelectActiveProduction}
-                className="text-foreground hover:border-primary hover:text-primary"
+                className="text-foreground hover:text-primary"
                 title="Back to the active deployment"
               >
-                <span>Jump to Active</span>
-                <ArrowRightIcon className="size-3.5" />
+                <span>Jump to active</span>
+                <ArrowRightIcon />
               </Button>
             )}
 
@@ -486,8 +480,8 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <TerminalIcon className="size-3.5" />
-              <span>{showLogs ? "Hide Output" : "View Output"}</span>
+              <TerminalIcon />
+              <span>{showLogs ? "Hide output" : "View output"}</span>
             </Button>
           </div>
         </div>
@@ -506,7 +500,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <span className="tk-label text-muted-foreground">
-                Pipeline Stages
+                Pipeline stages
               </span>
             </div>
 
@@ -523,7 +517,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   onClick={() => setSelectedStepName(null)}
                   className="text-primary hover:underline"
                 >
-                  Clear Filter ({selectedStepName})
+                  Clear filter ({selectedStepName})
                 </button>
               )}
             </div>
@@ -575,45 +569,30 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   className="max-sm:order-first max-sm:w-full"
                 >
                   <WarningIcon />
-                  Jump to Error
+                  Jump to error
                 </Button>
               )}
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-muted-foreground"
-                      title="More actions"
-                      aria-label="More actions for the log"
-                    />
-                  }
-                >
-                  {copiedLog ? (
-                    <CheckIcon className="text-emerald-500" />
-                  ) : (
-                    <DotsThreeIcon weight="bold" />
-                  )}
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem
-                    onClick={() => setAutoScroll((prev) => !prev)}
-                  >
-                    <ArrowDownIcon className="size-3.5" />
-                    {autoScroll ? "Stop auto-scroll" : "Auto-scroll"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleCopyLogs}>
-                    <CopyIcon className="size-3.5" />
-                    Copy logs
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleDownloadLogs}>
-                    <DownloadSimpleIcon className="size-3.5" />
-                    Download logs
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ActionsMenu
+                label="More actions for the log"
+                icon={copiedLog && <CheckIcon className="text-emerald-500" />}
+                actions={[
+                  {
+                    label: autoScroll ? "Stop auto-scroll" : "Auto-scroll",
+                    icon: ArrowDownIcon,
+                    onClick: () => setAutoScroll((prev) => !prev),
+                  },
+                  {
+                    label: "Copy logs",
+                    icon: CopyIcon,
+                    onClick: handleCopyLogs,
+                  },
+                  {
+                    label: "Download logs",
+                    icon: DownloadSimpleIcon,
+                    onClick: handleDownloadLogs,
+                  },
+                ]}
+              />
             </div>
 
             {/* Terminal Viewport */}
@@ -761,7 +740,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 text-primary" />
-              <span>Confirm Rollback</span>
+              <span>Confirm rollback</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Switch back to a prior verified build image.
@@ -776,7 +755,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                     className="font-semibold text-foreground"
                     title={rollbackTarget.commitHash}
                   >
-                    Target Revision: commit{" "}
+                    Target revision: commit{" "}
                     {formatCommitHash(rollbackTarget.commitHash)}
                   </span>
                   <span className="text-muted-foreground">
@@ -827,7 +806,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={isRollingBack}
               onClick={() => {
                 setRollbackTarget(null)
@@ -838,19 +817,18 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             </Button>
             <Button
               type="button"
-              size="sm"
+
               disabled={isRollingBack || isDeploying}
               onClick={handleConfirmRollback}
             >
               {isRollingBack ? (
                 <>
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                   <span>Rolling back...</span>
                 </>
               ) : (
                 <>
-                  <ArrowCounterClockwiseIcon className="size-3.5" />
-                  <span>Execute Rollback</span>
+                  <span>Execute rollback</span>
                 </>
               )}
             </Button>

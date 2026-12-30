@@ -5,20 +5,14 @@ import {
   ArrowDownIcon,
   CheckIcon,
   CopyIcon,
-  DotsThreeIcon,
   DownloadSimpleIcon,
   PauseIcon,
   PlayIcon,
-  TrashIcon,
+  BroomIcon,
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { FilterBar } from "@/components/ui/filter-bar"
 import { Segmented } from "@/components/ui/segmented"
 import { SearchableSelect } from "@/components/ui/searchable-select"
@@ -195,51 +189,30 @@ export function ServiceLogsTab({ service }: ServiceLogsTabProps) {
           {streamActive ? "Pause" : "Resume"}
         </Button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                className="text-muted-foreground"
-                title="More actions"
-                aria-label="More actions for the log"
-              />
-            }
-          >
-            {copied ? (
-              <CheckIcon className="text-emerald-500" />
-            ) : (
-              <DotsThreeIcon weight="bold" />
-            )}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem
-              onClick={() => setAutoScroll((previous) => !previous)}
-            >
-              <ArrowDownIcon className="size-3.5" />
-              {autoScroll ? "Stop auto-scroll" : "Auto-scroll"}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={copyLogs}
-              disabled={filteredLogs.length === 0}
-            >
-              <CopyIcon className="size-3.5" />
-              Copy logs
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={downloadLogs}
-              disabled={filteredLogs.length === 0}
-            >
-              <DownloadSimpleIcon className="size-3.5" />
-              Download logs
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={clearLogs}>
-              <TrashIcon className="size-3.5" />
-              Clear log
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionsMenu
+          label="More actions for the log"
+          icon={copied && <CheckIcon className="text-emerald-500" />}
+          actions={[
+            {
+              label: autoScroll ? "Stop auto-scroll" : "Auto-scroll",
+              icon: ArrowDownIcon,
+              onClick: () => setAutoScroll((previous) => !previous),
+            },
+            {
+              label: "Copy logs",
+              icon: CopyIcon,
+              onClick: copyLogs,
+              disabled: filteredLogs.length === 0,
+            },
+            {
+              label: "Download logs",
+              icon: DownloadSimpleIcon,
+              onClick: downloadLogs,
+              disabled: filteredLogs.length === 0,
+            },
+            { label: "Clear log", icon: BroomIcon, onClick: clearLogs },
+          ]}
+        />
       </div>
 
       {error && (

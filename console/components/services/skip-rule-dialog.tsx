@@ -209,7 +209,7 @@ export function SkipRuleDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               className="max-sm:min-h-11"
               onClick={onClose}
             >
@@ -217,7 +217,7 @@ export function SkipRuleDialog({
             </Button>
             <Button
               type="submit"
-              size="sm"
+
               className="max-sm:min-h-11"
               disabled={chosen.length === 0 || !path.trim() || save.isPending}
             >

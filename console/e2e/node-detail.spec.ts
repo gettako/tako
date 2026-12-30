@@ -91,30 +91,6 @@ test.describe("Node detail page", () => {
     // Switch to Traefik Config tab without crashing
     await page.getByRole("button", { name: /Traefik/i }).click()
     await expect(page.getByText(/Traefik/i).first()).toBeVisible()
-
-    // The upgrade asks first and does not claim latest or zero-downtime.
-    let upgrades = 0
-    await page.route(
-      `**/api/v1/nodes/${MOCK_NODE.id}/traefik/upgrade**`,
-      (route) => {
-        upgrades++
-        return route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: "{}",
-        })
-      }
-    )
-    await page.getByRole("button", { name: "Upgrade Traefik" }).click()
-    const dialog = page.getByRole("dialog")
-    await expect(dialog.getByText(/briefly interrupted/)).toBeVisible()
-    await expect(
-      dialog.getByText(/Running v3\.1\.0, this release pins v3\.8\.3/)
-    ).toBeVisible()
-    await expect(dialog.getByText(/zero-downtime|latest/i)).toHaveCount(0)
-    expect(upgrades).toBe(0)
-    await dialog.getByRole("button", { name: "Cancel" }).click()
-    expect(upgrades).toBe(0)
   })
 
   test("prune and update ask first, and each role gets the actions it can use", async ({
@@ -140,16 +116,16 @@ test.describe("Node detail page", () => {
 
     // The master cannot be removed.
     await page.goto(`/nodes/${MOCK_NODE.id}`)
-    await page.getByRole("button", { name: "Actions" }).click()
+    await page.getByRole("button", { name: "More actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
-      "Rename",
       "Deploy limits",
       "Diagnostics",
+      "Prune Docker cache",
+      "Restart Traefik",
       "Drain node",
       "Update agent",
     ])
-    await page.keyboard.press("Escape")
-    await page.getByRole("button", { name: "Prune Docker Cache" }).click()
+    await page.getByRole("menuitem", { name: "Prune Docker cache" }).click()
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Cancel" })
@@ -158,14 +134,15 @@ test.describe("Node detail page", () => {
     expect(posts).toEqual([])
 
     await page.goto("/nodes/node-2")
-    await page.getByRole("button", { name: "Actions" }).click()
+    await page.getByRole("button", { name: "More actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
-      "Rename",
       "Deploy limits",
       "Diagnostics",
+      "Prune Docker cache",
+      "Restart Traefik",
       "Drain node",
       "Update agent",
-      "Remove Node",
+      "Remove node",
     ])
   })
 
@@ -175,6 +152,11 @@ test.describe("Node detail page", () => {
     await mockApi(page, { authenticated: true })
     let node = { ...MOCK_NODE, hostname: MOCK_NODE.name }
     const sent: unknown[] = []
+    let locations = 0
+    await page.route(`**/api/v1/nodes/${MOCK_NODE.id}/location`, (route) => {
+      locations++
+      return route.fulfill({ json: node })
+    })
     await page.route(`**/api/v1/nodes/${MOCK_NODE.id}`, async (route) => {
       if (route.request().method() === "PATCH") {
         const body = route.request().postDataJSON() as { name: string }
@@ -188,13 +170,14 @@ test.describe("Node detail page", () => {
     )
 
     await page.goto(`/nodes/${MOCK_NODE.id}`)
-    await page.getByRole("button", { name: "Actions" }).click()
-    await page.getByRole("menuitem", { name: "Rename" }).click()
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
     const dialog = page.getByRole("dialog")
     await dialog.getByLabel("Name").fill("UKPBJ - SBY")
     await dialog.getByRole("button", { name: "Save" }).click()
     await expect(dialog).toHaveCount(0)
     expect(sent).toEqual([{ name: "UKPBJ - SBY" }])
+    // A new name leaves an automatic place alone.
+    expect(locations).toBe(0)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "UKPBJ - SBY"
     )
@@ -235,7 +218,7 @@ test.describe("Node detail page", () => {
         })
       )
       await page.goto(`/nodes/${MOCK_NODE.id}`)
-      await page.getByRole("button", { name: "Actions" }).click()
+      await page.getByRole("button", { name: "More actions" }).click()
       const item = page.getByRole("menuitem", { name: "Update agent" })
       if (!enabled) return expect(item).toBeDisabled()
       await item.click()

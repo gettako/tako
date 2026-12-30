@@ -13,10 +13,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/ui/flag"
 import { OsIcon } from "@/components/ui/os-icon"
-import {
-  NodeActionButtons,
-  type NodeActions,
-} from "@/components/nodes/node-actions-menu"
+import { nodeActions, type NodeActions } from "@/components/nodes/node-actions"
+import { RowActions } from "@/components/ui/actions-menu"
 import { Meter } from "@/components/nodes/node-load"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
 import { NodeFuguShield } from "@/components/nodes/node-fugu-shield"
@@ -82,8 +80,8 @@ export function NodeTable({
             <th className="px-2.5 py-3">Node</th>
             <th className="hidden px-2.5 py-3 lg:table-cell">Role</th>
             <th className="px-2.5 py-3">Status</th>
-            {hasFugu && <th className="px-2.5 py-3">WAF</th>}
-            <th className="hidden px-2.5 py-3 md:table-cell">IP Address</th>
+            {hasFugu && <th className="px-2.5 py-3 text-center">WAF</th>}
+            <th className="hidden px-2.5 py-3 md:table-cell">IP address</th>
             <th className="hidden px-2.5 py-3 lg:table-cell">Agent</th>
             <th className="px-2.5 py-3">CPU</th>
             <th className="hidden px-2.5 py-3 sm:table-cell">Memory</th>
@@ -144,7 +142,7 @@ export function NodeTable({
                 </td>
 
                 {hasFugu && (
-                  <td className="px-2.5 py-3">
+                  <td className="px-2.5 py-3 text-center">
                     {node.fugu ? (
                       <NodeFuguShield state={node.fugu} />
                     ) : (
@@ -192,9 +190,9 @@ export function NodeTable({
                       }
                     >
                       {copiedId === node.id ? (
-                        <CheckIcon className="size-3.5 text-emerald-500" />
+                        <CheckIcon className="text-emerald-500" />
                       ) : (
-                        <CopyIcon className="size-3.5" />
+                        <CopyIcon />
                       )}
                     </Button>
                   </div>
@@ -289,11 +287,9 @@ export function NodeTable({
 
                 {actions && (
                   <td className="px-2.5 py-3">
-                    <NodeActionButtons
-                      {...actions}
-                      node={node}
-                      busy={isBusy(node.id)}
-                      onUpdate={() => void handleUpdate(node)}
+                    <RowActions
+                      name={node.name}
+                      actions={nodeActions(node, actions)}
                     />
                   </td>
                 )}

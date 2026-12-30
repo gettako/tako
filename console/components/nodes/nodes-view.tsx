@@ -15,7 +15,7 @@ import { AddNodeDialog } from "@/components/nodes/add-node-dialog"
 import { CARotationDialog } from "@/components/nodes/ca-rotation-dialog"
 import { DeleteNodeDialog } from "@/components/nodes/delete-node-dialog"
 import { NodeCard } from "@/components/nodes/node-card"
-import { NodeLocationDialog } from "@/components/nodes/node-location-dialog"
+import { EditNodeDialog } from "@/components/nodes/edit-node-dialog"
 import { NodeTable } from "@/components/nodes/node-table"
 import { NodeTopology } from "@/components/nodes/node-topology"
 import { OtaProgress } from "@/components/settings/ota-progress"
@@ -42,15 +42,13 @@ export function NodesView() {
   const [nodeToDelete, setNodeToDelete] = React.useState<ClusterNode | null>(
     null
   )
-  const [nodeToLocate, setNodeToLocate] = React.useState<ClusterNode | null>(
-    null
-  )
+  const [nodeToEdit, setNodeToEdit] = React.useState<ClusterNode | null>(null)
   const isAdmin =
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const actions = isAdmin
     ? {
         onUpdate: (n: ClusterNode) => nodeUpdate.start(n.id),
-        onEditLocation: setNodeToLocate,
+        onEdit: setNodeToEdit,
         onDelete: setNodeToDelete,
       }
     : undefined
@@ -71,7 +69,7 @@ export function NodesView() {
         primary={
           isAdmin
             ? {
-                label: "Connect Node",
+                label: "Connect node",
                 icon: PlusIcon,
                 onClick: () => setAddNodeOpen(true),
               }
@@ -89,7 +87,7 @@ export function NodesView() {
               ]
             : []),
           {
-            label: "Live Traffic",
+            label: "Live traffic",
             icon: BroadcastIcon,
             iconClassName: "animate-pulse text-emerald-500",
             href: "/live",
@@ -153,7 +151,7 @@ export function NodesView() {
       ) : isError ? (
         <EmptyState
           icon={HardDrivesIcon}
-          title="Failed to Load Nodes"
+          title="Failed to load nodes"
           description="Could not connect to the cluster to retrieve node status."
         />
       ) : nodes.length === 0 ? (
@@ -162,14 +160,15 @@ export function NodesView() {
           title="No nodes connected"
           description="No agent is connected yet. Run the installation script on a server to add one."
           actionLabel={isAdmin ? "Connect node" : undefined}
+          actionIcon={PlusIcon}
           onAction={() => setAddNodeOpen(true)}
         />
       ) : filteredNodes.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}
-          title="No Matching Nodes Found"
+          title="No matching nodes found"
           description={`No nodes matched "${searchQuery}". Check the spelling or clear the filter.`}
-          actionLabel="Clear Filter"
+          actionLabel="Clear filter"
           onAction={() => setSearchQuery("")}
         />
       ) : nodesViewMode === "topology" ? (
@@ -198,11 +197,11 @@ export function NodesView() {
       )}
 
       <AddNodeDialog open={addNodeOpen} onOpenChange={setAddNodeOpen} />
-      {nodeToLocate && (
-        <NodeLocationDialog
-          node={nodeToLocate}
+      {nodeToEdit && (
+        <EditNodeDialog
+          node={nodeToEdit}
           open
-          onOpenChange={(open) => !open && setNodeToLocate(null)}
+          onOpenChange={(open) => !open && setNodeToEdit(null)}
         />
       )}
       <DeleteNodeDialog

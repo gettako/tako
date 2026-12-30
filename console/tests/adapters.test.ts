@@ -115,9 +115,9 @@ describe("Data Adapters", () => {
     expect(frCityCountry.country).toBe("France")
 
     // Fallbacks
-    expect(formatNodeLocation(undefined).display).toBe("Edge Host")
-    expect(formatNodeLocation({ name: "Local Network" }).country).toBe(
-      "Local Network"
+    expect(formatNodeLocation(undefined).display).toBe("Edge host")
+    expect(formatNodeLocation({ name: "Local network" }).country).toBe(
+      "Local network"
     )
   })
 

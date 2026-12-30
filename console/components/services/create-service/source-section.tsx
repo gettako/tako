@@ -158,7 +158,7 @@ export function SourceSection({
 
       {form.type === SERVICE_TYPE.IMAGE && (
         <Field data-invalid={Boolean(errors.dockerImage)}>
-          <FieldLabel className="text-xs">Container Image Reference</FieldLabel>
+          <FieldLabel className="text-xs">Container image reference</FieldLabel>
           <div className="relative">
             <PackageIcon className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
             <Input
@@ -200,7 +200,7 @@ export function SourceSection({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field data-invalid={Boolean(errors.selectedAccount)}>
               <FieldLabel className="text-xs">
-                GitHub Account / Username
+                GitHub account / username
               </FieldLabel>
               <SearchableSelect
                 value={form.selectedAccount}
@@ -225,7 +225,7 @@ export function SourceSection({
               </FieldError>
             </Field>
           </div>
-          {branchField("Git Branch", "service")}
+          {branchField("Git branch", "service")}
         </div>
       )}
 
@@ -251,7 +251,7 @@ export function SourceSection({
               {errors.publicGitUrl}
             </FieldError>
           </Field>
-          {branchField("Branch / Tag / Ref", "service-public")}
+          {branchField("Branch / tag / ref", "service-public")}
         </div>
       )}
     </section>

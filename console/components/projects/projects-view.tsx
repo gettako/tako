@@ -49,7 +49,7 @@ export function ProjectsView() {
         title="Projects"
         description="Projects group services, environments and deployments."
         primary={{
-          label: "Create Project",
+          label: "Create project",
           icon: PlusIcon,
           onClick: () => setCreateProjectOpen(true),
         }}
@@ -83,23 +83,24 @@ export function ProjectsView() {
       ) : isError ? (
         <EmptyState
           icon={FolderIcon}
-          title="Failed to Load Projects"
+          title="Failed to load projects"
           description="Could not connect to the cluster to retrieve projects."
         />
       ) : projects.length === 0 ? (
         <EmptyState
           icon={FolderIcon}
-          title="No Projects Configured"
+          title="No projects configured"
           description="Projects group services and their environment variables, and deploy them to your nodes."
-          actionLabel="Create First Project"
+          actionLabel="Create first project"
+          actionIcon={PlusIcon}
           onAction={() => setCreateProjectOpen(true)}
         />
       ) : filteredProjects.length === 0 ? (
         <EmptyState
           icon={MagnifyingGlassIcon}
-          title="No Matching Projects Found"
+          title="No matching projects found"
           description={`No projects matched "${searchQuery}". Try a different keyword.`}
-          actionLabel="Clear Filter"
+          actionLabel="Clear filter"
           onAction={() => setSearchQuery("")}
         />
       ) : projectsViewMode === "grid" ? (

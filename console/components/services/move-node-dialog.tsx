@@ -128,7 +128,6 @@ export function MoveNodeDialog({
           <Button
             type="button"
             variant="outline"
-            size="sm"
 
             onClick={() => onOpenChange(false)}
           >
@@ -137,7 +136,6 @@ export function MoveNodeDialog({
           {!move.isSuccess && (
             <Button
               type="button"
-              size="sm"
 
               disabled={!preview.data || blocked || move.isPending}
               onClick={() => move.mutate()}

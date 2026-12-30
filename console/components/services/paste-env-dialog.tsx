@@ -168,7 +168,6 @@ function PasteEnvForm({
 
       <DialogFooter className="gap-2 sm:gap-3">
         <Button
-          size="sm"
           disabled={items.length === 0 || errors.length > 0 || changes === 0}
           onClick={() =>
             onApply(applyEnvPaste(current, preview, deleteMissing))

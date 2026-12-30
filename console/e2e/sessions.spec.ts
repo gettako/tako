@@ -15,7 +15,7 @@ test.describe("User sessions management", () => {
         ipAddress: "10.201.52.1",
         userAgent: "Chrome 134 on Linux",
         device: "Workstation Linux",
-        location: "Local Network",
+        location: "Local network",
         current: true,
         lastActive: "Just now",
       },
@@ -88,7 +88,7 @@ test.describe("User sessions management", () => {
     })
 
     await page.goto("/profile")
-    await page.getByRole("button", { name: /Active Sessions/i }).click()
+    await page.getByRole("button", { name: /Active sessions/i }).click()
 
     await expect(
       page.getByText("Workstation Linux", { exact: true })
@@ -107,7 +107,7 @@ test.describe("User sessions management", () => {
     await mobileRow.getByRole("button", { name: "Revoke" }).click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Revoke Session" })
+      .getByRole("button", { name: "Revoke session" })
       .click()
 
     await expect(page.getByRole("status")).toContainText("Pixel 9 Mobile")
@@ -124,7 +124,7 @@ test.describe("User sessions management", () => {
     await staleRow.getByRole("button", { name: "Revoke" }).click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Revoke Session" })
+      .getByRole("button", { name: "Revoke session" })
       .click()
 
     await expect(
@@ -136,11 +136,11 @@ test.describe("User sessions management", () => {
 
     // 3. Revoke All Other Sessions
     await page
-      .getByRole("button", { name: "Revoke All Other Sessions" })
+      .getByRole("button", { name: "Revoke all other sessions" })
       .click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Revoke All Other Sessions" })
+      .getByRole("button", { name: "Revoke all other sessions" })
       .click()
 
     await expect(

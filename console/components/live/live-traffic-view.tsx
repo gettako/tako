@@ -48,7 +48,7 @@ export function LiveTrafficView() {
   const searchParams = useSearchParams()
   const fromParam = searchParams?.get("from")
   const backHref = (fromParam === "nodes" ? "/nodes" : "/monitor") as Route
-  const backLabel = fromParam === "nodes" ? "Nodes" : "Monitor"
+  const backLabel = fromParam === "nodes" ? "Nodes" : "Monitoring"
 
   const { nodes, currentUser, refresh } = usePlatformData()
   const setNodeLocation = useSetNodeLocation()
@@ -85,6 +85,8 @@ export function LiveTrafficView() {
   const [logOpen, setLogOpen] = React.useState(true)
   React.useEffect(() => {
     if (window.localStorage.getItem("tako.live.logOpen") === "0") {
+      // The server cannot know the choice, so the page starts without it.
+      // oxlint-disable-next-line react/set-state-in-effect
       setLogOpen(false)
     }
     // A phone starts on the map; the log is one tap away.
@@ -96,6 +98,7 @@ export function LiveTrafficView() {
   const [isResizing, setIsResizing] = React.useState(false)
   React.useEffect(() => {
     const saved = Number(window.localStorage.getItem("tako.live.logHeight"))
+    // oxlint-disable-next-line react/set-state-in-effect
     if (saved > 0) setLogHeight(clampLogHeight(saved))
   }, [])
   const saveLogHeight = (height: number) => {
@@ -198,7 +201,7 @@ export function LiveTrafficView() {
               title={`Back to ${backLabel}`}
               aria-label={`Back to ${backLabel}`}
             >
-              <ArrowLeftIcon className="size-3.5" />
+              <ArrowLeftIcon />
               <span className="hidden sm:inline">{backLabel}</span>
             </Button>
           </Link>
@@ -245,11 +248,7 @@ export function LiveTrafficView() {
             aria-label={logOpen ? "Hide the access log" : "Show the access log"}
             className="hidden md:inline-flex"
           >
-            {logOpen ? (
-              <SquareHalfBottomIcon className="size-3.5" />
-            ) : (
-              <SquareHalfBottomIcon className="size-3.5" />
-            )}
+            {logOpen ? <SquareHalfBottomIcon /> : <SquareHalfBottomIcon />}
             <span>Log</span>
           </Button>
 
@@ -263,12 +262,12 @@ export function LiveTrafficView() {
           >
             {isStreaming ? (
               <>
-                <PauseIcon className="size-3.5 text-amber-500" />
+                <PauseIcon className="text-amber-500" />
                 <span className="hidden sm:inline">Pause</span>
               </>
             ) : (
               <>
-                <PlayIcon className="size-3.5 text-emerald-500" />
+                <PlayIcon className="text-emerald-500" />
                 <span className="hidden sm:inline">Resume</span>
               </>
             )}
@@ -283,11 +282,7 @@ export function LiveTrafficView() {
             title={isFullscreen ? "Exit full screen" : "Full screen"}
             aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
           >
-            {isFullscreen ? (
-              <ArrowsInIcon className="size-4" />
-            ) : (
-              <ArrowsOutIcon className="size-4" />
-            )}
+            {isFullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
           </Button>
 
           {/* Theme Toggle */}

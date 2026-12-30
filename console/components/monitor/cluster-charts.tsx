@@ -14,7 +14,6 @@ import { ClusterNode } from "@/types/platform"
 import { sumTotalMemoryGb } from "@/lib/adapters"
 import { useClusterMetrics } from "@/hooks/use-monitoring"
 
-const CLUSTER_METRICS_POLL_MS = 10_000
 import {
   buildChartArea,
   buildChartLine,
@@ -43,44 +42,38 @@ export function ClusterCharts({
   isStreaming = true,
 }: ClusterChartsProps) {
   const [range, setRange] = React.useState<TimeRange>("1h")
-  const [data, setData] = React.useState<MetricPoint[]>([])
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
 
   const { data: clusterMetrics, isPending: isMetricsPending } =
     useClusterMetrics(range, isStreaming)
 
-  React.useEffect(() => {
-    if (clusterMetrics && clusterMetrics.length > 0) {
-      const totalMem = sumTotalMemoryGb(nodes)
-      const mapped: MetricPoint[] = clusterMetrics.map((p) => {
-        const d = new Date(p.time)
-        const timeStr = !isNaN(d.getTime())
-          ? d.toTimeString().slice(0, 5)
-          : p.time
-        const ramPercent =
-          p.memoryPercent ||
-          Math.min(100, Math.round((p.memory / (totalMem * 1024)) * 100))
-        let ramGb = Number((p.memory / 1024).toFixed(1))
-        if (totalMem > 0 && ramGb > totalMem && ramPercent > 0) {
-          ramGb = Number(((totalMem * ramPercent) / 100).toFixed(1))
-        }
-        const rxMb = Number((p.networkRx / 1024).toFixed(1))
-        const txMb = Number((p.networkTx / 1024).toFixed(1))
-        const diskPercent = p.diskPercent ?? 0
-        return {
-          time: timeStr,
-          cpu: Math.max(0, Math.min(100, Math.round(p.cpu * 10) / 10)),
-          ramGb,
-          ramPercent,
-          rxMb,
-          txMb,
-          diskPercent,
-        }
-      })
-      if (mapped.length > 0) {
-        setData(mapped)
+  const data = React.useMemo((): MetricPoint[] => {
+    const totalMem = sumTotalMemoryGb(nodes)
+    return (clusterMetrics ?? []).map((p) => {
+      const d = new Date(p.time)
+      const timeStr = !isNaN(d.getTime())
+        ? d.toTimeString().slice(0, 5)
+        : p.time
+      const ramPercent =
+        p.memoryPercent ||
+        Math.min(100, Math.round((p.memory / (totalMem * 1024)) * 100))
+      let ramGb = Number((p.memory / 1024).toFixed(1))
+      if (totalMem > 0 && ramGb > totalMem && ramPercent > 0) {
+        ramGb = Number(((totalMem * ramPercent) / 100).toFixed(1))
       }
-    }
+      const rxMb = Number((p.networkRx / 1024).toFixed(1))
+      const txMb = Number((p.networkTx / 1024).toFixed(1))
+      const diskPercent = p.diskPercent ?? 0
+      return {
+        time: timeStr,
+        cpu: Math.max(0, Math.min(100, Math.round(p.cpu * 10) / 10)),
+        ramGb,
+        ramPercent,
+        rxMb,
+        txMb,
+        diskPercent,
+      }
+    })
   }, [clusterMetrics, nodes])
 
   const handleRangeChange = (newRange: TimeRange) => {
@@ -188,9 +181,6 @@ export function ClusterCharts({
             <h2 className="text-sm font-semibold text-foreground">
               Cluster CPU and memory
             </h2>
-            <span className="bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
-              {nodes.length} Nodes Aggregated
-            </span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Metrics reported by the agents.
@@ -223,7 +213,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster CPU Utilization
+                    Cluster CPU utilization
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -235,9 +225,6 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
-                {range} Window
-              </span>
             </div>
 
             <TelemetryChart
@@ -274,7 +261,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster Memory Allocation
+                    Cluster memory allocation
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -318,7 +305,7 @@ export function ClusterCharts({
                   0,
                   totalCapacityGb - (activePoint?.ramGb ?? 0)
                 ).toFixed(1)}{" "}
-                GB Available
+                GB available
               </span>
             </div>
           </div>
@@ -329,7 +316,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Network Throughput (I/O)
+                    Network throughput (I/O)
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-3 font-mono">
@@ -404,7 +391,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster Storage
+                    Cluster storage
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -413,9 +400,6 @@ export function ClusterCharts({
                   </span>
                 </div>
               </div>
-              <span className="bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
-                Avg: {avgDisk}%
-              </span>
             </div>
 
             <TelemetryChart

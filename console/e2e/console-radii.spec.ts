@@ -55,7 +55,7 @@ for (const { width, height } of [
     await expect(general).toBeVisible()
     const expected = await radius(general)
     await page.goto(`${service}&section=danger`)
-    await expect(panel("Danger Zone")).toBeVisible()
-    expect(await radius(panel("Danger Zone"))).toEqual(expected)
+    await expect(panel("Danger zone")).toBeVisible()
+    expect(await radius(panel("Danger zone"))).toEqual(expected)
   })
 }

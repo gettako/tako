@@ -1,6 +1,5 @@
 "use client"
 
-import type { ComponentType } from "react"
 import {
   type Icon,
   ArchiveIcon,
@@ -43,37 +42,37 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   },
   {
     id: "domains",
-    label: "Domains & Ports",
+    label: "Domains & ports",
     description: "Domain routes and published ports",
     icon: NetworkIcon,
   },
   {
     id: "specs",
-    label: "CPU & Memory",
+    label: "CPU & memory",
     description: "Limits per container and replicas",
     icon: CpuIcon,
   },
   {
     id: "env",
-    label: "Environment & Volumes",
+    label: "Environment & volumes",
     description: "Variables, persistent volumes and bind mounts",
     icon: KeyIcon,
   },
   {
     id: "health",
-    label: "Health Checks",
+    label: "Health checks",
     description: "How Tako checks the service is up",
     icon: HeartbeatIcon,
   },
   {
     id: "backups",
-    label: "Backups & S3 Storage",
+    label: "Backups & S3 storage",
     description: "Automated snapshot schedule & S3 destination",
     icon: ArchiveIcon,
   },
   {
     id: "danger",
-    label: "Danger Zone",
+    label: "Danger zone",
     description: "Move or delete this service",
     icon: WarningIcon,
   },
@@ -138,7 +137,7 @@ export function ServiceSettingsTabs({
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
             <span className="truncate tk-label text-muted-foreground">
-              Service Settings
+              Service settings
             </span>
           )}
           {onToggleCollapse && (

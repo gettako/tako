@@ -9,6 +9,7 @@ import { AttackLabel } from "@/components/fugu/attack-label"
 import { GeoCredit } from "@/components/fugu/geo-credit"
 import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
 import { Button } from "@/components/ui/button"
+import { Pager } from "@/components/ui/pager"
 import type { FuguPages } from "@/hooks/use-fugu"
 import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
 import {
@@ -85,34 +86,13 @@ export function FuguEventTable({
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-5 py-3 empty:hidden sm:px-6">
         {events.some(({ country, asn }) => country || asn) && <GeoCredit />}
-        {(pages.onOlder || pages.onNewer) && (
-          <nav
-            aria-label="Pages"
-            className="ml-auto flex items-center gap-2 text-xs text-muted-foreground tabular-nums"
-          >
-            <span className="mr-2">Page {pages.page.toLocaleString()}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="max-sm:min-h-11"
-              disabled={!pages.onNewer || pages.isLoading}
-              onClick={() => turn(pages.onNewer)}
-            >
-              Newer
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="max-sm:min-h-11"
-              disabled={!pages.onOlder || pages.isLoading}
-              onClick={() => turn(pages.onOlder)}
-            >
-              Older
-            </Button>
-          </nav>
-        )}
+        <Pager
+          page={pages.page}
+          isLoading={pages.isLoading}
+          onNewer={pages.onNewer && (() => turn(pages.onNewer))}
+          onOlder={pages.onOlder && (() => turn(pages.onOlder))}
+          className="ml-auto"
+        />
       </div>
       {inspecting && (
         <InspectEventDialog
@@ -229,14 +209,14 @@ function EventRow({
         >
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon-sm"
-            className="max-md:size-11"
+            className="text-muted-foreground hover:text-foreground max-md:size-11"
             aria-label="Inspect"
             title="Inspect"
             onClick={onInspect}
           >
-            <EyeIcon className="size-4" />
+            <EyeIcon />
           </Button>
           {action}
         </div>

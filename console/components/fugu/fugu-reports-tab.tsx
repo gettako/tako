@@ -3,7 +3,7 @@
 import * as React from "react"
 import { ChartBarIcon, DownloadSimpleIcon } from "@phosphor-icons/react"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
@@ -77,14 +77,14 @@ export function FuguReportsTab() {
           ]}
           className="w-40 max-sm:w-full"
         />
-        <Button
-          className="max-sm:w-full sm:ml-auto"
-          nativeButton={false}
-          render={<a href={fuguReportUrl(period.id, only)} download />}
+        <a
+          href={fuguReportUrl(period.id, only)}
+          download
+          className={buttonVariants({ className: "max-sm:w-full sm:ml-auto" })}
         >
-          <DownloadSimpleIcon className="size-4" />
+          <DownloadSimpleIcon />
           Download PDF
-        </Button>
+        </a>
       </div>
 
       <LoadError what="the report" query={report} />

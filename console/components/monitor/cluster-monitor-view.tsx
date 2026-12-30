@@ -3,10 +3,11 @@
 import * as React from "react"
 import {
   ArrowsClockwiseIcon,
-  ArrowsOutIcon,
+  BroadcastIcon,
   PauseIcon,
   PlayIcon,
   PulseIcon,
+  PlusIcon,
 } from "@phosphor-icons/react"
 
 import { Meter } from "@/components/nodes/node-load"
@@ -54,15 +55,16 @@ export function ClusterMonitorView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Monitor"
+          title="Monitoring"
           description="CPU, memory and services across all nodes."
         />
 
         <EmptyState
           icon={PulseIcon}
-          title="No Connected Nodes"
+          title="No connected nodes"
           description="No node has connected to the master yet."
-          actionLabel="Connect Node"
+          actionLabel="Connect node"
+          actionIcon={PlusIcon}
           onAction={() => window.location.assign("/nodes")}
         />
       </div>
@@ -72,24 +74,24 @@ export function ClusterMonitorView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Monitor"
+        title="Monitoring"
         description="CPU, memory and services across all nodes."
         secondary={[
           {
-            label: "Fullscreen",
-            icon: ArrowsOutIcon,
-            iconClassName: "text-emerald-500",
+            label: "Live traffic",
+            icon: BroadcastIcon,
+            iconClassName: "animate-pulse text-emerald-500",
             href: "/live?from=monitor",
           },
           isStreaming
             ? {
-                label: "Pause Updates",
+                label: "Pause updates",
                 icon: PauseIcon,
                 iconClassName: "text-amber-500",
                 onClick: () => setIsStreaming(false),
               }
             : {
-                label: "Resume Updates",
+                label: "Resume updates",
                 icon: PlayIcon,
                 iconClassName: "text-emerald-500",
                 onClick: () => setIsStreaming(true),
@@ -111,7 +113,7 @@ export function ClusterMonitorView() {
           <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
-                Cluster Compute
+                Cluster compute
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
@@ -119,17 +121,11 @@ export function ClusterMonitorView() {
                 {avgCpuPercent}%
               </span>
               <span className="text-xs text-muted-foreground">
-                {totalCores} Total Cores
+                {totalCores} cores
               </span>
             </div>
             <div className="mt-3">
               <Meter percent={avgCpuPercent} />
-            </div>
-            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-              <span>Aggregated across</span>
-              <span className="font-medium text-foreground">
-                {nodes.length} {nodes.length === 1 ? "Node" : "Nodes"}
-              </span>
             </div>
           </div>
 
@@ -137,7 +133,7 @@ export function ClusterMonitorView() {
           <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
-                Cluster Memory
+                Cluster memory
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
@@ -145,17 +141,12 @@ export function ClusterMonitorView() {
                 {avgMemoryPercent}%
               </span>
               <span className="text-xs text-muted-foreground">
-                {totalMemoryGb} GB Capacity
+                {((totalMemoryGb * avgMemoryPercent) / 100).toFixed(0)} of{" "}
+                {totalMemoryGb} GB
               </span>
             </div>
             <div className="mt-3">
               <Meter percent={avgMemoryPercent} />
-            </div>
-            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-              <span>Total Used Approx</span>
-              <span className="font-medium text-foreground">
-                {((totalMemoryGb * avgMemoryPercent) / 100).toFixed(0)} GB
-              </span>
             </div>
           </div>
 
@@ -167,9 +158,6 @@ export function ClusterMonitorView() {
             <div className="mt-3 flex items-baseline justify-between font-mono">
               <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
                 {totalServices}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                across {nodes.length} {nodes.length === 1 ? "node" : "nodes"}
               </span>
             </div>
           </div>
@@ -202,12 +190,6 @@ export function ClusterMonitorView() {
                   width: `${(onlineNodes.length / nodes.length) * 100}%`,
                 }}
               />
-            </div>
-            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-              <span>Agents connected</span>
-              <span className="font-medium text-foreground">
-                {nodes.filter((n) => n.agentConnected).length}
-              </span>
             </div>
           </div>
         </div>

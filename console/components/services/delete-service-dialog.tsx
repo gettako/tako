@@ -96,7 +96,7 @@ export function DeleteServiceDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={isDeleting}
               onClick={close}
             >
@@ -105,7 +105,7 @@ export function DeleteServiceDialog({
             <Button
               type="submit"
               variant="destructive"
-              size="sm"
+
               disabled={typed !== service?.name || isDeleting}
             >
               {isDeleting ? "Deleting..." : "Delete service"}

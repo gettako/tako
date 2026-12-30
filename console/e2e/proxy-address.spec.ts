@@ -110,9 +110,9 @@ test("distinguishes a DNS mismatch from a recorded proxy address in rate limit s
   )
   const openLimit = async () => {
     await page.goto(url)
-    await page.getByRole("button", { name: "Service Settings" }).click()
+    await page.getByRole("button", { name: "Service settings" }).click()
     await page
-      .getByRole("button", { name: /Domains & Ports/ })
+      .getByRole("button", { name: /Domains & ports/ })
       .first()
       .click()
     const panel = page.locator("form", {

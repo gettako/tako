@@ -57,7 +57,7 @@ test.describe("Container Image service creation (#5)", () => {
 
     await page.goto(`/projects/${MOCK_PROJECT.id}`)
     await page.getByRole("button", { name: "Select service type" }).click()
-    await page.getByRole("menuitem", { name: /Container Image/i }).click()
+    await page.getByRole("menuitem", { name: /Container image/i }).click()
 
     const dialog = page.getByRole("dialog")
     await dialog

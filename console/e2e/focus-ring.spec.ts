@@ -18,7 +18,7 @@ test("a focused field has no thick ring, also in a dropdown", async ({
 }) => {
   await mockApi(page, { authenticated: true })
   await page.goto("/projects")
-  await page.getByRole("button", { name: "Create Project" }).first().click()
+  await page.getByRole("button", { name: "Create project" }).first().click()
   const dialog = page.getByRole("dialog")
 
   const name = dialog.getByRole("textbox").first()

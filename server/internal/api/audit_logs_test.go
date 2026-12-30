@@ -221,6 +221,7 @@ func TestAuditLogFiltersReachOldEntries(t *testing.T) {
 	for query, want := range map[string]string{
 		"search=old_shop":                "old-user",
 		"search=BUDI":                    "old-user",
+		"search=Deploy+service":          "old-console",
 		"search=100%25+full":             "old-console",
 		"category=project":               "old-user",
 		"category=config":                "old-broken",
@@ -231,6 +232,8 @@ func TestAuditLogFiltersReachOldEntries(t *testing.T) {
 		"status=failure&category=node":   "old-agent",
 		"category=config&status=failure": "",
 		"actorType=user&search=project":  "old-user",
+		"actorId=usr-1":                  "old-user",
+		"actorId=nobody":                 "",
 	} {
 		code, body := rig.snapshotRig.request(http.MethodGet, "/api/v1/audit-logs?limit=200&"+query, "")
 		var logs []AuditLogResponse

@@ -169,7 +169,6 @@ export function DrainNodeDialog({
           <Button
             type="button"
             variant="outline"
-            size="sm"
 
             onClick={() => onOpenChange(false)}
           >
@@ -178,7 +177,6 @@ export function DrainNodeDialog({
           {!drain.isSuccess && (
             <Button
               type="button"
-              size="sm"
 
               disabled={!ready || drain.isPending}
               onClick={() => drain.mutate()}

@@ -1,13 +1,11 @@
 "use client"
 
 import * as React from "react"
-import type { Route } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import DottedMap from "dotted-map"
 import { motion, useReducedMotion } from "motion/react"
 import {
-  ArrowsOutIcon,
   ArrowSquareOutIcon,
   CpuIcon,
   CrosshairIcon,
@@ -55,7 +53,6 @@ export interface LiveTopologyMapProps {
   isStreaming?: boolean
   mobileView?: "split" | "map" | "log"
   onMobileViewChange?: (view: "split" | "map" | "log") => void
-  fullscreenHref?: Route | string
   trafficEvents?: HttpTrafficEvent[]
   /** Credit for the country database, shown while visitor countries are on. */
   attribution?: string
@@ -77,7 +74,6 @@ export function LiveTopologyMap({
   isStreaming = true,
   mobileView,
   onMobileViewChange,
-  fullscreenHref,
   trafficEvents,
   attribution,
   onPlaceNode,
@@ -343,7 +339,7 @@ export function LiveTopologyMap({
   const mapNodeOptions: SelectOption[] = React.useMemo(
     () =>
       buildNodeSelectOptions(nodes, {
-        label: "All Nodes (Unfocus)",
+        label: "All nodes (unfocus)",
         description: "View the full map",
       }),
     [nodes]
@@ -564,7 +560,7 @@ export function LiveTopologyMap({
         </div>
       </div>
 
-      {/* Top-Right: Mobile View Switcher (< md), Desktop Legend (md+), & Fullscreen Action */}
+      {/* Top-Right: Mobile View Switcher (< md), Desktop Legend (md+) */}
       <div className="absolute top-2 right-2 z-40 flex items-center gap-2 sm:top-3 sm:right-4">
         {/* Mobile Segmented View Switcher */}
         {onMobileViewChange && mobileView && (
@@ -580,20 +576,6 @@ export function LiveTopologyMap({
             onChange={onMobileViewChange}
             className="md:hidden"
           />
-        )}
-
-        {/* Direct Fullscreen Wallboard Link */}
-        {fullscreenHref && (
-          <Link href={fullscreenHref as Route} title="Fullscreen">
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-border/80 bg-background/90 hover:border-emerald-500/50 hover:bg-background"
-            >
-              <ArrowsOutIcon className="size-3.5 text-emerald-500" />
-              <span className="hidden sm:inline">Fullscreen</span>
-            </Button>
-          </Link>
         )}
       </div>
 
@@ -881,7 +863,7 @@ export function LiveTopologyMap({
                           ? "border-primary bg-card font-semibold text-foreground ring-2 ring-primary/30"
                           : isDead
                             ? "border-red-500/80 bg-red-950/90 text-red-200"
-                            : "border-border/80 bg-background/90 text-foreground hover:border-primary/40"
+                            : "border-border/80 bg-background/90 text-foreground hover:border-line-strong"
                       )}
                     >
                       <span
@@ -988,7 +970,7 @@ export function LiveTopologyMap({
                           title="Close details (Esc)"
                           aria-label="Close card"
                         >
-                          <XIcon className="size-3.5" />
+                          <XIcon />
                         </Button>
                       </div>
                     </div>
@@ -1021,7 +1003,7 @@ export function LiveTopologyMap({
 
                       <div>
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
-                          <CpuIcon className="size-2.5" /> CPU Load
+                          <CpuIcon className="size-2.5" /> CPU load
                         </span>
                         <div className="font-bold text-foreground">
                           {isDead ? "N/A" : `${node.cpuPercent}%`}
@@ -1055,8 +1037,8 @@ export function LiveTopologyMap({
                           variant="outline"
                           className="w-full text-foreground hover:bg-muted"
                         >
-                          <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
-                          <span>View Node Details</span>
+                          <ArrowSquareOutIcon className="text-muted-foreground" />
+                          <span>View node details</span>
                         </Button>
                       </Link>
                     </div>
@@ -1077,8 +1059,8 @@ export function LiveTopologyMap({
             setZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))
           }
           className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
-          title="Zoom In (+)"
-          aria-label="Zoom In"
+          title="Zoom in (+)"
+          aria-label="Zoom in"
         >
           <PlusIcon className="size-3.5" />
         </button>
@@ -1090,8 +1072,8 @@ export function LiveTopologyMap({
             setZoom((z) => Math.max(0.8, Number((z - 0.25).toFixed(2))))
           }
           className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
-          title="Zoom Out (-)"
-          aria-label="Zoom Out"
+          title="Zoom out (-)"
+          aria-label="Zoom out"
         >
           <MinusIcon className="size-3.5" />
         </button>
@@ -1130,77 +1112,78 @@ export function LiveTopologyMap({
         </button>
       </div>
 
-      {attribution && (
-        <div className="pointer-events-none absolute bottom-14 left-1/2 z-30 -translate-x-1/2 font-mono text-xs whitespace-nowrap text-muted-foreground/80 sm:bottom-1.5">
-          {attribution}
-        </div>
-      )}
-
-      {/* Nodes that have no position on the map yet */}
-      {unplacedNodes.length > 0 && (
-        <div className="absolute bottom-2 left-2 z-40 max-w-[60%] border border-border/80 bg-background/90 font-mono text-[10.5px] sm:bottom-3 sm:left-4 sm:max-w-sm">
-          <button
-            type="button"
-            onClick={() => setUnplacedOpen((open) => !open)}
-            aria-expanded={unplacedOpen || placingNodeId !== null}
-            className="flex min-h-9 w-full items-center gap-1.5 px-2.5 py-1 text-left sm:min-h-8"
-          >
-            <span className="size-1.5 shrink-0 bg-amber-500" />
-            <span>
-              {unplacedNodes.length}{" "}
-              {unplacedNodes.length === 1 ? "node" : "nodes"} not on the map
-            </span>
-          </button>
-          {(unplacedOpen || placingNodeId !== null) && (
-            <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 px-2.5 py-1.5">
-              {unplacedNodes.map((node) => {
-                const dot = (
-                  <span
-                    className={cn(
-                      "size-1.5 shrink-0 rounded-full",
-                      node.status === NODE_STATUS.OFFLINE
-                        ? "bg-red-500"
-                        : "bg-emerald-500"
-                    )}
-                  />
-                )
-                return onPlaceNode ? (
-                  <button
-                    key={node.id}
-                    type="button"
-                    onClick={() =>
-                      setPlacingNodeId((cur) =>
-                        cur === node.id ? null : node.id
-                      )
-                    }
-                    aria-pressed={placingNodeId === node.id}
-                    className={cn(
-                      "inline-flex min-h-9 items-center gap-1.5 hover:underline sm:min-h-8",
-                      placingNodeId === node.id
-                        ? "font-semibold text-primary"
-                        : "text-foreground"
-                    )}
-                    title="Place this node on the map"
-                  >
-                    {dot}
-                    <span className="truncate">{node.name}</span>
-                    <span className="text-muted-foreground">Place</span>
-                  </button>
-                ) : (
-                  <Link
-                    key={node.id}
-                    href={`/nodes/${node.id}`}
-                    className="inline-flex items-center gap-1.5 text-foreground hover:underline"
-                  >
-                    {dot}
-                    <span className="truncate">{node.name}</span>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Bottom left: nodes without a position yet, and the credit for the country data */}
+      <div className="pointer-events-none absolute bottom-2 left-2 z-40 flex max-w-[46%] flex-col items-start gap-1.5 sm:bottom-3 sm:left-4 sm:max-w-sm">
+        {unplacedNodes.length > 0 && (
+          <div className="pointer-events-auto max-w-full border border-border/80 bg-background/90 font-mono text-[10.5px]">
+            <button
+              type="button"
+              onClick={() => setUnplacedOpen((open) => !open)}
+              aria-expanded={unplacedOpen || placingNodeId !== null}
+              className="flex min-h-9 w-full items-center gap-1.5 px-2.5 py-1 text-left sm:min-h-8"
+            >
+              <span className="size-1.5 shrink-0 bg-amber-500" />
+              <span>
+                {unplacedNodes.length}{" "}
+                {unplacedNodes.length === 1 ? "node" : "nodes"} not on the map
+              </span>
+            </button>
+            {(unplacedOpen || placingNodeId !== null) && (
+              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 px-2.5 py-1.5">
+                {unplacedNodes.map((node) => {
+                  const dot = (
+                    <span
+                      className={cn(
+                        "size-1.5 shrink-0 rounded-full",
+                        node.status === NODE_STATUS.OFFLINE
+                          ? "bg-red-500"
+                          : "bg-emerald-500"
+                      )}
+                    />
+                  )
+                  return onPlaceNode ? (
+                    <button
+                      key={node.id}
+                      type="button"
+                      onClick={() =>
+                        setPlacingNodeId((cur) =>
+                          cur === node.id ? null : node.id
+                        )
+                      }
+                      aria-pressed={placingNodeId === node.id}
+                      className={cn(
+                        "inline-flex min-h-9 items-center gap-1.5 hover:underline sm:min-h-8",
+                        placingNodeId === node.id
+                          ? "font-semibold text-primary"
+                          : "text-foreground"
+                      )}
+                      title="Place this node on the map"
+                    >
+                      {dot}
+                      <span className="truncate">{node.name}</span>
+                      <span className="text-muted-foreground">Place</span>
+                    </button>
+                  ) : (
+                    <Link
+                      key={node.id}
+                      href={`/nodes/${node.id}`}
+                      className="inline-flex items-center gap-1.5 text-foreground hover:underline"
+                    >
+                      {dot}
+                      <span className="truncate">{node.name}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+        {attribution && (
+          <p className="font-mono text-xs text-muted-foreground/80">
+            {attribution}
+          </p>
+        )}
+      </div>
 
       {(placingNodeId || placeError) && (
         <div
@@ -1302,7 +1285,7 @@ export function LiveTopologyMap({
                   className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Close modal"
                 >
-                  <XIcon className="size-4" />
+                  <XIcon />
                 </Button>
               </div>
             </div>
@@ -1327,7 +1310,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <CpuIcon className="size-3" /> CPU Load
+                  <CpuIcon className="size-3" /> CPU load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.status === NODE_STATUS.OFFLINE
@@ -1345,7 +1328,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="text-xs text-muted-foreground">
-                  Memory Load
+                  Memory load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.status === NODE_STATUS.OFFLINE
@@ -1359,8 +1342,8 @@ export function LiveTopologyMap({
             <div className="mt-4 flex gap-2">
               <Link href={`/nodes/${selectedNode.id}`} className="flex-1">
                 <Button className="w-full">
-                  <ArrowSquareOutIcon className="size-4" />
-                  <span>Manage Node & Details</span>
+                  <ArrowSquareOutIcon />
+                  <span>Manage node & details</span>
                 </Button>
               </Link>
             </div>

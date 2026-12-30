@@ -1,5 +1,6 @@
 "use client"
 
+import { FloppyDiskIcon } from "@phosphor-icons/react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
@@ -41,6 +42,7 @@ export function CtiKey() {
           variant="outline"
           disabled={!key.trim() || save.isPending}
         >
+          <FloppyDiskIcon />
           Save
         </Button>
         {data.ctiKey && (

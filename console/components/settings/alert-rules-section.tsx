@@ -90,7 +90,7 @@ export function AlertRulesSection({
 
   return (
     <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
-      <SettingsSectionHeader icon={WarningIcon} title="Alert Rules" />
+      <SettingsSectionHeader icon={WarningIcon} title="Alert rules" />
 
       {!notificationsEnabled && (
         <p className="text-xs text-amber-700 dark:text-amber-500">
@@ -166,15 +166,15 @@ export function AlertRulesSection({
             </p>
           )}
           <div className="flex justify-end">
-            <Button type="submit" size="sm" disabled={save.isPending}>
+            <Button type="submit" disabled={save.isPending}>
               {save.isPending ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               ) : save.isSuccess ? (
-                <CheckIcon className="size-3.5" />
+                <CheckIcon />
               ) : (
-                <FloppyDiskIcon className="size-3.5" />
+                <FloppyDiskIcon />
               )}
-              {save.isSuccess ? "Alert Rules Saved" : "Save Alert Rules"}
+              {save.isSuccess ? "Alert rules saved" : "Save alert rules"}
             </Button>
           </div>
         </form>

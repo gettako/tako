@@ -21,7 +21,7 @@ test("a token that cannot be made is asked for once, then on request", async ({
       : route.fulfill({ json: { token: "tk_1", ca_fingerprint: "ab" } })
   })
   await page.goto("/nodes")
-  await page.getByRole("button", { name: "Connect Node" }).click()
+  await page.getByRole("button", { name: "Connect node" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toContainText("no token today")
   await page.waitForTimeout(700)
@@ -42,8 +42,8 @@ for (const { role, count } of [
     await mockApi(page, { authenticated: true })
     await signInAs(page, role)
     for (const { path, ready } of [
-      { path: "/nodes", ready: "Live Traffic" },
-      { path: "/dashboard", ready: "New project" },
+      { path: "/nodes", ready: "Live traffic" },
+      { path: "/dashboard", ready: "Create project" },
     ]) {
       await page.goto(path)
       await expect(page.getByRole("button", { name: ready })).toBeVisible()
@@ -65,36 +65,56 @@ for (const { role, count } of [
     await page.goto(`/projects/${MOCK_PROJECT.id}`)
     await page.getByRole("button", { name: "Select service type" }).click()
     const menu = page.getByRole("menu")
-    await expect(menu.getByText("Container Image")).toBeVisible()
+    await expect(menu.getByText("Container image")).toBeVisible()
     await expect(menu.getByText("Docker Compose")).toHaveCount(count)
-    await menu.getByText("Container Image").click()
+    await menu.getByText("Container image").click()
     const tabs = page.getByRole("tablist", { name: "Service type" })
     await expect(tabs.getByRole("tab", { name: "Application" })).toBeVisible()
     await expect(tabs.getByRole("tab", { name: "Compose" })).toHaveCount(count)
   })
 }
 
-test("the console says why the last admin cannot become a member", async ({
+test("the only admin has no role to change, and giving it up asks first", async ({
   page,
 }) => {
   await mockApi(page, { authenticated: true })
   const admin = { ...MOCK_USER, role: "admin" }
+  const other = {
+    ...admin,
+    id: "user-2",
+    name: "Robin",
+    email: "robin@example.com",
+  }
+  let users = [admin, { ...other, role: "member" }]
+  const roles: unknown[] = []
   await signInAs(page, "admin")
   await page.route("**/api/v1/auth/users", (route) =>
-    route.fulfill({ json: [admin] })
+    route.fulfill({ json: users })
   )
-  await page.route(`**/api/v1/auth/users/${admin.id}/role`, (route) =>
-    route.fulfill({
-      status: 409,
-      json: {
-        error: "this is the only admin: make someone else an admin first",
-      },
-    })
-  )
+  await page.route(`**/api/v1/auth/users/${admin.id}/role`, (route) => {
+    roles.push(route.request().postDataJSON())
+    return route.fulfill({ json: { ...admin, role: "member" } })
+  })
   await page.goto("/settings#users")
   const row = page.getByRole("row").filter({ hasText: admin.email })
-  await row.getByLabel("Assigned Role").click()
-  await page.getByRole("option", { name: /Member/ }).click()
-  await expect(page.getByText(/this is the only admin/)).toBeVisible()
-  await expect(row).toContainText("Admin")
+  await expect(row.getByText("Admin", { exact: true })).toBeVisible()
+  await expect(row.getByLabel("Assigned role")).toHaveCount(0)
+  await expect(row.getByTitle("Deactivate user")).toHaveCount(0)
+  await expect(page.getByLabel("Assigned role")).toHaveCount(1)
+
+  users = [admin, other]
+  await page.reload()
+  const dialog = page.getByRole("dialog", { name: "Give up your admin role?" })
+  const demote = async () => {
+    await row.getByLabel("Assigned role").click()
+    await page.getByRole("option", { name: /Member/ }).click()
+  }
+  await demote()
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(roles).toEqual([])
+  await demote()
+  await dialog.getByRole("button", { name: "Become a member" }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  expect(roles).toEqual([{ role: "member" }])
 })

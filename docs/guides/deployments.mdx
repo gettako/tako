@@ -16,11 +16,11 @@ import { Nightly } from "/snippets/nightly.jsx";
 
 ## Create a service
 
-1. Open **Projects**, choose a project, or create one with **Create Project**.
-2. Click **New Service** and choose the type. Only admins can create a Compose
+1. Open **Projects**, choose a project, or create one with **Create project**.
+2. Click **New service** and choose the type. Only admins can create a Compose
    service.
 3. Enter the source and a name, and choose the node.
-4. Click **Create Service**.
+4. Click **Create service**.
 
 <img
   className="block dark:hidden"
@@ -34,7 +34,7 @@ import { Nightly } from "/snippets/nightly.jsx";
 />
 
 This only registers the service. It shows as **Not deployed** and has no
-container and no address yet. Set up what it needs under **Service Settings**:
+container and no address yet. Set up what it needs under **Service settings**:
 
 - [App Port](/guides/ports#app-port): the port your application listens on. The
   default is 80
@@ -50,7 +50,7 @@ service](/guides/move-services) instead.
 
 ## Deploy
 
-Click **Deploy Now**. The **Deployments** tab shows the steps and the log:
+Click **Deploy now**. The **Deployments** tab shows the steps and the log:
 
 <img
   className="block dark:hidden"
@@ -128,7 +128,7 @@ limits on a node that builds large images. A rollback always starts.
 | What                             | Result                                                                           |
 | :------------------------------- | :------------------------------------------------------------------------------- |
 | **Push to GitHub**               | Deploys the new commit, see [Git repositories](/guides/git#deploy-on-every-push) |
-| **Deploy Now**                   | Gets the newest commit or image and deploys it                                   |
+| **Deploy now**                   | Gets the newest commit or image and deploys it                                   |
 | **Change environment variables** | Saving them deploys a running service again                                      |
 | **Restart**                      | Restarts the containers without a build                                          |
 | [From CI](/guides/ci)            | A request to the API                                                             |
@@ -137,16 +137,16 @@ When the commit was built on the node before, Tako uses that image again.
 
 ## Stop a service
 
-**Stop Service** in the header stops the containers. Its volumes, settings and
+**Stop service** in the **⋯** menu of the header stops the containers. Its volumes, settings and
 domains stay, and visitors see a page that says the site has been stopped.
-**Start Service** brings it back.
+**Start service** brings it back.
 
 To keep the containers running but show a message to visitors, use [maintenance
 mode](/guides/maintenance).
 
 ## Delete a service
 
-**Service Settings → Danger Zone → Delete Service** stops and removes the
+**Service settings → Danger zone → Delete service** stops and removes the
 containers and deletes the settings and metrics of the service. The files in its
 volumes stay on the node.
 

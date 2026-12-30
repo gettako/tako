@@ -42,14 +42,14 @@ A deploy that takes longer than 15 minutes is stopped.
 ### Not started: this node has ... free
 
 The node has too little disk or memory, and the deploy did not start, to protect
-what runs. Free space with **Actions → Prune Docker cache** on the page of the
-node, or change the [deploy limits](/guides/deployments#free-disk-and-memory).
+what runs. Free space with **Prune Docker cache** in the **⋯** menu on the page of
+the node, or change the [deploy limits](/guides/deployments#free-disk-and-memory).
 
 ### A push does not deploy
 
 1. Was the service deployed once by hand? The first deploy is always yours.
 2. Does the console have a domain with HTTPS? GitHub has to reach it.
-3. Look at **Service Settings → General → Deploy Triggers**: the branch, the
+3. Look at **Service settings → General → Deploy triggers**: the branch, the
    watch paths, or the tag pattern may not match. Skipped pushes are in the
    history.
 4. On GitHub, open the settings of your app and its **Advanced** tab. The recent
@@ -62,7 +62,7 @@ node, or change the [deploy limits](/guides/deployments#free-disk-and-memory).
 The change is saved. GitHub only fails to bring you back. This happens with apps
 made by Tako v0.6.5 or older. Fix it once:
 
-1. Open **Settings → Git Providers → Open app settings** in Tako.
+1. Open **Settings → Git providers → Open app settings** in Tako.
 2. Under **Post installation**, set the **Setup URL** to
    `https://<YOUR_CONSOLE_DOMAIN>/settings`, with nothing after it.
 3. Select **Redirect on update** and save.

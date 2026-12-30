@@ -103,7 +103,7 @@ for (const width of [1280, 375]) {
     }
 
     const empty = page
-      .getByRole("heading", { name: "No S3 Storage Buckets Configured" })
+      .getByRole("heading", { name: "No S3 storage buckets configured" })
       .locator("..")
     await page.goto("/settings#storage")
     await expect(empty).toHaveCSS("border-top-width", "1px")
@@ -140,8 +140,8 @@ for (const width of [1280, 375]) {
     await page.goto(`/nodes/${MOCK_NODE.id}`)
     await expect(page.getByRole("heading", { name: "Memory" })).toBeVisible()
     await measure("node metrics")
-    await page.getByRole("button", { name: "Traefik Config" }).click()
-    await expect(page.getByText("Files Explorer")).toBeVisible()
+    await page.getByRole("button", { name: "Traefik config" }).click()
+    await expect(page.getByText("Files explorer")).toBeVisible()
     await measure("node traefik")
   })
 }

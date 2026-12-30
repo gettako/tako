@@ -91,7 +91,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
             disabled={change.isPending}
             onClick={() => void removeLogo()}
           >
-            Use Favicon
+            Use favicon
           </Button>
         ) : (
           (service.domains?.length ?? 0) > 0 && (
@@ -105,8 +105,8 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
                 change.mutate(() => refreshServiceIcon(service.id))
               }
             >
-              <ArrowsClockwiseIcon className="size-3.5" />
-              Refresh Favicon
+              <ArrowsClockwiseIcon />
+              Refresh favicon
             </Button>
           )
         )}
@@ -118,8 +118,8 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
           disabled={change.isPending}
           onClick={() => fileRef.current?.click()}
         >
-          <UploadSimpleIcon className="size-3.5" />
-          Upload Logo
+          <UploadSimpleIcon />
+          Upload logo
         </Button>
       </div>
     </div>

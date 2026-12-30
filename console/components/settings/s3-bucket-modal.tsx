@@ -5,7 +5,6 @@ import {
   CheckCircleIcon,
   CheckIcon,
   CircleNotchIcon,
-  DatabaseIcon,
   EyeIcon,
   EyeSlashIcon,
   HardDriveIcon,
@@ -103,7 +102,7 @@ const PROVIDER_PRESETS = [
     placeholderBucket: "tako-backups",
   },
   {
-    name: "MinIO Local",
+    name: "MinIO local",
     endpoint: "http://minio.edge.internal:9000",
     region: "us-east-1",
     forcePathStyle: true,
@@ -255,7 +254,7 @@ function S3BucketFormContent({
         <DialogTitle className="flex items-center gap-2">
           <HardDriveIcon className="size-4 shrink-0 text-primary" />
           <span>
-            {isEditing ? "Edit S3 Storage Bucket" : "Add S3 Storage Bucket"}
+            {isEditing ? "Edit S3 storage bucket" : "Add S3 storage bucket"}
           </span>
         </DialogTitle>
         <DialogDescription className="text-xs text-muted-foreground">
@@ -268,7 +267,7 @@ function S3BucketFormContent({
         <div className="mb-2 flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             <SparkleIcon className="size-3 text-primary" />
-            Quick Provider Presets
+            Quick provider presets
           </span>
           <span className="text-xs text-muted-foreground">
             Click to autofill endpoint & path style
@@ -295,7 +294,7 @@ function S3BucketFormContent({
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Field data-invalid={Boolean(errors.name)}>
               <FieldLabel htmlFor="s3-modal-name" className="text-xs">
-                Bucket Display Label
+                Bucket display label
               </FieldLabel>
               <Input
                 id="s3-modal-name"
@@ -318,7 +317,7 @@ function S3BucketFormContent({
 
             <Field data-invalid={Boolean(errors.bucketName)}>
               <FieldLabel htmlFor="s3-modal-bucket" className="text-xs">
-                Target Bucket Name
+                Target bucket name
               </FieldLabel>
               <Input
                 id="s3-modal-bucket"
@@ -348,7 +347,7 @@ function S3BucketFormContent({
               className="sm:col-span-2"
             >
               <FieldLabel htmlFor="s3-modal-endpoint" className="text-xs">
-                S3 Endpoint URL
+                S3 endpoint URL
               </FieldLabel>
               <Input
                 id="s3-modal-endpoint"
@@ -398,7 +397,7 @@ function S3BucketFormContent({
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Field data-invalid={Boolean(errors.accessKey)}>
               <FieldLabel htmlFor="s3-modal-access-key" className="text-xs">
-                Access Key ID
+                Access key ID
               </FieldLabel>
               <Input
                 id="s3-modal-access-key"
@@ -421,7 +420,7 @@ function S3BucketFormContent({
 
             <Field data-invalid={Boolean(errors.secretKey)}>
               <FieldLabel htmlFor="s3-modal-secret-key" className="text-xs">
-                Secret Access Key
+                Secret access key
               </FieldLabel>
               <div className="relative">
                 <Input
@@ -489,7 +488,7 @@ function S3BucketFormContent({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs">
                 <span className="font-medium text-foreground">
-                  Credential Verification
+                  Credential verification
                 </span>
                 <p className="text-xs text-muted-foreground">
                   Verify bucket reachability and credentials before saving.
@@ -505,17 +504,17 @@ function S3BucketFormContent({
               >
                 {testStatus === "testing" ? (
                   <>
-                    <CircleNotchIcon className="size-3.5 animate-spin" />
+                    <CircleNotchIcon className="animate-spin" />
                     <span>Testing...</span>
                   </>
                 ) : testStatus === "success" ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                     <span>Verified (200 OK)</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircleIcon className="size-3.5" />
+                    <CheckCircleIcon />
                     <span>Test connection</span>
                   </>
                 )}
@@ -547,10 +546,9 @@ function S3BucketFormContent({
         )}
 
         <DialogFooter className="gap-2 pt-2">
-          <Button type="submit" size="sm" disabled={isSaving}>
-            <DatabaseIcon className="size-3.5" />
+          <Button type="submit" disabled={isSaving}>
             <span>
-              {isEditing ? "Save Bucket Changes" : "Add Storage Bucket"}
+              {isEditing ? "Save bucket changes" : "Add storage bucket"}
             </span>
           </Button>
         </DialogFooter>

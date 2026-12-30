@@ -313,7 +313,7 @@ export function ErrorView({
                 <div className="flex items-center gap-2">
                   <CodeIcon className="size-3.5 text-primary" />
                   <span className="tk-label text-foreground">
-                    Developer Stack Trace
+                    Developer stack trace
                   </span>
                   <span className="bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-amber-500">
                     DEV MODE
@@ -339,15 +339,15 @@ export function ErrorView({
                   >
                     {copiedStack ? (
                       <>
-                        <CheckIcon className="size-3.5 text-emerald-500" />
+                        <CheckIcon className="text-emerald-500" />
                         <span className="font-medium text-emerald-500">
                           Copied
                         </span>
                       </>
                     ) : (
                       <>
-                        <CopyIcon className="size-3.5" />
-                        <span>Copy Stack</span>
+                        <CopyIcon />
+                        <span>Copy stack</span>
                       </>
                     )}
                   </Button>
@@ -364,12 +364,12 @@ export function ErrorView({
                   >
                     {stackExpanded ? (
                       <>
-                        <CaretUpIcon className="size-3.5" />
+                        <CaretUpIcon />
                         <span>Hide</span>
                       </>
                     ) : (
                       <>
-                        <CaretDownIcon className="size-3.5" />
+                        <CaretDownIcon />
                         <span>Show</span>
                       </>
                     )}
@@ -415,26 +415,26 @@ export function ErrorView({
                 href="/login"
                 className={cn(buttonVariants({ variant: "default" }), "gap-2")}
               >
-                <SignInIcon className="size-3.5" />
+                <SignInIcon />
                 Sign in
               </Link>
             ) : onReset ? (
               <Button onClick={onReset}>
-                <ArrowsClockwiseIcon className="size-3.5" />
-                Try Again
+                <ArrowsClockwiseIcon />
+                Try again
               </Button>
             ) : is500 || is503 ? (
               <Button onClick={() => window.location.reload()}>
-                <ArrowsClockwiseIcon className="size-3.5" />
-                Reload Page
+                <ArrowsClockwiseIcon />
+                Reload page
               </Button>
             ) : (
               <Link
                 href="/dashboard"
                 className={cn(buttonVariants({ variant: "default" }), "gap-2")}
               >
-                <HouseIcon className="size-3.5" />
-                Return to Dashboard
+                <HouseIcon />
+                Return to dashboard
               </Link>
             )}
 
@@ -444,7 +444,7 @@ export function ErrorView({
                 href="/dashboard"
                 className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
               >
-                <HouseIcon className="size-3.5" />
+                <HouseIcon />
                 Dashboard
               </Link>
             )}
@@ -455,15 +455,15 @@ export function ErrorView({
                 href="/login"
                 className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
               >
-                <SignInIcon className="size-3.5" />
-                Switch Account
+                <SignInIcon />
+                Switch account
               </Link>
             )}
 
             {/* Previous Page Button */}
             <Button variant="outline" onClick={handleBack}>
-              <ArrowLeftIcon className="size-3.5" />
-              Previous Page
+              <ArrowLeftIcon />
+              Previous page
             </Button>
 
             {/* Copy Incident Telemetry Report */}
@@ -479,15 +479,15 @@ export function ErrorView({
             >
               {copiedReport ? (
                 <>
-                  <CheckIcon className="size-3.5 text-emerald-500" />
+                  <CheckIcon className="text-emerald-500" />
                   <span className="font-medium text-emerald-500">
-                    Report Copied
+                    Report copied
                   </span>
                 </>
               ) : (
                 <>
-                  <CopyIcon className="size-3.5" />
-                  <span>Copy Report</span>
+                  <CopyIcon />
+                  <span>Copy report</span>
                 </>
               )}
             </Button>
@@ -499,14 +499,14 @@ export function ErrorView({
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <span className="tk-label text-muted-foreground">
-                Quick Navigation
+                Quick navigation
               </span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Link
                 href="/nodes"
-                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-line-strong"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -526,7 +526,7 @@ export function ErrorView({
 
               <Link
                 href="/projects"
-                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-line-strong"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -534,7 +534,7 @@ export function ErrorView({
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
-                      Projects & Services
+                      Projects & services
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Deployments & node config
@@ -546,7 +546,7 @@ export function ErrorView({
 
               <Link
                 href="/monitor"
-                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-line-strong"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -557,7 +557,7 @@ export function ErrorView({
                       Monitor
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Live CPU, RAM, Network & Disk charts
+                      Live CPU, RAM, network & disk charts
                     </div>
                   </div>
                 </div>
@@ -566,7 +566,7 @@ export function ErrorView({
 
               <Link
                 href="/audit-logs"
-                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-primary/50"
+                className="group tk-enter flex items-center justify-between border border-border bg-card p-3.5 transition-colors hover:border-line-strong"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 items-center justify-center text-muted-foreground group-hover:text-foreground">
@@ -574,7 +574,7 @@ export function ErrorView({
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
-                      Audit Logs
+                      Audit log
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Who did what, and when

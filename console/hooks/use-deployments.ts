@@ -1,11 +1,13 @@
 "use client"
 
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
+import { readPage } from "@/hooks/use-pages"
 import {
   cancelDeploy,
   getDeployment,
@@ -13,7 +15,6 @@ import {
   getDeploymentQueue,
   getRecentDeployments,
   DEPLOYMENT_PAGE_SIZE,
-  RECENT_DEPLOYMENTS_PAGE_SIZE,
   getServiceDeployments,
   getServiceLogs,
   triggerDeploy,
@@ -133,21 +134,15 @@ export function useDeploymentQueue(enabled = true) {
   })
 }
 
-/** Of all services, newest first. */
-export function useRecentDeployments() {
-  return useInfiniteQuery({
-    queryKey: deploymentKeys.recent(),
-    queryFn: ({ pageParam }) =>
-      getRecentDeployments({
-        limit: RECENT_DEPLOYMENTS_PAGE_SIZE,
-        offset: pageParam * RECENT_DEPLOYMENTS_PAGE_SIZE,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.length === RECENT_DEPLOYMENTS_PAGE_SIZE
-        ? pages.length
-        : undefined,
-    select: withoutRepeats,
+/** One page of the deployments of all services, newest first. */
+export function useRecentDeployments(page: number) {
+  return useQuery({
+    queryKey: deploymentKeys.recent({ page }),
+    queryFn: () =>
+      readPage(page, (limit, offset) =>
+        getRecentDeployments({ limit, offset })
+      ),
+    placeholderData: keepPreviousData,
   })
 }
 

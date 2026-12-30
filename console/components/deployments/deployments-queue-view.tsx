@@ -21,6 +21,8 @@ import {
 } from "@/components/deployments/deployment-status"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
+import { Pager } from "@/components/ui/pager"
+import { usePageNumber } from "@/hooks/use-pages"
 import { LoadError } from "@/components/ui/load-error"
 import {
   useCancelDeploy,
@@ -39,9 +41,10 @@ export function DeploymentsQueueView() {
   const [actionError, setActionError] = React.useState<string | null>(null)
 
   const queueQuery = useDeploymentQueue()
-  const recentQuery = useRecentDeployments()
+  const [page, setPage] = usePageNumber()
+  const recentQuery = useRecentDeployments(page)
   const queue = React.useMemo(() => queueQuery.data ?? [], [queueQuery.data])
-  const recent = recentQuery.data ?? []
+  const recent = recentQuery.data?.items ?? []
   const isRefreshing = queueQuery.isFetching || recentQuery.isFetching
   const count = (query: { data?: unknown }, value: number) =>
     query.data ? value : "-"
@@ -170,7 +173,7 @@ export function DeploymentsQueueView() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
-              Active Deployment Queue
+              Active deployment queue
             </h2>
             <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {count(queueQuery, queue.length)}
@@ -187,11 +190,11 @@ export function DeploymentsQueueView() {
               className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
             >
               {isCancellingAllQueued ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               ) : (
-                <ProhibitIcon className="size-3.5" />
+                <ProhibitIcon />
               )}
-              <span>Cancel All Queued ({queuedItems.length})</span>
+              <span>Cancel all queued ({queuedItems.length})</span>
             </Button>
           )}
         </div>
@@ -213,13 +216,13 @@ export function DeploymentsQueueView() {
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">
-                    Service / Project
+                    Service / project
                   </th>
                   <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
                     Node
                   </th>
                   <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
-                    Branch / Commit
+                    Branch / commit
                   </th>
                   <th className="px-4 py-2.5 font-semibold">Status</th>
                   <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
@@ -303,12 +306,12 @@ export function DeploymentsQueueView() {
                           className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                         >
                           {cancellingId === dep.id ? (
-                            <CircleNotchIcon className="size-3.5 animate-spin" />
+                            <CircleNotchIcon className="animate-spin" />
                           ) : (
-                            <ProhibitIcon className="size-3.5" />
+                            <ProhibitIcon />
                           )}
                           <span>
-                            {isQueued ? "Cancel Queue" : "Kill Build"}
+                            {isQueued ? "Cancel queue" : "Kill build"}
                           </span>
                         </Button>
                       </td>
@@ -323,7 +326,7 @@ export function DeploymentsQueueView() {
 
       <div className="tk-enter overflow-hidden border border-border bg-card">
         <h2 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">
-          Recent Deployments
+          Recent deployments
         </h2>
         {recentQuery.error && (
           <div className="p-4">
@@ -408,9 +411,9 @@ export function DeploymentsQueueView() {
                         className="relative z-10 border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                       >
                         {cancellingId === dep.id ? (
-                          <CircleNotchIcon className="size-3.5 animate-spin" />
+                          <CircleNotchIcon className="animate-spin" />
                         ) : (
-                          <ProhibitIcon className="size-3.5" />
+                          <ProhibitIcon />
                         )}
                         Cancel
                       </Button>
@@ -423,20 +426,14 @@ export function DeploymentsQueueView() {
         </table>
       </div>
 
-      {recentQuery.hasNextPage && (
-        <div className="text-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="max-sm:min-h-11"
-            disabled={recentQuery.isFetchingNextPage}
-            onClick={() => void recentQuery.fetchNextPage()}
-          >
-            {recentQuery.isFetchingNextPage ? "Loading..." : "Show older"}
-          </Button>
-        </div>
-      )}
+      <Pager
+        page={page}
+        isLoading={recentQuery.isPlaceholderData}
+        onNewer={page > 1 ? () => setPage(page - 1) : undefined}
+        onOlder={
+          recentQuery.data?.hasOlder ? () => setPage(page + 1) : undefined
+        }
+      />
     </div>
   )
 }

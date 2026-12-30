@@ -4,7 +4,7 @@ import { Metadata } from "next"
 import { ClusterMonitorView } from "@/components/monitor/cluster-monitor-view"
 
 export const metadata: Metadata = {
-  title: "Monitor",
+  title: "Monitoring",
   description: "CPU, memory and services across all nodes.",
 }
 

@@ -55,7 +55,7 @@ export function TakoProTrialDialog({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+
             className="max-sm:min-h-11"
             onClick={onClose}
           >

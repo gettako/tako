@@ -50,9 +50,9 @@ test.describe("Multi-port TCP and UDP portMappings (#3)", () => {
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: "Service Settings" }).click()
+    await page.getByRole("button", { name: "Service settings" }).click()
     await page
-      .getByRole("button", { name: /Domains & Ports/i })
+      .getByRole("button", { name: /Domains & ports/i })
       .first()
       .click()
 
@@ -61,8 +61,8 @@ test.describe("Multi-port TCP and UDP portMappings (#3)", () => {
     await expect(page.getByText("tcp", { exact: true }).first()).toBeVisible()
 
     // Add 853:853/tcp with 127.0.0.1 hostIp
-    await page.getByLabel("Host Port").fill("853")
-    await page.getByLabel("Container Port").fill("853")
+    await page.getByLabel("Host port").fill("853")
+    await page.getByLabel("Container port").fill("853")
     await page.getByLabel("Host IP").fill("127.0.0.1")
 
     await Promise.all([
@@ -71,7 +71,7 @@ test.describe("Multi-port TCP and UDP portMappings (#3)", () => {
           res.url().includes(`/api/v1/services/${MOCK_SERVICE.id}`) &&
           res.request().method() === "PATCH"
       ),
-      page.getByRole("button", { name: "Bind Port" }).click(),
+      page.getByRole("button", { name: "Bind port" }).click(),
     ])
 
     expect(patchedBody.portMappings).toEqual([

@@ -10,12 +10,15 @@ import {
   CircleNotchIcon,
   CopyIcon,
   StackIcon,
+  ArrowClockwiseIcon,
+  PlayIcon,
+  RocketLaunchIcon,
+  LinkSimpleIcon,
+  WrenchIcon,
+  StopIcon,
 } from "@phosphor-icons/react"
 
-import {
-  ActionsMenu,
-  type PageHeaderAction,
-} from "@/components/layout/page-header"
+import { ActionsMenu, type Action } from "@/components/ui/actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
@@ -91,9 +94,12 @@ export function ServiceDetailView({
       ? service.dockerfileContent
       : service?.composeContent) || ""
   const [configContent, setConfigContent] = React.useState(remoteConfigContent)
-  React.useEffect(() => {
+  const configSource = `${service?.id}:${remoteConfigContent}`
+  const [shownSource, setShownSource] = React.useState(configSource)
+  if (configSource !== shownSource) {
+    setShownSource(configSource)
     setConfigContent(remoteConfigContent)
-  }, [service?.id, remoteConfigContent])
+  }
   const [configSaved, setConfigSaved] = React.useState(false)
   const [configError, setConfigError] = React.useState<string | null>(null)
   const [isSavingConfig, setIsSavingConfig] = React.useState(false)
@@ -148,14 +154,14 @@ export function ServiceDetailView({
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon className="size-3.5" />
-            <span>Back to Project Services</span>
+            <span>Back to project services</span>
           </Link>
         </div>
         <EmptyState
           icon={StackIcon}
-          title="Service Not Found"
+          title="Service not found"
           description="The requested service could not be located or may have been removed."
-          actionLabel="Return to Projects"
+          actionLabel="Return to projects"
           onAction={() => window.location.assign(`/projects/${projectId}`)}
         />
       </div>
@@ -244,9 +250,19 @@ export function ServiceDetailView({
 
   // A compose service keeps the path of its compose file in dockerfileContent.
   const composePath = service.dockerfileContent?.trim()
+  const hasStoredCompose = Boolean(service.composeContent.trim())
   const composeSource = !service.gitRepo
     ? "Stored compose content"
-    : `Compose file: ${composePath || "auto-detected in the repository"}`
+    : hasStoredCompose
+      ? "Deploys use this file, not the one in the repository"
+      : `Compose file: ${composePath || "auto-detected in the repository"}`
+  // With the file in the repository there is nothing to edit here. The settings link to the tab
+  // for a repository that has none.
+  const showCompose =
+    service.type === SERVICE_TYPE.COMPOSE &&
+    (!service.gitRepo ||
+      hasStoredCompose ||
+      currentTab === SERVICE_DETAIL_TAB.CONFIG)
 
   const handleSaveConfig = async () => {
     if (isSavingConfig) return
@@ -277,13 +293,13 @@ export function ServiceDetailView({
     { id: SERVICE_DETAIL_TAB.DEPLOYMENTS, label: "Deployments" },
     { id: SERVICE_DETAIL_TAB.LOGS, label: "Logs" },
     { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
-    { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron Jobs" },
-    { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume Backups" },
-    ...(service.type === SERVICE_TYPE.COMPOSE
+    { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron jobs" },
+    { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume backups" },
+    ...(showCompose
       ? [{ id: SERVICE_DETAIL_TAB.CONFIG, label: "Docker Compose" }]
       : []),
     ...(showFugu ? [{ id: SERVICE_DETAIL_TAB.FUGU, label: "Fugu" }] : []),
-    { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service Settings" },
+    { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service settings" },
   ]
 
   const canManageMaintenanceLinks =
@@ -291,26 +307,28 @@ export function ServiceDetailView({
     service.maintenanceMode &&
     !service.databaseType &&
     isAdminRole(currentUser.role)
-  const actions: PageHeaderAction[] = []
+  const actions: Action[] = []
   if (hasContainers && canManageMaintenanceLinks) {
     actions.push({
-      label: "Maintenance Links",
+      label: "Maintenance links",
+      icon: LinkSimpleIcon,
       onClick: () => setShowMaintenanceLinks(true),
     })
   }
   if (hasContainers && (!service.databaseType || service.maintenanceMode)) {
     actions.push({
-      label: service.maintenanceMode ? "End Maintenance" : "Start Maintenance",
+      label: service.maintenanceMode ? "End maintenance" : "Start maintenance",
+      icon: WrenchIcon,
       disabled: isSwitchingMaintenance,
       onClick: () => void handleToggleMaintenance(),
     })
   }
   if (hasContainers && isRunning) {
     actions.push({
-      label: "Stop Service",
+      label: "Stop service",
+      icon: StopIcon,
       onClick: () => void handleToggleState(),
       destructive: true,
-      separatorBefore: actions.length > 0,
     })
   }
 
@@ -454,13 +472,20 @@ export function ServiceDetailView({
                   : () => void handleToggleState()
               }
             >
+              {isRestarting ? (
+                <CircleNotchIcon className="animate-spin" />
+              ) : isRunning ? (
+                <ArrowClockwiseIcon />
+              ) : (
+                <PlayIcon />
+              )}
               {isRunning
                 ? isRestarting
                   ? "Restarting..."
                   : restartSuccess
                     ? "Restarted"
                     : "Restart"
-                : "Start Service"}
+                : "Start service"}
             </Button>
           )}
 
@@ -470,14 +495,19 @@ export function ServiceDetailView({
             onClick={() => void handleTriggerDeploy()}
             className="max-sm:flex-1"
           >
+            {isDeploying || isStartingDeploy ? (
+              <CircleNotchIcon className="animate-spin" />
+            ) : (
+              <RocketLaunchIcon />
+            )}
             {isDeploying
               ? "Deploying..."
               : isStartingDeploy
                 ? "Starting..."
-                : "Deploy Now"}
+                : "Deploy now"}
           </Button>
 
-          {actions.length > 0 && <ActionsMenu actions={actions} />}
+          {actions.length > 0 && <ActionsMenu inHeader actions={actions} />}
         </div>
       </header>
 

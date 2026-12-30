@@ -55,25 +55,32 @@ test("a project can be edited and a slug conflict shows the server message", asy
 })
 
 for (const mode of ["grid", "table"]) {
-  test(`the ${mode} of projects has one menu to edit and delete`, async ({
-    page,
-  }) => {
+  test(`the ${mode} of projects can edit and delete`, async ({ page }) => {
     await mockApi(page, { authenticated: true })
     await page.addInitScript(
       (view) => localStorage.setItem("tako_view_mode_projects", view),
       mode
     )
     await page.goto("/projects")
-    await page
-      .getByRole("button", { name: `Actions for ${MOCK_PROJECT.name}` })
-      .click()
-    await expect(page.getByRole("menuitem")).toHaveText([
-      "Edit project",
-      "Delete project",
-    ])
-    await page.getByRole("menuitem", { name: "Delete project" }).click()
+    if (mode === "grid") {
+      await page
+        .getByRole("button", { name: `Actions for ${MOCK_PROJECT.name}` })
+        .click()
+      await expect(page.getByRole("menuitem")).toHaveText([
+        "Edit project",
+        "Delete project",
+      ])
+      await page.getByRole("menuitem", { name: "Delete project" }).click()
+    } else {
+      await expect(
+        page.getByRole("button", { name: `Edit project ${MOCK_PROJECT.name}` })
+      ).toBeVisible()
+      await page
+        .getByRole("button", { name: `Delete project ${MOCK_PROJECT.name}` })
+        .click()
+    }
     await expect(page.getByRole("dialog")).toContainText(
-      "Cannot Delete Project"
+      "Cannot delete project"
     )
     await expect(page).toHaveURL(/\/projects$/)
   })
@@ -141,7 +148,7 @@ for (const width of [1440, 375]) {
     await menu.click()
     await page.getByRole("menuitem", { name: "Delete project" }).click()
     await expect(page.getByRole("dialog")).toContainText(
-      "Cannot Delete Project"
+      "Cannot delete project"
     )
   })
 }

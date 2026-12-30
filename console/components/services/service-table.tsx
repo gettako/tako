@@ -3,12 +3,13 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ArrowClockwiseIcon,
   ArrowRightIcon,
   CircleNotchIcon,
+  RocketLaunchIcon,
+  TrashIcon,
 } from "@phosphor-icons/react"
 
-import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
+import { RowActions } from "@/components/ui/actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/adapters"
@@ -57,7 +58,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
             <th className="hidden px-4 py-3 md:table-cell">Node</th>
             <th className="hidden px-4 py-3 xl:table-cell">Ports</th>
             <th className="hidden px-4 py-3 xl:table-cell">RAM</th>
-            <th className="hidden px-4 py-3 lg:table-cell">Last Deployed</th>
+            <th className="hidden px-4 py-3 lg:table-cell">Last deployed</th>
             <th className="px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
@@ -177,7 +178,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       disabled={isDeploying}
                       onClick={() => void handleDeploy(service)}
                     >
-                      <ArrowClockwiseIcon className="size-3.5 text-primary" />
+                      <RocketLaunchIcon />
                       <span>Deploy</span>
                     </Button>
 
@@ -189,13 +190,20 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       })}
                     >
                       <span>Console</span>
-                      <ArrowRightIcon className="size-3" />
+                      <ArrowRightIcon />
                     </Link>
 
                     {onDelete && (
-                      <ServiceActionsMenu
-                        service={service}
-                        onDelete={onDelete}
+                      <RowActions
+                        name={service.name}
+                        actions={[
+                          {
+                            label: "Delete service",
+                            icon: TrashIcon,
+                            onClick: () => onDelete(service.id),
+                            destructive: true,
+                          },
+                        ]}
                       />
                     )}
                   </div>

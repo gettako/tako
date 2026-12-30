@@ -86,7 +86,7 @@ function InviteFormContent() {
             <TakoLogo className="size-9" />
           </div>
           <h1 className="text-xl leading-7 font-bold text-foreground">
-            Accept Invitation
+            Accept invitation
           </h1>
           <p className="text-sm text-muted-foreground">
             Join this Tako cluster.
@@ -115,7 +115,7 @@ function InviteFormContent() {
 
               <FieldGroup className="gap-3.5">
                 <Field data-invalid={Boolean(errors.token)}>
-                  <FieldLabel htmlFor="token">Invite Token</FieldLabel>
+                  <FieldLabel htmlFor="token">Invite token</FieldLabel>
                   <Input
                     id="token"
                     type="text"
@@ -132,7 +132,7 @@ function InviteFormContent() {
                 </Field>
 
                 <Field data-invalid={Boolean(errors.name)}>
-                  <FieldLabel htmlFor="name">Full Name</FieldLabel>
+                  <FieldLabel htmlFor="name">Full name</FieldLabel>
                   <Input
                     id="name"
                     type="text"
@@ -149,7 +149,7 @@ function InviteFormContent() {
                 </Field>
 
                 <Field data-invalid={Boolean(errors.email)}>
-                  <FieldLabel htmlFor="email">Email Address</FieldLabel>
+                  <FieldLabel htmlFor="email">Email address</FieldLabel>
                   <Input
                     id="email"
                     type="email"
@@ -189,12 +189,12 @@ function InviteFormContent() {
                 >
                   {isSubmitting ? (
                     <>
-                      <CircleNotchIcon className="size-4 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                       <span>Creating account...</span>
                     </>
                   ) : (
                     <>
-                      <UserPlusIcon className="size-4" />
+                      <UserPlusIcon />
                       <span>Accept invitation</span>
                     </>
                   )}

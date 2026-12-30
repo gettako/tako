@@ -11,7 +11,7 @@ export default function NotFoundPage() {
   return (
     <ErrorView
       statusCode="404"
-      title="Page or Resource Not Found"
+      title="Page or resource not found"
       description="It may have been deleted, moved, or typed incorrectly."
     />
   )

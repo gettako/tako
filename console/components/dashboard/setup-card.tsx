@@ -54,7 +54,7 @@ const STEPS: Record<
     },
   },
   project: {
-    action: "New project",
+    action: "Create project",
     reason: "A project groups the services that belong together.",
     sketch: {
       title: "Project",

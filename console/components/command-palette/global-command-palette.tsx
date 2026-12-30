@@ -63,7 +63,7 @@ export function GlobalCommandPalette() {
             No matching resources or commands found.
           </CommandEmpty>
 
-          <CommandGroup heading="Quick Actions">
+          <CommandGroup heading="Quick actions">
             <CommandItem
               onSelect={() =>
                 runCommand(() => setTheme(isDark ? "light" : "dark"))

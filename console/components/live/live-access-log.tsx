@@ -3,24 +3,18 @@
 import * as React from "react"
 import { Popover } from "@base-ui/react/popover"
 import {
-  DotsThreeIcon,
   DownloadSimpleIcon,
   FunnelSimpleIcon,
   MagnifyingGlassIcon,
-  TrashIcon,
   XIcon,
+  BroomIcon,
 } from "@phosphor-icons/react"
 
 import { RequestShield } from "@/components/live/request-shield"
 import { Segmented } from "@/components/ui/segmented"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { ActionsMenu } from "@/components/ui/actions-menu"
 import { Input } from "@/components/ui/input"
 import { takeNewEvents } from "@/lib/access-log-stream"
 import { subscribeSse, type ApiAccessLog } from "@/lib/api"
@@ -261,7 +255,7 @@ export function LiveAccessLog({
               className="min-w-0 shrink"
             >
               <span className="truncate">{selectedNode.name}</span>
-              <XIcon className="size-3.5" />
+              <XIcon />
             </Button>
           )}
 
@@ -321,40 +315,24 @@ export function LiveAccessLog({
           </Popover.Root>
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title="More actions"
-                aria-label="More actions for the log"
-                className={cn(
-                  "text-muted-foreground",
-                  mobileView !== "log" && "max-md:ml-auto"
-                )}
-              />
-            }
-          >
-            <DotsThreeIcon weight="bold" className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem
-              onClick={handleExportLogs}
-              disabled={filteredHttpLogs.length === 0}
-            >
-              <DownloadSimpleIcon className="size-3.5" />
-              Export CSV
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={clearLogs}
-              disabled={httpLogs.length === 0}
-            >
-              <TrashIcon className="size-3.5" />
-              Clear log
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionsMenu
+          label="More actions for the log"
+          className={cn(mobileView !== "log" && "max-md:ml-auto")}
+          actions={[
+            {
+              label: "Export CSV",
+              icon: DownloadSimpleIcon,
+              onClick: handleExportLogs,
+              disabled: filteredHttpLogs.length === 0,
+            },
+            {
+              label: "Clear log",
+              icon: BroomIcon,
+              onClick: clearLogs,
+              disabled: httpLogs.length === 0,
+            },
+          ]}
+        />
       </div>
 
       {loadError && (

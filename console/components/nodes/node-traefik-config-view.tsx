@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import {
-  ArrowCircleUpIcon,
   ArrowsClockwiseIcon,
   CaretDownIcon,
   CaretRightIcon,
@@ -13,9 +12,10 @@ import {
   FolderOpenIcon,
   HardDrivesIcon,
   PlusIcon,
-  PowerIcon,
   TrashIcon,
   WarningCircleIcon,
+  CircleNotchIcon,
+  ArrowClockwiseIcon,
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
@@ -35,9 +35,7 @@ import {
   useNodeTraefikFile,
   useNodeTraefikFiles,
   useNodeTraefikVersion,
-  useReloadNodeTraefik,
   useSaveNodeTraefikFile,
-  useUpgradeNodeTraefik,
 } from "@/hooks/use-domain"
 import { NEW_FILE_STARTER_TEMPLATE } from "@/services/domain.service"
 import { checkYaml } from "@/services/yaml.service"
@@ -46,9 +44,14 @@ import { cn } from "@/lib/utils"
 
 interface NodeTraefikConfigViewProps {
   node: ClusterNode
+  /** Asks first. Says whether Traefik came back. */
+  onRestart: () => Promise<boolean>
 }
 
-export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
+export function NodeTraefikConfigView({
+  node,
+  onRestart,
+}: NodeTraefikConfigViewProps) {
   const isMaster = node.role === NODE_ROLE.MASTER
 
   const {
@@ -62,14 +65,13 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
     return isMaster ? rawFiles : rawFiles.filter((f) => f.name !== "tako.yml")
   }, [rawFiles, isMaster])
 
-  const [selectedFileName, setSelectedFileName] =
+  const [chosenFileName, setSelectedFileName] =
     React.useState<string>("traefik.yml")
 
-  React.useEffect(() => {
-    if (files.length > 0 && !files.some((f) => f.name === selectedFileName)) {
-      setSelectedFileName(files[0].name)
-    }
-  }, [files, selectedFileName])
+  const selectedFileName =
+    files.length > 0 && !files.some((f) => f.name === chosenFileName)
+      ? files[0].name
+      : chosenFileName
 
   const {
     data: fileData,
@@ -129,41 +131,11 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
   const deleteFileMutation = useDeleteNodeTraefikFile(node.id)
   const traefikVersion = useNodeTraefikVersion(node.id, node.agentConnected)
   const runningVersion = traefikVersion.data?.current ?? ""
-  const pinnedVersion = traefikVersion.data?.pinned ?? ""
-  const alreadyCurrent =
-    Boolean(runningVersion) && runningVersion === pinnedVersion
-  const upgradeTraefikMutation = useUpgradeNodeTraefik(node.id)
 
   const [saveSuccess, setSaveSuccess] = React.useState(false)
-  const [upgradeSuccess, setUpgradeSuccess] = React.useState(false)
-  const [upgradeConfirmOpen, setUpgradeConfirmOpen] = React.useState(false)
 
   // traefik.yml is read when Traefik starts, so a save waits for a restart.
-  const reloadMutation = useReloadNodeTraefik(node.id)
   const [savedStatic, setSavedStatic] = React.useState(false)
-  const [reloaded, setReloaded] = React.useState(false)
-  const handleReload = async () => {
-    const ok = await confirmAction({
-      title: `Restart Traefik on ${node.name}?`,
-      description:
-        "Traefik reads traefik.yml again. Sites on this node are unreachable for a few seconds. With a mistake in traefik.yml, Traefik does not come back and they stay offline until it is fixed.",
-      label: "Restart Traefik",
-      destructive: true,
-    })
-    if (!ok) return
-    setErrorMessage(null)
-    setReloaded(false)
-    try {
-      await reloadMutation.mutateAsync()
-      setSavedStatic(false)
-      setReloaded(true)
-      setTimeout(() => setReloaded(false), 5000)
-    } catch (err: unknown) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Traefik could not be restarted"
-      )
-    }
-  }
 
   // Dynamic directory collapse toggle
   const [isDynamicOpen, setIsDynamicOpen] = React.useState(true)
@@ -177,21 +149,6 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
     errorMessage ?? listError?.message ?? fileError?.message ?? null
   const [isChecking, setIsChecking] = React.useState(false)
   const isSaving = isChecking || saveFileMutation.isPending
-  const isUpgradingTraefik = upgradeTraefikMutation.isPending
-
-  const handleUpgradeTraefik = async () => {
-    setUpgradeConfirmOpen(false)
-    setErrorMessage(null)
-    try {
-      await upgradeTraefikMutation.mutateAsync()
-      setUpgradeSuccess(true)
-      setTimeout(() => setUpgradeSuccess(false), 3000)
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to upgrade Traefik"
-      setErrorMessage(msg)
-    }
-  }
 
   const selectedFileMeta = React.useMemo(() => {
     return files.find((f) => f.name === selectedFileName)
@@ -301,7 +258,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               Traefik configuration
             </h3>
             <span className="bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
-              {runningVersion ? `Traefik ${runningVersion}` : "File Provider"}
+              {runningVersion ? `Traefik ${runningVersion}` : "File provider"}
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -320,68 +277,9 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             title="Refresh files"
           >
             <ArrowsClockwiseIcon
-              className={cn("size-3.5", isFetchingList && "animate-spin")}
+              className={cn(isFetchingList && "animate-spin")}
             />
             <span>Refresh</span>
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void handleReload()}
-            disabled={reloadMutation.isPending || !node.agentConnected}
-            title={
-              !node.agentConnected
-                ? "The agent on this node is not connected"
-                : "Restart Traefik so it reads traefik.yml again"
-            }
-          >
-            {reloadMutation.isPending ? (
-              <ArrowsClockwiseIcon className="size-3.5 animate-spin text-primary" />
-            ) : reloaded ? (
-              <CheckIcon className="size-3.5 text-emerald-500" />
-            ) : (
-              <PowerIcon className="size-3.5" />
-            )}
-            <span>
-              {reloadMutation.isPending
-                ? "Restarting..."
-                : reloaded
-                  ? "Traefik restarted"
-                  : "Restart Traefik"}
-            </span>
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setUpgradeConfirmOpen(true)}
-            disabled={
-              isUpgradingTraefik || !node.agentConnected || alreadyCurrent
-            }
-            className="text-foreground hover:border-primary/50 hover:bg-muted"
-            title={
-              !node.agentConnected
-                ? "The agent on this node is not connected"
-                : alreadyCurrent
-                  ? `Already on ${pinnedVersion}, the version this release pins`
-                  : "Pull the Traefik image pinned by this Tako release and recreate the container"
-            }
-          >
-            {isUpgradingTraefik ? (
-              <ArrowsClockwiseIcon className="size-3.5 animate-spin text-primary" />
-            ) : upgradeSuccess ? (
-              <CheckIcon className="size-3.5 text-emerald-500" />
-            ) : (
-              <ArrowCircleUpIcon className="size-3.5" />
-            )}
-            <span>
-              {upgradeSuccess
-                ? "Upgrade requested"
-                : isUpgradingTraefik
-                  ? "Upgrading..."
-                  : "Upgrade Traefik"}
-            </span>
           </Button>
 
           <Button
@@ -395,8 +293,8 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             }}
             disabled={Boolean(listError)}
           >
-            <PlusIcon className="size-3.5" />
-            <span>New Dynamic File</span>
+            <PlusIcon />
+            <span>New dynamic file</span>
           </Button>
         </div>
       </div>
@@ -412,9 +310,22 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
       )}
 
       {savedStatic && !shownError && (
-        <output className="flex items-center gap-2 border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
+        <output className="flex flex-wrap items-center gap-2 border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
           <WarningCircleIcon className="size-4 shrink-0" />
           <span>traefik.yml is saved. Traefik reads it when it restarts.</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="ml-auto"
+            disabled={!node.agentConnected}
+            onClick={async () => {
+              if (await onRestart()) setSavedStatic(false)
+            }}
+          >
+            <ArrowClockwiseIcon />
+            Restart Traefik
+          </Button>
         </output>
       )}
 
@@ -424,7 +335,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
         <div className="tk-enter border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
             <span className="tk-label text-muted-foreground">
-              Files Explorer
+              Files explorer
             </span>
             <span className="font-mono text-xs text-muted-foreground">
               {files.length} {files.length === 1 ? "file" : "files"}
@@ -596,13 +507,13 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               >
                 {saveSuccess ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-300" />
+                    <CheckIcon className="text-emerald-300" />
                     <span>Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3.5" />
-                    <span>{isSaving ? "Saving..." : "Save File"}</span>
+                    <FloppyDiskIcon />
+                    <span>{isSaving ? "Saving..." : "Save file"}</span>
                   </>
                 )}
               </Button>
@@ -613,7 +524,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           <div className="p-3">
             {isLoadingFile ? (
               <div className="flex min-h-[350px] items-center justify-center font-mono text-xs text-muted-foreground">
-                <ArrowsClockwiseIcon className="mr-2 size-4 animate-spin text-primary" />
+                <CircleNotchIcon className="mr-2 size-4 animate-spin text-primary" />
                 Loading {selectedFileName}...
               </div>
             ) : !fileData ? (
@@ -647,45 +558,6 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
         </div>
       </div>
 
-      <Dialog open={upgradeConfirmOpen} onOpenChange={setUpgradeConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ArrowCircleUpIcon className="size-4 shrink-0 text-primary" />
-              <span className="min-w-0 break-words">
-                Upgrade Traefik on {node.name}?
-              </span>
-            </DialogTitle>
-            <DialogDescription>
-              {runningVersion && pinnedVersion
-                ? `Running ${runningVersion}, this release pins ${pinnedVersion}. `
-                : ""}
-              The agent pulls the Traefik image pinned by this Tako release and
-              recreates the container. Ingress on this node is briefly
-              interrupted while it restarts. Certificates and dynamic
-              configuration are kept.
-            </DialogDescription>
-          </DialogHeader>
-          {isDirty && (
-            <p className="text-xs text-amber-600">
-              Unsaved edits in the editor are not applied by the upgrade.
-            </p>
-          )}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setUpgradeConfirmOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="button" onClick={handleUpgradeTraefik}>
-              Upgrade Traefik
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* Dialog: Create New Dynamic Config File */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent className="sm:max-w-md">
@@ -693,7 +565,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <FileCodeIcon className="size-4 shrink-0 text-primary" />
-                <span>New Traefik Dynamic File</span>
+                <span>New Traefik dynamic file</span>
               </DialogTitle>
               <DialogDescription>
                 Create a new dynamic YAML file in{" "}
@@ -710,7 +582,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
                   htmlFor="dynamic-config-filename"
                   className="font-mono text-xs font-medium text-foreground"
                 >
-                  File Name
+                  File name
                 </label>
                 <div className="flex items-center gap-1 font-mono text-xs">
                   <span className="text-muted-foreground">./dynamic/</span>
@@ -742,8 +614,8 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             </div>
 
             <DialogFooter>
-              <Button type="submit" size="sm" disabled={!newFileName.trim()}>
-                Create File
+              <Button type="submit" disabled={!newFileName.trim()}>
+                Create file
               </Button>
             </DialogFooter>
           </form>

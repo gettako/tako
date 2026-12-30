@@ -63,11 +63,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
             disabled={ops.isPending}
             onClick={() => run({ pinned: !pinned })}
           >
-            {pinned ? (
-              <PushPinSlashIcon className="size-3.5" />
-            ) : (
-              <PushPinIcon className="size-3.5" />
-            )}
+            {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
             {pinned ? "Unpin" : "Pin to top"}
           </Button>
         }
@@ -108,11 +104,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
             })
           }
         >
-          {justSaved && !dirty ? (
-            <CheckIcon className="size-3.5" />
-          ) : (
-            <FloppyDiskIcon className="size-3.5" />
-          )}
+          {justSaved && !dirty ? <CheckIcon /> : <FloppyDiskIcon />}
           {justSaved && !dirty ? "Saved" : "Save note"}
         </Button>
       </div>

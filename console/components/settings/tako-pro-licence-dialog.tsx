@@ -90,7 +90,7 @@ export function TakoProLicenceDialog({
 
           <div className="space-y-1 text-sm">
             <h3 className="text-muted-foreground">
-              Works only with this Installation ID
+              Works only with this installation ID
             </h3>
             <div className="flex items-center justify-between gap-2">
               <code className="font-mono text-[13px] wrap-anywhere text-foreground">
@@ -141,7 +141,7 @@ export function TakoProLicenceDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               className="max-sm:min-h-11"
               onClick={onClose}
             >
@@ -149,7 +149,7 @@ export function TakoProLicenceDialog({
             </Button>
             <Button
               type="submit"
-              size="sm"
+
               className="max-sm:min-h-11"
               disabled={!canActivate || !text.trim() || activate.isPending}
             >
@@ -218,7 +218,7 @@ export function LicenceListDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               className="max-sm:min-h-11"
               onClick={onClose}
             >
@@ -226,7 +226,7 @@ export function LicenceListDialog({
             </Button>
             <Button
               type="submit"
-              size="sm"
+
               className="max-sm:min-h-11"
               disabled={!text.trim() || list.isPending}
             >

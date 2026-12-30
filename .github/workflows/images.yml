@@ -6,6 +6,7 @@ name: Image build
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "*/Dockerfile"
       - ".dockerignore"
@@ -26,6 +27,7 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.image }} image
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

@@ -154,7 +154,7 @@ export function S3StorageSection({
       <div className="tk-enter border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={HardDriveIcon}
-          title="S3 & Object Storage Buckets"
+          title="S3 & object storage buckets"
           description="S3-compatible buckets for cluster snapshots and volume backups."
           action={
             <Button
@@ -163,8 +163,8 @@ export function S3StorageSection({
               type="button"
               onClick={handleOpenAdd}
             >
-              <PlusIcon className="size-3.5" />
-              <span>Add S3 Bucket</span>
+              <PlusIcon />
+              <span>Add S3 bucket</span>
             </Button>
           }
         />
@@ -173,7 +173,7 @@ export function S3StorageSection({
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <div className="text-xs font-medium text-muted-foreground">
-              Configured Buckets
+              Configured buckets
             </div>
             <div className="mt-1 flex items-baseline gap-1.5 font-mono text-lg font-semibold text-foreground">
               <span>{buckets.length}</span>
@@ -185,7 +185,7 @@ export function S3StorageSection({
 
           <div>
             <div className="text-xs font-medium text-muted-foreground">
-              Primary Target
+              Primary target
             </div>
             <div className="mt-1 truncate font-mono text-xs font-semibold text-foreground">
               {defaultBucket ? defaultBucket.name : "None"}
@@ -194,7 +194,7 @@ export function S3StorageSection({
 
           <div>
             <div className="text-xs font-medium text-muted-foreground">
-              Global Health
+              Global health
             </div>
             {buckets.length === 0 ? (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-muted-foreground">
@@ -230,16 +230,17 @@ export function S3StorageSection({
       {buckets.length === 0 ? (
         <EmptyState
           icon={HardDriveIcon}
-          title="No S3 Storage Buckets Configured"
+          title="No S3 storage buckets configured"
           description="Add an S3-compatible bucket to store cluster snapshots and volume backups in it."
-          actionLabel="Add First S3 Bucket"
+          actionLabel="Add first S3 bucket"
+          actionIcon={PlusIcon}
           onAction={handleOpenAdd}
         />
       ) : (
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-medium text-muted-foreground">
-              Storage Buckets ({buckets.length})
+              Storage buckets ({buckets.length})
             </span>
             <span className="text-xs text-muted-foreground">
               Cluster snapshots are uploaded to the default storage target
@@ -286,7 +287,7 @@ export function S3StorageSection({
                             {b.isDefault && (
                               <span className="inline-flex items-center gap-1 border border-border bg-muted px-1.5 py-0.5 text-xs font-semibold text-primary">
                                 <ShieldCheckIcon className="size-3" />
-                                <span>Default Target</span>
+                                <span>Default target</span>
                               </span>
                             )}
                           </div>
@@ -378,7 +379,7 @@ export function S3StorageSection({
 
                       <div>
                         <span className="block font-sans text-xs text-muted-foreground">
-                          Target Bucket
+                          Target bucket
                         </span>
                         <div className="mt-0.5 truncate text-foreground">
                           {b.bucket}
@@ -387,7 +388,7 @@ export function S3StorageSection({
 
                       <div>
                         <span className="block font-sans text-xs text-muted-foreground">
-                          Access Key
+                          Access key
                         </span>
                         <div className="mt-0.5 truncate text-foreground">
                           {b.accessKey
@@ -398,15 +399,15 @@ export function S3StorageSection({
 
                       <div>
                         <span className="block font-sans text-xs text-muted-foreground">
-                          URL Addressing Style
+                          URL addressing style
                         </span>
                         <div className="mt-0.5 text-foreground">
                           {b.forcePathStyle ? (
                             <span className="text-amber-600 dark:text-amber-400">
-                              Path-Style (MinIO)
+                              Path-style (MinIO)
                             </span>
                           ) : (
-                            <span>Virtual-Hosted</span>
+                            <span>Virtual-hosted</span>
                           )}
                         </div>
                       </div>
@@ -425,13 +426,13 @@ export function S3StorageSection({
                       >
                         {currentTest === "testing" ? (
                           <>
-                            <CircleNotchIcon className="size-3.5 animate-spin" />
+                            <CircleNotchIcon className="animate-spin" />
                             <span>Testing...</span>
                           </>
                         ) : (
                           <>
-                            <CheckCircleIcon className="size-3.5" />
-                            <span>Test Connection</span>
+                            <CheckCircleIcon />
+                            <span>Test connection</span>
                           </>
                         )}
                       </Button>
@@ -445,7 +446,7 @@ export function S3StorageSection({
                           onClick={() => handleSetDefault(b.id)}
                           className="text-muted-foreground hover:text-foreground"
                         >
-                          Set as Default
+                          Set as default
                         </Button>
                       )}
                     </div>
@@ -457,7 +458,7 @@ export function S3StorageSection({
                         size="sm"
                         onClick={() => handleOpenEdit(b)}
                       >
-                        <PencilSimpleIcon className="size-3.5" />
+                        <PencilSimpleIcon />
                         <span>Edit</span>
                       </Button>
 
@@ -469,7 +470,7 @@ export function S3StorageSection({
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         title="Remove bucket"
                       >
-                        <TrashIcon className="size-3.5" />
+                        <TrashIcon />
                         <span className="hidden sm:inline">Delete</span>
                       </Button>
                     </div>
@@ -499,7 +500,7 @@ export function S3StorageSection({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <WarningIcon className="size-4 shrink-0" />
-              <span>Remove S3 Storage Bucket</span>
+              <span>Remove S3 storage bucket</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to remove this storage bucket destination?
@@ -508,7 +509,7 @@ export function S3StorageSection({
 
           {deleteTarget && (
             <div className="space-y-3 py-2 text-xs">
-              <div className="border-t border-border pt-3 font-mono">
+              <div className="font-mono">
                 <div className="font-semibold text-foreground">
                   {deleteTarget.name}
                 </div>
@@ -536,7 +537,7 @@ export function S3StorageSection({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               onClick={() => openDelete(null)}
             >
               Cancel
@@ -544,12 +545,11 @@ export function S3StorageSection({
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={isSaving}
               onClick={handleConfirmDelete}
             >
-              <TrashIcon className="size-3.5" />
-              <span>Remove Bucket</span>
+              <span>Remove bucket</span>
             </Button>
           </DialogFooter>
         </DialogContent>

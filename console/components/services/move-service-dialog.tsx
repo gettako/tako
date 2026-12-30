@@ -165,7 +165,7 @@ export function MoveServiceDialog({
         <DialogFooter>
           <Button
             type="button"
-            size="sm"
+
             onClick={confirm}
             disabled={!preview.data || moving}
           >

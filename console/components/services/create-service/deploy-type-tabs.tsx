@@ -14,7 +14,7 @@ const TABS = [
   },
   {
     type: SERVICE_TYPE.IMAGE,
-    label: "Container Image",
+    label: "Container image",
     short: "Image",
     icon: PackageIcon,
   },

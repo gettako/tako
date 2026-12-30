@@ -3,8 +3,8 @@
 import * as React from "react"
 import {
   ArrowSquareOutIcon,
-  ArrowsClockwiseIcon,
   GitBranchIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react"
 import { z } from "zod"
 
@@ -115,7 +115,7 @@ export function GitConnectModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GitBranchIcon className="size-4 shrink-0 text-primary" />
-            <span>Connect Git Provider</span>
+            <span>Connect Git provider</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
             Link repositories for automated push-to-deploy pipelines and branch
@@ -131,7 +131,7 @@ export function GitConnectModal({
           <FieldGroup className="gap-3">
             <Field data-invalid={Boolean(errors.appName)}>
               <div className="flex items-center justify-between">
-                <FieldLabel className="text-xs">GitHub App Name</FieldLabel>
+                <FieldLabel className="text-xs">GitHub App name</FieldLabel>
                 <button
                   type="button"
                   onClick={() =>
@@ -166,13 +166,13 @@ export function GitConnectModal({
 
             <Field>
               <FieldLabel className="text-xs">
-                Register GitHub App Under
+                Register GitHub App under
               </FieldLabel>
               <Segmented
                 label="Register GitHub App under"
                 options={[
                   { id: "org", label: "Organization" },
-                  { id: "personal", label: "Personal Account" },
+                  { id: "personal", label: "Personal account" },
                 ]}
                 value={accountType}
                 onChange={(id) => {
@@ -185,7 +185,7 @@ export function GitConnectModal({
             {accountType === "org" ? (
               <Field data-invalid={Boolean(errors.targetOrg)}>
                 <FieldLabel className="text-xs">
-                  Target GitHub Organization
+                  Target GitHub organization
                 </FieldLabel>
                 <Input
                   value={targetOrg}
@@ -218,7 +218,7 @@ export function GitConnectModal({
 
             <div className="space-y-1 border border-border bg-muted p-3 text-xs">
               <span className="block font-semibold text-primary">
-                Permissions Automatically Configured:
+                Permissions automatically configured:
               </span>
               <ul className="list-inside list-disc space-y-0.5 text-xs text-muted-foreground">
                 <li>Repository Contents: Read</li>
@@ -249,7 +249,7 @@ export function GitConnectModal({
                 }}
                 className="w-full border-border text-primary hover:bg-muted"
               >
-                <ArrowSquareOutIcon className="size-3.5" />
+                <ArrowSquareOutIcon />
                 <span>Create GitHub App</span>
               </Button>
               <p className="mt-1.5 text-center text-xs text-muted-foreground">
@@ -259,16 +259,15 @@ export function GitConnectModal({
           </FieldGroup>
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
-            <Button type="submit" size="sm" disabled={isConnecting}>
+            <Button type="submit" disabled={isConnecting}>
               {isConnecting ? (
                 <>
-                  <ArrowsClockwiseIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                   <span>Connecting...</span>
                 </>
               ) : (
                 <>
-                  <GitHubIcon className="size-3.5" />
-                  <span>Save & Connect GitHub</span>
+                  <span>Save & connect GitHub</span>
                 </>
               )}
             </Button>

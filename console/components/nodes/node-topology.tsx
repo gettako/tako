@@ -403,7 +403,7 @@ function TopologyCanvas({
           aria-label="Zoom out"
           onClick={() => zoomBy(1 / 1.25)}
         >
-          <MinusIcon className="size-4" />
+          <MinusIcon />
         </Button>
         <span className="w-10 text-center text-xs text-muted-foreground tabular-nums">
           {Math.round(view.zoom * 100)}%
@@ -414,7 +414,7 @@ function TopologyCanvas({
           aria-label="Zoom in"
           onClick={() => zoomBy(1.25)}
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
         </Button>
         <Button
           variant="ghost"
@@ -423,7 +423,7 @@ function TopologyCanvas({
           title="Fit to screen"
           onClick={() => canvas && setView(fitView(cards, canvas))}
         >
-          <ArrowsOutIcon className="size-4" />
+          <ArrowsOutIcon />
         </Button>
       </div>
       <div
