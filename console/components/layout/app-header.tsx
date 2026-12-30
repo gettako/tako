@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { MagnifyingGlassIcon, SidebarSimpleIcon } from "@phosphor-icons/react"
 
+import { AlertBell } from "@/components/layout/alert-bell"
 import { BreadcrumbDropdown } from "@/components/layout/breadcrumb-dropdown"
 import { UserMenu } from "@/components/layout/user-menu"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -107,6 +108,7 @@ export function AppHeader({
         </Button>
 
         <ThemeToggle />
+        <AlertBell />
         <UserMenu />
       </div>
     </header>

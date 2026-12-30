@@ -377,7 +377,22 @@ export interface ApiAlertRuleStatus extends ApiAlertRule {
   lastTarget?: string
 }
 
+/** Something that is wrong now. */
+export interface ApiFiringAlert {
+  rule: ApiAlertRule["id"] | "certificate"
+  /** The node, service or domain it is about. */
+  name: string
+  since?: string
+  nodeId?: string
+  serviceId?: string
+  projectId?: string
+  /** The backup of a database, not of the volumes. */
+  database?: boolean
+}
+
 export interface ApiAlerts {
+  /** The newest first. */
+  firing: ApiFiringAlert[]
   rules: ApiAlertRuleStatus[]
   deliveryFailures: {
     channel: string
@@ -740,6 +755,7 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
   const events = [
     "snapshot",
     "services",
+    "alerts",
     "changed",
     "node.status_changed",
     "node.ingress_changed",

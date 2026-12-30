@@ -159,6 +159,24 @@ func (o *Orchestrator) DomainCertificates(ctx context.Context) map[string]Domain
 	return out
 }
 
+// TroubledCertificate is one that an alert is sent about.
+type TroubledCertificate struct{ Domain, ServiceID string }
+
+// CertificatesInTrouble lists the certificates that are close to their end or past it.
+func (o *Orchestrator) CertificatesInTrouble(ctx context.Context) []TroubledCertificate {
+	rows, err := o.certificateRows(ctx)
+	if err != nil {
+		log.Printf("[orchestrator] certificates: %v", err)
+	}
+	var out []TroubledCertificate
+	for _, r := range rows {
+		if status := r.certificate(time.Now()).Status; status == CertExpiring || status == CertExpired {
+			out = append(out, TroubledCertificate{r.domain, r.serviceID})
+		}
+	}
+	return out
+}
+
 // StartCertificateWatcher checks served certificates in the background and alerts when one is about
 // to expire.
 func (o *Orchestrator) StartCertificateWatcher(ctx context.Context, interval time.Duration) {

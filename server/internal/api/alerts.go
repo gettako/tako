@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store/db"
 )
@@ -311,15 +313,35 @@ func StartAlertWatcher(ctx context.Context, orch *orchestrator.Orchestrator, int
 	go func() {
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
+		var known []FiringAlert
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case now := <-ticker.C:
 				checkAlerts(ctx, orch, now.UTC())
+				known = announceAlerts(ctx, orch, known)
 			}
 		}
 	}()
+}
+
+// announceAlerts tells open consoles when other alerts fire than the known ones, and returns those.
+func announceAlerts(ctx context.Context, orch *orchestrator.Orchestrator, known []FiringAlert) []FiringAlert {
+	states, err := loadAlertStates(ctx, orch)
+	if err != nil {
+		log.Printf("[tako-alerts] %v", err)
+		return known
+	}
+	firing, err := firingAlerts(ctx, orch, states)
+	if err != nil {
+		log.Printf("[tako-alerts] %v", err)
+		return known
+	}
+	if !slices.Equal(firing, known) {
+		orch.Bus().Publish(events.Event{Type: events.EventAlertsChanged, Payload: struct{}{}})
+	}
+	return firing
 }
 
 // checkAlerts sends the heartbeat only after the rules were evaluated, so it stops when alerts do.
@@ -457,6 +479,62 @@ type AlertRuleStatus struct {
 	LastTarget  string   `json:"lastTarget,omitempty"`
 }
 
+// FiringAlert is something that is wrong now, and where to look at it.
+type FiringAlert struct {
+	// Rule is the ID of an alert rule, or "certificate".
+	Rule  string `json:"rule"`
+	Name  string `json:"name"`
+	Since string `json:"since,omitempty"`
+	// NodeID, or ServiceID with ProjectID, is what it is about. A cluster snapshot has neither.
+	NodeID    string `json:"nodeId,omitempty"`
+	ServiceID string `json:"serviceId,omitempty"`
+	ProjectID string `json:"projectId,omitempty"`
+	// Database tells the backup of a database from that of the volumes of the same service.
+	Database bool `json:"database,omitempty"`
+}
+
+// ruleCertificate is no rule that can be changed: certificates have their own watcher.
+const ruleCertificate = "certificate"
+
+// firingAlerts lists what is wrong now, the newest first.
+func firingAlerts(ctx context.Context, orch *orchestrator.Orchestrator, states map[[2]string]alertState) ([]FiringAlert, error) {
+	services, err := orch.Queries().ListAllServices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	project := map[string]string{}
+	for _, s := range services {
+		project[s.ID] = s.ProjectID
+	}
+	out := []FiringAlert{}
+	for key, s := range states {
+		if !s.firing {
+			continue
+		}
+		alert := FiringAlert{Rule: key[0], Name: s.name, Since: s.since.Format(time.RFC3339)}
+		switch key[0] {
+		case ruleDisk, ruleMemory, ruleNodeOffline, ruleFuguDown:
+			alert.NodeID = key[1]
+		default:
+			// The target of a domain is its service and its name, that of a database backup has a prefix.
+			target, database := strings.CutPrefix(key[1], databaseAlertTarget(""))
+			id, _, _ := strings.Cut(target, " ")
+			alert.Database = database
+			if project[id] != "" {
+				alert.ServiceID, alert.ProjectID = id, project[id]
+			}
+		}
+		out = append(out, alert)
+	}
+	for _, c := range orch.CertificatesInTrouble(ctx) {
+		out = append(out, FiringAlert{Rule: ruleCertificate, Name: c.Domain, ServiceID: c.ServiceID, ProjectID: project[c.ServiceID]})
+	}
+	slices.SortFunc(out, func(a, b FiringAlert) int {
+		return cmp.Or(strings.Compare(b.Since, a.Since), strings.Compare(a.Rule, b.Rule), strings.Compare(a.Name, b.Name))
+	})
+	return out, nil
+}
+
 func registerAlertRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	respond := func(w http.ResponseWriter, r *http.Request) {
 		states, err := loadAlertStates(r.Context(), orch)
@@ -487,7 +565,12 @@ func registerAlertRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			slices.Sort(status.Firing)
 			rules = append(rules, status)
 		}
-		RespondJSON(w, http.StatusOK, map[string]any{"rules": rules, "deliveryFailures": failures})
+		firing, err := firingAlerts(r.Context(), orch, states)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, "could not read the alerts")
+			return
+		}
+		RespondJSON(w, http.StatusOK, map[string]any{"firing": firing, "rules": rules, "deliveryFailures": failures})
 	}
 
 	r.Get("/alerts", respond)

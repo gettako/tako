@@ -253,7 +253,7 @@ export async function mockApi(
   )
 
   await page.route("**/api/v1/alerts", (route) =>
-    route.fulfill({ json: { rules: [], deliveryFailures: [] } })
+    route.fulfill({ json: { firing: [], rules: [], deliveryFailures: [] } })
   )
 
   await page.route("**/api/v1/backups/status", (route) =>

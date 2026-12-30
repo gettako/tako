@@ -50,6 +50,7 @@ var specResponses = map[string]any{
 	"GitHubManifest":            github.Manifest{},
 	"FuguEvent":                 orchestrator.FuguEvent{},
 	"FuguCountry":               orchestrator.FuguCountry{},
+	"FiringAlert":               FiringAlert{},
 	"FuguHour":                  orchestrator.FuguHour{},
 	"FuguBanned":                orchestrator.FuguBanned{},
 	"FuguChecks":                orchestrator.FuguChecks{},
@@ -613,6 +614,7 @@ func TestStreamEventsMatchTheirDescription(t *testing.T) {
 			{Type: events.EventNodeStatusChanged, Payload: map[string]any{"node_id": "n1", "name": "alpha", "status": "offline"}},
 			{Type: events.EventNodeIngressChanged, Payload: map[string]string{"node_id": "n1"}},
 			{Type: events.EventServiceUpdated, Payload: map[string]any{"service_id": "s1", "status": "healthy"}},
+			{Type: events.EventAlertsChanged, Payload: struct{}{}},
 		},
 		"/api/v1/events/services": {{Type: events.EventServiceUpdated, Payload: map[string]any{"service_id": "s1", "status": "healthy"}}},
 	} {

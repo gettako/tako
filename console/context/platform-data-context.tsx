@@ -31,6 +31,7 @@ import {
 } from "@/services/env.service"
 import { deploymentKeys } from "@/hooks/use-deployments"
 import { nodeKeys } from "@/hooks/use-nodes"
+import { settingsKeys } from "@/hooks/use-settings"
 import {
   getRegistries,
   disconnectGitProvider as serviceDisconnectGitProvider,
@@ -791,6 +792,11 @@ export function PlatformDataProvider({
           setNodes(sortNodes((data as ApiNode[]).map(adaptNode)))
           // Sent on every connection, so also after changes of services were missed.
           scheduleServiceRefresh()
+        }
+        if (event === "snapshot" || event === "alerts") {
+          void queryClient.invalidateQueries({
+            queryKey: settingsKeys.alerts(),
+          })
           return
         }
         if (event === "services" || event === "changed") {
@@ -849,7 +855,7 @@ export function PlatformDataProvider({
     return () => {
       closeEvents()
     }
-  }, [status, scheduleNodeRefresh, scheduleServiceRefresh])
+  }, [status, scheduleNodeRefresh, scheduleServiceRefresh, queryClient])
 
   React.useEffect(() => {
     return () => {
