@@ -34,6 +34,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Fixed
 
 - **A maintenance link could answer "no available server".** Traefik's health check followed a redirect of the application to its public address, met the maintenance page there and took the service for down. (#597)
+- **A password was enough when the two-factor setting could not be read.** The sign-in now stops with an error instead of skipping the code. (#608)
 
 ## [0.8.0] - 2026-12-30
 
