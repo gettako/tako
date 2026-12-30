@@ -212,10 +212,17 @@ export function ServiceSettingsView({
     serviceContainers[0]
   const mainContainerPort = mainContainer?.ports[0]
 
-  const [activeSection, setActiveSection] = useUrlParam(
-    "section",
-    serviceSettingsTabs(service.type).map((tab) => tab.id)
-  )
+  const [section, setActiveSection] = useUrlParam("section", [
+    ...serviceSettingsTabs(service.type).map((tab) => tab.id),
+    "networking",
+    "volumes",
+  ] as const)
+  const activeSection =
+    section === "networking"
+      ? "domains"
+      : section === "volumes"
+        ? "env"
+        : section
   const [saveSuccess, setSaveSuccess] = React.useState<string | null>(null)
 
   // General state. Slug, description, assigned node, and restart policy are not
@@ -887,6 +894,7 @@ export function ServiceSettingsView({
       {/* Left Column: Vertical Sub-Menu (matching main platform settings width & transition) */}
       <ServiceSettingsTabs
         serviceType={service.type}
+        isDatabase={Boolean(service.databaseType)}
         activeSection={activeSection}
         onSelect={setActiveSection}
         isCollapsed={isNavCollapsed}
@@ -897,6 +905,11 @@ export function ServiceSettingsView({
       <main className="min-w-0 flex-1">
         <motion.div
           key={activeSection}
+          className={
+            activeSection === "domains" || activeSection === "env"
+              ? "space-y-6"
+              : undefined
+          }
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
@@ -1126,7 +1139,7 @@ export function ServiceSettingsView({
           )}
 
           {/* Panel 2: Domains & Routing */}
-          {activeSection === "domains" && (
+          {activeSection === "domains" && !service.databaseType && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
                 title="Domains & routing"
@@ -1666,7 +1679,7 @@ export function ServiceSettingsView({
           )}
 
           {/* Panel 4b: Storage & Persistent Volumes */}
-          {activeSection === "volumes" && (
+          {activeSection === "env" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
                 title="Storage & Persistent Volumes"
@@ -1845,7 +1858,7 @@ export function ServiceSettingsView({
           )}
 
           {/* Panel 5: Networking & Ports */}
-          {activeSection === "networking" && (
+          {activeSection === "domains" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
                 title="Networking & Port Mappings"

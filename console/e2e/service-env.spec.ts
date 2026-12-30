@@ -43,7 +43,7 @@ test.describe("Service environment variables", () => {
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: "Service Settings" }).click()
     await page
-      .getByRole("button", { name: /Environment Variables/i })
+      .getByRole("button", { name: /Environment & Volumes/i })
       .first()
       .click()
 
@@ -83,7 +83,7 @@ test.describe("Service environment variables", () => {
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
     await page.getByRole("button", { name: "Service Settings" }).click()
     await page
-      .getByRole("button", { name: /Environment Variables/i })
+      .getByRole("button", { name: /Environment & Volumes/i })
       .first()
       .click()
 

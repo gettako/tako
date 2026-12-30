@@ -243,7 +243,7 @@ test("a redeploy that did not start is not shown as saved variables", async ({
       headers: { "X-Tako-Redeploy-Error": reason },
     })
   )
-  await serviceSettings(page, /Environment Variables/)
+  await serviceSettings(page, /Environment & Volumes/)
   await page.getByRole("button", { name: "Add Variable" }).click()
   await page.getByPlaceholder("KEY").last().fill("APP_ENV")
   await page.getByPlaceholder("VALUE").last().fill("production")
@@ -270,7 +270,7 @@ test("replicas that did not change show the reason", async ({ page }) => {
 // #245, #277: none of these ever had an effect on a Compose service.
 test("a Compose service offers no limits and no replicas", async ({ page }) => {
   await mockApi(page)
-  await serviceSettings(page, /Domains & Routing/, {
+  await serviceSettings(page, /Domains & Ports/, {
     type: "compose",
     composeFile: "services: {}",
   })

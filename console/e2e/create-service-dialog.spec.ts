@@ -153,11 +153,16 @@ test.describe("Create Service dialog", () => {
     expect(sent[0].body).toMatchObject({ nodeId: "node-2" })
 
     await page
-      .getByRole("button", { name: /Networking/ })
+      .getByRole("button", { name: /Domains & Ports/ })
       .first()
       .click()
-    await page.getByLabel("App Port").fill("3000")
-    await page.getByRole("button", { name: "Save", exact: true }).click()
+    const appPort = page.getByLabel("App Port")
+    await appPort.fill("3000")
+    await page
+      .locator("form")
+      .filter({ has: appPort })
+      .getByRole("button", { name: "Save", exact: true })
+      .click()
     await expect.poll(() => sent.length).toBe(2)
     expect(sent[1].body).toEqual({ ports: [3000] })
   })
@@ -169,9 +174,7 @@ test.describe("Create Service dialog", () => {
     await page.goto(
       `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
     )
-    await expect(
-      page.getByRole("button", { name: "Stop Service" })
-    ).toBeVisible()
+    await expect(page.getByRole("button", { name: "Restart" })).toBeVisible()
     await expect(page.getByText(/^Target Node: /)).toBeVisible()
     await expect(
       page.getByRole("combobox", { name: "Target node" })
