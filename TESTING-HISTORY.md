@@ -7,7 +7,29 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest pass: 2026-12-30, PR #570, #572 and #577 on two disposable Onidel
+Latest pass: 2026-12-30, remaining checks on the same two disposable Onidel
+VMs at `nightly+bc69e57`, API and direct HTTP; the console was not clicked
+in a browser. Production was not touched, and the VMs were left running.
+
+- ⚠️ Published ports warning (#541): the stored Compose service still
+  reported `openPorts: [18081]`, its domain and the published port both
+  answered 200, and the warning text ("Anyone can reach this service
+  without ...") is present in the running console bundle. Clicking the
+  warning in a browser remains open.
+- ✅ Strict XSS (#574): on the whoami service in block mode with the Strict
+  profile, plain XSS payloads were rejected with 403 in query, path,
+  User-Agent, Referer, cookie and POST body (OWASP rules 941100-941390 in
+  the events), while the baseline answered 200. The XSS part of the Strict
+  wording now has a live sample; encoded variants passing earlier stand as
+  recorded.
+- ✅ Node diagnostics, stopped container and offline (#413): with the
+  worker Traefik stopped, the report listed it as exited and degraded.
+  With the worker agent stopped and the node offline, the report answered
+  at once, said the agent was not connected with its last heartbeat, and
+  marked the rest not measured. The agent was restarted and the node came
+  back online.
+
+Previous pass: 2026-12-30, PR #570, #572 and #577 on two disposable Onidel
 VMs (master 2 vCPU/4 GB, worker 1 vCPU/2 GB, New York) clean-installed at
 `nightly+bc69e57`. Production was not touched. API and direct HTTP checks;
 the console was not clicked in a browser.
