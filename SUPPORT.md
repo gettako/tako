@@ -19,8 +19,14 @@ redact secrets, tokens, and private hostnames from anything you paste.
 
 ## Questions
 
-If the documentation does not answer it, open an issue and describe what you
-tried and what happened. There is no separate forum or chat for now.
+For usage questions and help getting Tako running, use
+[Discussions](https://github.com/gettako/tako/discussions), ideally the Q&A
+category so answers stay findable for the next person. Include your Tako
+version, how you installed it, and what you already tried. Please redact
+secrets, tokens, and private hostnames from anything you paste.
+
+Questions about Fugu, the optional WAF module, go to the same place. Bugs in
+Fugu itself belong in the [Fugu repository](https://github.com/gettako/fugu/issues).
 
 ## Security vulnerabilities
 
