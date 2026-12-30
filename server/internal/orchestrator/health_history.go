@@ -305,6 +305,9 @@ func (o *Orchestrator) serviceHealth(ctx context.Context, srv db.Service, last H
 	case maintenance:
 		return HealthChange{State: HealthMaintenance}
 	}
+	if srv.Type == TypeExternal {
+		return o.ExternalHealth(srv.ID)
+	}
 	switch srv.Status {
 	case "healthy", "live", "running":
 	case "error", "failed":

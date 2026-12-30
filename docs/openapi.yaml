@@ -3390,6 +3390,61 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /api/v1/services/{id}/upstream:
+    put:
+      summary: Change where an external service runs
+      description: Sends the domains of a service of type external to another address, or from another node. The node checks the address first. One that leads to the node itself, to Docker on it or to the metadata of a cloud is refused; one that only does not answer is not. Applies at once. Requires admin.
+      operationId: setServiceUpstream
+      tags:
+        - Services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [upstream]
+              properties:
+                upstream:
+                  type: string
+                  example: https://panel.example.com
+                nodeId:
+                  type: string
+                  description: Left out, the node stays.
+      responses:
+        "200":
+          description: What is stored now
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [upstream, nodeId, warning]
+                properties:
+                  upstream:
+                    type: string
+                  nodeId:
+                    type: string
+                  warning:
+                    type: string
+                    description: Set when the old node still has the route.
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: The service runs in Tako, or the node already has a service of this name
+        "502":
+          description: The node did not apply it, so nothing was changed
   /api/v1/services/{id}/rate-limit:
     get:
       summary: Get the rate limit of a service
@@ -8014,6 +8069,10 @@ components:
         type:
           type: string
           description: One of app, image, compose or database. Left out, it follows from the source.
+        upstream:
+          type: string
+          description: Only for type external, the address its domains lead to.
+          example: https://panel.example.com
         status:
           type: string
           description: For example running, healthy, unhealthy, deploying or stopped. A service is `not_deployed` until its first deploy.
@@ -8211,7 +8270,11 @@ components:
           type: string
         type:
           type: string
-          description: One of app, image, compose or database. Left out, it follows from the source.
+          description: One of app, image, compose, database or external. Left out, it follows from the source. Only an admin can create an external one, which has an upstream and no source.
+        upstream:
+          type: string
+          description: For type external, a scheme, a public name or an IP address, and maybe a port. https needs a name with a valid certificate.
+          example: https://panel.example.com
         repository:
           type: string
           example: acme/web-frontend

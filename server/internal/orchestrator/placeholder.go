@@ -219,8 +219,11 @@ func (o *Orchestrator) RemoveServiceRoutes(ctx context.Context, serviceID string
 }
 
 // HasLiveDeployment reports whether the service has a deployment that went live, i.e. whether
-// there is a container to route to after a start.
+// there is a container to route to after a start. An external service always has its address.
 func (o *Orchestrator) HasLiveDeployment(ctx context.Context, serviceID string) bool {
+	if address, err := o.Upstream(ctx, serviceID); err == nil && address != "" {
+		return true
+	}
 	deps, err := o.queries.ListDeploymentsByService(ctx, serviceID)
 	if err != nil {
 		return false

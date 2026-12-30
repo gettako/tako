@@ -25,6 +25,7 @@ export const serviceSchema = z
       SERVICE_TYPE.DOCKERFILE,
       SERVICE_TYPE.IMAGE,
       SERVICE_TYPE.COMPOSE,
+      SERVICE_TYPE.EXTERNAL,
     ]),
     name: z
       .string()
@@ -41,13 +42,22 @@ export const serviceSchema = z
     gitBranch: z.string().trim(),
     publicGitUrl: z.string().trim(),
     dockerImage: z.string().trim(),
+    upstream: z.string().trim(),
+    domain: z.string().trim(),
     targetNode: z.string().trim().min(1, "Select a target node."),
   })
   .superRefine((values, context) => {
     const fail = (path: string, message: string) =>
       context.addIssue({ code: "custom", path: [path], message })
 
-    if (values.type === SERVICE_TYPE.IMAGE) {
+    if (values.type === SERVICE_TYPE.EXTERNAL) {
+      if (!/^https?:\/\/[^/\s]+\/?$/i.test(values.upstream)) {
+        fail(
+          "upstream",
+          "Enter an address such as https://panel.example.com or http://192.168.1.20:8080."
+        )
+      }
+    } else if (values.type === SERVICE_TYPE.IMAGE) {
       if (!values.dockerImage) {
         fail("dockerImage", "Container image reference is required.")
       } else if (/\s/.test(values.dockerImage)) {

@@ -166,7 +166,14 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 			continue // down on purpose
 		}
 		problem := ""
-		if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); !ok {
+		if s.Type == orchestrator.TypeExternal {
+			now := orch.ExternalHealth(s.ID)
+			if now.State == "" {
+				unknown[[2]string{ruleServiceDown, s.ID}] = true
+				continue
+			}
+			problem = now.Detail
+		} else if pt, ok := orch.GetLatestServiceTelemetry(s.ID, s.Slug); !ok {
 			problem = "it has no running container"
 		} else if pt.State == "restarting" {
 			problem = "its container keeps restarting"

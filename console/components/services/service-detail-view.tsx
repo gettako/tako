@@ -67,6 +67,12 @@ type ServiceDetailTab =
 
 const TAB_IDS = Object.values(SERVICE_DETAIL_TAB)
 
+const EXTERNAL_TABS: ServiceDetailTab[] = [
+  SERVICE_DETAIL_TAB.OVERVIEW,
+  SERVICE_DETAIL_TAB.FUGU,
+  SERVICE_DETAIL_TAB.SETTINGS,
+]
+
 export function ServiceDetailView({
   projectId,
   serviceId,
@@ -146,7 +152,9 @@ export function ServiceDetailView({
   const currentTab =
     (service?.type !== SERVICE_TYPE.COMPOSE &&
       activeTab === SERVICE_DETAIL_TAB.CONFIG) ||
-    (!showFugu && activeTab === SERVICE_DETAIL_TAB.FUGU)
+    (!showFugu && activeTab === SERVICE_DETAIL_TAB.FUGU) ||
+    (service?.type === SERVICE_TYPE.EXTERNAL &&
+      !EXTERNAL_TABS.includes(activeTab))
       ? SERVICE_DETAIL_TAB.OVERVIEW
       : activeTab
 
@@ -173,6 +181,8 @@ export function ServiceDetailView({
     )
   }
 
+  // Tako does not run it, so there is nothing to deploy, restart or stop.
+  const isExternal = service.type === SERVICE_TYPE.EXTERNAL
   const isDeploying =
     activeDeployingId === service.id ||
     service.status === SERVICE_STATUS.DEPLOYING
@@ -228,8 +238,7 @@ export function ServiceDetailView({
       enabled &&
       !(await confirmAction({
         title: `Put ${service.name} into maintenance?`,
-        description:
-          "Visitors get a 503 error until you end maintenance. The containers keep running.",
+        description: `Visitors get a 503 error until you end maintenance. ${isExternal ? "The service itself" : "The containers"} keep${isExternal ? "s" : ""} running.`,
         label: "Start Maintenance",
       }))
     )
@@ -295,11 +304,15 @@ export function ServiceDetailView({
 
   const tabs: { id: ServiceDetailTab; label: string }[] = [
     { id: SERVICE_DETAIL_TAB.OVERVIEW, label: "Overview" },
-    { id: SERVICE_DETAIL_TAB.DEPLOYMENTS, label: "Deployments" },
-    { id: SERVICE_DETAIL_TAB.LOGS, label: "Logs" },
-    { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
-    { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron jobs" },
-    { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume backups" },
+    ...(isExternal
+      ? []
+      : [
+          { id: SERVICE_DETAIL_TAB.DEPLOYMENTS, label: "Deployments" },
+          { id: SERVICE_DETAIL_TAB.LOGS, label: "Logs" },
+          { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
+          { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron jobs" },
+          { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume backups" },
+        ]),
     ...(showCompose
       ? [{ id: SERVICE_DETAIL_TAB.CONFIG, label: "Docker Compose" }]
       : []),
@@ -328,7 +341,7 @@ export function ServiceDetailView({
       onClick: () => void handleToggleMaintenance(),
     })
   }
-  if (hasContainers && isRunning) {
+  if (hasContainers && isRunning && !isExternal) {
     actions.push({
       label: "Stop Service",
       icon: StopIcon,
@@ -375,8 +388,9 @@ export function ServiceDetailView({
           />
 
           <p className="mt-1 font-mono text-xs text-muted-foreground">
-            {typeLabel}, {specs.replicas}{" "}
-            {specs.replicas > 1 ? "replicas" : "replica"}
+            {isExternal
+              ? `Runs outside Tako, at ${service.upstream}`
+              : `${typeLabel}, ${specs.replicas} ${specs.replicas > 1 ? "replicas" : "replica"}`}
           </p>
 
           {statusReason && (
@@ -474,7 +488,7 @@ export function ServiceDetailView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-          {hasContainers && (
+          {hasContainers && !isExternal && (
             <Button
               type="button"
               variant="outline"
@@ -502,23 +516,25 @@ export function ServiceDetailView({
             </Button>
           )}
 
-          <Button
-            type="button"
-            disabled={isDeploying || isStartingDeploy}
-            onClick={() => void handleTriggerDeploy()}
-            className="max-sm:flex-1"
-          >
-            {isDeploying || isStartingDeploy ? (
-              <CircleNotchIcon className="animate-spin" />
-            ) : (
-              <RocketLaunchIcon />
-            )}
-            {isDeploying
-              ? "Deploying..."
-              : isStartingDeploy
-                ? "Starting..."
-                : "Deploy Now"}
-          </Button>
+          {!isExternal && (
+            <Button
+              type="button"
+              disabled={isDeploying || isStartingDeploy}
+              onClick={() => void handleTriggerDeploy()}
+              className="max-sm:flex-1"
+            >
+              {isDeploying || isStartingDeploy ? (
+                <CircleNotchIcon className="animate-spin" />
+              ) : (
+                <RocketLaunchIcon />
+              )}
+              {isDeploying
+                ? "Deploying..."
+                : isStartingDeploy
+                  ? "Starting..."
+                  : "Deploy Now"}
+            </Button>
+          )}
 
           {actions.length > 0 && <ActionsMenu inHeader actions={actions} />}
         </div>

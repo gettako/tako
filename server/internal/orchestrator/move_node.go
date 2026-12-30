@@ -22,6 +22,8 @@ func (o *Orchestrator) MoveBlockers(ctx context.Context, srv db.Service, target 
 	}
 	var out []string
 	switch {
+	case srv.Type == TypeExternal:
+		return []string{"it runs outside Tako. Choose another node beside its address"}, nil
 	case srv.Type == "database":
 		out = append(out, "it is a database, and its data would stay behind")
 	case NormalizeServiceType(srv.Type, srv.Image, srv.Repository, srv.ComposeFile) == "compose":

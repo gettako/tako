@@ -20,6 +20,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import {
   SERVICE_STATUS,
   SERVICE_TYPE,
+  SERVICE_TYPE_LABELS,
   type ProjectService,
 } from "@/types/platform"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
@@ -36,6 +37,7 @@ interface ServiceCardProps {
 export function ServiceCard({ service, onDelete }: ServiceCardProps) {
   const { triggerDeploy, activeDeployingId, nodes } = usePlatformData()
   const statusReason = serviceStatusReason(service, nodes)
+  const isExternal = service.type === SERVICE_TYPE.EXTERNAL
   const isDeploying =
     activeDeployingId === service.id ||
     service.status === SERVICE_STATUS.DEPLOYING
@@ -84,11 +86,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               </Link>
               <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                 <span className="shrink-0 capitalize">
-                  {service.type === SERVICE_TYPE.DOCKERFILE
-                    ? "Dockerfile"
-                    : service.type === SERVICE_TYPE.IMAGE
-                      ? "Image"
-                      : "Compose"}
+                  {SERVICE_TYPE_LABELS[service.type]}
                 </span>
                 <span className="text-muted-foreground/60">•</span>
                 <span
@@ -151,55 +149,61 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
           {service.description}
         </p>
 
-        {/* Port & Telemetry Metrics Strip */}
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 font-mono text-xs">
-          {primaryPort ? (
-            <div
-              className="inline-flex items-center gap-1 bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-foreground"
-              title={allPortsTooltip}
-            >
-              <span>{formatPortMappingDisplay(primaryPort)}</span>
-              {extraPortsCount > 0 && (
-                <span className="text-xs text-muted-foreground">
-                  +{extraPortsCount}
-                </span>
+        {!isExternal && (
+          <>
+            {/* Port & Telemetry Metrics Strip */}
+            <div className="mt-3.5 flex flex-wrap items-center gap-2 font-mono text-xs">
+              {primaryPort ? (
+                <div
+                  className="inline-flex items-center gap-1 bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-foreground"
+                  title={allPortsTooltip}
+                >
+                  <span>{formatPortMappingDisplay(primaryPort)}</span>
+                  {extraPortsCount > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      +{extraPortsCount}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <span className="text-xs text-muted-foreground">No ports</span>
               )}
+
+              <span className="text-muted-foreground/60">•</span>
+
+              <span className="text-xs text-muted-foreground">
+                <strong className="font-semibold text-foreground">
+                  {service.metrics.memoryMb}
+                </strong>{" "}
+                MB RAM
+              </span>
+
+              <span className="text-muted-foreground/60">•</span>
+
+              <span className="text-xs text-muted-foreground">
+                <strong className="font-semibold text-foreground">
+                  {service.metrics.cpuPercent}%
+                </strong>{" "}
+                CPU
+              </span>
             </div>
-          ) : (
-            <span className="text-xs text-muted-foreground">No ports</span>
-          )}
 
-          <span className="text-muted-foreground/60">•</span>
-
-          <span className="text-xs text-muted-foreground">
-            <strong className="font-semibold text-foreground">
-              {service.metrics.memoryMb}
-            </strong>{" "}
-            MB RAM
-          </span>
-
-          <span className="text-muted-foreground/60">•</span>
-
-          <span className="text-xs text-muted-foreground">
-            <strong className="font-semibold text-foreground">
-              {service.metrics.cpuPercent}%
-            </strong>{" "}
-            CPU
-          </span>
-        </div>
-
-        {/* Last Deployment Meta */}
-        <div className="mt-2.5 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-          <GitCommitIcon className="size-3 shrink-0 text-muted-foreground" />
-          <span
-            className="font-semibold text-foreground"
-            title={service.lastDeployment.commitHash}
-          >
-            {formatCommitHash(service.lastDeployment.commitHash)}
-          </span>
-          <span className="text-muted-foreground/60">•</span>
-          <span className="truncate">{service.lastDeployment.startedAt}</span>
-        </div>
+            {/* Last Deployment Meta */}
+            <div className="mt-2.5 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+              <GitCommitIcon className="size-3 shrink-0 text-muted-foreground" />
+              <span
+                className="font-semibold text-foreground"
+                title={service.lastDeployment.commitHash}
+              >
+                {formatCommitHash(service.lastDeployment.commitHash)}
+              </span>
+              <span className="text-muted-foreground/60">•</span>
+              <span className="truncate">
+                {service.lastDeployment.startedAt}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       {deployError && (
@@ -210,25 +214,29 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
 
       {/* Footer Actions */}
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={isDeploying}
-          onClick={handleDeploy}
-        >
-          {isDeploying ? (
-            <>
-              <CircleNotchIcon className="animate-spin text-primary" />
-              <span>Deploying...</span>
-            </>
-          ) : (
-            <>
-              <RocketLaunchIcon />
-              <span>Deploy</span>
-            </>
-          )}
-        </Button>
+        {isExternal ? (
+          <span />
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isDeploying}
+            onClick={handleDeploy}
+          >
+            {isDeploying ? (
+              <>
+                <CircleNotchIcon className="animate-spin text-primary" />
+                <span>Deploying...</span>
+              </>
+            ) : (
+              <>
+                <RocketLaunchIcon />
+                <span>Deploy</span>
+              </>
+            )}
+          </Button>
+        )}
 
         <div className="flex items-center gap-1">
           <Link

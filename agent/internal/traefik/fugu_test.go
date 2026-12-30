@@ -223,3 +223,34 @@ func TestAnUnreadableProtectionStopsTheRoute(t *testing.T) {
 		t.Error("the route was written without its protection")
 	}
 }
+
+// A service outside Tako has one address and no container.
+func TestARouteToAnotherServer(t *testing.T) {
+	for upstream, want := range map[string]struct {
+		pass bool
+		fugu string
+	}{
+		"https://panel.example.com:8443": {false, "host=panel.example.com:8443 https://panel.example.com:8443"},
+		"http://192.168.1.20:5000":       {true, "http://192.168.1.20:5000"},
+	} {
+		dir := t.TempDir()
+		cfg := RouteConfig{ServiceName: "panel", ContainerName: "tako-app-panel", TargetPort: 80, Upstream: upstream, EnableTLS: true, Domains: []string{"panel.test"}}
+		protect(t, dir, Protection{"panel": false})
+		if err := WriteDynamicConfig(dir, cfg); err != nil {
+			t.Fatal(err)
+		}
+		route, text := readRoute(t, dir, "panel.yml")
+		if got := route.HTTP.Middlewares["panel_fugu"].Headers.CustomRequestHeaders["X-Fugu-Backend"]; got != want.fugu {
+			t.Errorf("Fugu gets %q", got)
+		}
+		if got := route.HTTP.Services["panel"].LoadBalancer.Servers; len(got) != 1 || got[0].URL != upstream {
+			t.Errorf("servers: %+v", got)
+		}
+		if strings.Contains(text, "passHostHeader: false") == want.pass || strings.Contains(text, "tako-app-panel") {
+			t.Errorf("%s:\n%s", upstream, text)
+		}
+		if hosts := ServerHosts(dir, "panel"); len(hosts) != 0 {
+			t.Errorf("taken for containers: %v", hosts)
+		}
+	}
+}

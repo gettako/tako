@@ -19,13 +19,15 @@ type RouteConfig struct {
 	ContainerNames []string
 	Domains        []string
 	TargetPort     int
-	EnableTLS      bool
-	ForceHTTPS     bool
-	CertResolver   string
-	Network        string
-	Middlewares    []string
-	PathPrefix     string
-	PathRoutes     []PathRoute
+	// Upstream is the address of a service outside Tako, which takes the place of the containers.
+	Upstream     string
+	EnableTLS    bool
+	ForceHTTPS   bool
+	CertResolver string
+	Network      string
+	Middlewares  []string
+	PathPrefix   string
+	PathRoutes   []PathRoute
 	// Hosts holds what a domain sets for itself; the others use TargetPort and EnableTLS.
 	Hosts map[string]HostRoute
 	// Auth protects hosts with HTTP basic auth.

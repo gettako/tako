@@ -78,8 +78,21 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   },
 ]
 
+const EXTERNAL_TABS: SettingsSection[] = ["general", "domains", "danger"]
+
 /** A Compose service sets limits and replicas in its compose file. */
 export function serviceSettingsTabs(serviceType: ServiceType) {
+  if (serviceType === SERVICE_TYPE.EXTERNAL) {
+    return SERVICE_SETTINGS_TABS.filter((tab) =>
+      EXTERNAL_TABS.includes(tab.id)
+    ).map((tab) =>
+      tab.id === "general"
+        ? { ...tab, description: "Name, address and node" }
+        : tab.id === "domains"
+          ? { ...tab, label: "Domains", description: "Domain routes" }
+          : tab
+    )
+  }
   return SERVICE_SETTINGS_TABS.filter(
     (tab) => tab.id !== "specs" || serviceType !== SERVICE_TYPE.COMPOSE
   )

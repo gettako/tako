@@ -165,10 +165,10 @@ func (f fuguRoute) middlewares(name string, others []string) []string {
 	return append(slices.Clone(others), name+"_fugu")
 }
 
-func (f fuguRoute) writeMiddleware(b *strings.Builder, name string, hosts []string, port int) {
+func (f fuguRoute) writeMiddleware(b *strings.Builder, name, backends string) {
 	if f.on {
 		fmt.Fprintf(b, "    %s_fugu:\n      headers:\n        customRequestHeaders:\n          X-Fugu-Service: \"%s\"\n%s\n",
-			name, f.service, fuguBackendLine("          ", hosts, port))
+			name, f.service, backends)
 	}
 }
 
@@ -186,6 +186,13 @@ func fuguBackendLine(indent string, hosts []string, port int) string {
 		urls[i] = fmt.Sprintf("http://%s:%d", h, port)
 	}
 	return fmt.Sprintf("%sX-Fugu-Backend: \"%s\"", indent, strings.Join(urls, " "))
+}
+
+func fuguUpstreamLine(indent, upstream string) string {
+	if host := upstreamHost(upstream); host != "" {
+		upstream = "host=" + host + " " + upstream
+	}
+	return fmt.Sprintf("%sX-Fugu-Backend: \"%s\"", indent, upstream)
 }
 
 // replaceFile writes in one step, so that Traefik never reads half a file.

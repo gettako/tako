@@ -287,6 +287,8 @@ func ValidateTriggerType(raw string) (string, error) {
 
 // CreateServiceParams specifies parameters for registering a new application or database service.
 type CreateServiceParams struct {
+	// Upstream is the address of an external service, already permitted by its node.
+	Upstream         string
 	ProjectID        string
 	NodeID           string
 	Name             string
@@ -842,6 +844,10 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		replicas = 1
 	}
 
+	status := StatusNotDeployed
+	if p.Type == TypeExternal {
+		status, cpuLimit, memLimit, publishToHostVal = "healthy", 0, 0, 0
+	}
 	srv, err := o.queries.CreateService(ctx, db.CreateServiceParams{
 		ID:               serviceID,
 		ProjectID:        p.ProjectID,
@@ -849,7 +855,7 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		Name:             p.Name,
 		Slug:             p.Slug,
 		Type:             p.Type,
-		Status:           StatusNotDeployed,
+		Status:           status,
 		Repository:       p.Repository,
 		Branch:           p.Branch,
 		Dockerfile:       p.Dockerfile,
@@ -868,6 +874,12 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create service: %w", err)
+	}
+
+	if p.Type == TypeExternal {
+		if _, err := o.db.ExecContext(ctx, "INSERT INTO service_upstreams (service_id, url) VALUES (?, ?)", serviceID, p.Upstream); err != nil {
+			return nil, errors.Join(err, o.queries.DeleteService(context.WithoutCancel(ctx), serviceID))
+		}
 	}
 
 	// Insert domains (skip for databases)
@@ -960,12 +972,14 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 // ServiceRouteSyncPayload is sent to a node agent via ContainerAction ("sync-routes:<json>")
 // to update Traefik dynamic routing in place without restarting containers or redeploying.
 type ServiceRouteSyncPayload struct {
-	ServiceName     string   `json:"serviceName"`
-	Domains         []string `json:"domains"`
-	TargetPort      int      `json:"targetPort"`
-	EnableTLS       bool     `json:"enableTls"`
-	MaintenanceMode bool     `json:"maintenanceMode,omitempty"`
-	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
+	ServiceName string   `json:"serviceName"`
+	Domains     []string `json:"domains"`
+	TargetPort  int      `json:"targetPort"`
+	// Upstream is where an external service runs. It replaces TargetPort on the agent.
+	Upstream        string `json:"upstream,omitempty"`
+	EnableTLS       bool   `json:"enableTls"`
+	MaintenanceMode bool   `json:"maintenanceMode,omitempty"`
+	HealthCheckPath string `json:"healthCheckPath,omitempty"`
 	// Routes is set for Compose services and replaces Domains/TargetPort on the agent.
 	Routes []ComposeRoute `json:"routes,omitempty"`
 	// PathRoutes are domains restricted to a path prefix; they are not in Domains.
@@ -986,6 +1000,9 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	}
 	if srv.Type == "database" {
 		return nil
+	}
+	if o.upstreamRefused(srv.ID) {
+		return o.RemoveServiceRoutes(ctx, srv.ID)
 	}
 	o.refreshIconIfDomainChanged(ctx, srv.ID)
 
@@ -1038,7 +1055,12 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	if err != nil {
 		return fmt.Errorf("reading the rate limit failed: %w", err)
 	}
+	upstream, err := o.Upstream(ctx, srv.ID)
+	if err != nil {
+		return fmt.Errorf("reading the address failed: %w", err)
+	}
 	payload := ServiceRouteSyncPayload{
+		Upstream:        upstream,
 		Auth:            auth,
 		RateLimit:       limit,
 		ServiceName:     srv.Slug,
@@ -1169,6 +1191,9 @@ type deployOptions struct {
 
 // createDeployment records a deployment of srv as it is given and starts its pipeline.
 func (o *Orchestrator) createDeployment(ctx context.Context, srv db.Service, opts deployOptions) (*db.Deployment, error) {
+	if srv.Type == TypeExternal {
+		return nil, ErrExternal
+	}
 	depID := "dep-" + randomHex(8)
 	initialSteps := []DeploymentStepJSON{
 		{Name: "Queued", Status: "running", StartedAt: formatStepTime(time.Now().UTC())},

@@ -31,7 +31,7 @@ type DrainPreview struct {
 // deployErrorStatus is the status for an error of starting a deployment.
 func deployErrorStatus(err error) int {
 	if errors.Is(err, orchestrator.ErrNodeDraining) || errors.Is(err, orchestrator.ErrNotDeployed) ||
-		errors.Is(err, orchestrator.ErrAlreadyDeployed) || errors.Is(err, orchestrator.ErrSlugTaken) {
+		errors.Is(err, orchestrator.ErrAlreadyDeployed) || errors.Is(err, orchestrator.ErrExternal) || errors.Is(err, orchestrator.ErrSlugTaken) {
 		return http.StatusConflict
 	}
 	if errors.Is(err, orchestrator.ErrUnknownDatabaseType) {

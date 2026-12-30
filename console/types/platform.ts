@@ -86,8 +86,17 @@ export const SERVICE_TYPE = {
   DOCKERFILE: "dockerfile",
   COMPOSE: "docker-compose",
   IMAGE: "image",
+  /** Runs outside Tako, which only sends its domains there. */
+  EXTERNAL: "external",
 } as const
 export type ServiceType = (typeof SERVICE_TYPE)[keyof typeof SERVICE_TYPE]
+
+export const SERVICE_TYPE_LABELS: Record<ServiceType, string> = {
+  [SERVICE_TYPE.DOCKERFILE]: "Dockerfile",
+  [SERVICE_TYPE.COMPOSE]: "Compose",
+  [SERVICE_TYPE.IMAGE]: "Image",
+  [SERVICE_TYPE.EXTERNAL]: "External",
+}
 
 export const SERVICE_STATUS = {
   RUNNING: "running",
@@ -379,6 +388,8 @@ export interface ProjectService {
   dockerfileContent: string
   composeContent: string
   image?: string
+  /** The address of an external service. */
+  upstream?: string
   databaseType?: string
   databaseVersion?: string
   connectionString?: string

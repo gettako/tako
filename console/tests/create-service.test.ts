@@ -15,6 +15,8 @@ const valid = {
   gitBranch: "main",
   publicGitUrl: "https://github.com/acme/api",
   dockerImage: "",
+  upstream: "",
+  domain: "",
   targetNode: "node-1",
 }
 
@@ -37,6 +39,16 @@ describe("create service validation", () => {
         dockerImage: "nginx:alpine",
       })
     ).toEqual([])
+  })
+
+  it("an external service needs only an address without a path", () => {
+    const at = (upstream: string) =>
+      problems({ type: SERVICE_TYPE.EXTERNAL, publicGitUrl: "", upstream })
+    expect(at("https://panel.example.com")).toEqual([])
+    expect(at("http://192.168.1.20:8080/")).toEqual([])
+    for (const bad of ["", "panel.example.com", "https://a.example.com/x"]) {
+      expect(at(bad)).toEqual(["upstream"])
+    }
   })
 
   it("an image without a reference is rejected", () => {

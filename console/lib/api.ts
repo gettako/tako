@@ -236,6 +236,7 @@ export interface ApiService {
   composeFile?: string
   composeServices?: { name: string; ports: number[] }[]
   image?: string
+  upstream?: string
   databaseType?: string
   databaseVersion?: string
   connectionString?: string

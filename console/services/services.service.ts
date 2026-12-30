@@ -46,6 +46,9 @@ export interface CreateServiceInput {
   repository: string
   branch: string
   image: string
+  /** Where an external service runs. */
+  upstream?: string
+  domains?: string[]
 }
 
 export interface ServiceMetricPoint {
@@ -81,6 +84,16 @@ export async function createService(
   })
   return adaptService(created)
 }
+
+/** Sends an external service to another address, or from another node. */
+export const setServiceUpstream = (
+  id: string,
+  input: { upstream: string; nodeId: string }
+) =>
+  apiPut<{ warning: string }>(
+    `/services/${encodeURIComponent(id)}/upstream`,
+    input
+  )
 
 export interface MoveServicePreview {
   fromProjectId: string

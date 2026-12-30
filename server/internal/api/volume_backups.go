@@ -155,12 +155,12 @@ func sanitizeS3Prefix(prefix string) string {
 
 func registerServiceVolumeBackupRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Get("/{id}/volume-backups/configs", handleListVolumeBackupConfigs(orch))
-	r.With(RequireAdmin).Post("/{id}/volume-backups/configs", handleCreateVolumeBackupConfig(orch))
+	r.With(RequireAdmin, needsContainers(orch)).Post("/{id}/volume-backups/configs", handleCreateVolumeBackupConfig(orch))
 	r.With(RequireAdmin).Put("/{id}/volume-backups/configs/{configId}", handleUpdateVolumeBackupConfig(orch))
 	r.With(RequireAdmin).Delete("/{id}/volume-backups/configs/{configId}", handleDeleteVolumeBackupConfig(orch))
 
 	r.Get("/{id}/volume-backups", handleListVolumeBackups(orch))
-	r.With(RequireAdmin).Post("/{id}/volume-backups/trigger", handleTriggerVolumeBackup(orch))
+	r.With(RequireAdmin, needsContainers(orch)).Post("/{id}/volume-backups/trigger", handleTriggerVolumeBackup(orch))
 	r.With(RequireAdmin).Post("/{id}/volume-backups/{backupId}/restore", handleRestoreVolumeBackup(orch))
 	r.With(RequireAdmin).Delete("/{id}/volume-backups/{backupId}", handleDeleteVolumeBackup(orch))
 }

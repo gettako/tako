@@ -255,6 +255,9 @@ func routesOf(srv db.Service, doms []db.ServiceDomain) (hosts []string, paths []
 		if (len(ports) > 0 && d.Port == ports[0]) || ((d.Port == 80 || d.Port == 443) && !slices.Contains(ports, d.Port)) {
 			port = 0
 		}
+		if srv.Type == TypeExternal {
+			port = 0 // its address has the port
+		}
 		if pr, ok := pathRouteOf(d, compose); ok {
 			pr.Port = port
 			paths = append(paths, pr)

@@ -1,0 +1,61 @@
+---
+title: "External services"
+description: "Send a domain to something that Tako does not run, such as a hosting panel or another server."
+---
+
+An external service is a domain of yours that leads to another address. Tako does not run what is
+there: it gives the domain a certificate, sends the visitors on, and tells you when it stops answering.
+
+Use it to put a hosting panel, a machine in your network or an application you have not moved yet
+behind the same Traefik, passwords, rate limits and [Fugu](/fugu) as your other services.
+
+## Connect one
+
+Only an admin can do this, because a route can open a private network to everybody.
+
+1. Open the project and choose **External service** in the menu beside **New Service**.
+2. Enter the **Address**, such as `https://panel.example.com` or `http://192.168.1.20:8080`.
+3. Enter the **Domain** that visitors use, and point its DNS to the node.
+4. Choose the node that sends the visitors on, and create the service.
+
+Nothing is deployed. The domain works as soon as its DNS does.
+
+## What the address can be
+
+| Address                            | What the other side gets as `Host` |
+| :--------------------------------- | :--------------------------------- |
+| `https://` or `http://` and a name | The name in the address            |
+| `http://` and an IP address        | The domain of the visitor          |
+
+- It has a host and maybe a port, but no path. A path belongs to the [domain](/guides/domains).
+- `https://` needs a name with a valid certificate. One you signed yourself is refused, as anybody between
+  the node and the address could replace it. Use `http://` only in a network that you trust.
+- The node looks the address up and refuses one that leads to itself, to Docker on it or to the metadata
+  of a cloud. An application on the node itself belongs in Tako, as an [image](/guides/images) or a
+  [Compose file](/guides/compose).
+
+An address that only does not answer yet can be saved.
+
+## Is it up?
+
+Every 30 seconds the node asks the address for `/`. The service is down when nothing answers, when the certificate
+is not valid, and when the answer is an error from 500 up. The reason is on its page and in the
+[alerts](/guides/alerts). A redirect or a sign-in page counts as up.
+
+If the name starts to lead to the node itself, the route is taken away until it no longer does.
+
+## Change the address or the node
+
+Under **Service settings → General**. Both apply at once. With another node, change the DNS of
+the domains too.
+
+## What works and what does not
+
+[Domains](/guides/domains), [passwords and rate limits](/guides/protect-domains),
+[maintenance](/guides/maintenance) and [Fugu](/fugu) work as with other services. Deployments, logs, the
+terminal, environment variables, cron jobs and backups need containers, so they are not there.
+
+<Note>
+  Whoever knows the real address can still go there directly. Let the other side accept only the
+  address of the node if everything has to go through Tako.
+</Note>
