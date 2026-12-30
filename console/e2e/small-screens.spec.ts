@@ -102,11 +102,10 @@ test("a phone keeps the rarer service actions in a menu", async ({ page }) => {
   await mock(page)
   await page.goto(SERVICE)
   await expect(page.getByRole("button", { name: "Deploy Now" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Restart" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Restart" })).toBeVisible()
   await page.getByRole("button", { name: "More actions" }).click()
   const menu = page.getByRole("menu")
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Restart",
     "Start Maintenance",
     "Stop Service",
   ])

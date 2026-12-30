@@ -6,8 +6,6 @@ import {
   ArchiveIcon,
   CpuIcon,
   GearIcon,
-  GlobeIcon,
-  HardDriveIcon,
   HeartbeatIcon,
   KeyIcon,
   NetworkIcon,
@@ -25,8 +23,6 @@ export type SettingsSection =
   | "domains"
   | "specs"
   | "env"
-  | "volumes"
-  | "networking"
   | "health"
   | "backups"
   | "danger"
@@ -47,9 +43,9 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   },
   {
     id: "domains",
-    label: "Domains & Routing",
-    description: "Domains, paths and HTTPS",
-    icon: GlobeIcon,
+    label: "Domains & Ports",
+    description: "Domain routes and published ports",
+    icon: NetworkIcon,
   },
   {
     id: "specs",
@@ -59,21 +55,9 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   },
   {
     id: "env",
-    label: "Environment Variables",
-    description: "Key-value & runtime .env secrets",
+    label: "Environment & Volumes",
+    description: "Variables, persistent volumes and bind mounts",
     icon: KeyIcon,
-  },
-  {
-    id: "volumes",
-    label: "Storage & Volumes",
-    description: "Persistent volumes & host bind mounts",
-    icon: HardDriveIcon,
-  },
-  {
-    id: "networking",
-    label: "Networking & Ports",
-    description: "Published ports",
-    icon: NetworkIcon,
   },
   {
     id: "health",
@@ -104,6 +88,7 @@ export function serviceSettingsTabs(serviceType: ServiceType) {
 
 interface ServiceSettingsTabsProps {
   serviceType: ServiceType
+  isDatabase: boolean
   activeSection: SettingsSection
   onSelect: (section: SettingsSection) => void
   isCollapsed?: boolean
@@ -112,12 +97,17 @@ interface ServiceSettingsTabsProps {
 
 export function ServiceSettingsTabs({
   serviceType,
+  isDatabase,
   activeSection,
   onSelect,
   isCollapsed = false,
   onToggleCollapse,
 }: ServiceSettingsTabsProps) {
-  const tabs = serviceSettingsTabs(serviceType)
+  const tabs = serviceSettingsTabs(serviceType).map((tab) =>
+    isDatabase && tab.id === "domains"
+      ? { ...tab, label: "Ports", description: "Published ports" }
+      : tab
+  )
   return (
     <aside
       className={cn(

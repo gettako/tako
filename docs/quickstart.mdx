@@ -80,14 +80,14 @@ When the last step, **Live**, is done, the service has an address that ends in
 
 This image listens on port 80, which is what Tako expects unless you say
 otherwise. For your own application, set its port under **Service Settings →
-Networking & Ports → App Port**.
+Domains & Ports → App Port**.
 
 </Step>
 <Step title="Add your domain">
 
 1. At your DNS provider, point an A record, such as `hello.example.com`, at the
    IP address of the node.
-2. In **Service Settings → Domains & Routing**, choose **Add Domain**, enter the
+2. In **Service Settings → Domains & Ports**, choose **Add Domain**, enter the
    domain, the port and the entry point with TLS.
 
 Traefik gets a certificate from Let's Encrypt as soon as the domain points to

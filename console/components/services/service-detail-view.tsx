@@ -275,8 +275,8 @@ export function ServiceDetailView({
   const tabs: { id: ServiceDetailTab; label: string }[] = [
     { id: SERVICE_DETAIL_TAB.OVERVIEW, label: "Overview" },
     { id: SERVICE_DETAIL_TAB.DEPLOYMENTS, label: "Deployments" },
-    { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
     { id: SERVICE_DETAIL_TAB.LOGS, label: "Logs" },
+    { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
     { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron Jobs" },
     { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume Backups" },
     ...(service.type === SERVICE_TYPE.COMPOSE
@@ -291,59 +291,28 @@ export function ServiceDetailView({
     service.maintenanceMode &&
     !service.databaseType &&
     isAdminRole(currentUser.role)
-  const secondaryActions: PageHeaderAction[] = hasContainers
-    ? [
-        {
-          label: isRestarting
-            ? "Restarting..."
-            : restartSuccess
-              ? "Restarted"
-              : "Restart",
-          disabled: isRestarting || !isRunning,
-          onClick: () => void handleRestartService(),
-        },
-        ...(!isRunning
-          ? [
-              {
-                label: "Start Service",
-                onClick: () => void handleToggleState(),
-              },
-            ]
-          : []),
-        ...(canManageMaintenanceLinks
-          ? [
-              {
-                label: "Maintenance Links",
-                onClick: () => setShowMaintenanceLinks(true),
-              },
-            ]
-          : []),
-        // A database has no web route to close.
-        ...(!service.databaseType || service.maintenanceMode
-          ? [
-              {
-                label: service.maintenanceMode
-                  ? "End Maintenance"
-                  : "Start Maintenance",
-                disabled: isSwitchingMaintenance,
-                onClick: () => void handleToggleMaintenance(),
-              },
-            ]
-          : []),
-      ]
-    : []
-  const stopAction: PageHeaderAction | undefined =
-    hasContainers && isRunning
-      ? {
-          label: "Stop Service",
-          onClick: () => void handleToggleState(),
-          destructive: true,
-          separatorBefore: true,
-        }
-      : undefined
-  const actions = stopAction
-    ? [...secondaryActions, stopAction]
-    : secondaryActions
+  const actions: PageHeaderAction[] = []
+  if (hasContainers && canManageMaintenanceLinks) {
+    actions.push({
+      label: "Maintenance Links",
+      onClick: () => setShowMaintenanceLinks(true),
+    })
+  }
+  if (hasContainers && (!service.databaseType || service.maintenanceMode)) {
+    actions.push({
+      label: service.maintenanceMode ? "End Maintenance" : "Start Maintenance",
+      disabled: isSwitchingMaintenance,
+      onClick: () => void handleToggleMaintenance(),
+    })
+  }
+  if (hasContainers && isRunning) {
+    actions.push({
+      label: "Stop Service",
+      onClick: () => void handleToggleState(),
+      destructive: true,
+      separatorBefore: actions.length > 0,
+    })
+  }
 
   const typeLabel =
     service.type === SERVICE_TYPE.DOCKERFILE
@@ -474,29 +443,24 @@ export function ServiceDetailView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-          {secondaryActions.length > 0 && (
-            <div className="hidden flex-wrap items-center gap-1 sm:flex">
-              {secondaryActions.map((action) => (
-                <Button
-                  key={action.label}
-                  type="button"
-                  variant="ghost"
-                  disabled={action.disabled}
-                  onClick={action.onClick}
-                >
-                  {action.label}
-                </Button>
-              ))}
-            </div>
-          )}
-          {stopAction && (
+          {hasContainers && (
             <Button
               type="button"
-              variant="destructive"
-              onClick={stopAction.onClick}
-              className="max-sm:hidden"
+              variant="outline"
+              disabled={isRestarting}
+              onClick={
+                isRunning
+                  ? () => void handleRestartService()
+                  : () => void handleToggleState()
+              }
             >
-              {stopAction.label}
+              {isRunning
+                ? isRestarting
+                  ? "Restarting..."
+                  : restartSuccess
+                    ? "Restarted"
+                    : "Restart"
+                : "Start Service"}
             </Button>
           )}
 
@@ -513,9 +477,7 @@ export function ServiceDetailView({
                 : "Deploy Now"}
           </Button>
 
-          {actions.length > 0 && (
-            <ActionsMenu actions={actions} className="sm:hidden" />
-          )}
+          {actions.length > 0 && <ActionsMenu actions={actions} />}
         </div>
       </header>
 

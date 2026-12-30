@@ -112,7 +112,7 @@ test("distinguishes a DNS mismatch from a recorded proxy address in rate limit s
     await page.goto(url)
     await page.getByRole("button", { name: "Service Settings" }).click()
     await page
-      .getByRole("button", { name: /Domains & Routing/ })
+      .getByRole("button", { name: /Domains & Ports/ })
       .first()
       .click()
     const panel = page.locator("form", {

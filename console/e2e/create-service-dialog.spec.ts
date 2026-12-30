@@ -169,9 +169,7 @@ test.describe("Create Service dialog", () => {
     await page.goto(
       `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
     )
-    await expect(
-      page.getByRole("button", { name: "Stop Service" })
-    ).toBeVisible()
+    await expect(page.getByRole("button", { name: "Restart" })).toBeVisible()
     await expect(page.getByText(/^Target Node: /)).toBeVisible()
     await expect(
       page.getByRole("combobox", { name: "Target node" })

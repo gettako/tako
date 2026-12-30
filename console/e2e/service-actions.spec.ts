@@ -93,11 +93,16 @@ async function mockServer(page: Page, status = "running") {
 
 const servicePage = `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
 
+async function chooseServiceAction(page: Page, name: string) {
+  await page.getByRole("button", { name: "More actions" }).click()
+  await page.getByRole("menuitem", { name, exact: true }).click()
+}
+
 async function openDomains(page: Page) {
   await page.goto(servicePage)
   await page.getByRole("button", { name: "Service Settings" }).click()
   await page
-    .getByRole("button", { name: /Domains & Routing/ })
+    .getByRole("button", { name: /Domains & Ports/ })
     .first()
     .click()
 }
@@ -174,12 +179,21 @@ for (const [status, button, error] of [
     const state = await mockServer(page, status)
     state.failure = { error, status }
     await page.goto(servicePage)
-    await page.getByRole("button", { name: button, exact: true }).click()
+    if (button === "Stop Service") {
+      await chooseServiceAction(page, button)
+    } else {
+      await page.getByRole("button", { name: button, exact: true }).click()
+    }
 
     await expect(page.getByRole("alert").getByText(error)).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: button, exact: true })
-    ).toBeVisible()
+    if (button === "Stop Service") {
+      await page.getByRole("button", { name: "More actions" }).click()
+      await expect(page.getByRole("menuitem", { name: button })).toBeVisible()
+    } else {
+      await expect(
+        page.getByRole("button", { name: button, exact: true })
+      ).toBeVisible()
+    }
   })
 }
 
@@ -192,7 +206,7 @@ test("a stop that worked only halfway shows the real status", async ({
     "The service is stopped, but its routes are still there: offline"
   state.failure = { error, status: "stopped" }
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Stop Service" }).click()
+  await chooseServiceAction(page, "Stop Service")
   await expect(page.getByRole("alert").getByText(error)).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Start Service" })
@@ -217,33 +231,41 @@ test("a refused restart from the node page shows the reason", async ({
   ).toBeVisible()
 })
 
-test("the service header separates stop from routine actions", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await mockServer(page)
-  await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  const header = page.locator("header").filter({ hasText: MOCK_SERVICE.name })
-  const box = async (name: string) => {
-    const button = header.getByRole("button", { name, exact: true })
-    await expect(button).toBeVisible()
-    return (await button.boundingBox())!
-  }
-  const restart = await box("Restart")
-  const maintenance = await box("Start Maintenance")
-  const stop = await box("Stop Service")
-  const deploy = await box("Deploy Now")
-  expect(stop.x - maintenance.x - maintenance.width).toBeGreaterThan(
-    maintenance.x - restart.x - restart.width
-  )
-  expect(deploy.x).toBeGreaterThan(stop.x + stop.width)
-  await expect(
-    header.getByRole("button", { name: "Stop Service" })
-  ).toHaveClass(/text-destructive/)
-  await expect(header.getByRole("button", { name: "Deploy Now" })).toHaveClass(
-    /bg-primary/
-  )
-})
+for (const { width, height } of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`the service header and tabs at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await mockServer(page)
+    await page.goto(servicePage)
+    const header = page.locator("header").filter({ hasText: MOCK_SERVICE.name })
+    await expect(header.getByRole("button", { name: "Restart" })).toBeVisible()
+    const deploy = header.getByRole("button", { name: "Deploy Now" })
+    await expect(deploy).toBeVisible()
+    await expect(deploy).toHaveClass(/bg-primary/)
+    await expect(
+      header.getByRole("button", { name: /Start Maintenance|Stop Service/ })
+    ).toHaveCount(0)
+
+    const tabs = page.getByRole("navigation", { name: "Service sections" })
+    await expect(tabs.getByRole("button").nth(0)).toHaveText("Overview")
+    await expect(tabs.getByRole("button").nth(1)).toHaveText("Deployments")
+    await expect(tabs.getByRole("button").nth(2)).toHaveText("Logs")
+    await expect(tabs.getByRole("button").last()).toHaveText("Service Settings")
+
+    await header.getByRole("button", { name: "More actions" }).click()
+    const menu = page.getByRole("menu")
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Start Maintenance",
+      "Stop Service",
+    ])
+    await expect(menu.getByRole("separator")).toHaveCount(1)
+    await expect(menu.getByRole("menuitem").last()).toHaveClass(
+      /text-destructive/
+    )
+  })
+}
 
 // #420: maintenance showed as stopped, and nothing in the console could end it.
 test("maintenance has its own state and can be ended", async ({ page }) => {
@@ -253,7 +275,7 @@ test("maintenance has its own state and can be ended", async ({ page }) => {
   const button = (name: string) =>
     header.getByRole("button", { name, exact: true })
 
-  await button("Start Maintenance").click()
+  await chooseServiceAction(page, "Start Maintenance")
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))
@@ -264,12 +286,12 @@ test("maintenance has its own state and can be ended", async ({ page }) => {
   // The containers still run, so they can be restarted and stopped.
   await button("Restart").click()
   await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
-  await button("Stop Service").click()
+  await chooseServiceAction(page, "Stop Service")
   await expect(header.getByText("stopped", { exact: true })).toBeVisible()
   await button("Start Service").click()
   await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
 
-  await button("End Maintenance").click()
+  await chooseServiceAction(page, "End Maintenance")
   await expect(header.getByText("running", { exact: true })).toBeVisible()
 })
 
@@ -302,15 +324,13 @@ test("an admin can create and revoke a maintenance link", async ({ page }) => {
     }
   )
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page
-    .getByRole("button", { name: "Start Maintenance", exact: true })
-    .click()
+  await chooseServiceAction(page, "Start Maintenance")
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))
     .getByRole("button", { name: "Start maintenance" })
     .click()
-  await page.getByRole("button", { name: "Maintenance Links" }).click()
+  await chooseServiceAction(page, "Maintenance Links")
   const dialog = page.getByRole("dialog", { name: "Maintenance links" })
   await expect(dialog.getByText("No active links.")).toBeVisible()
   await dialog.getByRole("button", { name: "Create link" }).click()

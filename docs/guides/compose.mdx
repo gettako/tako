@@ -50,7 +50,7 @@ volumes:
   db-data:
 ```
 
-Set `DB_PASSWORD` under **Service Settings → Environment Variables**. The `app`
+Set `DB_PASSWORD` under **Service Settings → Environment & Volumes**. The `app`
 container reaches the database as `db`, because containers of one stack find
 each other by the name of their service.
 
@@ -58,7 +58,7 @@ each other by the name of their service.
 
 A domain needs to know which container it is for:
 
-1. Open **Service Settings → Domains & Routing → Add Domain**.
+1. Open **Service Settings → Domains & Ports → Add Domain**.
 2. Choose the **Target Container**, such as `app`, and the **Target Port**, such
    as `3000`.
 
