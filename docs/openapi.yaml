@@ -1428,6 +1428,10 @@ paths:
                 additionalProperties: true
         services:
           $ref: "#/components/schemas/ServiceChange"
+        alerts:
+          type: object
+          properties: {}
+          description: The alerts that are firing changed.
         changed:
           type: object
           properties: {}
@@ -6444,9 +6448,15 @@ paths:
               schema:
                 type: object
                 required:
+                  - firing
                   - rules
                   - deliveryFailures
                 properties:
+                  firing:
+                    type: array
+                    description: What is wrong now, the newest first
+                    items:
+                      $ref: "#/components/schemas/FiringAlert"
                   rules:
                     type: array
                     items:
@@ -6500,9 +6510,15 @@ paths:
               schema:
                 type: object
                 required:
+                  - firing
                   - rules
                   - deliveryFailures
                 properties:
+                  firing:
+                    type: array
+                    description: What is wrong now, the newest first
+                    items:
+                      $ref: "#/components/schemas/FiringAlert"
                   rules:
                     type: array
                     items:
@@ -8612,6 +8628,30 @@ components:
       required:
         - id
         - enabled
+    FiringAlert:
+      type: object
+      required:
+        - rule
+        - name
+      properties:
+        rule:
+          type: string
+          description: The ID of an alert rule, or `certificate` for one that is within 14 days of its end and not renewed
+        name:
+          type: string
+          description: The node, service or domain it is about
+        since:
+          type: string
+          format: date-time
+        nodeId:
+          type: string
+        serviceId:
+          type: string
+        projectId:
+          type: string
+        database:
+          type: boolean
+          description: Whether a backup alert is about the database rather than the volumes of the service
     AlertRuleStatus:
       type: object
       required:

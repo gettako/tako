@@ -16,6 +16,7 @@ const (
 	EventDeploymentLog      EventType = "deployment.log"
 	EventAuditCreated       EventType = "audit.created"
 	EventServiceUpdated     EventType = "service.updated"
+	EventAlertsChanged      EventType = "alerts.changed"
 )
 
 // Event represents an event payload dispatched across the bus.

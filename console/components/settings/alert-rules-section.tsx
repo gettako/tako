@@ -14,18 +14,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAlerts, useSaveAlertRules } from "@/hooks/use-settings"
 import { formatRelativeTime } from "@/lib/adapters"
+import { ALERT_NAMES } from "@/lib/alerts"
 import type { ApiAlertRule, ApiAlertRuleStatus } from "@/lib/api"
-
-const RULE_NAMES: Record<ApiAlertRule["id"], string> = {
-  node_disk: "Node disk is full",
-  node_memory: "Node memory is full",
-  node_offline: "Node is offline",
-  service_down: "Service is down",
-  fugu_down: "Fugu does not protect",
-  domain_dns: "Domain points elsewhere",
-  backup_failed: "Backup failed",
-  backup_overdue: "Backup is overdue",
-}
 
 function NumberInput({
   label,
@@ -70,7 +60,7 @@ export function AlertRulesSection({
 }: {
   notificationsEnabled: boolean
 }) {
-  const { data, isPending } = useAlerts()
+  const { data, isPending } = useAlerts({ poll: true })
   const save = useSaveAlertRules()
   const [edits, setEdits] = React.useState<
     Partial<Record<ApiAlertRule["id"], Partial<ApiAlertRule>>>
@@ -104,7 +94,7 @@ export function AlertRulesSection({
 
       {!notificationsEnabled && (
         <p className="text-xs text-amber-700 dark:text-amber-500">
-          Notifications are off, so alerts are only shown here.
+          Notifications are off, so alerts are only shown in the console.
         </p>
       )}
       {data?.deliveryFailures.map((failure) => (
@@ -136,7 +126,7 @@ export function AlertRulesSection({
                   />
                   <span>
                     <span className="block text-xs font-semibold text-foreground">
-                      {RULE_NAMES[rule.id]}
+                      {ALERT_NAMES[rule.id]}
                     </span>
                     <span
                       className={
@@ -151,7 +141,7 @@ export function AlertRulesSection({
                 </label>
                 {rule.threshold !== undefined && (
                   <NumberInput
-                    label={`${RULE_NAMES[rule.id]}: threshold in percent`}
+                    label={`${ALERT_NAMES[rule.id]}: threshold in percent`}
                     unit="%"
                     max={100}
                     value={rule.threshold}
@@ -160,7 +150,7 @@ export function AlertRulesSection({
                 )}
                 {rule.minutes !== undefined && (
                   <NumberInput
-                    label={`${RULE_NAMES[rule.id]}: minutes before it fires`}
+                    label={`${ALERT_NAMES[rule.id]}: minutes before it fires`}
                     unit="minutes"
                     max={1440}
                     value={rule.minutes}

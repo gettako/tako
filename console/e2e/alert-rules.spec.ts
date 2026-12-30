@@ -7,6 +7,7 @@ test("changes alert rules and shows what fired and what was not delivered", asyn
 }) => {
   await mockApi(page, { authenticated: true })
   const alerts = {
+    firing: [],
     rules: [
       {
         id: "node_disk",

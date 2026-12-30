@@ -11,6 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
+- **A bell with what is wrong now.** It sits beside your avatar and lists the alerts that are firing: a node that is offline, a backup that failed, a certificate that is not renewed. Each one leads to the place to fix it, and disappears when it is over. (#601)
 - **A message when a domain stops pointing at its node.** Tako looks up the domains of your services every 5 minutes and tells you what the DNS says now, since when, and what to check, before the certificate fails to renew. It is a new rule under **Settings → Notifications**. (#587)
 
 ### Changed

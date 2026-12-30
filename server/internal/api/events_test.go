@@ -30,6 +30,7 @@ func TestEventStreams(t *testing.T) {
 		// #367: so that a console tab needs one stream, not two.
 		{"nodes", "snapshot", events.EventServiceUpdated, "services"},
 		{"services", "ready", events.EventServiceUpdated, "services"},
+		{"nodes", "snapshot", events.EventAlertsChanged, "alerts"},
 		// #428: other tabs learn of a change without polling.
 		{"nodes", "snapshot", events.EventAuditCreated, "changed"},
 	} {

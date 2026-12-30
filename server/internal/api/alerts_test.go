@@ -13,6 +13,8 @@ import (
 	"time"
 
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
+
+	"gettako.dev/tako/internal/events"
 )
 
 type alertRig struct {
@@ -127,6 +129,78 @@ func TestOfflineNodeFiresOnceForTheNode(t *testing.T) {
 	rig.expect(got, "Node alpha is offline") // no service alert, and no disk recovery
 	if !strings.Contains(got[0], "Services on it: 1") {
 		t.Fatalf("message = %q", got[0])
+	}
+}
+
+func TestFiringAlertsLeadToTheirPlace(t *testing.T) {
+	rig := newAlertRig(t)
+	firing := func() string {
+		t.Helper()
+		var res struct{ Firing []FiringAlert }
+		if err := json.Unmarshal(rig.request("GET", "/alerts", "").Body.Bytes(), &res); err != nil || res.Firing == nil {
+			t.Fatalf("%+v %v", res, err)
+		}
+		var out []string
+		for _, a := range res.Firing {
+			if (a.Since == "") != (a.Rule == ruleCertificate) {
+				t.Errorf("since = %+v", a)
+			}
+			if a.Database != (a.Rule == ruleBackupFailed) {
+				t.Errorf("database = %+v", a)
+			}
+			out = append(out, strings.Join([]string{a.Rule, a.Name, a.NodeID, a.ServiceID, a.ProjectID}, "|"))
+		}
+		slices.Sort(out)
+		return strings.Join(out, " ")
+	}
+	if got := firing(); got != "" {
+		t.Errorf("nothing is wrong, got %s", got)
+	}
+	rig.disk(91)
+	rig.run(6)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES ('s', 'p', 'n1', 'shop', 'shop', 'maintenance')`)
+	rig.exec(`INSERT INTO service_domains (id, service_id, domain, ssl, port, path) VALUES ('d', 's', 'shop.test', 1, 80, '/')`)
+	rig.exec(`INSERT INTO domain_certificates (domain, service_id, not_before, not_after, checked_at) VALUES ('shop.test', 's', ?, ?, 'x')`,
+		time.Now().AddDate(0, 0, -85).UTC().Format(time.RFC3339), time.Now().AddDate(0, 0, 5).UTC().Format(time.RFC3339))
+	for rule, target := range map[string]string{ruleDomainDNS: "s shop.test", ruleBackupFailed: "database:s", ruleBackupOverdue: "snapshot"} {
+		rig.exec(`INSERT INTO alert_states (rule, target, target_name, firing, since) VALUES (?, ?, 'x', 1, ?)`, rule, target, time.Now().UTC().Format(time.RFC3339))
+	}
+	if got, want := firing(), "backup_failed|x||s|p backup_overdue|x||| certificate|shop.test||s|p domain_dns|x||s|p node_disk|alpha|n1||"; got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+func TestConsolesHearOfAChangeInAlerts(t *testing.T) {
+	rig := newAlertRig(t)
+	sub := rig.orch.Bus().Subscribe()
+	defer rig.orch.Bus().Unsubscribe(sub)
+	var known []FiringAlert
+	heard := func() (n int) {
+		known = announceAlerts(t.Context(), rig.orch, known)
+		for {
+			select {
+			case ev := <-sub:
+				if ev.Type == events.EventAlertsChanged {
+					n++
+				}
+			default:
+				return n
+			}
+		}
+	}
+	if n := heard(); n != 0 {
+		t.Errorf("nothing fires, heard %d", n)
+	}
+	rig.disk(91)
+	rig.run(6)
+	if first, second := heard(), heard(); first != 1 || second != 0 {
+		t.Errorf("fires: heard %d, then %d", first, second)
+	}
+	rig.disk(50)
+	rig.run(6)
+	if n := heard(); n != 1 {
+		t.Errorf("over: heard %d", n)
 	}
 }
 

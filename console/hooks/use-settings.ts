@@ -347,11 +347,12 @@ export function useOtaRun() {
   }
 }
 
-export function useAlerts() {
+/** The server says when other alerts fire. Failed deliveries are only read by polling. */
+export function useAlerts({ poll = false } = {}) {
   return useQuery({
     queryKey: settingsKeys.alerts(),
     queryFn: () => getAlerts(),
-    refetchInterval: 60_000,
+    refetchInterval: poll && 60_000,
   })
 }
 
