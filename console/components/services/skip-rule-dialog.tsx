@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ShieldSlashIcon } from "@phosphor-icons/react"
 
+import { AttackLabel } from "@/components/fugu/attack-label"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -134,7 +135,7 @@ export function SkipRuleDialog({
                   }
                 />
                 <span className="min-w-0">
-                  {describeRule(rule.name)}{" "}
+                  <AttackLabel label={describeRule(rule.name)} />{" "}
                   <span className="font-mono text-muted-foreground">
                     {rule.name}
                   </span>

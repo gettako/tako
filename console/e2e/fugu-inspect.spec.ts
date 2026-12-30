@@ -41,9 +41,12 @@ test("a caught request can be inspected, with its repeats", async ({
     engineMs: seq,
     groupId: "01TEST1",
     rules: [
+      { name: "crowdsecurity/vpatch-CVE-2025-55182", variables: [] },
       { name: "native_rule:942100", variables: ["ARGS.id"] },
       { name: "native_rule:942190", variables: ["ARGS.id"] },
       { name: "native_rule:932100", variables: ["ARGS.id"] },
+      { name: "native_rule:941100", variables: ["ARGS.id"] },
+      { name: "crowdsecurity/vpatch-env-access", variables: [] },
     ],
   })
   await page.route("**/api/v1/fugu/hours*", (route) =>
@@ -74,7 +77,7 @@ test("a caught request can be inspected, with its repeats", async ({
   ).toBeVisible()
   for (const cell of [
     "Blocked",
-    "SQL injection +1 more",
+    "CVE-2025-55182 +4 more",
     "60×",
     "GET /login?id=60%27%20OR%201=1&token=***",
     "192.0.2.7",
@@ -84,6 +87,14 @@ test("a caught request can be inspected, with its repeats", async ({
       page.getByRole("cell", { name: cell, exact: true })
     ).toBeVisible()
   }
+  const cveLink = page.getByRole("link", {
+    name: "CVE-2025-55182",
+    exact: true,
+  })
+  await expect(cveLink).toHaveAttribute(
+    "href",
+    "https://www.cve.org/CVERecord?id=CVE-2025-55182"
+  )
   // The number of the rule and the full address are one step away.
   await expect(page.getByText("native_rule:942100")).toHaveCount(0)
   await expect(
@@ -96,7 +107,9 @@ test("a caught request can be inspected, with its repeats", async ({
   for (const text of [
     "shop.example.com/login?id=60' OR 1=1&token=***",
     "native_rule:942100, ARGS.id",
-    "Running commands",
+    "SQLi",
+    "RCE",
+    "XSS",
     "sqlmap/1.9",
     "60 ms",
     "01TEST60",
@@ -104,6 +117,13 @@ test("a caught request can be inspected, with its repeats", async ({
   ]) {
     await expect(dialog.getByText(text, { exact: true })).toBeVisible()
   }
+  await expect(
+    dialog.getByRole("link", { name: "CVE-2025-55182" })
+  ).toHaveAttribute("href", "https://www.cve.org/CVERecord?id=CVE-2025-55182")
+  await dialog.getByText("Virtual patch", { exact: true }).focus()
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "A rule for a known vulnerability in a specific application."
+  )
   // The repeats are there one by one, also those on the next page.
   for (let i = 0; i < 50; i++) {
     await dialog.getByRole("button", { name: "Older" }).click()

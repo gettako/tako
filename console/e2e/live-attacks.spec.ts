@@ -117,7 +117,7 @@ test("the live log marks attacks, and a click shows what Fugu found", async ({
     .click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toContainText("Loading...")
-  await expect(dialog).toContainText("SQL injection")
+  await expect(dialog).toContainText("SQLi")
 })
 
 test("only attacks pulse red on the map", async ({ page }) => {

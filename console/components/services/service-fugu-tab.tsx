@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
+import { AttackLabel } from "@/components/fugu/attack-label"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
@@ -414,7 +415,7 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
           >
             <div className="min-w-0 text-xs wrap-anywhere">
               <p className="text-foreground">
-                {describeRule(exclusion.rule)}{" "}
+                <AttackLabel label={describeRule(exclusion.rule)} />{" "}
                 <span className="font-mono text-muted-foreground">
                   {exclusion.rule}
                 </span>
