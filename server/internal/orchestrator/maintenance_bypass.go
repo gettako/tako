@@ -2,7 +2,10 @@ package orchestrator
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -68,7 +71,7 @@ func (o *Orchestrator) CreateMaintenanceBypass(ctx context.Context, srv db.Servi
 	if err := security.CheckKey(); err != nil {
 		return link, err
 	}
-	if err := o.requireAgentAction(ctx, srv.NodeID, "maintenance-bypass-probe", "offer a maintenance preview"); err != nil {
+	if err := o.requireAgentAction(ctx, srv.NodeID, "maintenance-bypass-path-probe", "offer a maintenance preview"); err != nil {
 		return link, err
 	}
 	if err := o.SyncServiceRoutes(ctx, srv.ID); err != nil {
@@ -82,11 +85,16 @@ func (o *Orchestrator) CreateMaintenanceBypass(ctx context.Context, srv db.Servi
 		ID: randomHex(16), Domain: strings.ToLower(domain.Domain),
 		ExpiresAt: now.Add(maintenanceBypassLifetime).Truncate(time.Second).UTC(),
 	}
-	result, err := o.db.ExecContext(ctx, `INSERT INTO maintenance_bypass_links (id, service_id, domain_id, expires_at)
-		SELECT ?, s.id, d.id, ? FROM services s JOIN service_domains d ON d.service_id = s.id
+	random := make([]byte, 16)
+	if _, err := rand.Read(random); err != nil {
+		return MaintenanceBypass{}, err
+	}
+	token := base64.RawURLEncoding.EncodeToString(random)
+	result, err := o.db.ExecContext(ctx, `INSERT INTO maintenance_bypass_links (id, service_id, domain_id, expires_at, token_hash)
+		SELECT ?, s.id, d.id, ?, ? FROM services s JOIN service_domains d ON d.service_id = s.id
 		WHERE s.id = ? AND s.maintenance_mode <> 0 AND s.status <> 'stopped'
 		AND s.node_id = ? AND d.id = ? AND d.domain = ? AND d.ssl <> 0`,
-		link.ID, link.ExpiresAt.Unix(), srv.ID, srv.NodeID, domain.ID, domain.Domain)
+		link.ID, link.ExpiresAt.Unix(), maintenanceTokenHash(token), srv.ID, srv.NodeID, domain.ID, domain.Domain)
 	if err != nil {
 		return MaintenanceBypass{}, err
 	}
@@ -101,12 +109,12 @@ func (o *Orchestrator) CreateMaintenanceBypass(ctx context.Context, srv db.Servi
 		_, cleanupErr := o.db.ExecContext(context.WithoutCancel(ctx), "DELETE FROM maintenance_bypass_links WHERE id = ?", link.ID)
 		return MaintenanceBypass{}, errors.Join(err, cleanupErr)
 	}
-	entry := url.URL{Scheme: "https", Host: link.Domain, Path: "/"}
+	entry := url.URL{Scheme: "https", Host: link.Domain}
 	if route, ok := pathRouteOf(domain, IsCompose(srv) || strings.TrimSpace(srv.ComposeFile) != ""); ok {
-		entry.Path = route.Path
+		entry.Path = strings.TrimRight(route.Path, "/")
 	}
-	entry.RawQuery = "tako-maintenance=1"
-	entry.Fragment = "tako-maintenance=" + security.SignMaintenanceAccess("link", link.ID, srv.ID, link.Domain)
+	entry.Path += "/.tako/bypass"
+	entry.Fragment = token
 	link.URL = entry.String()
 	return link, nil
 }
@@ -123,21 +131,29 @@ func (o *Orchestrator) RevokeMaintenanceBypass(ctx context.Context, srv db.Servi
 	return o.auditMaintenanceBypass(ctx, "revoke_maintenance_bypass", srv.ID, srv.Name, link, domain)
 }
 
+func maintenanceTokenHash(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+// CheckMaintenanceBypass takes the token of a link when it is redeemed, and the signed cookie after
+// that. Links of before token_hash carry a signature too.
 func (o *Orchestrator) CheckMaintenanceBypass(ctx context.Context, node, slug, host, token string, redeem bool) (cookie string, expires int64, err error) {
-	id, signature, ok := strings.Cut(token, ".")
-	if !ok || len(id) != 32 || len(signature) != 43 {
-		return "", 0, nil
-	}
-	if _, err := hex.DecodeString(id); err != nil {
-		return "", 0, nil
+	id, _, signed := strings.Cut(token, ".")
+	column, value := "id", id
+	if !signed {
+		if !redeem {
+			return "", 0, nil
+		}
+		column, value = "token_hash", maintenanceTokenHash(token)
 	}
 	var service, name string
-	err = o.db.QueryRowContext(ctx, `SELECT l.service_id, s.name, l.expires_at
+	err = o.db.QueryRowContext(ctx, `SELECT l.id, l.service_id, s.name, l.expires_at
 		FROM maintenance_bypass_links l JOIN services s ON s.id = l.service_id
 		JOIN service_domains d ON d.id = l.domain_id AND d.service_id = s.id
-		WHERE l.id = ? AND s.node_id = ? AND s.slug = ? AND lower(d.domain) = ? AND d.ssl <> 0
+		WHERE l.`+column+` = ? AND s.node_id = ? AND s.slug = ? AND lower(d.domain) = ? AND d.ssl <> 0
 		AND s.maintenance_mode <> 0 AND s.status <> 'stopped' AND l.expires_at > ?`,
-		id, node, slug, host, time.Now().Unix()).Scan(&service, &name, &expires)
+		value, node, slug, host, time.Now().Unix()).Scan(&id, &service, &name, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", 0, nil
 	}
@@ -148,7 +164,7 @@ func (o *Orchestrator) CheckMaintenanceBypass(ctx context.Context, node, slug, h
 	if redeem {
 		kind = "link"
 	}
-	if !security.VerifyMaintenanceAccess(kind, token, service, host) {
+	if signed && !security.VerifyMaintenanceAccess(kind, token, service, host) {
 		return "", 0, nil
 	}
 	if redeem {

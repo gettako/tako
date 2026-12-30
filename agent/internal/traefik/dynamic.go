@@ -270,6 +270,8 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 				b.WriteString(fmt.Sprintf("          path: \"%s\"\n", cfg.HealthCheckPath))
 				b.WriteString(fmt.Sprintf("          interval: \"%ds\"\n", interval))
 				b.WriteString(fmt.Sprintf("          timeout: \"%ds\"\n", timeout))
+				// A redirect may lead to the public address, which answers 503 during maintenance.
+				b.WriteString("          followRedirects: false\n")
 			}
 			b.WriteString("        servers:\n")
 			for _, h := range backendHosts(cfg, containerHost) {
