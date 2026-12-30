@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
+## [0.8.0] - 2026-12-30
+
 ### Added
 
 - **Rotate the internal CA from Nodes.** Updated agents reconnect with new certificates. Tako shows which nodes are still waiting before the old CA can be retired. (#545)
@@ -35,9 +37,18 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Alerts and deployment results to any URL.** A new webhook channel posts JSON, signed when you set a secret, with the same retries and test button as the other channels. (#542)
 - **Restore a database backup from the console.** The backup settings of a service list its backups. **Restore** loads one into the same service, after naming the database it overwrites, or into a new copy of the service. A backup that is damaged or of another engine is refused before anything is written, and a failed restore says what state the data is in. Nodes need the new agent. (#546)
 
+### Changed
+
+- **The service page is decluttered.** Deploy and Restart stay in the header; Maintenance and Stop move into the header menu, Stop last and marked destructive. Tabs that do not apply to a service kind are hidden, related settings share a section, and the tab order follows how often each is opened. (#591)
+- **CA rotation lives in the Nodes menu.** It is a rare, consequential action, so it no longer sits next to the daily node actions. (#580)
+- **Toggling the Traefik access log shows a restart, not a failure.** While Traefik restarts to apply the change, the console shows the node as restarting and recovers on its own, instead of reporting it not reachable. (#579)
+- **The console wears the new slate and rust logo**, with matching colors, consistent dialog, badge and phone layouts, and consistent corner radii on the avatar menu and the danger panel. (#581)
+- **The documentation was rewritten** to cover every feature of the console, with measured resource usage for Tako alone and with Fugu in its Standard and Strict profiles, the v1 compatibility policy, and CrowdSec attribution on the Fugu page. The Fugu profile descriptions now say plainly what Standard does not stop and what Strict refuses. (#574)
+
 ### Fixed
 
 - **A Compose service created through the API with the type `docker_compose` deploys its Compose file.** The API reference named that type, but the server did not know it: it built the `Dockerfile` of the repository, or read it as the Compose file and failed. Services that were created this way work from their next deploy. The reference now lists the types the server knows. (#551)
+- **A failed health probe shows as an error**, not as a neutral state.
 
 ## [0.7.0] - 2026-12-28
 
