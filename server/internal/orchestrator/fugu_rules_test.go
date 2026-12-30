@@ -1,0 +1,210 @@
+package orchestrator
+
+import (
+	"context"
+	"encoding/json"
+	"net/netip"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+func fuguIP(is string, not bool, value string) FuguCondition {
+	return FuguCondition{Field: "ip", Is: is, Not: not, Value: value}
+}
+
+func fuguTestRule(name, action string, conditions ...FuguCondition) FuguRuleChange {
+	return FuguRuleChange{FuguRule: FuguRule{Name: name, Action: action, Enabled: true, Any: [][]FuguCondition{conditions}}}
+}
+
+func TestRulesReachTheirNodesInOrder(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	const own = "203.0.113.50"
+	r.set("block", nil)
+	for _, node := range []string{"a", "b"} {
+		r.install(node)
+		r.settle(node)
+		if p := r.policy(node); strings.Contains(p, "rules") {
+			t.Errorf("an older Fugu refuses %s", p)
+		}
+	}
+	save := func(in FuguRuleChange) string {
+		t.Helper()
+		id, found, err := r.orch.SaveFuguRule(ctx, in, own)
+		if err != nil || !found {
+			t.Fatalf("%s: %v %v", in.Name, found, err)
+		}
+		return id
+	}
+	names := func() (out []string) {
+		t.Helper()
+		list, err := r.orch.FuguRules(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, rule := range list {
+			out = append(out, rule.Name)
+		}
+		return out
+	}
+	policy := func(node string) (p fuguPolicy) {
+		t.Helper()
+		if err := r.orch.SyncAllFugu(ctx); err != nil {
+			t.Fatal(err)
+		}
+		r.settle(node)
+		if err := json.Unmarshal([]byte(r.policy(node)), &p); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	hour, first := 60, 0
+	scanner := fuguTestRule("Scanners", "deny", FuguCondition{Field: "user_agent", Is: "contains", Value: " sqlmap "})
+	scanner.ServiceID = "s"
+	save(scanner)
+	ban := fuguTestRule("Network", "deny", fuguIP("in", false, "203.0.113.9/24"))
+	ban.Minutes = &hour
+	if _, _, err := r.orch.SaveFuguRule(ctx, ban, own); err == nil || !strings.Contains(err.Error(), "your own address") {
+		t.Fatal(err)
+	}
+	office := fuguTestRule("Office", "watch", fuguIP("equal", false, own))
+	office.Any = append(office.Any, []FuguCondition{fuguIP("in", false, " 2001:db8::5/64 ")})
+	office.Position = &first
+	officeID := save(office)
+	banID := save(ban)
+	if got := names(); !slices.Equal(got, []string{"Office", "Scanners", "Network"}) {
+		t.Fatal(got)
+	}
+
+	a, b := policy("a"), policy("b")
+	if len(a.Rules) != 3 || len(b.Rules) != 2 {
+		t.Fatalf("a has %+v, b %+v", a.Rules, b.Rules)
+	}
+	if got := a.Rules[0]; got.Action != "watch" || got.Service != "" || got.Any[0][0].Is != "in" || got.Any[0][0].Values[0] != own+"/32" || got.Any[1][0].Values[0] != "2001:db8::/64" {
+		t.Errorf("office: %+v", got)
+	}
+	if got := a.Rules[1]; got.Service != "web" || !slices.Equal(got.Any[0][0].Values, []string{"sqlmap"}) {
+		t.Errorf("scanners: %+v", got)
+	}
+	left := time.Until(time.Unix(a.Rules[2].Until, 0))
+	if got := a.Rules[2]; got.Any[0][0].Values[0] != "203.0.113.0/24" || left < 59*time.Minute || left > 61*time.Minute {
+		t.Errorf("network: %+v", got)
+	}
+
+	// Without minutes the end stays, and without a position the place.
+	ban.ID, ban.Minutes, ban.Name = banID, nil, "Renamed"
+	save(ban)
+	if p := policy("a"); p.Rules[2].Until != a.Rules[2].Until {
+		t.Error("the end moved")
+	}
+	ban.Minutes, ban.Position = &first, &first
+	ban.Enabled = false
+	save(ban)
+	if got := names(); !slices.Equal(got, []string{"Renamed", "Office", "Scanners"}) {
+		t.Error(got)
+	}
+	if p := policy("a"); len(p.Rules) != 2 {
+		t.Errorf("one that is off was sent: %+v", p.Rules)
+	}
+	ban.Enabled = true
+	if _, _, err := r.orch.SaveFuguRule(ctx, ban, own); err == nil {
+		t.Error("switched on before the rule that lets me in")
+	}
+
+	for _, want := range []bool{true, false} {
+		if ok, err := r.orch.RemoveFuguRule(ctx, officeID); ok != want || err != nil {
+			t.Error(ok, err)
+		}
+	}
+	if _, found, err := r.orch.SaveFuguRule(ctx, FuguRuleChange{FuguRule: FuguRule{ID: "gone", Name: "x", Action: "allow", Any: [][]FuguCondition{{fuguIP("in", false, own)}}}}, own); found || err != nil {
+		t.Error(found, err)
+	}
+	r.exec(`UPDATE fugu_rules SET enabled = 1, until = 1 WHERE name = 'Renamed'`)
+	if got, p := names(), policy("a"); !slices.Equal(got, []string{"Scanners"}) || len(p.Rules) != 1 {
+		t.Errorf("after the end: %v, %+v", got, p.Rules)
+	}
+	r.exec(`DELETE FROM services WHERE id = 's'`)
+	if got := names(); len(got) != 0 {
+		t.Errorf("the rule outlived its service: %v", got)
+	}
+}
+
+func TestARuleMustNotShutOutItsOwner(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	const own = "203.0.113.50"
+	r.exec(`UPDATE nodes SET public_ip = '198.51.100.20' WHERE id = 'b'`)
+	refused := func(in FuguRuleChange, why string) {
+		t.Helper()
+		if _, _, err := r.orch.SaveFuguRule(ctx, in, own); err == nil || !strings.Contains(err.Error(), why) {
+			t.Errorf("%+v = %v, want %q", in.Any, err, why)
+		}
+	}
+	refused(fuguTestRule("x", "deny", fuguIP("equal", false, "::ffff:"+own)), "IPv4")
+	refused(fuguTestRule("x", "deny", fuguIP("equal", false, own)), "your own address")
+	refused(fuguTestRule("x", "deny", fuguIP("in", false, "0.0.0.0/0")), "your own address")
+	refused(fuguTestRule("x", "deny", fuguIP("in", true, "192.0.2.0/24")), "your own address")
+	refused(fuguTestRule("x", "deny", fuguIP("in", false, "10.0.0.0/24")), "node alpha")
+	refused(fuguTestRule("x", "deny", fuguIP("equal", false, "198.51.100.20")), "node beta")
+
+	// Everybody but the office, for one service, or for one path.
+	only := fuguTestRule("x", "deny", fuguIP("in", true, "203.0.113.0/24"))
+	only.ServiceID = "s"
+	admin := fuguTestRule("x", "deny", fuguIP("in", true, "192.0.2.0/24"), FuguCondition{Field: "path", Is: "below", Value: "/admin"})
+	for _, in := range []FuguRuleChange{only, admin} {
+		if _, _, err := r.orch.SaveFuguRule(ctx, in, own); err != nil {
+			t.Error(err)
+		}
+	}
+	for _, bad := range []FuguRuleChange{
+		fuguTestRule("", "deny", fuguIP("in", false, "192.0.2.1")),
+		fuguTestRule("x", "drop", fuguIP("in", false, "192.0.2.1")),
+		fuguTestRule("x", "deny"),
+		fuguTestRule("x", "deny", fuguIP("in", false, "")),
+		fuguTestRule("x", "deny", fuguIP("in", false, " ")),
+		fuguTestRule("x", "deny", fuguIP("in", false, "example.com")),
+		fuguTestRule("x", "deny", fuguIP("equal", false, "192.0.2.0/24")),
+		fuguTestRule("x", "deny", fuguIP("group", false, "192.0.2.1")),
+		fuguTestRule("x", "deny", FuguCondition{Field: "country", Is: "equal", Value: "ID"}),
+		fuguTestRule("x", "deny", FuguCondition{Field: "method", Is: "contains", Value: "GE"}),
+		fuguTestRule("x", "deny", FuguCondition{Field: "user_agent", Is: "contains", Value: "ab"}),
+		{FuguRule: FuguRule{Name: "x", Action: "deny", Any: [][]FuguCondition{{fuguIP("in", false, "192.0.2.1")}, {}}}},
+		{FuguRule: FuguRule{Name: "x", Action: "deny", ServiceID: "gone", Any: [][]FuguCondition{{fuguIP("in", false, "192.0.2.1")}}}},
+	} {
+		refused(bad, "")
+	}
+	for _, path := range []string{"/", "//", "/..", "/a/../", "wp-admin", "/a/*", "/a?b", "/a#b", "/%2e", "/;a", `/\`} {
+		refused(fuguTestRule("x", "deny", FuguCondition{Field: "path", Is: "below", Value: path}), "must look like")
+	}
+	long := int(FuguMaxBan/time.Minute) + 1
+	for _, minutes := range []int{-1, long} {
+		in := fuguTestRule("x", "deny", fuguIP("in", false, "192.0.2.1"))
+		in.Minutes = &minutes
+		refused(in, "30 days")
+	}
+}
+
+func TestTheRuleThatDecidesAboutAnAddress(t *testing.T) {
+	group := func(c ...FuguCondition) []FuguCondition { return c }
+	rules := []FuguRule{
+		{ID: "off", Any: [][]FuguCondition{group(fuguIP("in", false, "0.0.0.0/0"))}},
+		{ID: "path", Enabled: true, Any: [][]FuguCondition{group(fuguIP("in", false, "0.0.0.0/0"), FuguCondition{Field: "path", Is: "equal", Value: "/"})}},
+		{ID: "home", Enabled: true, Any: [][]FuguCondition{group(fuguIP("in", false, "192.0.2.7/32"))}},
+		{ID: "shop", Enabled: true, ServiceID: "s", Any: [][]FuguCondition{group(fuguIP("in", false, "192.0.2.0/24"), fuguIP("in", true, "192.0.2.8/32")), group(fuguIP("in", false, "198.51.100.1/32"))}},
+	}
+	for address, want := range map[string]string{"192.0.2.7": "home", "192.0.2.8": "", "192.0.2.9": "shop", "198.51.100.1": "shop", "203.0.113.1": ""} {
+		got := ""
+		if r := fuguDecides(rules, "s", netip.MustParseAddr(address)); r != nil {
+			got = r.ID
+		}
+		if got != want {
+			t.Errorf("%s: %q, want %q", address, got, want)
+		}
+	}
+	if fuguDecides(rules, "other", netip.MustParseAddr("192.0.2.9")) != nil {
+		t.Error("another service")
+	}
+}

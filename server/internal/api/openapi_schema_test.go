@@ -57,7 +57,8 @@ var specResponses = map[string]any{
 	"FuguHour":                  orchestrator.FuguHour{},
 	"FuguBanned":                orchestrator.FuguBanned{},
 	"FuguChecks":                orchestrator.FuguChecks{},
-	"FuguNetwork":               orchestrator.FuguNetwork{},
+	"FuguRule":                  orchestrator.FuguRule{},
+	"FuguCondition":             orchestrator.FuguCondition{},
 	"FuguNode":                  orchestrator.FuguNode{},
 	"NodeDiagnostics":           NodeDiagnostics{},
 	"PortOwner":                 orchestrator.PortOwner{},
@@ -136,7 +137,7 @@ var specRequests = map[string]any{
 // CheckAnswers holds the answers among them against what the server sends.
 var specUntyped = []string{
 	"AddDomainRequest", "EnvVarInput", "ErrorResponse", "GitHubRepository", "ServiceMetricPoint", "SettingValue",
-	"ServiceChange", "SuccessResponse", "UpdateServiceRequest", "UserRole", "UserSummary",
+	"FuguRuleChange", "ServiceChange", "SuccessResponse", "UpdateServiceRequest", "UserRole", "UserSummary",
 }
 
 type schema = map[string]any

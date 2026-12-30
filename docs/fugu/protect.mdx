@@ -1,6 +1,6 @@
 ---
 title: "Protect a service"
-description: "Modes, rules, outages, bans and addresses that are never checked."
+description: "Modes, detection, outages, bans and your own rules."
 ---
 
 import FuguExperimental from "/snippets/fugu-experimental.mdx";
@@ -29,9 +29,9 @@ and for the web services of a Compose stack.
   <Step title="Choose Block">Once only attacks are left in the list.</Step>
 </Steps>
 
-## Rules
+## Detection
 
-| Rules        | Stops                                                                                                                                          |
+| Detection    | Stops                                                                                                                                          |
 | :----------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Standard** | Attacks on known holes in popular software. It makes few mistakes, but does **not** stop ordinary SQL injection or cross-site scripting        |
 | **Strict**   | Also those, with the [OWASP Core Rule Set](https://coreruleset.org/). It uses more memory and time, and takes more honest requests for attacks |
@@ -65,35 +65,45 @@ has left. **Lift** ends a ban early. A banned visitor gets `403` for every page,
 address is blocked for now". The page of a single blocked request says "This
 request was blocked" instead.
 
-## Addresses for all services
+## Your own rules
 
-**Fugu WAF → Addresses** has two lists that count on every service and node:
+**Fugu WAF → Rules** decides what comes in before bans and CrowdSec do. The first
+rule that matches a request counts, so the order matters. The **Fugu** tab of a
+service shows the rules that count for it.
 
-- **Always allowed:** never checked or refused, before every ban and every rule.
-  Add the address of your home or office first, so that no ban locks you out.
-- **Banned:** refused by every service in Block mode, for 1 hour to 30 days or
-  permanently.
+Choose **Add Rule**, then:
 
-Write one address, or a network such as `203.0.113.0/24`. The console shows how
-many addresses that is before you save it. To ban the sender of a request, open
-**Inspect** on it, then **Ban This Address**.
+1. **Allow** or **Deny**. An allowed request is not checked, unless you turn on
+   **Keep checking, and log attacks**.
+2. The position, the service, and how long the rule lasts.
+3. The conditions. All conditions in one box have to hold (AND). With **Add OR
+   Condition**, one of the boxes is enough.
 
-Tako refuses a ban that includes your own address, a node, or a proxy you
-trust, and says which one it is. A network that you allowed may lie inside one
-that you ban.
+| Match      | Operators                     | Example            |
+| :--------- | :---------------------------- | :----------------- |
+| Source IP  | Equals, in CIDR               | `203.0.113.0/24`   |
+| Path       | Equals, at or below, contains | `/wp-admin`        |
+| Host       | Equals, contains              | `shop.example.com` |
+| User agent | Contains, equals              | `sqlmap`           |
+| Method     | Equals                        | `TRACE`            |
 
-## Paths and user agents to refuse
+Each operator also has its opposite, such as **Not in CIDR**. For example, to keep
+`/admin` for your office: **Deny**, **Path** at or below `/admin`, AND **Source
+IP** not in CIDR `203.0.113.0/24`.
 
-Scanners ask for software you do not run. List such paths in the **Fugu** tab
-of a service, for example `/wp-admin` or `/.env`. Fugu refuses them, with
-everything below them, without asking CrowdSec, which saves CPU. Upper and lower
-case do not matter, and neither do disguises such as `/x/../wp-admin`.
+- **Put your own address first**, in a rule that allows it, so that no ban locks
+  you out. Tako does not save a rule that would refuse everything from your
+  own address, or from a node on all services.
+- **Disguises do not help.** A rule that denies `/wp-admin` also denies
+  `/WP-Admin` and `/x/../wp-admin`.
+- **Do not allow by user agent alone.** Anyone can send the same one.
+- Rules deny in Block mode only. In Monitor mode the request passes and is
+  listed as one that would be blocked.
+- A rule with nothing but **Source IP** is a ban. Its requests are not listed
+  under **Requests**, or a banned address could fill the list.
 
-User agents are refused by a part of their name, such as `sqlmap`. Anyone can
-send another name, so this stops only the careless.
-
-Both are for that service alone, count in Block mode, and are listed in Monitor
-mode as requests that would be blocked. They do not count towards a ban.
+To ban the sender of a request, open **Inspect** on it, then **Ban This
+Address**. That adds a rule for all services.
 
 ## While a change is applied
 
@@ -101,9 +111,3 @@ Between Standard and Strict, another CrowdSec container takes over. The old one
 checks requests until the new one is ready, which can take a minute or two. Both
 use memory during that time. Changes you save meanwhile wait and are applied
 together.
-
-## Addresses that are never checked
-
-List single addresses or networks, such as `203.0.113.7` or
-`198.51.100.0/24`. Their requests always pass, attacks included. Use it for
-your own systems, not for visitors.

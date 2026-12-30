@@ -11,7 +11,6 @@ import (
 	"maps"
 	"net/netip"
 	"os"
-	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -53,12 +52,7 @@ type FuguSettings struct {
 	FailClosed bool `json:"failClosed"`
 	// Ban is how long an address stays out after repeated attacks, such as 30m or 4h. Empty: never.
 	Ban        string          `json:"ban"`
-	Allow      []string        `json:"allow"`
 	Exclusions []FuguExclusion `json:"exclusions"`
-	// BlockPaths and BlockAgents are refused without asking CrowdSec: a path with all below it, and
-	// a part of a user agent.
-	BlockPaths  []string `json:"blockPaths"`
-	BlockAgents []string `json:"blockAgents"`
 }
 
 // FuguExclusion switches a rule off for a path, or for all below it when the path ends in /*.
@@ -94,24 +88,15 @@ func (s *FuguSettings) Check() error {
 			return errors.New("ban is too long")
 		}
 	}
-	allow := []string{}
-	for _, text := range s.Allow {
-		network, err := fuguNetwork(strings.TrimSpace(text))
-		if err != nil {
-			return err
-		}
-		allow = append(allow, network)
-	}
-	s.Allow = allow
 	if s.Exclusions == nil {
 		s.Exclusions = []FuguExclusion{}
 	}
 	for _, e := range s.Exclusions {
-		where := e.Path
-		if strings.HasSuffix(where, "/*") {
-			where = strings.TrimSuffix(where, "*")
+		path := e.Path
+		if strings.HasSuffix(path, "/*") {
+			path = strings.TrimSuffix(path, "*")
 		}
-		if !strings.HasPrefix(where, "/") || strings.ContainsAny(where, "*?#") {
+		if !strings.HasPrefix(path, "/") || strings.ContainsAny(path, "*?#") {
 			return fmt.Errorf("path %q must look like /notes or /notes/*", e.Path)
 		}
 		if !fuguRule.MatchString(e.Rule) {
@@ -121,28 +106,12 @@ func (s *FuguSettings) Check() error {
 			return fmt.Errorf("field %q must look like ARGS.content", e.Field)
 		}
 	}
-	paths := []string{}
-	for _, p := range s.BlockPaths {
-		p = strings.TrimSpace(p)
-		if !strings.HasPrefix(p, "/") || strings.ContainsAny(p, `*?#%;\`) || path.Clean(p) == "/" {
-			return fmt.Errorf("blocked path %q must look like /wp-admin", p)
-		}
-		paths = append(paths, p)
-	}
-	agents := []string{}
-	for _, a := range s.BlockAgents {
-		if a = strings.TrimSpace(a); len(a) < 3 {
-			return fmt.Errorf("blocked user agent %q must have at least 3 characters", a)
-		}
-		agents = append(agents, a)
-	}
-	s.BlockPaths, s.BlockAgents = paths, agents
 	return nil
 }
 
 // FuguSettings returns the settings of a service, and false when it never had any.
 func (o *Orchestrator) FuguSettings(ctx context.Context, serviceID string) (FuguSettings, bool, error) {
-	s := FuguSettings{Mode: "off", Profile: "standard", Allow: []string{}, Exclusions: []FuguExclusion{}, BlockPaths: []string{}, BlockAgents: []string{}}
+	s := FuguSettings{Mode: "off", Profile: "standard", Exclusions: []FuguExclusion{}}
 	var raw string
 	err := o.db.QueryRowContext(ctx, "SELECT settings FROM service_fugu WHERE service_id = ?", serviceID).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -446,25 +415,20 @@ type fuguPolicy struct {
 	TrustedProxies []string `json:"trusted_proxies,omitempty"`
 	// Branding is only sent when it is off, so that a Fugu from before it keeps accepting the policy.
 	Branding *bool `json:"branding,omitempty"`
-	// Allow and Bans are for all services, and only sent when there are any, for the same reason.
-	Allow    []string               `json:"allow,omitempty"`
-	Bans     []fuguNetworkBan       `json:"bans,omitempty"`
+	// Rules are only sent when there are any, for the same reason.
+	Rules    []fuguPolicyRule       `json:"rules,omitempty"`
 	Services map[string]fuguService `json:"services"`
 }
 
 type fuguService struct {
 	Mode       string          `json:"mode"`
 	Profile    string          `json:"profile"`
-	Allow      []string        `json:"allow,omitempty"`
 	Exclusions []FuguExclusion `json:"exclusions,omitempty"`
 	Ban        string          `json:"ban,omitempty"`
 	FailClosed bool            `json:"fail_closed,omitempty"`
-	// A Fugu from before these four keeps accepting the policy while there are none.
+	// A Fugu from before these two keeps accepting the policy while there are none.
 	Bans   []fuguShutOut `json:"bans,omitempty"`
 	Lifted []string      `json:"lifted,omitempty"`
-
-	BlockPaths  []string `json:"block_paths,omitempty"`
-	BlockAgents []string `json:"block_agents,omitempty"`
 }
 
 // fuguSync makes changes on one node follow each other.
@@ -602,13 +566,13 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 	}
 	req.Protection = map[string]bool{}
 	for slug, s := range services {
-		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed, BlockPaths: s.BlockPaths, BlockAgents: s.BlockAgents}
+		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
 		if s.Mode != "off" {
 			req.Protection[slug] = s.FailClosed
 			req.Strict = req.Strict || s.Profile == "strict"
 		}
 	}
-	if err := o.addFuguNetworks(ctx, &policy); err != nil {
+	if err := o.addFuguRules(ctx, nodeID, &policy); err != nil {
 		return err
 	}
 	if err := o.addFuguBans(ctx, services, policy); err != nil {
@@ -702,11 +666,14 @@ func (o *Orchestrator) fuguBeforeDeploy(ctx context.Context, srv db.Service) err
 	return o.syncFugu(ctx, srv.NodeID, true)
 }
 
+// fuguOnNode finds the services s of node ?1.
+const fuguOnNode = `(s.node_id = ?1 OR s.id IN (
+	SELECT service_id FROM deployments WHERE move_to = ?1 AND status IN ('queued', 'building', 'deploying')))`
+
 // fuguServices returns the settings of the services on a node, and of those that move there.
 func (o *Orchestrator) fuguServices(ctx context.Context, nodeID string) (map[string]FuguSettings, error) {
 	rows, err := o.db.QueryContext(ctx, `SELECT s.slug, f.settings FROM services s JOIN service_fugu f ON f.service_id = s.id
-		WHERE s.node_id = ?1 OR s.id IN (
-			SELECT service_id FROM deployments WHERE move_to = ?1 AND status IN ('queued', 'building', 'deploying'))`, nodeID)
+		WHERE `+fuguOnNode, nodeID)
 	if err != nil {
 		return nil, err
 	}
@@ -1376,7 +1343,7 @@ func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
 	if _, err = c.db.ExecContext(ctx, "DELETE FROM fugu_bans WHERE until < ?", dayAgo); err != nil {
 		return err
 	}
-	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_networks WHERE until != 0 AND until < ?", dayAgo)
+	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_rules WHERE until != 0 AND until < ?", dayAgo)
 	return err
 }
 

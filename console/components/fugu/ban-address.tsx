@@ -4,9 +4,10 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { SearchableSelect } from "@/components/ui/searchable-select"
-import { useAddFuguNetwork } from "@/hooks/use-fugu"
+import { useSaveFuguRule } from "@/hooks/use-fugu"
 import { failureMessage } from "@/lib/failure"
 import { MANUAL_BANS } from "@/lib/fugu"
+import { visitorNetwork } from "@/lib/fugu-rules"
 
 /** Shuts an address out of all services. */
 export function BanAddress({
@@ -17,7 +18,7 @@ export function BanAddress({
   onDone: () => void
 }) {
   const [minutes, setMinutes] = React.useState(MANUAL_BANS[1].value)
-  const ban = useAddFuguNetwork()
+  const ban = useSaveFuguRule()
 
   return (
     <div className="mt-3 space-y-3 border border-border p-3">
@@ -44,7 +45,21 @@ export function BanAddress({
           disabled={ban.isPending}
           onClick={() =>
             ban.mutate(
-              { kind: "ban", network: address, minutes: Number(minutes) },
+              {
+                name: `Ban ${address}`,
+                action: "deny",
+                enabled: true,
+                any: [
+                  [
+                    {
+                      field: "ip",
+                      is: "in",
+                      value: visitorNetwork(address),
+                    },
+                  ],
+                ],
+                minutes: Number(minutes),
+              },
               { onSuccess: onDone }
             )
           }

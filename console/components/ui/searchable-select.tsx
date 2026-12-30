@@ -170,8 +170,9 @@ export function SearchableSelect({
                     if (e.key === "Enter") {
                       e.preventDefault()
                       e.stopPropagation()
-                      if (filteredOptions.length > 0) {
-                        onChange(filteredOptions[0].value)
+                      const first = filteredOptions.find((o) => !o.disabled)
+                      if (first) {
+                        onChange(first.value)
                         handleOpenChange(false)
                       }
                     } else if (e.key === "Escape") {
@@ -216,12 +217,13 @@ export function SearchableSelect({
                         type="button"
                         role="option"
                         aria-selected={isSelected}
+                        disabled={opt.disabled}
                         onClick={() => {
                           onChange(opt.value)
                           handleOpenChange(false)
                         }}
                         className={cn(
-                          "flex w-full items-center justify-between px-2.5 py-1.5 text-left text-sm transition-colors max-sm:min-h-11",
+                          "flex w-full items-center justify-between px-2.5 py-1.5 text-left text-sm transition-colors disabled:pointer-events-none disabled:text-muted-foreground max-sm:min-h-11",
                           isSelected
                             ? "bg-primary font-medium text-primary-foreground"
                             : "text-foreground hover:bg-muted"

@@ -7,9 +7,9 @@ import {
   FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
-import { Field, FieldLabel } from "@/components/ui/field"
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
+import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { Segmented } from "@/components/ui/segmented"
-import { Textarea } from "@/components/ui/textarea"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useFuguEvents,
@@ -37,8 +36,6 @@ import {
   fuguSettings,
   FUGU_PROFILES,
   isOwnRule,
-  parseAllowList,
-  parseLines,
 } from "@/lib/fugu"
 import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
@@ -80,27 +77,6 @@ const FAIL_POLICIES = [
   },
 ] as const
 
-type FuguList = "allow" | "blockPaths" | "blockAgents"
-
-const LISTS: { id: FuguList; label: string; example: string; wide?: true }[] = [
-  {
-    id: "blockPaths",
-    label: "Paths to refuse, with everything below them",
-    example: "/wp-admin\n/.env",
-  },
-  {
-    id: "blockAgents",
-    label: "User agents to refuse, by a part of their name",
-    example: "sqlmap\nnikto",
-  },
-  {
-    id: "allow",
-    label: "Addresses that are never checked",
-    example: "203.0.113.7\n198.51.100.0/24",
-    wide: true,
-  },
-]
-
 export function ServiceFuguTab({ service }: { service: ProjectService }) {
   const { currentUser } = usePlatformData()
   const query = useServiceFugu(service.id)
@@ -125,6 +101,7 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
         saved={query.data}
         canEdit={canEdit}
       />
+      <FuguRulesPanel serviceId={service.id} />
       {query.data.bans.length > 0 && (
         <BansPanel
           serviceId={service.id}
@@ -192,20 +169,11 @@ function SettingsPanel({
 }: Omit<PanelProps, "serviceId"> & { service: ProjectService }) {
   // Only what was touched. The rest follows the server.
   const [edits, setEdits] = React.useState<
-    Partial<Omit<FuguSettings, FuguList | "exclusions">> &
-      Partial<Record<FuguList, string>>
+    Partial<Omit<FuguSettings, "exclusions">>
   >({})
   const save = useSaveServiceFugu(service.id)
-  const listId = React.useId()
 
-  const { allow, blockPaths, blockAgents, ...choices } = edits
-  const next: FuguSettings = {
-    ...fuguSettings(saved),
-    ...choices,
-    ...(allow !== undefined && { allow: parseAllowList(allow) }),
-    ...(blockPaths !== undefined && { blockPaths: parseLines(blockPaths) }),
-    ...(blockAgents !== undefined && { blockAgents: parseLines(blockAgents) }),
-  }
+  const next: FuguSettings = { ...fuguSettings(saved), ...edits }
   const dirty = JSON.stringify(next) !== JSON.stringify(fuguSettings(saved))
   const locked = !canEdit || save.isPending
 
@@ -281,7 +249,7 @@ function SettingsPanel({
           hint={MODES.find((m) => m.id === next.mode)?.hint}
         />
         <Choice
-          label="Rules"
+          label="Detection"
           options={PROFILES}
           value={next.profile}
           onChange={(profile) => edit({ profile })}
@@ -308,24 +276,6 @@ function SettingsPanel({
               : undefined
           }
         />
-        {LISTS.map(({ id, label, example, wide }) => (
-          <Field key={id} className={wide ? "lg:col-span-2" : undefined}>
-            <FieldLabel htmlFor={`${listId}-${id}`} className="text-xs">
-              {label}
-            </FieldLabel>
-            <Textarea
-              id={`${listId}-${id}`}
-              value={edits[id] ?? saved[id].join("\n")}
-              onChange={(e) => edit({ [id]: e.target.value })}
-              readOnly={!canEdit}
-              disabled={save.isPending}
-              rows={3}
-              spellCheck={false}
-              placeholder={`For example:\n${example}`}
-              className="font-mono text-base sm:text-xs"
-            />
-          </Field>
-        ))}
       </div>
     </form>
   )

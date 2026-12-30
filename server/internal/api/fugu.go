@@ -241,9 +241,9 @@ func handleLiftFuguBan(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
-func handleListFuguNetworks(orch *orchestrator.Orchestrator) http.HandlerFunc {
+func handleListFuguRules(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		list, err := orch.FuguNetworks(r.Context())
+		list, err := orch.FuguRules(r.Context())
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
@@ -252,65 +252,70 @@ func handleListFuguNetworks(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
-// handleAddFuguNetwork keeps the address out of the logs, as handleBanFuguAddress does.
-func handleAddFuguNetwork(orch *orchestrator.Orchestrator) http.HandlerFunc {
+// handleSaveFuguRule adds a rule, or changes the one in the path. The audit log names it by its id,
+// because the rest can hold the address of a visitor.
+func handleSaveFuguRule(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			Kind    string `json:"kind"`
-			Network string `json:"network"`
-			// Minutes is 0 for good. A ban has to say so.
-			Minutes *int `json:"minutes"`
+			Name      string                         `json:"name"`
+			Action    string                         `json:"action"`
+			Enabled   *bool                          `json:"enabled"`
+			ServiceID string                         `json:"serviceId"`
+			Any       [][]orchestrator.FuguCondition `json:"any"`
+			Minutes   *int                           `json:"minutes"`
+			Position  *int                           `json:"position"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
-		if in.Minutes == nil && in.Kind == "ban" {
-			RespondError(w, http.StatusBadRequest, "minutes is required for a ban, 0 for one without an end")
+		rule := orchestrator.FuguRule{ID: chi.URLParam(r, "rule"), Name: in.Name, Action: in.Action, Enabled: in.Enabled == nil || *in.Enabled, ServiceID: in.ServiceID, Any: in.Any}
+		id, found, err := orch.SaveFuguRule(r.Context(), orchestrator.FuguRuleChange{FuguRule: rule, Minutes: in.Minutes, Position: in.Position}, extractRequestIP(r))
+		if !savedInFugu(w, found, err) {
 			return
 		}
-		minutes := 0
-		if in.Minutes != nil {
-			minutes = min(max(*in.Minutes, -1), int(orchestrator.FuguMaxBan/time.Minute)+1)
+		action := "update_fugu_rule"
+		if rule.ID == "" {
+			action = "create_fugu_rule"
 		}
-		id, err := orch.AddFuguNetwork(r.Context(), in.Kind, in.Network, time.Duration(minutes)*time.Minute, extractRequestIP(r))
-		if why := orchestrator.ErrFuguBan(""); errors.As(err, &why) {
-			RespondError(w, http.StatusBadRequest, why.Error())
-			return
-		}
-		if err != nil {
-			RespondError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		auditFugu(r, orch, in.Kind+"_network_in_fugu", "settings", "fugu", "Fugu", map[string]any{"entry": id, "minutes": minutes})
-		respondFuguNetworks(w, r, orch)
+		auditFugu(r, orch, action, "settings", "fugu", "Fugu", map[string]any{"rule": id, "action": rule.Action, "enabled": rule.Enabled})
+		respondFuguChange(w, r, orch, handleListFuguRules(orch))
 	}
 }
 
-func handleRemoveFuguNetwork(orch *orchestrator.Orchestrator) http.HandlerFunc {
+func handleRemoveFuguRule(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id := chi.URLParam(r, "network")
-		kind, err := orch.RemoveFuguNetwork(r.Context(), id)
-		if err != nil {
-			RespondError(w, http.StatusInternalServerError, err.Error())
-			return
+		id := chi.URLParam(r, "rule")
+		if found, err := orch.RemoveFuguRule(r.Context(), id); savedInFugu(w, found, err) {
+			auditFugu(r, orch, "delete_fugu_rule", "settings", "fugu", "Fugu", map[string]any{"rule": id})
+			respondFuguChange(w, r, orch, handleListFuguRules(orch))
 		}
-		if kind == "" {
-			RespondError(w, http.StatusNotFound, "this entry is gone already")
-			return
-		}
-		auditFugu(r, orch, "remove_network_in_fugu", "settings", "fugu", "Fugu", map[string]any{"entry": id, "kind": kind})
-		respondFuguNetworks(w, r, orch)
 	}
 }
 
-// respondFuguNetworks answers a change, which the nodes get in the background.
-func respondFuguNetworks(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator) {
+// savedInFugu answers when a change of the rules did not work.
+func savedInFugu(w http.ResponseWriter, found bool, err error) bool {
+	why := orchestrator.ErrFuguBan("")
+	switch {
+	case errors.As(err, &why):
+		RespondError(w, http.StatusBadRequest, why.Error())
+	case err != nil:
+		RespondError(w, http.StatusInternalServerError, err.Error())
+	case !found:
+		RespondError(w, http.StatusNotFound, "this entry is gone already")
+	default:
+		return true
+	}
+	return false
+}
+
+// respondFuguChange answers a change, which the nodes get in the background.
+func respondFuguChange(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, list http.HandlerFunc) {
 	if err := orch.SyncAllFugu(r.Context()); err != nil {
 		RespondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	handleListFuguNetworks(orch)(w, r)
+	list(w, r)
 }
 
 func handleListServiceFuguEvents(orch *orchestrator.Orchestrator) http.HandlerFunc {

@@ -1,0 +1,381 @@
+package orchestrator
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/netip"
+	"path"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// FuguRule allows or refuses requests before CrowdSec is asked. The first one that matches decides.
+type FuguRule struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Action is allow, watch or deny. A watched request is let in too, but its attacks are logged.
+	Action  string `json:"action"`
+	Enabled bool   `json:"enabled"`
+	// ServiceID is empty when the rule is for all services.
+	ServiceID string `json:"serviceId,omitempty"`
+	// Any holds groups of conditions. All conditions of one group have to hold.
+	Any [][]FuguCondition `json:"any"`
+	// Since is the last change.
+	Since time.Time `json:"since"`
+	// Until is missing without an end.
+	Until *time.Time `json:"until,omitempty"`
+}
+
+// FuguCondition holds when its value fits, or does not fit with Not.
+type FuguCondition struct {
+	Field string `json:"field"` // ip, path, host, method or user_agent
+	// Is is equal, contains, below for a path, and in for a network.
+	Is    string `json:"is"`
+	Not   bool   `json:"not,omitempty"`
+	Value string `json:"value"`
+}
+
+// These keep the policy small, as Fugu compares each request with all of it.
+const (
+	fuguMaxRules = 200
+	fuguMaxParts = 100 // conditions of a rule
+)
+
+var fuguFields = map[string][]string{
+	"ip":         {"equal", "in"},
+	"path":       {"equal", "below", "contains"},
+	"host":       {"equal", "contains"},
+	"user_agent": {"equal", "contains"},
+	"method":     {"equal"},
+}
+
+// check refuses what Fugu would refuse, and writes the value as Fugu reads it.
+func (c *FuguCondition) check() error {
+	if !slices.Contains(fuguFields[c.Field], c.Is) {
+		return fmt.Errorf("a condition on %q cannot use %q", c.Field, c.Is)
+	}
+	v := strings.TrimSpace(c.Value)
+	if v == "" || utf8.RuneCountInString(v) > 500 {
+		return errors.New("a condition needs a value of up to 500 characters")
+	}
+	switch {
+	case c.Field == "ip":
+		network, err := fuguPrefix(v)
+		if err != nil {
+			return err
+		}
+		if c.Is == "equal" && !network.IsSingleIP() {
+			return fmt.Errorf("%s is a network, not one address", v)
+		}
+		v = network.String()
+	case c.Field == "path" && c.Is != "contains":
+		if !strings.HasPrefix(v, "/") || strings.ContainsAny(v, `*?#%;\`) || c.Is == "below" && path.Clean(v) == "/" {
+			return fmt.Errorf("path %q must look like /wp-admin", v)
+		}
+	case c.Field == "user_agent" && len(v) < 3:
+		return fmt.Errorf("user agent %q must have at least 3 characters", v)
+	case c.Field == "method":
+		v = strings.ToUpper(v)
+	}
+	c.Value = v
+	return nil
+}
+
+// fuguPrefix reads an address or a network, without the bits that do not count.
+func fuguPrefix(text string) (netip.Prefix, error) {
+	text, err := fuguNetwork(strings.TrimSpace(text))
+	if err != nil {
+		return netip.Prefix{}, err
+	}
+	network := netip.MustParsePrefix(text).Masked()
+	if network.Addr().Is4In6() {
+		return network, errors.New("write this network as an IPv4 one")
+	}
+	return network, nil
+}
+
+func (r *FuguRule) check() error {
+	r.Name = strings.TrimSpace(r.Name)
+	if r.Name == "" || utf8.RuneCountInString(r.Name) > 100 {
+		return errors.New("a rule needs a name of up to 100 characters")
+	}
+	if !slices.Contains([]string{"allow", "watch", "deny"}, r.Action) {
+		return errors.New("action must be allow, watch or deny")
+	}
+	parts := 0
+	for _, group := range r.Any {
+		if len(group) == 0 {
+			parts = 0
+			break
+		}
+		parts += len(group)
+		for i := range group {
+			if err := group[i].check(); err != nil {
+				return err
+			}
+		}
+	}
+	if parts == 0 || parts > fuguMaxParts {
+		return fmt.Errorf("a rule needs from 1 to %d conditions", fuguMaxParts)
+	}
+	return nil
+}
+
+// onlyAddresses says whether the rule looks at nothing else. Fugu does not log what such a rule
+// refuses, or a banned address could fill the log.
+func (r FuguRule) onlyAddresses() bool {
+	return !slices.ContainsFunc(slices.Concat(r.Any...), func(c FuguCondition) bool { return c.Field != "ip" })
+}
+
+// fuguDecides returns the rule that decides about every request of an address to a service, if there is
+// one.
+func fuguDecides(rules []FuguRule, serviceID string, ip netip.Addr) *FuguRule {
+	holds := func(group []FuguCondition) bool {
+		return !slices.ContainsFunc(group, func(c FuguCondition) bool {
+			return fuguCovers(fuguNetworks([]string{c.Value}), ip) == c.Not
+		})
+	}
+	for i, r := range rules {
+		if r.Enabled && (r.Until == nil || r.Until.After(time.Now())) && (r.ServiceID == "" || r.ServiceID == serviceID) &&
+			r.onlyAddresses() && slices.ContainsFunc(r.Any, holds) {
+			return &rules[i]
+		}
+	}
+	return nil
+}
+
+// fuguLetsIn says whether a rule lets an address in, whatever it sends.
+func fuguLetsIn(rules []FuguRule, serviceID string, ip netip.Addr) bool {
+	r := fuguDecides(rules, serviceID, ip)
+	return r != nil && r.Action != "deny"
+}
+
+// FuguRules returns the rules that count now or are switched off, in the order Fugu reads them.
+func (o *Orchestrator) FuguRules(ctx context.Context) ([]FuguRule, error) {
+	return o.fuguRulesAt(ctx, time.Now())
+}
+
+// fuguRulesAt also returns those that ended after a time.
+func (o *Orchestrator) fuguRulesAt(ctx context.Context, at time.Time) ([]FuguRule, error) {
+	rows, err := o.db.QueryContext(ctx, `SELECT id, name, action, enabled, COALESCE(service_id, ''), conditions, since, until
+		FROM fugu_rules WHERE until = 0 OR until > ? ORDER BY position, id`, at.UnixMilli())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []FuguRule{}
+	for rows.Next() {
+		var r FuguRule
+		var conditions string
+		var since, until int64
+		if err := rows.Scan(&r.ID, &r.Name, &r.Action, &r.Enabled, &r.ServiceID, &conditions, &since, &until); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(conditions), &r.Any); err != nil {
+			return nil, err
+		}
+		r.Since = time.UnixMilli(since).UTC()
+		if until != 0 {
+			end := time.UnixMilli(until).UTC()
+			r.Until = &end
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// FuguRuleChange is a rule as an operator wants it.
+type FuguRuleChange struct {
+	FuguRule
+	// Minutes until it ends, 0 for good. Without it, the end stays as it is.
+	Minutes *int
+	// Position counts from 0. Without it, the rule stays where it is, and a new one comes last.
+	Position *int
+}
+
+// SaveFuguRule adds a rule without an id, or changes the one with it. own is the address of who asks.
+// It returns false when there is no such rule.
+func (o *Orchestrator) SaveFuguRule(ctx context.Context, in FuguRuleChange, own string) (id string, found bool, err error) {
+	if err := in.check(); err != nil {
+		return "", true, ErrFuguBan(err.Error())
+	}
+	if in.Minutes != nil && (*in.Minutes < 0 || *in.Minutes > int(FuguMaxBan/time.Minute)) {
+		return "", true, ErrFuguBan(fmt.Sprintf("a rule ends after up to %d days, or never", FuguMaxBan/(24*time.Hour)))
+	}
+	if in.ServiceID != "" {
+		if _, err := o.queries.GetServiceByID(ctx, in.ServiceID); errors.Is(err, sql.ErrNoRows) {
+			return "", true, ErrFuguBan("this service is gone")
+		} else if err != nil {
+			return "", false, err
+		}
+	}
+	rules, err := o.FuguRules(ctx)
+	if err != nil {
+		return "", false, err
+	}
+	rule := in.FuguRule
+	at := slices.IndexFunc(rules, func(r FuguRule) bool { return r.ID == in.ID })
+	rule.Until = nil
+	switch {
+	case in.ID != "" && at < 0:
+		return "", false, nil
+	case in.ID == "" && len(rules) >= fuguMaxRules:
+		return "", true, ErrFuguBan(fmt.Sprintf("there are %d rules already, which is the most", fuguMaxRules))
+	case in.ID == "":
+		rule.ID, at = rand.Text(), len(rules)
+	default:
+		rule.Until = rules[at].Until
+		rules = slices.Delete(rules, at, at+1)
+	}
+	rule.Since = time.Now()
+	if in.Minutes != nil {
+		rule.Until = nil
+		if *in.Minutes > 0 {
+			end := rule.Since.Add(time.Duration(*in.Minutes) * time.Minute)
+			rule.Until = &end
+		}
+	}
+	if in.Position != nil {
+		at = min(max(*in.Position, 0), len(rules))
+	}
+	rules = slices.Insert(rules, at, rule)
+	if err := o.mayRefuse(ctx, rules, rule, own); err != nil {
+		return "", true, err
+	}
+	conditions, err := json.Marshal(rule.Any)
+	if err != nil {
+		return "", false, err
+	}
+	until := int64(0)
+	if rule.Until != nil {
+		until = rule.Until.UnixMilli()
+	}
+	tx, err := o.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", false, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `INSERT INTO fugu_rules (id, position, name, action, enabled, service_id, conditions, since, until)
+		VALUES (?, 0, ?, ?, ?, NULLIF(?, ''), ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET name = excluded.name, action = excluded.action, enabled = excluded.enabled,
+			service_id = excluded.service_id, conditions = excluded.conditions, since = excluded.since, until = excluded.until`,
+		rule.ID, rule.Name, rule.Action, rule.Enabled, rule.ServiceID, string(conditions), rule.Since.UnixMilli(), until); err != nil {
+		return "", false, err
+	}
+	for i, r := range rules {
+		if _, err := tx.ExecContext(ctx, "UPDATE fugu_rules SET position = ? WHERE id = ?", i, r.ID); err != nil {
+			return "", false, err
+		}
+	}
+	return rule.ID, true, tx.Commit()
+}
+
+// mayRefuse stops a rule that would shut out who saves it, or a node from all services.
+func (o *Orchestrator) mayRefuse(ctx context.Context, rules []FuguRule, rule FuguRule, own string) error {
+	if rule.Action != "deny" {
+		return nil
+	}
+	hits := func(text string) bool {
+		ip, err := netip.ParseAddr(text)
+		if err != nil {
+			return false
+		}
+		r := fuguDecides(rules, rule.ServiceID, ip.Unmap())
+		return r != nil && r.ID == rule.ID
+	}
+	if hits(own) {
+		return ErrFuguBan(fmt.Sprintf("this includes your own address, %s. Put a rule that allows it first", own))
+	}
+	if rule.ServiceID != "" {
+		return nil
+	}
+	nodes, err := o.queries.ListNodes(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range nodes {
+		for _, address := range []string{n.IpAddress, n.PublicIp} {
+			if hits(address) {
+				return ErrFuguBan(fmt.Sprintf("this includes the address of node %s, %s. Put a rule that allows it first", n.Name, address))
+			}
+		}
+	}
+	return nil
+}
+
+// RemoveFuguRule returns false when there was no such rule.
+func (o *Orchestrator) RemoveFuguRule(ctx context.Context, id string) (bool, error) {
+	res, err := o.db.ExecContext(ctx, "DELETE FROM fugu_rules WHERE id = ?", id)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+// fuguPolicyRule is a rule in the policy.
+type fuguPolicyRule struct {
+	ID      string                  `json:"id"`
+	Action  string                  `json:"action"`
+	Service string                  `json:"service,omitempty"`
+	Until   int64                   `json:"until,omitempty"` // in seconds
+	Any     [][]fuguPolicyCondition `json:"any"`
+}
+
+// fuguPolicyCondition holds when one of its values fits, or none of them with Not.
+type fuguPolicyCondition struct {
+	Field  string   `json:"field"`
+	Is     string   `json:"is"`
+	Not    bool     `json:"not,omitempty"`
+	Values []string `json:"values"`
+}
+
+// addFuguRules adds the rules for the services of a node.
+func (o *Orchestrator) addFuguRules(ctx context.Context, nodeID string, policy *fuguPolicy) error {
+	rules, err := o.FuguRules(ctx)
+	if err != nil {
+		return err
+	}
+	rows, err := o.db.QueryContext(ctx, "SELECT s.id, s.slug FROM services s WHERE "+fuguOnNode, nodeID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	slugs := map[string]string{"": ""}
+	for rows.Next() {
+		var id, slug string
+		if err := rows.Scan(&id, &slug); err != nil {
+			return err
+		}
+		slugs[id] = slug
+	}
+	for _, r := range rules {
+		slug, here := slugs[r.ServiceID]
+		if !r.Enabled || !here {
+			continue
+		}
+		out := fuguPolicyRule{ID: r.ID, Action: r.Action, Service: slug}
+		for _, group := range r.Any {
+			all := []fuguPolicyCondition{}
+			for _, c := range group {
+				condition := fuguPolicyCondition{Field: c.Field, Is: c.Is, Not: c.Not, Values: []string{c.Value}}
+				if c.Field == "ip" {
+					condition.Is = "in"
+				}
+				all = append(all, condition)
+			}
+			out.Any = append(out.Any, all)
+		}
+		if r.Until != nil {
+			out.Until = (r.Until.UnixMilli() + 999) / 1000
+		}
+		policy.Rules = append(policy.Rules, out)
+	}
+	return rows.Err()
+}

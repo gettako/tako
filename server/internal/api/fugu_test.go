@@ -66,13 +66,13 @@ func TestServiceFuguAPI(t *testing.T) {
 		}
 		return f
 	}
-	if f := get(); f.Mode != "off" || f.Profile != "standard" || f.Allow == nil || f.Exclusions == nil || f.Node.Installed {
+	if f := get(); f.Mode != "off" || f.Profile != "standard" || f.Exclusions == nil || f.Node.Installed {
 		t.Errorf("a new service = %+v", f)
 	}
-	if rec := rig.request("PUT", "/services/s/fugu", `{"mode":"block","profile":"strict","ban":"30m","allow":["192.0.2.1"],"exclusions":[{"path":"/a","rule":"native_rule:1"}]}`); rec.Code != 200 {
+	if rec := rig.request("PUT", "/services/s/fugu", `{"mode":"block","profile":"strict","ban":"30m","exclusions":[{"path":"/a","rule":"native_rule:1"}]}`); rec.Code != 200 {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	if f := get(); f.Mode != "block" || f.Profile != "strict" || f.Ban != "30m" || f.Allow[0] != "192.0.2.1/32" || len(f.Exclusions) != 1 {
+	if f := get(); f.Mode != "block" || f.Profile != "strict" || f.Ban != "30m" || len(f.Exclusions) != 1 {
 		t.Errorf("stored = %+v", f)
 	}
 	for body, code := range map[string]int{`{"mode":"blok","profile":"standard"}`: 400, `{`: 400} {
@@ -279,36 +279,40 @@ func TestBanningAndLiftingAnAddress(t *testing.T) {
 	}
 }
 
-func TestNetworksOfFugu(t *testing.T) {
+func TestRulesOfFugu(t *testing.T) {
 	rig := newAlertRig(t)
-	const path = "/fugu/networks"
 	is := func(method, path, body string, code int, want string) string {
 		t.Helper()
-		rec := rig.request(method, path, body)
+		rec := rig.request(method, "/fugu/"+path, body)
 		if rec.Code != code || !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("%s %s %s = %d %s", method, path, body, rec.Code, rec.Body)
 		}
 		return rec.Body.String()
 	}
-	is("GET", path, "", 200, "[]")
-	// Requests of this test come from 192.0.2.1.
-	is("POST", path, `{"kind":"ban","network":"192.0.2.0/24","minutes":0}`, 400, "your own address, 192.0.2.1")
-	is("POST", path, `{"kind":"ban","network":"198.51.100.0/24"}`, 400, "minutes is required")
-	for _, bad := range []string{`{`, `{}`, `{"kind":"ban","network":"198.51.100.0/33","minutes":0}`, `{"kind":"ban","network":"198.51.100.0/24","minutes":-1}`, `{"kind":"ban","network":"198.51.100.0/24","minutes":9000000000000000000}`} {
-		is("POST", path, bad, 400, "")
+	rule := func(action, network, more string) string {
+		return fmt.Sprintf(`{"name":"A network","action":%q,"any":[[{"field":"ip","is":"in","value":%q}]]%s}`, action, network, more)
 	}
-	is("POST", path, `{"kind":"allow","network":"192.0.2.1"}`, 200, `"network":"192.0.2.1/32"`)
-	var list []orchestrator.FuguNetwork
-	if err := json.Unmarshal([]byte(is("POST", path, `{"kind":"ban","network":"192.0.2.0/24","minutes":60}`, 200, `"until"`)), &list); err != nil || len(list) != 2 {
+	is("GET", "rules", "", 200, "[]")
+	// Requests of this test come from 192.0.2.1.
+	is("POST", "rules", rule("deny", "192.0.2.0/24", ""), 400, "your own address, 192.0.2.1")
+	for _, bad := range []string{`{`, `{}`, rule("deny", "198.51.100.0/33", ""), rule("deny", "198.51.100.0/24", `,"minutes":-1`), rule("deny", "198.51.100.0/24", `,"minutes":9000000000000000000`)} {
+		is("POST", "rules", bad, 400, "")
+	}
+	is("POST", "rules", rule("allow", "192.0.2.1", ""), 200, `"value":"192.0.2.1/32"`)
+	var list []orchestrator.FuguRule
+	if err := json.Unmarshal([]byte(is("POST", "rules", rule("deny", "192.0.2.0/24", `,"minutes":60`), 200, `"until"`)), &list); err != nil || len(list) != 2 || !list[1].Enabled {
 		t.Fatal(err, list)
 	}
-	is("DELETE", path+"/none", "", 404, "gone already")
-	for _, n := range list {
-		is("DELETE", path+"/"+n.ID, "", 200, "[")
+	is("PUT", "rules/none", rule("deny", "198.51.100.0/24", ""), 404, "gone already")
+	is("PUT", "rules/"+list[1].ID, rule("deny", "192.0.2.0/24", `,"enabled":false`), 200, `"enabled":false`)
+	is("DELETE", "rules/none", "", 404, "gone already")
+	for _, r := range list {
+		is("DELETE", "rules/"+r.ID, "", 200, "[")
 	}
-	is("GET", path, "", 200, "[]")
+	is("GET", "rules", "", 200, "[]")
+
 	var audited, named int
-	if err := rig.orch.DB().QueryRow(`SELECT COUNT(*), COALESCE(SUM(metadata LIKE '%192.0.2%'), 0) FROM audit_logs WHERE action LIKE '%_network_in_fugu'`).Scan(&audited, &named); err != nil || audited != 4 || named != 0 {
+	if err := rig.orch.DB().QueryRow(`SELECT COUNT(*), COALESCE(SUM(metadata LIKE '%192.0.2%'), 0) FROM audit_logs WHERE action LIKE '%_fugu_rule'`).Scan(&audited, &named); err != nil || audited != 5 || named != 0 {
 		t.Errorf("%d audited, %d with the address, %v", audited, named, err)
 	}
 }

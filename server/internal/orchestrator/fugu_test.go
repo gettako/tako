@@ -155,11 +155,11 @@ func TestAServiceGoesThroughFuguOnlyWhenAsked(t *testing.T) {
 		t.Fatalf("%+v, route %s", n, r.route("a web"))
 	}
 	r.set("block", func(s *FuguSettings) {
-		s.FailClosed, s.Ban, s.Allow = true, "30m", []string{"192.0.2.7"}
+		s.FailClosed, s.Ban = true, "30m"
 		s.Exclusions = []FuguExclusion{{Path: "/notes/*", Rule: "native_rule:942100"}, {Path: "/edit", Rule: "native_rule:941100", Field: "ARGS.text"}}
 	})
 	r.settle("a")
-	want := `{"revision":2,"services":{"web":{"mode":"block","profile":"standard","allow":["192.0.2.7/32"],"exclusions":[{"path":"/notes/*","rule":"native_rule:942100"},{"path":"/edit","rule":"native_rule:941100","field":"ARGS.text"}],"ban":"30m","fail_closed":true}}}`
+	want := `{"revision":2,"services":{"web":{"mode":"block","profile":"standard","exclusions":[{"path":"/notes/*","rule":"native_rule:942100"},{"path":"/edit","rule":"native_rule:941100","field":"ARGS.text"}],"ban":"30m","fail_closed":true}}}`
 	if got := r.policy("a"); got != want || r.route("a web") != "fugu closed=true" {
 		t.Errorf("policy %s, route %s", got, r.route("a web"))
 	}
@@ -374,9 +374,19 @@ func TestTheBansOfAService(t *testing.T) {
 
 	r.set("block", func(s *FuguSettings) { long(s); s.Profile = "strict" })
 	check("after another change", "2001:db8::/64", "203.0.113.7")
-	r.set("block", func(s *FuguSettings) { long(s); s.Allow = []string{"203.0.113.7"} })
-	check("one address is not checked any more", "2001:db8::/64")
-	r.set("block", long)
+	letIn := func(address string) string {
+		t.Helper()
+		id, _, err := r.orch.SaveFuguRule(ctx, fuguTestRule("x", "allow", fuguIP("in", false, address)), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	id := letIn("203.0.113.7")
+	check("a rule lets one address in", "2001:db8::/64")
+	if _, err := r.orch.RemoveFuguRule(ctx, id); err != nil {
+		t.Fatal(err)
+	}
 
 	// By hand.
 	ban := func(text string, length time.Duration) error {
@@ -434,10 +444,11 @@ func TestTheBansOfAService(t *testing.T) {
 	if p := r.policy("a"); strings.Contains(p, "bans") || strings.Contains(p, "lifted") {
 		t.Errorf("an older Fugu refuses %s", p)
 	}
-	r.set("block", func(s *FuguSettings) { s.Allow = []string{"198.51.100.2"} })
+	r.set("block", nil)
+	letIn("198.51.100.2")
 	check("in block mode again", "198.51.100.1")
 	if ban("198.51.100.2", time.Hour) == nil {
-		t.Error("banned an address that is never checked")
+		t.Error("banned an address that a rule lets in")
 	}
 
 	r.settle("a")
@@ -915,9 +926,9 @@ func TestFuguGroups(t *testing.T) {
 }
 
 func TestFuguSettingsAreChecked(t *testing.T) {
-	good := FuguSettings{Mode: "block", Profile: "strict", Ban: "65535h", Allow: []string{" 10.0.0.0/8", "2001:db8::1"},
+	good := FuguSettings{Mode: "block", Profile: "strict", Ban: "65535h",
 		Exclusions: []FuguExclusion{{Path: "/", Rule: "a/b-c_d.e"}, {Path: "/*", Rule: "native_rule:1"}, {Path: "/a", Rule: "a", Field: "ARGS.json.a_b.0[]"}}}
-	if err := good.Check(); err != nil || good.Allow[0] != "10.0.0.0/8" || good.Allow[1] != "2001:db8::1/128" {
+	if err := good.Check(); err != nil {
 		t.Errorf("%+v %v", good, err)
 	}
 	for name, change := range map[string]func(*FuguSettings){
@@ -925,7 +936,6 @@ func TestFuguSettingsAreChecked(t *testing.T) {
 		"profile":      func(s *FuguSettings) { s.Profile = "paranoid" },
 		"ban 0":        func(s *FuguSettings) { s.Ban = "0h" },
 		"ban too long": func(s *FuguSettings) { s.Ban = "65536m" },
-		"allow":        func(s *FuguSettings) { s.Allow = []string{"example.com"} },
 		"path":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "notes", Rule: "a"}} },
 		"star":         func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a*", Rule: "a"}} },
 		"query":        func(s *FuguSettings) { s.Exclusions = []FuguExclusion{{Path: "/a?b", Rule: "a"}} },

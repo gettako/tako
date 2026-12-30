@@ -54,12 +54,7 @@ export interface FuguSettings {
   failClosed: boolean
   /** Such as 30m or 4h. Empty: never. */
   ban: string
-  allow: string[]
   exclusions: FuguExclusion[]
-  /** Refused with all below them, without asking CrowdSec. */
-  blockPaths: string[]
-  /** Parts of user agents that are refused the same way. */
-  blockAgents: string[]
 }
 
 export interface ServiceFugu extends FuguSettings {
@@ -236,26 +231,50 @@ export const getServiceFugu = (id: string) =>
 export const saveServiceFugu = (id: string, settings: FuguSettings) =>
   apiPut<ServiceFugu>(servicePath(id), settings)
 
-/** What counts for all services. */
-export interface FuguNetwork {
+export type FuguField = "ip" | "path" | "host" | "user_agent" | "method"
+
+export interface FuguCondition {
+  field: FuguField
+  is: "equal" | "contains" | "below" | "in"
+  not?: boolean
+  value: string
+}
+
+/** A rule of the operator. The first one that matches a request decides. */
+export interface FuguOwnRule {
   id: string
-  kind: "allow" | "ban"
-  /** Always with its length, such as 203.0.113.7/32. */
-  network: string
+  name: string
+  /** A watched request is let in too, but its attacks are logged. */
+  action: "allow" | "watch" | "deny"
+  enabled: boolean
+  /** Missing for all services. */
+  serviceId?: string
+  /** All conditions of one group have to hold. */
+  any: FuguCondition[][]
   since: string
-  /** Missing for a ban without an end. */
+  /** Missing without an end. */
   until?: string
 }
 
-export const getFuguNetworks = () => apiGet<FuguNetwork[]>("/fugu/networks")
+export type FuguRuleChange = Omit<FuguOwnRule, "id" | "since" | "until"> & {
+  /** Missing for a new rule. */
+  id?: string
+  /** 0 for good. Without it, the end stays. */
+  minutes?: number
+  /** From 0. Without it, a new rule comes last and another one stays where it is. */
+  position?: number
+}
 
-/** A ban needs minutes, 0 for good. */
-export const addFuguNetwork = (
-  entry: Pick<FuguNetwork, "kind" | "network"> & { minutes?: number }
-) => apiPost<FuguNetwork[]>("/fugu/networks", entry)
+export const getFuguRules = () => apiGet<FuguOwnRule[]>("/fugu/rules")
 
-export const removeFuguNetwork = (id: string) =>
-  apiDelete<FuguNetwork[]>(`/fugu/networks/${encodeURIComponent(id)}`)
+/** Adds a rule without an id, and replaces the one that has it. */
+export const saveFuguRule = ({ id, ...rule }: FuguRuleChange) =>
+  id
+    ? apiPut<FuguOwnRule[]>(`/fugu/rules/${encodeURIComponent(id)}`, rule)
+    : apiPost<FuguOwnRule[]>("/fugu/rules", rule)
+
+export const deleteFuguRule = (id: string) =>
+  apiDelete<FuguOwnRule[]>(`/fugu/rules/${encodeURIComponent(id)}`)
 
 export const liftFuguBan = (serviceId: string, banId: string) =>
   apiDelete<ServiceFugu>(

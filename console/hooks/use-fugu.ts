@@ -14,21 +14,22 @@ import {
 import { withoutRules } from "@/lib/fugu"
 import {
   FUGU_EVENTS_PAGE,
-  addFuguNetwork,
   forgetFuguAddress,
   getFugu,
   getFuguAddress,
   getFuguCountries,
+  deleteFuguRule,
   getFuguEvents,
   getFuguHours,
-  getFuguNetworks,
   getFuguReputation,
+  getFuguRules,
   getNodeFugu,
   getNodeFuguUsage,
   getServiceFugu,
   installNodeFugu,
   liftFuguBan,
-  removeFuguNetwork,
+  saveFuguRule,
+  type FuguOwnRule,
   removeNodeFugu,
   saveServiceFugu,
   setCtiKey,
@@ -43,7 +44,7 @@ const fuguKeys = {
   all: ["fugu"] as const,
   overview: () => [...fuguKeys.all, "inUse"] as const,
   node: (id: string) => [...fuguKeys.all, "node", id] as const,
-  networks: () => [...fuguKeys.all, "networks"] as const,
+  rules: () => [...fuguKeys.all, "rules"] as const,
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
   events: (filters: FuguEventFilters) =>
     [...fuguKeys.all, "events", filters] as const,
@@ -182,31 +183,28 @@ export function useSaveServiceFugu(serviceId: string) {
   })
 }
 
-export function useFuguNetworks() {
+export function useFuguRules() {
   return useQuery({
-    queryKey: fuguKeys.networks(),
-    queryFn: getFuguNetworks,
+    queryKey: fuguKeys.rules(),
+    queryFn: getFuguRules,
     refetchInterval: 30_000,
   })
 }
 
-export function useAddFuguNetwork() {
+/** Every change answers with all rules. */
+function useRuleChange<V>(change: (v: V) => Promise<FuguOwnRule[]>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: addFuguNetwork,
-    onSuccess: (saved) => queryClient.setQueryData(fuguKeys.networks(), saved),
+    mutationFn: change,
+    onSuccess: (rules) => queryClient.setQueryData(fuguKeys.rules(), rules),
+    // Someone else may have deleted it.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: fuguKeys.rules() }),
   })
 }
 
-export function useRemoveFuguNetwork() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: removeFuguNetwork,
-    // It can be over already.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: fuguKeys.networks() }),
-  })
-}
+export const useSaveFuguRule = () => useRuleChange(saveFuguRule)
+export const useDeleteFuguRule = () => useRuleChange(deleteFuguRule)
 
 export function useLiftFuguBan(serviceId: string) {
   const queryClient = useQueryClient()

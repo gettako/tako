@@ -110,7 +110,7 @@ test("an address can be banned from an event, for a chosen time", async ({
 }) => {
   await openFugu(page)
   const sent: unknown[] = []
-  await page.route("**/api/v1/fugu/networks", (route) => {
+  await page.route("**/api/v1/fugu/rules", (route) => {
     sent.push(route.request().postDataJSON())
     return sent.length === 1
       ? route.fulfill({
@@ -128,9 +128,13 @@ test("an address can be banned from an event, for a chosen time", async ({
   await dialog.getByRole("button", { name: "Ban", exact: true }).click()
   await expect(dialog.getByRole("alert")).toContainText("a proxy")
   await dialog.getByRole("button", { name: "Ban", exact: true }).click()
-  await expect(page.getByText("Address saved")).toBeVisible()
-  expect(sent).toEqual([
-    { kind: "ban", network: "192.0.2.7", minutes: 10080 },
-    { kind: "ban", network: "192.0.2.7", minutes: 10080 },
-  ])
+  await expect(page.getByText("Rule added")).toBeVisible()
+  expect(sent[1]).toEqual({
+    name: "Ban 192.0.2.7",
+    action: "deny",
+    enabled: true,
+    any: [[{ field: "ip", is: "in", value: "192.0.2.7" }]],
+    minutes: 10080,
+  })
+  expect(sent).toHaveLength(2)
 })

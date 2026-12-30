@@ -17,10 +17,7 @@ test("Not an attack makes the narrowest exception, and says what it skips", asyn
     profile: "strict",
     failClosed: false,
     ban: "",
-    allow: [],
     exclusions: [],
-    blockPaths: [],
-    blockAgents: [],
   }
   const node = {
     nodeId: MOCK_NODE.id,

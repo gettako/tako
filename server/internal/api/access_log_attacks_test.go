@@ -160,7 +160,9 @@ func TestTheLiveLogTellsAttacks(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	rig.exec(`INSERT OR IGNORE INTO node_fugu (node_id) SELECT node_id FROM services WHERE id = 's'`)
 	rig.exec(`INSERT INTO fugu_bans (id, service_id, address, host, since, until) VALUES ('old-ban', 's', '2001:db8::/64', 'shop.example.com', ?, ?)`, now.Add(-time.Hour).UnixMilli(), now.Add(3*time.Hour).UnixMilli())
-	rig.exec(`INSERT INTO fugu_networks (id, kind, network, since) VALUES ('range', 'ban', '198.51.100.0/24', ?1), ('home', 'allow', '198.51.100.7/32', ?1)`, now.Add(-time.Hour).UnixMilli())
+	rig.exec(`INSERT INTO fugu_rules (id, position, name, action, conditions, since) VALUES
+		('home', 0, 'Home', 'allow', '[[{"field":"ip","is":"in","value":"198.51.100.7/32"}]]', ?1),
+		('range', 1, 'Range', 'deny', '[[{"field":"ip","is":"in","value":"198.51.100.0/24"}]]', ?1)`, now.Add(-time.Hour).UnixMilli())
 	rig.exec(fmt.Sprintf(`INSERT INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules)
 		VALUES ('old-ban', 's', %d, 'banned', '2001:db8::1', 'GET', 'shop.example.com', '/', '[]')`, now.Add(-time.Hour).UnixMilli()))
 	line := func(ago time.Duration, ip, host, path, service string, status int) string {

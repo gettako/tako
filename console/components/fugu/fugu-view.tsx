@@ -1,15 +1,15 @@
 "use client"
 
 import { FuguEventsView } from "@/components/fugu/fugu-events-view"
-import { FuguNetworksTab } from "@/components/fugu/fugu-networks-tab"
 import { FuguReportsTab } from "@/components/fugu/fugu-reports-tab"
 import { FuguReviewTab } from "@/components/fugu/fugu-review-tab"
+import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
 import { PageHeader } from "@/components/layout/page-header"
 import { TabBar } from "@/components/ui/tab-bar"
 import { useTakoPro } from "@/hooks/use-tako-pro"
 import { useUrlParam } from "@/hooks/use-url-param"
 
-type Tab = "requests" | "addresses" | "review" | "reports"
+type Tab = "requests" | "rules" | "review" | "reports"
 
 /** Fugu for all services. Review and Reports need Tako Pro. */
 export function FuguView() {
@@ -18,7 +18,7 @@ export function FuguView() {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "requests", label: "Requests" },
-    { id: "addresses", label: "Addresses" },
+    { id: "rules", label: "Rules" },
     ...(status?.pro ? [{ id: "review" as const, label: "Review" }] : []),
     // The old reports stay after the end of a licence.
     ...(status?.licenseId
@@ -37,7 +37,7 @@ export function FuguView() {
     <div className="space-y-6">
       <PageHeader title="Fugu WAF" />
       {bar}
-      {tab === "addresses" && <FuguNetworksTab />}
+      {tab === "rules" && <FuguRulesPanel />}
       {tab === "review" && <FuguReviewTab />}
       {tab === "reports" && <FuguReportsTab />}
     </div>
