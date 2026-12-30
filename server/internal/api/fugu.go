@@ -241,11 +241,22 @@ func handleLiftFuguBan(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func handleListFuguServices(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		list, err := orch.FuguServiceModes(r.Context())
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		RespondJSON(w, http.StatusOK, list)
+	}
+}
+
 func handleListFuguRules(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		list, err := orch.FuguRules(r.Context())
 		if err == nil {
-			err = orch.NoteIdleRules(r.Context(), list)
+			err = orch.DescribeFuguRules(r.Context(), list)
 		}
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())

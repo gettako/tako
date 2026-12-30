@@ -11,7 +11,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 
-import { withoutRules } from "@/lib/fugu"
+import { fuguSettings, withoutRules } from "@/lib/fugu"
 import {
   FUGU_EVENTS_PAGE,
   forgetFuguAddress,
@@ -23,6 +23,7 @@ import {
   getFuguHours,
   getFuguReputation,
   getFuguRules,
+  getFuguServices,
   getNodeFugu,
   getNodeFuguUsage,
   getServiceFugu,
@@ -35,6 +36,7 @@ import {
   setCtiKey,
   setFuguEventDays,
   type FuguEventFilters,
+  type FuguMode,
   type FuguNode,
   type FuguSettings,
   type SkippedRule,
@@ -45,6 +47,7 @@ const fuguKeys = {
   overview: () => [...fuguKeys.all, "inUse"] as const,
   node: (id: string) => [...fuguKeys.all, "node", id] as const,
   rules: () => [...fuguKeys.all, "rules"] as const,
+  services: () => [...fuguKeys.all, "services"] as const,
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
   events: (filters: FuguEventFilters) =>
     [...fuguKeys.all, "events", filters] as const,
@@ -181,8 +184,42 @@ export function useSaveServiceFugu(serviceId: string) {
     onSuccess: (saved) => {
       queryClient.setQueryData(fuguKeys.service(serviceId), saved)
       // The mode decides whether a rule denies.
+      void queryClient.invalidateQueries({ queryKey: fuguKeys.services() })
       return queryClient.invalidateQueries({ queryKey: fuguKeys.rules() })
     },
+  })
+}
+
+export function useFuguServices() {
+  return useQuery({
+    queryKey: fuguKeys.services(),
+    queryFn: getFuguServices,
+    refetchInterval: 30_000,
+  })
+}
+
+/** Leaves the other settings of the service as they are. */
+export function useSetFuguMode() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      serviceId,
+      mode,
+    }: {
+      serviceId: string
+      mode: FuguMode
+    }) =>
+      saveServiceFugu(serviceId, {
+        ...fuguSettings(await getServiceFugu(serviceId)),
+        mode,
+      }),
+    onSuccess: (saved, { serviceId }) =>
+      queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: fuguKeys.services() }),
+        queryClient.invalidateQueries({ queryKey: fuguKeys.rules() }),
+      ]),
   })
 }
 

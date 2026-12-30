@@ -9,6 +9,7 @@ import { FuguReportsTab } from "@/components/fugu/fugu-reports-tab"
 import { FuguReviewTab } from "@/components/fugu/fugu-review-tab"
 import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
 import { FuguSettingsDialog } from "@/components/fugu/fugu-settings-dialog"
+import { FuguServicesTab } from "@/components/fugu/fugu-services-tab"
 import { PageHeader } from "@/components/layout/page-header"
 import { TabBar } from "@/components/ui/tab-bar"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -16,7 +17,7 @@ import { useTakoPro } from "@/hooks/use-tako-pro"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { isAdminRole } from "@/lib/roles"
 
-type Tab = "requests" | "rules" | "review" | "reports"
+type Tab = "requests" | "services" | "rules" | "review" | "reports"
 
 /** Fugu for all services. Review and Reports need Tako Pro. */
 export function FuguView() {
@@ -27,6 +28,7 @@ export function FuguView() {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "requests", label: "Requests" },
+    { id: "services", label: "Services" },
     { id: "rules", label: "Rules" },
     ...(status?.pro ? [{ id: "review" as const, label: "Review" }] : []),
     // The old reports stay after the end of a licence.
@@ -43,7 +45,7 @@ export function FuguView() {
     <div className="space-y-6">
       <PageHeader
         title="Fugu WAF"
-        description="Checks the requests to all services."
+        description="Checks requests before they reach your services."
         primary={
           isAdminRole(currentUser.role)
             ? {
@@ -65,6 +67,7 @@ export function FuguView() {
         transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
       >
         {tab === "requests" && <FuguEventsView />}
+        {tab === "services" && <FuguServicesTab />}
         {tab === "rules" && <FuguRulesPanel />}
         {tab === "review" && <FuguReviewTab />}
         {tab === "reports" && <FuguReportsTab />}

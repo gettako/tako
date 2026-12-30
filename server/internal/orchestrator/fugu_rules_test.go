@@ -3,11 +3,14 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
 func fuguIP(is string, not bool, value string) FuguCondition {
@@ -230,7 +233,7 @@ func TestADenyRuleSaysWhyItRefusesNothing(t *testing.T) {
 		t.Helper()
 		rules, err := r.orch.FuguRules(ctx)
 		if err == nil {
-			err = r.orch.NoteIdleRules(ctx, rules)
+			err = r.orch.DescribeFuguRules(ctx, rules)
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -250,4 +253,69 @@ func TestADenyRuleSaysWhyItRefusesNothing(t *testing.T) {
 	expect("monitor", "Monitor", "no service")
 	r.set("off", nil)
 	expect("off", "off", "no service")
+}
+
+func TestTheMatchesOfARuleAreCounted(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	id, _, err := r.orch.SaveFuguRule(ctx, fuguTestRule("One", "deny", fuguIP("equal", false, "198.51.100.7")), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := func(node, at string, count int) {
+		t.Helper()
+		line := fmt.Sprintf(`{"ts":"2026-12-31T10:00:%sZ","action":"rule_matches","matches":{%q:%d,"GONE":5}}`, at, id, count)
+		if err := r.orch.recordFugu(ctx, node, &takov1.HeartbeatRequest{FuguStatus: "running", FuguLog: [][]byte{[]byte(line)}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expect := func(count int64, last string) {
+		t.Helper()
+		rules, err := r.orch.FuguRules(ctx)
+		if err == nil {
+			err = r.orch.DescribeFuguRules(ctx, rules)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := ""
+		if rules[0].LastMatch != nil {
+			at = rules[0].LastMatch.Format("05")
+		}
+		if rules[0].Matches != count || at != last {
+			t.Errorf("%d matches, the last at %q, not %d at %q", rules[0].Matches, at, count, last)
+		}
+	}
+	expect(0, "")
+	report("a", "10", 3)
+	report("a", "10", 3) // the agent did not hear that it arrived
+	expect(3, "10")
+	report("b", "05", 1)
+	report("a", "20", 2)
+	expect(6, "20")
+	// A change of the rule keeps them.
+	change := fuguTestRule("Two", "deny", fuguIP("equal", false, "198.51.100.8"))
+	change.ID = id
+	if _, _, err := r.orch.SaveFuguRule(ctx, change, ""); err != nil {
+		t.Fatal(err)
+	}
+	expect(6, "20")
+}
+
+func TestTheModesOfAllServices(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	expect := func(want FuguServiceMode) {
+		t.Helper()
+		list, err := r.orch.FuguServiceModes(ctx)
+		if err != nil || !slices.Contains(list, want) {
+			t.Errorf("%+v has no %+v: %v", list, want, err)
+		}
+	}
+	expect(FuguServiceMode{ServiceID: "s", Mode: "off"})
+	r.set("block", nil)
+	expect(FuguServiceMode{ServiceID: "s", Mode: "block"})
+	r.install("a")
+	r.settle("a")
+	expect(FuguServiceMode{ServiceID: "s", Mode: "block", Installed: true})
 }

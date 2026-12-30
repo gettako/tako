@@ -37,6 +37,8 @@ async function mockRules(page: Page) {
       since: new Date().toISOString(),
       until: new Date(Date.now() + 90.5 * 60_000).toISOString(),
       idle: "this service is in Monitor mode.",
+      matches: 1234,
+      lastMatch: new Date(Date.now() - 180_000).toISOString(),
     },
     {
       id: "R3",
@@ -95,6 +97,8 @@ test("a rule is written with AND and OR, and placed in the list", async ({
     "Denies nothing: this service is in Monitor mode."
   )
   await expect(panel.getByText("Denies nothing")).toHaveCount(1)
+  await expect(rows.nth(1)).toContainText("Matched 1,234 times, last 3m ago")
+  await expect(panel.getByText("Matched")).toHaveCount(1)
 
   await panel.getByRole("button", { name: "Add Rule" }).click()
   const dialog = page.getByRole("dialog")
@@ -280,7 +284,9 @@ test("without rules the panel offers the first one", async ({ page }) => {
     )
   }
   await page.goto("/fugu")
-  const about = page.getByText("Checks the requests to all services.")
+  const about = page.getByText(
+    "Checks requests before they reach your services."
+  )
   await expect(about).toBeVisible()
   await page
     .getByRole("navigation", { name: "Fugu" })

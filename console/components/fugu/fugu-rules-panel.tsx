@@ -21,6 +21,7 @@ import {
   useFuguRules,
   useSaveFuguRule,
 } from "@/hooks/use-fugu"
+import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import { describeCondition } from "@/lib/fugu-rules"
@@ -160,6 +161,13 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                       {!rule.enabled && " (off)"}
                     </span>
                     <Conditions rule={rule} />
+                    {rule.lastMatch && (
+                      <p className="mt-1.5 text-muted-foreground tabular-nums">
+                        Matched {rule.matches.toLocaleString("en-US")}{" "}
+                        {rule.matches === 1 ? "time" : "times"}, last{" "}
+                        {formatRelativeTime(rule.lastMatch).toLowerCase()}
+                      </p>
+                    )}
                     {rule.idle && (
                       <p className="mt-1.5 text-amber-700 dark:text-amber-400">
                         Denies nothing: {rule.idle}
@@ -198,6 +206,8 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                               since: _since,
                               until: _until,
                               idle: _idle,
+                              matches: _matches,
+                              lastMatch: _lastMatch,
                               ...kept
                             } = rule
                             save.mutate({ ...kept, enabled: !rule.enabled })

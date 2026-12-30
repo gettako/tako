@@ -30,8 +30,11 @@ type FuguRule struct {
 	Since time.Time `json:"since"`
 	// Until is missing without an end.
 	Until *time.Time `json:"until,omitempty"`
-	// Idle is why a deny rule refuses nothing now. Only NoteIdleRules sets it.
-	Idle string `json:"idle,omitempty"`
+	// Only DescribeFuguRules sets these. Idle is why a deny rule refuses nothing now, and Matches is
+	// how many requests the rule decided.
+	Idle      string     `json:"idle,omitempty"`
+	Matches   int64      `json:"matches"`
+	LastMatch *time.Time `json:"lastMatch,omitempty"`
 }
 
 // FuguCondition holds when its value fits, or does not fit with Not.
@@ -192,9 +195,18 @@ func (o *Orchestrator) fuguRulesAt(ctx context.Context, at time.Time) ([]FuguRul
 	return out, rows.Err()
 }
 
-// NoteIdleRules says which deny rules refuse nothing, and why.
-func (o *Orchestrator) NoteIdleRules(ctx context.Context, rules []FuguRule) error {
+// DescribeFuguRules says what the rules did so far, and why some deny rules refuse nothing.
+func (o *Orchestrator) DescribeFuguRules(ctx context.Context, rules []FuguRule) error {
 	for i, r := range rules {
+		var last int64
+		if err := o.db.QueryRowContext(ctx, "SELECT COALESCE(SUM(count), 0), COALESCE(MAX(last_at), 0) FROM fugu_rule_matches WHERE rule_id = ?", r.ID).
+			Scan(&rules[i].Matches, &last); err != nil {
+			return err
+		}
+		if last > 0 {
+			at := time.UnixMilli(last).UTC()
+			rules[i].LastMatch = &at
+		}
 		if !r.Enabled || r.Action != "deny" {
 			continue
 		}
@@ -236,6 +248,47 @@ func (o *Orchestrator) whyIdle(ctx context.Context, serviceID string) (string, e
 		return "this service is in Monitor mode.", nil
 	}
 	return "", nil
+}
+
+// addFuguMatches adds a report of Fugu. One that comes twice counts once.
+func addFuguMatches(ctx context.Context, tx *sql.Tx, nodeID string, l fuguLine) error {
+	for id, count := range l.Matches {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO fugu_rule_matches (rule_id, node_id, count, last_at)
+			SELECT id, ?2, ?3, ?4 FROM fugu_rules WHERE id = ?1
+			ON CONFLICT (rule_id, node_id) DO UPDATE SET count = count + excluded.count, last_at = excluded.last_at
+			WHERE excluded.last_at > last_at`, id, nodeID, count, l.TS.UnixMilli()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// FuguServiceMode is what the list of all services shows.
+type FuguServiceMode struct {
+	ServiceID string `json:"serviceId"`
+	Mode      string `json:"mode"`
+	// Installed says whether the node of the service has Fugu. Without it, the mode has no effect.
+	Installed bool `json:"installed"`
+}
+
+// FuguServiceModes returns the services that can have web requests.
+func (o *Orchestrator) FuguServiceModes(ctx context.Context) ([]FuguServiceMode, error) {
+	rows, err := o.db.QueryContext(ctx, `SELECT s.id, COALESCE(f.settings ->> '$.mode', 'off'), n.node_id IS NOT NULL
+		FROM services s LEFT JOIN service_fugu f ON f.service_id = s.id LEFT JOIN node_fugu n ON n.node_id = s.node_id
+		WHERE s.type != 'database' ORDER BY s.name, s.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []FuguServiceMode{}
+	for rows.Next() {
+		var m FuguServiceMode
+		if err := rows.Scan(&m.ServiceID, &m.Mode, &m.Installed); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
 }
 
 // FuguRuleChange is a rule as an operator wants it.

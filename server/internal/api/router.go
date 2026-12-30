@@ -103,6 +103,7 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 				registerIngressRoutes(r, orch)
 				r.Get("/fugu", handleGetFugu(orch))
 				r.With(RequireAdmin).Put("/fugu", handleSetFugu(orch))
+				r.Get("/fugu/services", handleListFuguServices(orch))
 				r.Get("/fugu/rules", handleListFuguRules(orch))
 				r.With(RequireAdmin).Post("/fugu/rules", handleSaveFuguRule(orch))
 				r.With(RequireAdmin).Put("/fugu/rules/{rule}", handleSaveFuguRule(orch))

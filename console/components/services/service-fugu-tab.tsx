@@ -33,6 +33,7 @@ import {
   describeApplying,
   describeChecks,
   describeRule,
+  FUGU_MODES,
   fuguSettings,
   FUGU_PROFILES,
   isOwnRule,
@@ -42,22 +43,11 @@ import { isAdminRole } from "@/lib/roles"
 import type {
   FuguEvent,
   FuguExclusion,
-  FuguMode,
   FuguProfile,
   FuguSettings,
   ServiceFugu,
 } from "@/services/fugu.service"
 import type { ProjectService } from "@/types/platform"
-
-const MODES: { id: FuguMode; label: string; hint: string }[] = [
-  { id: "off", label: "Off", hint: "Requests are not checked." },
-  {
-    id: "monitor",
-    label: "Monitor",
-    hint: "All requests pass. The list below shows what Block would stop.",
-  },
-  { id: "block", label: "Block", hint: "Attacks get a 403 error page." },
-]
 
 const PROFILES: { id: FuguProfile; label: string; hint: string }[] = [
   { id: "standard", ...FUGU_PROFILES.standard },
@@ -242,11 +232,11 @@ function SettingsPanel({
       <div className="grid gap-6 lg:grid-cols-2">
         <Choice
           label="Mode"
-          options={MODES}
+          options={FUGU_MODES}
           value={next.mode}
           onChange={(mode) => edit({ mode })}
           disabled={locked}
-          hint={MODES.find((m) => m.id === next.mode)?.hint}
+          hint={FUGU_MODES.find((m) => m.id === next.mode)?.hint}
         />
         <Choice
           label="Detection"

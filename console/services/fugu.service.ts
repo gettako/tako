@@ -256,11 +256,24 @@ export interface FuguOwnRule {
   until?: string
   /** Why a deny rule refuses nothing now. */
   idle?: string
+  /** How many requests it decided. */
+  matches: number
+  lastMatch?: string
 }
+
+export interface FuguServiceMode {
+  serviceId: string
+  mode: FuguMode
+  /** Whether the node of the service has Fugu. */
+  installed: boolean
+}
+
+/** Without databases. */
+export const getFuguServices = () => apiGet<FuguServiceMode[]>("/fugu/services")
 
 export type FuguRuleChange = Omit<
   FuguOwnRule,
-  "id" | "since" | "until" | "idle"
+  "id" | "since" | "until" | "idle" | "matches" | "lastMatch"
 > & {
   /** Missing for a new rule. */
   id?: string
