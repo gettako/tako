@@ -1332,13 +1332,15 @@ export function ServiceSettingsView({
             </div>
           )}
 
-          {activeSection === "domains" && !service.databaseType && (
-            <RateLimitPanel
-              key={service.id}
-              service={service}
-              canEdit={isAdminRole(currentUser.role)}
-            />
-          )}
+          {activeSection === "domains" &&
+            !service.databaseType &&
+            !blocksNewDomains(targetNode) && (
+              <RateLimitPanel
+                key={service.id}
+                service={service}
+                canEdit={isAdminRole(currentUser.role)}
+              />
+            )}
 
           {/* Panel 3: Compute & Resources (Spec CPU & RAM per container) */}
           {activeSection === "specs" && (

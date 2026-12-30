@@ -2,6 +2,7 @@
 
 import { formatBytes } from "@/lib/adapters"
 import { NodeDrainBadge } from "@/components/nodes/node-drain-badge"
+import { NoIngressBanner } from "@/components/nodes/no-ingress-banner"
 import { NodeIngressBadge } from "@/components/nodes/node-ingress-badge"
 import * as React from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -61,6 +62,7 @@ import {
 import { useUrlParam } from "@/hooks/use-url-param"
 import { copyToClipboard } from "@/lib/clipboard"
 import { failureMessage } from "@/lib/failure"
+import { nodeRouting } from "@/lib/ingress"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
 import { confirmAction, type ConfirmOptions } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
@@ -209,6 +211,29 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   }
 
   const isMaster = node.role === NODE_ROLE.MASTER
+  const noIngress = nodeRouting(node) === "none"
+  const tabs = [
+    { id: NODE_DETAIL_TAB.METRICS, label: "System metrics" },
+    {
+      id: NODE_DETAIL_TAB.CONTAINERS,
+      label: "Containers",
+      extra: (
+        <span className="bg-muted px-1.5 py-0.5 font-mono text-xs">
+          {containers.length}
+        </span>
+      ),
+    },
+    ...(noIngress
+      ? []
+      : [{ id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik config" }]),
+    // A Fugu that was installed before can still be uninstalled.
+    ...(noIngress && !node.fugu
+      ? []
+      : [{ id: NODE_DETAIL_TAB.FUGU, label: "Fugu" }]),
+  ]
+  const shownTab = tabs.some((tab) => tab.id === activeTab)
+    ? activeTab
+    : NODE_DETAIL_TAB.METRICS
   // An agent on the build of the master is only as new as the master. One that does not report its
   // build is older than that field.
   const hasUpdate =
@@ -330,15 +355,16 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           run: handlePruneDisk,
         }),
     },
-    {
-      label: "Restart Traefik",
-      icon: ArrowClockwiseIcon,
-      disabled:
-        restartTraefik.isPending ||
-        !node.agentConnected ||
-        node.ingressStatus === "disabled",
-      onClick: () => void handleRestartTraefik(),
-    },
+    ...(noIngress
+      ? []
+      : [
+          {
+            label: "Restart Traefik",
+            icon: ArrowClockwiseIcon,
+            disabled: restartTraefik.isPending || !node.agentConnected,
+            onClick: () => void handleRestartTraefik(),
+          },
+        ]),
     ...(node.draining
       ? []
       : [
@@ -541,6 +567,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         </div>
       )}
 
+      {noIngress && <NoIngressBanner node={node} isAdmin={isAdmin} />}
+
       {/* Metrics & Gauges Cards Grid */}
       <div className="tk-metrics grid grid-cols-1 border border-border bg-card sm:grid-cols-2 lg:grid-cols-4">
         {/* CPU Gauge */}
@@ -619,40 +647,27 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <TabBar
           label="Node sections"
-          value={activeTab}
+          value={shownTab}
           onChange={setActiveTab}
-          tabs={[
-            { id: NODE_DETAIL_TAB.METRICS, label: "System metrics" },
-            {
-              id: NODE_DETAIL_TAB.CONTAINERS,
-              label: "Containers",
-              extra: (
-                <span className="bg-muted px-1.5 py-0.5 font-mono text-xs">
-                  {containers.length}
-                </span>
-              ),
-            },
-            { id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik config" },
-            { id: NODE_DETAIL_TAB.FUGU, label: "Fugu" },
-          ]}
+          tabs={tabs}
         />
-        {activeTab === NODE_DETAIL_TAB.METRICS && (
+        {shownTab === NODE_DETAIL_TAB.METRICS && (
           <TimeRangePicker value={range} onChange={setRange} />
         )}
       </div>
 
       {/* Tab Panels */}
       <motion.div
-        key={activeTab}
+        key={shownTab}
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
       >
-        {activeTab === NODE_DETAIL_TAB.METRICS && (
+        {shownTab === NODE_DETAIL_TAB.METRICS && (
           <NodeMetricsCharts node={node} range={range} />
         )}
 
-        {activeTab === NODE_DETAIL_TAB.CONTAINERS && (
+        {shownTab === NODE_DETAIL_TAB.CONTAINERS && (
           <div className="space-y-4">
             {restartError && (
               <p role="alert" className="text-xs text-destructive">
@@ -813,11 +828,11 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         )}
 
         {/* Tab 3: Traefik Ingress & Configuration Manager */}
-        {activeTab === NODE_DETAIL_TAB.TRAEFIK && (
+        {shownTab === NODE_DETAIL_TAB.TRAEFIK && (
           <NodeTraefikConfigView node={node} onRestart={handleRestartTraefik} />
         )}
 
-        {activeTab === NODE_DETAIL_TAB.FUGU && <NodeFuguTab node={node} />}
+        {shownTab === NODE_DETAIL_TAB.FUGU && <NodeFuguTab node={node} />}
       </motion.div>
 
       <NodeReportDialog

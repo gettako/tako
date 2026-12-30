@@ -132,6 +132,17 @@ export async function getNodeReport(id: string): Promise<string> {
   return (await apiGet<{ report: string }>(`/nodes/${id}/diagnostics`)).report
 }
 
+/** What listens on port 80 or 443 of a node. */
+export interface PortOwner {
+  port: number
+  name: string
+  container: boolean
+}
+
+export async function getIngressPorts(id: string): Promise<PortOwner[]> {
+  return apiGet<PortOwner[]>(`/nodes/${id}/ingress-ports`)
+}
+
 export interface PruneNodeDiskResult {
   spaceReclaimedBytes: number
   imagesDeleted: number

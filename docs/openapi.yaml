@@ -1219,6 +1219,46 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /api/v1/nodes/{id}/ingress-ports:
+    get:
+      summary: Get what holds ports 80 and 443 of a node
+      description: Names the container or program that listens on the ports Traefik needs. An empty list means that both are free. Changes nothing on the node. Admin only.
+      operationId: getNodeIngressPorts
+      tags:
+        - Nodes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: What listens on the ports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortOwner"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: The node is offline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The agent could not tell, or is too old
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/nodes/{id}/deploy-limits:
     get:
       summary: Get what a node needs free for a deployment
@@ -8894,6 +8934,22 @@ components:
         report:
           type: string
           description: Markdown.
+    PortOwner:
+      type: object
+      required:
+        - port
+        - name
+        - container
+      properties:
+        port:
+          type: integer
+          description: 80 or 443.
+        name:
+          type: string
+          description: The name of the container or of the process.
+        container:
+          type: boolean
+          description: Whether name is a container.
     DeployLimits:
       type: object
       required:

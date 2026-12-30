@@ -40,17 +40,37 @@ type nodeContainer struct {
 
 func (o *Orchestrator) askDiagnostics(ctx context.Context, nodeID string) (nodeDiagnostics, error) {
 	var d nodeDiagnostics
-	msg, err := o.DispatchContainerActionWithResult(ctx, nodeID, "", "diagnostics", 30*time.Second)
+	err := o.askNode(ctx, nodeID, "diagnostics", &d)
+	return d, err
+}
+
+// askNode has the agent read something about its node, and puts the JSON answer into out.
+func (o *Orchestrator) askNode(ctx context.Context, nodeID, action string, out any) error {
+	msg, err := o.DispatchContainerActionWithResult(ctx, nodeID, "", action, 30*time.Second)
 	if err != nil {
 		if strings.HasPrefix(err.Error(), "unsupported action") {
-			return d, errors.New("the agent is too old for this, update the node first")
+			return errors.New("the agent is too old for this, update the node first")
 		}
-		return d, err
+		return err
 	}
-	if json.Unmarshal([]byte(msg), &d) != nil {
-		return d, errors.New("the agent sent an unreadable answer")
+	if json.Unmarshal([]byte(msg), out) != nil {
+		return errors.New("the agent sent an unreadable answer")
 	}
-	return d, nil
+	return nil
+}
+
+// PortOwner is a program that listens on port 80 or 443 of a node.
+type PortOwner struct {
+	Port      int    `json:"port"`
+	Name      string `json:"name"`
+	Container bool   `json:"container"`
+}
+
+// IngressPorts names what holds the ports that Traefik needs on a node.
+func (o *Orchestrator) IngressPorts(ctx context.Context, nodeID string) ([]PortOwner, error) {
+	owners := []PortOwner{}
+	err := o.askNode(ctx, nodeID, "ingress-ports", &owners)
+	return owners, err
 }
 
 // NodeReport describes the state of a node as Markdown, for an issue. It holds nothing that the

@@ -124,10 +124,11 @@ for this, because that adds a new one. If that already happened,
 If another program uses ports 80 and 443 on a server, such as a platform you are
 moving away from, add `--no-traefik` to the command from the dialog. The agent
 joins and can deploy, but domains and HTTPS do not work on that node. It shows
-**No ingress**, and Tako refuses to add a domain there. The master always runs
-Traefik.
+**No ingress**, has no Traefik and Fugu tabs, and Tako refuses to add a domain
+there. The master always runs Traefik.
 
-When the ports are free, run this on the node:
+The page of the node names the container or program that holds the ports. When
+they are free, run this on the node:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh | sudo bash -s -- --enable-traefik
