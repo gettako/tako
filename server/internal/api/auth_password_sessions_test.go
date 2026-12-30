@@ -11,6 +11,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestChangePassword_RevokesOtherSessionsKeepsCurrent(t *testing.T) {
@@ -19,7 +20,7 @@ func TestChangePassword_RevokesOtherSessionsKeepsCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer dbConn.Close()
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(dbConn, events.NewBus(), "test-secret")

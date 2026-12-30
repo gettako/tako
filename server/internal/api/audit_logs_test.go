@@ -13,6 +13,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -23,7 +24,7 @@ func TestAuditLogsAPI(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -97,7 +98,7 @@ func TestAuditLogsIPRecordingAndNoThirdPartyAvatar(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

@@ -18,6 +18,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	dbStore "gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -28,7 +29,7 @@ func TestNodeTraefikConfigurationAPI(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -188,7 +189,7 @@ func TestNodeTraefikFilesAPI(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -349,7 +350,7 @@ func TestUpdateNodeEndpoint(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -411,7 +412,7 @@ func TestRebootNodeEndpoint(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -487,7 +488,7 @@ func TestNodeOffline_ServicesImpact(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer memDB.Close()
-	if err := store.Migrate(memDB); err != nil {
+	if err := storetest.Migrate(memDB); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 	bus := events.NewBus()
@@ -632,7 +633,7 @@ func TestNodeDeletion_WithWorkloadsAndForce(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer memDB.Close()
-	if err := store.Migrate(memDB); err != nil {
+	if err := storetest.Migrate(memDB); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 	bus := events.NewBus()
@@ -731,7 +732,7 @@ func TestTraefikAccessLogsAPI(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer memDB.Close()
-	if err := store.Migrate(memDB); err != nil {
+	if err := storetest.Migrate(memDB); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 	bus := events.NewBus()

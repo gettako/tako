@@ -20,6 +20,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 // testCountryDB knows one network, with its owner.
@@ -66,7 +67,7 @@ func TestVisitorCountry(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(database, events.NewBus(), "test-secret")

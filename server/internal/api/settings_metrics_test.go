@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -24,7 +25,7 @@ func TestSettingsAndMetricsAPI(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -114,7 +115,7 @@ func TestSettingsRedaction(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -203,7 +204,7 @@ func TestSettingsS3AndNotificationTestEndpoints(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

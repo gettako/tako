@@ -10,6 +10,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -23,7 +24,7 @@ func TestOrchestratorRegistrationHeartbeatAndLiveness(t *testing.T) {
 	}
 	defer database.Close()
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -105,7 +106,7 @@ func TestOrchestratorRetentionCleanup(t *testing.T) {
 	}
 	defer database.Close()
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

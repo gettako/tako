@@ -21,6 +21,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	protoversion "gettako.dev/tako/proto/version"
 )
 
@@ -148,7 +149,7 @@ func newSwitchRig(t *testing.T, channel string, g *githubSource) *switchRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(database, events.NewBus(), "test-enroll")

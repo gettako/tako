@@ -17,6 +17,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestS3SnapshotListingAndRemoteRestore(t *testing.T) {
@@ -29,7 +30,7 @@ func TestS3SnapshotListingAndRemoteRestore(t *testing.T) {
 		t.Fatalf("source OpenDB failed: %v", err)
 	}
 	defer srcDB.Close()
-	if err := store.Migrate(srcDB); err != nil {
+	if err := storetest.Migrate(srcDB); err != nil {
 		t.Fatalf("source Migrate failed: %v", err)
 	}
 	srcOrch := orchestrator.New(srcDB, events.NewBus(), "src-secret")
@@ -111,7 +112,7 @@ func TestS3SnapshotListingAndRemoteRestore(t *testing.T) {
 		t.Fatalf("fresh OpenDB failed: %v", err)
 	}
 	defer freshDB.Close()
-	if err := store.Migrate(freshDB); err != nil {
+	if err := storetest.Migrate(freshDB); err != nil {
 		t.Fatalf("fresh Migrate failed: %v", err)
 	}
 

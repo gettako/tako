@@ -104,8 +104,6 @@ jobs:
             TAKO_CHANNEL=stable
             TAKO_BUILD_TIME=${{ needs.meta.outputs.built_at }}
           outputs: type=image,name=${{ env.REGISTRY_PREFIX }}-${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
 
       - name: Export digest
         env:

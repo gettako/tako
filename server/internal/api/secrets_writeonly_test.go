@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	"gettako.dev/tako/internal/testutil"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -24,7 +25,7 @@ func TestSecretsAreWriteOnly(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer dbConn.Close()
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 	orch := orchestrator.New(dbConn, events.NewBus(), "test-secret")

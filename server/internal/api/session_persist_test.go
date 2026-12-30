@@ -15,6 +15,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func newServerOn(t *testing.T, database *sql.DB) (http.Handler, *orchestrator.Orchestrator) {
@@ -55,7 +56,7 @@ func TestLoginSurvivesARestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret123"); err != nil {

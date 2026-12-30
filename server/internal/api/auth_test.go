@@ -15,6 +15,7 @@ import (
 	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestAuthLogin(t *testing.T) {
@@ -24,7 +25,7 @@ func TestAuthLogin(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -226,7 +227,7 @@ func TestUserManagementAndPermissions(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -309,7 +310,7 @@ func TestAuthRateLimit(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -375,7 +376,7 @@ func TestAuthRateLimit_PerAccountDoesNotLockOutOtherAccountOnSameIP(t *testing.T
 	}
 	defer dbConn.Close()
 
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 	if err := store.SeedDefaultAdmin(context.Background(), dbConn, "admin@gettako.dev", "admin-secret-123"); err != nil {
@@ -446,7 +447,7 @@ func TestAuthRateLimit_IPWideSpray(t *testing.T) {
 	}
 	defer dbConn.Close()
 
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -500,7 +501,7 @@ func TestAcceptInviteStrictValidation(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -604,7 +605,7 @@ func TestProfileUpdateScopedToAuthenticatedUser(t *testing.T) {
 	}
 	defer sqlDB.Close()
 
-	if err := store.Migrate(sqlDB); err != nil {
+	if err := storetest.Migrate(sqlDB); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -667,7 +668,7 @@ func TestTOTP2FALifecycle(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer dbConn.Close()
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 	if err := store.SeedDefaultAdmin(context.Background(), dbConn, "totp-admin@gettako.dev", "totp-secret-pass"); err != nil {

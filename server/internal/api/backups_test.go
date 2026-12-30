@@ -20,6 +20,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestClusterBackupsFeature(t *testing.T) {
@@ -33,7 +34,7 @@ func TestClusterBackupsFeature(t *testing.T) {
 	}
 	defer database.Close()
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -339,7 +340,7 @@ func TestExecuteRestore_OlderSchemaSnapshotLocalAndS3(t *testing.T) {
 			t.Fatalf("OpenDB failed: %v", err)
 		}
 		defer database.Close()
-		if err := store.Migrate(database); err != nil {
+		if err := storetest.Migrate(database); err != nil {
 			t.Fatalf("Migrate failed: %v", err)
 		}
 
@@ -402,7 +403,7 @@ func TestExecuteRestore_OlderSchemaSnapshotLocalAndS3(t *testing.T) {
 			t.Fatalf("OpenDB failed: %v", err)
 		}
 		defer database.Close()
-		if err := store.Migrate(database); err != nil {
+		if err := storetest.Migrate(database); err != nil {
 			t.Fatalf("Migrate failed: %v", err)
 		}
 

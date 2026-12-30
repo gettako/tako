@@ -11,6 +11,7 @@ import (
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -32,7 +33,7 @@ func newMoveRig(t *testing.T) *moveRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	oldDelay := cancelSettleTime

@@ -51,8 +51,12 @@ jobs:
         run: bun run build
 
   e2e-console:
-    name: E2E Console
+    name: E2E Console ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     steps:
       - name: Checkout repository
@@ -73,4 +77,4 @@ jobs:
 
       - name: Run Playwright Tests
         working-directory: console
-        run: bun run test:e2e
+        run: bun run test:e2e --shard=${{ matrix.shard }}/2

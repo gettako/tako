@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	"gettako.dev/tako/internal/testutil"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"golang.org/x/crypto/bcrypt"
@@ -26,7 +27,7 @@ func TestServiceDomainAuth(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if err := store.Migrate(conn); err != nil {
+	if err := storetest.Migrate(conn); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(conn, events.NewBus(), "test-secret")

@@ -12,6 +12,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestComposeFromGitCreatedWithoutPathHasNoDockerfileField(t *testing.T) {
@@ -20,7 +21,7 @@ func TestComposeFromGitCreatedWithoutPathHasNoDockerfileField(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer dbConn.Close()
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

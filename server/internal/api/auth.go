@@ -583,7 +583,7 @@ func handleChangePassword(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		newHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+		newHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), store.PasswordCost)
 		if err != nil {
 			http.Error(w, `{"error":"Failed to hash new password"}`, http.StatusInternalServerError)
 			return
@@ -1008,7 +1008,7 @@ func handleCreateUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
 			return
 		}
-		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), store.PasswordCost)
 		if err != nil {
 			http.Error(w, `{"error":"Failed to hash password"}`, http.StatusInternalServerError)
 			return
@@ -1211,7 +1211,7 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
 			return
 		}
-		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), store.PasswordCost)
 		if err != nil {
 			http.Error(w, `{"error":"Failed to hash password"}`, http.StatusInternalServerError)
 			return

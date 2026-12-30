@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	dbStore "gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	"gettako.dev/tako/internal/testutil"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -71,7 +72,7 @@ func newWorkerFilesTest(t *testing.T, answer func(action string) (bool, string))
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(db, events.NewBus(), "test-secret")

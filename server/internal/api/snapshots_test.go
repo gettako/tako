@@ -19,6 +19,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 // fakeS3 is a bucket named "b" that lists two objects per page.
@@ -92,7 +93,7 @@ func newSnapshotRig(t *testing.T) *snapshotRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(database, events.NewBus(), "secret")

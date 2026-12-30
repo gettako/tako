@@ -12,6 +12,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func getSystemDatabase(t *testing.T, path string) api.SystemDatabaseResponse {
@@ -21,7 +22,7 @@ func getSystemDatabase(t *testing.T, path string) api.SystemDatabaseResponse {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret123"); err != nil {
