@@ -194,7 +194,7 @@ func TestHowLongFuguEventsAreKept(t *testing.T) {
 	}
 	keeps := func(want string) {
 		t.Helper()
-		if rec := rig.request("GET", "/fugu", ""); !strings.Contains(rec.Body.String(), `"eventDays":`+want+`}`) {
+		if rec := rig.request("GET", "/fugu", ""); !strings.Contains(rec.Body.String(), `"eventDays":`+want+`,`) {
 			t.Errorf("%s, want %s", rec.Body, want)
 		}
 	}

@@ -65,6 +65,7 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
 
   ["PUT", /^\/settings\/user_invites$/, "Invites saved"],
   ["PUT", /^\/settings\/synced_repos$/, "Auto-deploy saved"],
+  ["PUT", /^\/settings\/crowdsec_cti_api_key$/, "CTI key saved"],
   ["PUT", /^\/settings\/[^/]+$/, "Settings saved"],
   ["PUT", /^\/alerts\/rules$/, "Alert rules saved"],
   ["POST", /^\/backups\/snapshot$/, "Snapshot created"],

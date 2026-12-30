@@ -320,6 +320,8 @@ func handleListFuguCountries(orch *orchestrator.Orchestrator) http.HandlerFunc {
 type FuguOverview struct {
 	InUse     bool `json:"inUse"`
 	EventDays int  `json:"eventDays"`
+	// CTIKey says whether there is a key to ask CrowdSec about an address.
+	CTIKey bool `json:"ctiKey"`
 }
 
 func handleGetFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -334,7 +336,7 @@ func handleGetFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		RespondJSON(w, http.StatusOK, FuguOverview{InUse: used, EventDays: days})
+		RespondJSON(w, http.StatusOK, FuguOverview{InUse: used, EventDays: days, CTIKey: ctiKey(r.Context(), orch) != ""})
 	}
 }
 
@@ -364,21 +366,14 @@ func handleSetFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 // log does not name it either, or it would hold what was to be deleted.
 func handleForgetFuguAddress(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var in struct {
-			Address string `json:"address"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-			RespondError(w, http.StatusBadRequest, "invalid request body")
+		address, ok := bodyAddress(w, r)
+		if !ok {
 			return
 		}
-		address, err := netip.ParseAddr(strings.TrimSpace(in.Address))
-		if err != nil || address.Zone() != "" {
-			RespondError(w, http.StatusBadRequest, "address must be one IP address")
-			return
-		}
+		forgetReputation(address)
 		// It goes on when the browser is closed.
 		r = r.WithContext(context.WithoutCancel(r.Context()))
-		done, err := orch.ForgetFuguAddress(r.Context(), address.Unmap())
+		done, err := orch.ForgetFuguAddress(r.Context(), address)
 		if err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return

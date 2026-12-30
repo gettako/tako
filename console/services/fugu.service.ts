@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api"
+import { persistSetting } from "@/services/settings.service"
 
 /** Fugu itself is "down", or it runs and cannot reach CrowdSec: "engine_down". */
 export type FuguHealth = "running" | "degraded" | "engine_down" | "down"
@@ -171,6 +172,8 @@ export interface FuguOverview {
   inUse: boolean
   /** How long events are kept. */
   eventDays: number
+  /** Whether there is a key to ask CrowdSec about an address. */
+  ctiKey: boolean
 }
 
 export const getFugu = () => apiGet<FuguOverview>("/fugu")
@@ -178,6 +181,40 @@ export const getFugu = () => apiGet<FuguOverview>("/fugu")
 /** Deletes what is older at once. */
 export const setFuguEventDays = (eventDays: number) =>
   apiPut<FuguOverview>("/fugu", { eventDays })
+
+/** What the master knows about an address without asking anyone. */
+export interface FuguAddress {
+  events: number
+  /** Most events first. */
+  services: { id: string; name: string; projectId: string; events: number }[]
+  firstSeen?: string
+  lastSeen?: string
+  /** False for an address of a private network. */
+  public: boolean
+  country?: string
+  asn?: number
+  asOwner?: string
+}
+
+export const getFuguAddress = (address: string) =>
+  apiPost<FuguAddress>("/fugu/address", { address })
+
+export interface FuguReputation {
+  /** Such as malicious, suspicious, known, safe or unknown. */
+  reputation: string
+  behaviors: string[]
+  tags: string[]
+  firstSeen?: string
+  lastSeen?: string
+}
+
+/** Uses a lookup of the operator's key, unless the server still has the answer. */
+export const getFuguReputation = (address: string) =>
+  apiPost<FuguReputation>("/fugu/address/reputation", { address })
+
+/** An empty key removes it. */
+export const setCtiKey = (key: string) =>
+  persistSetting("crowdsec_cti_api_key", key)
 
 export interface FuguForgotten {
   events: number

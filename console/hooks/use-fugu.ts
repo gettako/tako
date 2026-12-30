@@ -15,9 +15,11 @@ import {
   banFuguAddress,
   forgetFuguAddress,
   getFugu,
+  getFuguAddress,
   getFuguCountries,
   getFuguEvents,
   getFuguHours,
+  getFuguReputation,
   getNodeFugu,
   getNodeFuguUsage,
   getServiceFugu,
@@ -25,6 +27,7 @@ import {
   liftFuguBan,
   removeNodeFugu,
   saveServiceFugu,
+  setCtiKey,
   setFuguEventDays,
   type FuguEventFilters,
   type FuguNode,
@@ -67,6 +70,33 @@ export function useSetFuguEventDays() {
   return useMutation({
     mutationFn: setFuguEventDays,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: fuguKeys.all }),
+  })
+}
+
+export function useSetCtiKey() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: setCtiKey,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: fuguKeys.all }),
+  })
+}
+
+export function useFuguAddress(address: string) {
+  return useQuery({
+    queryKey: [...fuguKeys.all, "address", address],
+    queryFn: () => getFuguAddress(address),
+  })
+}
+
+/** Asked once, as each lookup counts. */
+export function useFuguReputation(address: string) {
+  return useQuery({
+    queryKey: [...fuguKeys.all, "reputation", address],
+    queryFn: () => getFuguReputation(address),
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 }
 
