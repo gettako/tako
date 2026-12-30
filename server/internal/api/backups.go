@@ -504,6 +504,7 @@ var restoredTables = []string{
 	"service_rate_limits",
 	"service_domains",
 	"domain_certificates",
+	"domain_dns",
 	"service_env_vars",
 	"service_ops",
 	"service_icons",

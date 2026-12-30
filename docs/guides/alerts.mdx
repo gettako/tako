@@ -37,7 +37,8 @@ reason until it works again.
 ## What you are told
 
 **Always:** the result of every deploy (live, failed, rolled back), and a
-certificate that ends within 14 days.
+certificate that ends within 14 days because Traefik could not renew it, with the
+reason if Let's Encrypt gave one.
 
 **By rules,** which you can change or turn off on the same page:
 
@@ -48,6 +49,7 @@ certificate that ends within 14 days.
 | Node is offline       | The agent does not report                                          | 5 minutes          |
 | Service is down       | No container runs, it keeps restarting, or its health check fails  | 5 minutes          |
 | Fugu does not protect | [Fugu](/fugu) or CrowdSec is down on a node that has it            | 5 minutes          |
+| Domain points elsewhere <Nightly /> | The DNS of a domain pointed to the node of its service and stopped | 15 minutes         |
 | Backup failed         | A snapshot, a database or volume backup, or an upload to S3 failed | At once            |
 | Backup is overdue     | A planned backup did not happen                                    | At once            |
 
@@ -58,6 +60,10 @@ until the hour is over.
 
 When a node goes offline, you get one message for the node, not one for each
 service on it. A service that you stopped or put into maintenance sends none.
+
+Tako looks up your domains every 5 minutes. A domain that never pointed to its
+node sends no message, and neither does one behind the proxy of Cloudflare,
+which hides the node.
 
 ## Webhook
 
