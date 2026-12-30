@@ -68,15 +68,17 @@ curl -fsSL https://gettako.dev/install.sh |
 
 ## What it puts on the server
 
-| Path                           | Content                                                                   |
-| :----------------------------- | :------------------------------------------------------------------------ |
-| `/opt/tako/docker-compose.yml` | The containers of Tako. Running the installer again writes it anew        |
-| `/opt/tako/.env`               | The secret, the first admin and the addresses. Only root can read it      |
-| `/opt/tako/channel`            | The channel and version                                                   |
-| `/opt/tako/data/sqlite`        | The database `tako.db`, and snapshots in `backups`                        |
-| `/opt/tako/data/agent`         | The identity of the node, folders of Compose stacks, local volume backups |
-| `/opt/tako/src`                | The source, on nightly only                                               |
-| `/etc/tako/traefik`            | Configuration, routes and certificates of Traefik                         |
+| Path                     | Content                                                                   |
+| :----------------------- | :------------------------------------------------------------------------ |
+| `/opt/tako/compose.yaml` | The containers of Tako. Running the installer again writes it anew        |
+| `/opt/tako/.env`         | The secret, the first admin and the addresses. Only root can read it      |
+| `/opt/tako/channel`      | The channel and version                                                   |
+| `/opt/tako/data/sqlite`  | The database `tako.db`, and snapshots in `backups`                        |
+| `/opt/tako/data/agent`   | The identity of the node, folders of Compose stacks, local volume backups |
+| `/opt/tako/src`          | The source, on nightly only                                               |
+| `/etc/tako/traefik`      | Configuration, routes and certificates of Traefik                         |
+
+An installation from v0.8 or before has `docker-compose.yml` and keeps that name.
 
 It creates the containers `tako-server`, `tako-console`, `tako-agent` and
 `tako-traefik`, and the Docker network `tako-network`.

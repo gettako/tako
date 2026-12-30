@@ -32,7 +32,7 @@ test("shows which compose file an empty path stands for", async ({ page }) => {
 
   const hint = page.getByText("The last deploy used compose.yaml.")
   await expect(hint).toBeVisible()
-  await page.getByPlaceholder("docker-compose.yml").fill("compose.infra.yaml")
+  await page.getByPlaceholder("compose.yaml").fill("compose.infra.yaml")
   await expect(hint).toHaveCount(0)
 
   await page.getByRole("link", { name: "Write the file here instead" }).click()

@@ -677,13 +677,13 @@ func (c *Client) RebootHost(ctx context.Context) error {
 }
 
 // TraefikImage is the pinned ingress image. Bump it deliberately per Tako release, in step with
-// deploy/compose.*.yml and install.sh (TestTraefikPinMatchesDeployFiles enforces that).
+// deploy/compose.*.yaml and install.sh (TestTraefikPinMatchesDeployFiles enforces that).
 const TraefikImage = "traefik:v3.8.3"
 
 // traefikUpdateCmd rewrites the image line of an existing node's compose file to the pinned tag
 // first, because nodes installed before the pin still say traefik:latest and would otherwise pull it.
 func traefikUpdateCmd() string {
-	return fmt.Sprintf(`sync; chroot /host sh -c 'cd /opt/tako && (sed -i "s#image: traefik:.*#image: %[1]s#" docker-compose.yml || true) && (docker compose pull traefik 2>/dev/null || docker pull %[1]s 2>/dev/null || true) && (docker compose up -d traefik 2>/dev/null || docker restart tako-traefik || true)' 2>/dev/null || (docker pull %[1]s 2>/dev/null && docker restart tako-traefik 2>/dev/null || true)`, TraefikImage)
+	return fmt.Sprintf(`sync; chroot /host sh -c 'cd /opt/tako && f=compose.yaml && { [ -f $f ] || f=docker-compose.yml; } && (sed -i "s#image: traefik:.*#image: %[1]s#" $f || true) && (docker compose pull traefik 2>/dev/null || docker pull %[1]s 2>/dev/null || true) && (docker compose up -d traefik 2>/dev/null || docker restart tako-traefik || true)' 2>/dev/null || (docker pull %[1]s 2>/dev/null && docker restart tako-traefik 2>/dev/null || true)`, TraefikImage)
 }
 
 // UpdateTraefik initiates update of the Traefik ingress container while preserving certificates and dynamic routes.

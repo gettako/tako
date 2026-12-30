@@ -978,15 +978,15 @@ export function ServiceSettingsView({
                       <Input
                         value={composePath}
                         onChange={(e) => setComposePath(e.target.value)}
-                        placeholder="docker-compose.yml"
+                        placeholder="compose.yaml"
                         disabled={!gitRepo.trim()}
                         className="font-mono"
                       />
                       {gitRepo.trim() && !composePath.trim() && (
                         <FieldDescription className="text-xs">
-                          Uses the first of docker-compose.yml,
-                          docker-compose.yaml, compose.yml and compose.yaml in
-                          the repository root.
+                          Uses the first of compose.yaml, compose.yml,
+                          docker-compose.yaml and docker-compose.yml in the
+                          repository root.
                           {lastComposeFile &&
                             ` The last deploy used ${lastComposeFile}.`}
                         </FieldDescription>

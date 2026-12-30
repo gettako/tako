@@ -20,7 +20,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Menus look and work the same everywhere.** Every header has the same **⋯** menu, with an icon for each action and what deletes something last and in red. It no longer repeats the buttons beside it. Tables show up to three actions as icons in the row.
 - **Edit Node** changes the name and the place on the map in one dialog, from the list and from the page of a node. A new name leaves a place that was found automatically alone.
 - **Prune Docker cache and Restart Traefik are in the menu of a node.** **Upgrade Traefik** is gone from there: **Update Tako → Traefik** in the settings does it for all nodes, one after the other.
-- **A Compose service from Git has no Docker Compose tab** as long as its file is in the repository. **Service Settings** has a link to write one in the console instead.
+- **A Compose service from Git has no Docker Compose tab** as long as its file is in the repository. **Service settings** has a link to write one in the console instead.
 - **The only admin has no role to choose**, and an admin who becomes a member is asked first.
 - **The audit log and the recent deployments have pages of 50.** **Your activity** in the profile can show all your entries, not only those among the latest 200 of everybody. The details of an entry are easier to read.
 - **The names in the console are written one way.** Titles and labels start with one capital letter, as in "Service settings". Buttons and menu actions have one on every word, as in "Deploy Now". The text in menus is as large as on a button. The menu says **Audit log** and **Monitoring**, like the pages. The audit log says "Deploy service" instead of `deploy_service`, and its search finds both.
@@ -34,6 +34,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **The Fugu WAF page is tidier and live.** New requests appear by themselves, 50 on a page. The search and the filters, now also by country, are right above the list. How long requests are kept and the CTI key are under **Settings**.
 - **Click an address to see who it is.** Its country, network and history on your services open in place, from the list and from Inspect. With your own CrowdSec CTI key it also shows what others reported. (#583)
 - **Shorter maintenance links.** They end in `/.tako/bypass#` and a token of 22 characters, of which Tako keeps only the hash. Links made before the update keep working until they expire. Nodes need the agent of this release for new links. (#597)
+- **`compose.yaml` is the name of Compose files, as Docker recommends.** A new installation has `/opt/tako/compose.yaml`; one that has `docker-compose.yml` keeps it. In a repository, Tako now looks for `compose.yaml` first and for `docker-compose.yml` last, like Docker. It was the other way round, so a repository that has both now deploys the other file. Set **Compose file path** to choose one. (#590)
 
 ### Fixed
 

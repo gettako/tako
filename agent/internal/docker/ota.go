@@ -113,7 +113,7 @@ func (c *Client) OTAPreflight(ctx context.Context, channel string) (string, erro
 // protectComposeCommand makes the compose file of the installation, and the copy the updater keeps of it,
 // readable for root only.
 func protectComposeCommand(root string) string {
-	return fmt.Sprintf(`for f in %[1]s/opt/tako/docker-compose.yml %[1]s/opt/tako/docker-compose.yml.rollback; do [ ! -f "$f" ] || chmod 600 "$f"; done`, root)
+	return fmt.Sprintf(`for f in %[1]s/opt/tako/compose.yaml %[1]s/opt/tako/docker-compose.yml; do for f in "$f" "$f.rollback"; do [ ! -f "$f" ] || chmod 600 "$f"; done; done`, root)
 }
 
 // ProtectComposeFile runs that on the host. Installers up to v0.6 left secrets in the file for everybody

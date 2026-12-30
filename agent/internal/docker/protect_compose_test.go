@@ -22,7 +22,10 @@ func TestProtectComposeCommand(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	files := []string{filepath.Join(dir, "docker-compose.yml"), filepath.Join(dir, "docker-compose.yml.rollback")}
+	var files []string
+	for _, name := range []string{"compose.yaml", "docker-compose.yml"} {
+		files = append(files, filepath.Join(dir, name), filepath.Join(dir, name+".rollback"))
+	}
 	for _, f := range files {
 		if err := os.WriteFile(f, []byte("secret"), 0o644); err != nil {
 			t.Fatal(err)

@@ -24,7 +24,9 @@ CONFIRM_WAIT=${OTA_CONFIRM_SECONDS:-240}
 PROGRESS=${OTA_PROGRESS_SECONDS:-30}
 PREV=""
 TAG=${TAG:-}
-COMPOSE=$DIR/docker-compose.yml
+# Installs up to v0.8 have the old name and keep it.
+COMPOSE=$DIR/compose.yaml
+[ -f "$COMPOSE" ] || COMPOSE=$DIR/docker-compose.yml
 
 mkdir -p "$DIR/update" "$(dirname "$STATUS")"
 # Installers up to v0.6 wrote the secrets of the master into this file for everybody to read (#439).

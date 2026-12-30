@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -314,6 +315,9 @@ func runPreflight(t *testing.T, env ...string) (int, string) {
 	r := newOTARig(t)
 	must(t, os.MkdirAll(filepath.Join(r.dir, "src", ".git"), 0o755))
 	must(t, os.WriteFile(filepath.Join(r.dir, "docker-compose.yml"), nil, 0o644))
+	if slices.Contains(env, "TEST_NEW_NAME=1") {
+		must(t, os.Rename(filepath.Join(r.dir, "docker-compose.yml"), filepath.Join(r.dir, "compose.yaml")))
+	}
 	bin := filepath.Join(r.dir, "bin")
 	must(t, os.WriteFile(filepath.Join(bin, "docker"), []byte(preflightDocker), 0o755))
 	must(t, os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\n[ -n \"$FAKE_NO_ORIGIN\" ] && exit 2; exit 0\n"), 0o755))
@@ -342,6 +346,7 @@ func TestPreflightScript(t *testing.T) {
 		exit       int
 	}{
 		{"healthy node", "ok", nil, 0},
+		{"new name of the compose file", "ok", []string{"TEST_NEW_NAME=1"}, 0},
 		{"docker daemon down", "docker daemon does not answer", []string{"FAKE_NO_DAEMON=1"}, 1},
 		{"origin unreachable", "cannot reach origin", []string{"FAKE_NO_ORIGIN=1"}, 1},
 		{"disk nearly full", "MB free", []string{"FAKE_FREE_KB=500000"}, 1},
