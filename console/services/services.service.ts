@@ -17,6 +17,7 @@ import {
   SERVICE_TYPE,
   type HealthChange,
   type ImageCheck,
+  type HttpTrafficEvent,
   type PortMapping,
   type ProjectService,
   type RestoreInto,
@@ -390,6 +391,12 @@ export function checkDomainDns(
   return apiPost<DomainDnsResult>(
     `/services/${encodeURIComponent(serviceId)}/domains/dns-check`,
     { domain }
+  )
+}
+
+export function getServiceAccessLog(serviceId: string) {
+  return apiGet<HttpTrafficEvent[]>(
+    `/services/${encodeURIComponent(serviceId)}/access-logs?limit=50`
   )
 }
 
