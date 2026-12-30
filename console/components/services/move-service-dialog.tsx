@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { CountBadge } from "@/components/ui/count-badge"
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 
@@ -23,7 +24,7 @@ function KeyList({ title, keys }: { title: string; keys: string[] }) {
   return (
     <div>
       <div className="text-xs font-semibold text-foreground">
-        {title} ({keys.length})
+        {title} <CountBadge className="ml-1">{keys.length}</CountBadge>
       </div>
       <div className="mt-1 flex flex-wrap gap-1">
         {keys.map((k) => (

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { ShieldSlashIcon } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
@@ -15,7 +16,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Segmented } from "@/components/ui/segmented"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useSkipRules } from "@/hooks/use-fugu"
@@ -157,8 +157,10 @@ export function SkipRuleDialog({
             ))}
           </fieldset>
 
-          <div className="space-y-2">
-            <Label htmlFor={pathId}>Path</Label>
+          <Field>
+            <FieldLabel htmlFor={pathId} className="text-xs">
+              Path
+            </FieldLabel>
             <Input
               id={pathId}
               value={path}
@@ -173,7 +175,7 @@ export function SkipRuleDialog({
             <p id={`${pathId}-hint`} className="text-xs text-muted-foreground">
               End it with /* for everything below it, such as /notes/*.
             </p>
-          </div>
+          </Field>
 
           {services.length > 0 && (
             <fieldset disabled={save.isPending} className="space-y-1">

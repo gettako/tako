@@ -106,8 +106,8 @@ for (const list of [
     path: "/profile",
     tab: /sessions/i,
     url: "**/api/v1/auth/sessions",
-    empty: "0 Active",
-    ok: "0 Active",
+    empty: "You are not signed in anywhere else.",
+    ok: "You are not signed in anywhere else.",
   },
   {
     what: "passkeys",

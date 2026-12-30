@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { CountBadge } from "@/components/ui/count-badge"
 import { ClipboardTextIcon } from "@phosphor-icons/react"
 
 import { Checkbox } from "@/components/ui/checkbox"
@@ -127,7 +128,8 @@ function PasteEnvForm({
           groups.map((group) => (
             <section key={group.label} aria-label={group.label}>
               <h3 className={cn("text-xs font-semibold", group.className)}>
-                {group.label} ({group.items.length})
+                {group.label}{" "}
+                <CountBadge className="ml-1">{group.items.length}</CountBadge>
               </h3>
               <ul className="mt-1 divide-y divide-border border-y border-border font-mono text-xs">
                 {group.items.map((item) => (

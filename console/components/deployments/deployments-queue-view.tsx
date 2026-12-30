@@ -19,6 +19,7 @@ import {
   DeploymentSource,
   DeploymentStatusText,
 } from "@/components/deployments/deployment-status"
+import { CountBadge } from "@/components/ui/count-badge"
 import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { Pager } from "@/components/ui/pager"
@@ -175,9 +176,7 @@ export function DeploymentsQueueView() {
             <h2 className="text-sm font-semibold text-foreground">
               Active deployment queue
             </h2>
-            <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
-              {count(queueQuery, queue.length)}
-            </span>
+            <CountBadge>{count(queueQuery, queue.length)}</CountBadge>
           </div>
 
           {queuedItems.length > 0 && (
@@ -299,20 +298,19 @@ export function DeploymentsQueueView() {
                       <td className="px-4 py-3 text-right">
                         <Button
                           type="button"
-                          variant="outline"
-                          size="sm"
+                          variant="ghost"
+                          size="icon-sm"
+                          title={isQueued ? "Cancel queue" : "Kill build"}
+                          aria-label={isQueued ? "Cancel queue" : "Kill build"}
                           disabled={cancellingId === dep.id}
                           onClick={() => handleCancelOne(dep)}
-                          className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         >
                           {cancellingId === dep.id ? (
                             <CircleNotchIcon className="animate-spin" />
                           ) : (
                             <ProhibitIcon />
                           )}
-                          <span>
-                            {isQueued ? "Cancel queue" : "Kill build"}
-                          </span>
                         </Button>
                       </td>
                     </tr>
@@ -404,18 +402,19 @@ export function DeploymentsQueueView() {
                     {canCancelDeployment(dep) && (
                       <Button
                         type="button"
-                        variant="outline"
-                        size="sm"
+                        variant="ghost"
+                        size="icon-sm"
+                        title="Cancel"
+                        aria-label="Cancel"
                         disabled={cancellingId === dep.id}
                         onClick={() => handleCancelOne(dep)}
-                        className="relative z-10 border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                        className="relative z-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       >
                         {cancellingId === dep.id ? (
                           <CircleNotchIcon className="animate-spin" />
                         ) : (
                           <ProhibitIcon />
                         )}
-                        Cancel
                       </Button>
                     )}
                   </td>

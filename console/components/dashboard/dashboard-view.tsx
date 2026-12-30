@@ -3,6 +3,7 @@
 import * as React from "react"
 import type { Route } from "next"
 import Link from "next/link"
+import { CountBadge } from "@/components/ui/count-badge"
 import { HardDrivesIcon, PlusIcon } from "@phosphor-icons/react"
 
 import { BackupsBar } from "@/components/dashboard/backups-bar"
@@ -516,10 +517,7 @@ export function DashboardView() {
                 id="fleet-heading"
                 className="text-sm font-medium text-foreground"
               >
-                Nodes{" "}
-                <span className="font-normal text-muted-foreground tabular-nums">
-                  {nodes.length}
-                </span>
+                Nodes <CountBadge className="ml-1">{nodes.length}</CountBadge>
               </h2>
               <div className="flex items-center gap-4 text-sm">
                 <Link

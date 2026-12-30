@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import {
+  ArrowCounterClockwiseIcon,
   CheckCircleIcon,
   CircleNotchIcon,
   WarningIcon,
@@ -89,13 +90,15 @@ export function ServiceBackupHistory({ service }: { service: ProjectService }) {
                       b.status === "completed" && (
                         <Button
                           type="button"
-                          variant="outline"
-                          size="sm"
-                          className="max-sm:min-h-11"
+                          variant="ghost"
+                          size="icon-sm"
+                          title="Restore"
+                          aria-label="Restore"
+                          className="text-muted-foreground"
                           disabled={running}
                           onClick={() => setChosen(b)}
                         >
-                          Restore
+                          <ArrowCounterClockwiseIcon />
                         </Button>
                       )
                     )}

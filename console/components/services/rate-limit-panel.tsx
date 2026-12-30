@@ -3,12 +3,12 @@
 import { FloppyDiskIcon } from "@phosphor-icons/react"
 import * as React from "react"
 
+import { Field, FieldLabel } from "@/components/ui/field"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { LoadError } from "@/components/ui/load-error"
 import { Segmented } from "@/components/ui/segmented"
 import { useRateLimit, useSaveRateLimit } from "@/hooks/use-rate-limit"
@@ -146,8 +146,10 @@ function NumberField({
 }) {
   const id = React.useId()
   return (
-    <div className="flex flex-col justify-end gap-2">
-      <Label htmlFor={id}>{label}</Label>
+    <Field className="justify-end">
+      <FieldLabel htmlFor={id} className="text-xs">
+        {label}
+      </FieldLabel>
       <Input
         id={id}
         type="number"
@@ -161,6 +163,6 @@ function NumberField({
         disabled={disabled}
         className="font-mono"
       />
-    </div>
+    </Field>
   )
 }

@@ -823,3 +823,58 @@ func TestTOTP2FALifecycle(t *testing.T) {
 		t.Fatalf("expected token and twoFactorEnabled=false, got %+v", plainResp)
 	}
 }
+
+// #608: a setting that could not be read counted as 2FA being off, so the password alone was enough.
+func TestUnreadable2FAIsNotOff(t *testing.T) {
+	dbConn, err := store.OpenDB(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dbConn.Close()
+	if err := storetest.Migrate(dbConn); err != nil {
+		t.Fatal(err)
+	}
+	orch := orchestrator.New(dbConn, events.NewBus(), "test-secret")
+	router := CheckAnswers(t, NewRouter(dbConn, orch))
+	ctx := context.Background()
+	const email, password = "unreadable-2fa@gettako.dev", "unreadable-secret-pass"
+	if err := store.SeedDefaultAdmin(ctx, dbConn, email, password); err != nil {
+		t.Fatal(err)
+	}
+	user, err := orch.Queries().GetUserByEmail(ctx, email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	orch.RegisterUserSession("tako_tk_unreadable", user, orchestrator.SessionMeta{})
+	send := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		if path != "/api/v1/auth/login" {
+			req.Header.Set("Authorization", "Bearer tako_tk_unreadable")
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+	login := `{"email":"` + email + `","password":"` + password + `"}`
+	if w := send(http.MethodPost, "/api/v1/auth/login", login); w.Code != http.StatusOK {
+		t.Fatalf("login without 2FA = %d %s", w.Code, w.Body)
+	}
+
+	const stored = `{"enabled":true,"secret`
+	if _, err := orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: user2FAKey(user.ID), Value: stored}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ name, method, path, body string }{
+		{"sign in", http.MethodPost, "/api/v1/auth/login", login},
+		{"set up 2FA again", http.MethodPost, "/api/v1/auth/2fa/setup", `{"password":"` + password + `"}`},
+		{"turn 2FA off", http.MethodPut, "/api/v1/auth/2fa", `{"enabled":false,"password":"` + password + `"}`},
+	} {
+		w := send(c.method, c.path, c.body)
+		if w.Code != http.StatusInternalServerError || len(w.Result().Cookies()) != 0 {
+			t.Errorf("%s = %d %s", c.name, w.Code, w.Body)
+		}
+	}
+	if s, err := orch.Queries().GetSetting(ctx, user2FAKey(user.ID)); err != nil || s.Value != stored {
+		t.Errorf("the stored setting changed to %q, %v", s.Value, err)
+	}
+}

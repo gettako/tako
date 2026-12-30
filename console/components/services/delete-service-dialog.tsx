@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { TrashIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
@@ -71,13 +72,13 @@ export function DeleteServiceDialog({
               are deleted. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
-            <label
+          <Field>
+            <FieldLabel
               htmlFor="delete-service-confirmation"
-              className="text-xs font-medium text-foreground"
+              className="text-xs"
             >
               Type the service name to confirm
-            </label>
+            </FieldLabel>
             <Input
               id="delete-service-confirmation"
               value={typed}
@@ -86,7 +87,7 @@ export function DeleteServiceDialog({
               autoComplete="off"
               className="font-mono"
             />
-          </div>
+          </Field>
           {error && (
             <p role="alert" className="text-xs text-destructive">
               {error}

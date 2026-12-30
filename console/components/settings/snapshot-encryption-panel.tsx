@@ -1,4 +1,5 @@
 import { useId, useState } from "react"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -79,10 +80,10 @@ export function SnapshotEncryptionPanel() {
             encrypted with it cannot be restored.
             {enabled && " Keep your old key for earlier snapshots."}
           </p>
-          <div className="space-y-1">
-            <label htmlFor={keyInput} className="text-xs font-medium">
+          <Field>
+            <FieldLabel htmlFor={keyInput} className="text-xs">
               Private key
-            </label>
+            </FieldLabel>
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 id={keyInput}
@@ -103,7 +104,7 @@ export function SnapshotEncryptionPanel() {
                 {copied ? "Key copied" : "Copy key"}
               </Button>
             </div>
-          </div>
+          </Field>
           <div className="flex items-center gap-2 text-xs">
             <Checkbox
               id={savedKeyInput}

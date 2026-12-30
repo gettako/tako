@@ -9,13 +9,13 @@ import {
   ArrowsClockwiseIcon,
 } from "@phosphor-icons/react"
 
+import { CountBadge } from "@/components/ui/count-badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ShowOlder } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import {
   DeploymentDot,
-  DeploymentSource,
   DeploymentStatusText,
 } from "@/components/deployments/deployment-status"
 import {
@@ -29,6 +29,7 @@ import {
   type DeploymentRecord,
   type DeploymentStatus,
 } from "@/types/platform"
+import { formatCommitHash } from "@/lib/adapters"
 import { cn } from "@/lib/utils"
 
 const STATUS_OPTIONS = DEPLOYMENT_STATUS_FILTER_OPTIONS.map((option) =>
@@ -99,11 +100,11 @@ export function DeploymentHistoryTable({
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-medium text-foreground">
           {hasOlder ? "Latest deployments" : "All deployments"}{" "}
-          <span className="font-normal text-muted-foreground tabular-nums">
+          <CountBadge className="ml-1">
             {filteredDeployments.length === deployments.length
               ? deployments.length
               : `${filteredDeployments.length} of ${deployments.length}`}
-          </span>
+          </CountBadge>
         </h3>
 
         <div className="flex items-center gap-2">
@@ -153,6 +154,8 @@ export function DeploymentHistoryTable({
           <thead className="border-b border-border tk-label text-muted-foreground">
             <tr>
               <th className="w-full px-4 py-3">Deployment</th>
+              <th className="hidden px-4 py-3 md:table-cell">Commit</th>
+              <th className="hidden px-4 py-3 lg:table-cell">By</th>
               <th className="hidden px-4 py-3 sm:table-cell">Started</th>
               <th className="hidden px-4 py-3 md:table-cell">Duration</th>
               <th className="px-4 py-3">
@@ -164,7 +167,7 @@ export function DeploymentHistoryTable({
             {filteredDeployments.length === 0 ? (
               <tr>
                 <td
-                  colSpan={4}
+                  colSpan={6}
                   className="py-10 text-center text-xs text-muted-foreground"
                 >
                   <p>
@@ -239,13 +242,29 @@ export function DeploymentHistoryTable({
                           <div className="mt-0.5 flex gap-x-3 overflow-hidden whitespace-nowrap text-muted-foreground">
                             <DeploymentStatusText status={status} />
                             {dep.isRollback && <span>Rollback</span>}
-                            <DeploymentSource dep={dep} />
+                            <span className="font-mono md:hidden">
+                              {formatCommitHash(dep.commitHash)}
+                            </span>
                             <span className="ml-auto sm:hidden">
                               {dep.startedAt}
                             </span>
                           </div>
                         </div>
                       </div>
+                    </td>
+                    <td className="hidden px-4 py-3 whitespace-nowrap md:table-cell">
+                      <span className="block font-mono text-foreground">
+                        {formatCommitHash(dep.commitHash)}
+                      </span>
+                      <span
+                        className="mt-0.5 block max-w-40 truncate text-muted-foreground"
+                        title={dep.branch || "main"}
+                      >
+                        {dep.branch || "main"}
+                      </span>
+                    </td>
+                    <td className="hidden max-w-40 truncate px-4 py-3 text-muted-foreground lg:table-cell">
+                      {dep.triggerBy}
                     </td>
                     <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground sm:table-cell">
                       {dep.startedAt}
@@ -260,28 +279,35 @@ export function DeploymentHistoryTable({
                         {canCancelDeployment(dep) && onCancelDeployment ? (
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon-sm"
+                            title={
+                              dep.rawStatus === "queued"
+                                ? "Cancel queue"
+                                : "Cancel"
+                            }
+                            aria-label={
+                              dep.rawStatus === "queued"
+                                ? "Cancel queue"
+                                : "Cancel"
+                            }
                             disabled={cancellingId === dep.id}
                             onClick={() => onCancelDeployment(dep)}
-                            className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
+                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             {cancellingId === dep.id ? (
                               <CircleNotchIcon className="animate-spin" />
                             ) : (
                               <ProhibitIcon />
                             )}
-                            <span>
-                              {dep.rawStatus === "queued"
-                                ? "Cancel queue"
-                                : "Cancel"}
-                            </span>
                           </Button>
                         ) : isCurrentActive ? null : (
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground"
+                            aria-label="Rollback"
                             disabled={!rollbackAllowed}
                             title={
                               rollbackAllowed
@@ -292,8 +318,7 @@ export function DeploymentHistoryTable({
                             }
                             onClick={() => onRequestRollback(dep)}
                           >
-                            <ArrowCounterClockwiseIcon className="text-muted-foreground" />
-                            <span className="hidden sm:inline">Rollback</span>
+                            <ArrowCounterClockwiseIcon />
                           </Button>
                         )}
                       </div>

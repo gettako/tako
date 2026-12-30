@@ -14,6 +14,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react"
 
+import { CountBadge } from "@/components/ui/count-badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -116,11 +117,7 @@ export function ProfileSessionsTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Active sessions
               </h2>
-              {sessionsQuery.data && (
-                <span className="font-mono text-xs text-muted-foreground">
-                  {sessions.length} Active
-                </span>
-              )}
+              {sessionsQuery.data && <CountBadge>{sessions.length}</CountBadge>}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Where you are signed in. End any session you do not recognize.
@@ -204,7 +201,10 @@ export function ProfileSessionsTab() {
         {/* Other Active Sessions List */}
         <div className="space-y-2 pt-2">
           <span className="block text-xs font-semibold text-muted-foreground">
-            Other authenticated devices ({otherSessions.length})
+            Other authenticated devices{" "}
+            {sessionsQuery.data && (
+              <CountBadge className="ml-1">{otherSessions.length}</CountBadge>
+            )}
           </span>
 
           {!sessionsQuery.data ? null : otherSessions.length === 0 ? (

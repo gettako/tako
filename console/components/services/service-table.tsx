@@ -3,7 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ArrowRightIcon,
   CircleNotchIcon,
   RocketLaunchIcon,
   TrashIcon,
@@ -11,7 +10,6 @@ import {
 
 import { RowActions } from "@/components/ui/actions-menu"
 import { ServiceIcon } from "@/components/ui/service-icon"
-import { Button, buttonVariants } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/adapters"
 import { serviceStatusReason } from "@/lib/service-status"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -169,44 +167,28 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   {service.lastDeployment.startedAt}
                 </td>
 
-                <td className="px-4 py-3 text-right">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={isDeploying}
-                      onClick={() => void handleDeploy(service)}
-                    >
-                      <RocketLaunchIcon />
-                      <span>Deploy</span>
-                    </Button>
-
-                    <Link
-                      href={`/projects/${service.projectId}/services/${service.id}`}
-                      className={buttonVariants({
-                        variant: "ghost",
-                        size: "sm",
-                      })}
-                    >
-                      <span>Console</span>
-                      <ArrowRightIcon />
-                    </Link>
-
-                    {onDelete && (
-                      <RowActions
-                        name={service.name}
-                        actions={[
-                          {
-                            label: "Delete service",
-                            icon: TrashIcon,
-                            onClick: () => onDelete(service.id),
-                            destructive: true,
-                          },
-                        ]}
-                      />
-                    )}
-                  </div>
+                <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <RowActions
+                    name={service.name}
+                    actions={[
+                      {
+                        label: "Deploy",
+                        icon: RocketLaunchIcon,
+                        onClick: () => void handleDeploy(service),
+                        disabled: isDeploying,
+                      },
+                      ...(onDelete
+                        ? [
+                            {
+                              label: "Delete service",
+                              icon: TrashIcon,
+                              onClick: () => onDelete(service.id),
+                              destructive: true,
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </td>
               </tr>
             )

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useId, useState } from "react"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { LinkIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
@@ -13,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { apiDelete, apiGet, apiPost } from "@/lib/api"
@@ -107,32 +107,35 @@ export function MaintenanceLinksDialog({
         </DialogHeader>
         {domains.length > 0 ? (
           <form
-            className="space-y-2"
             onSubmit={(event) => {
               event.preventDefault()
               if (!busy && domains.some((domain) => domain.id === domainId))
                 create.mutate()
             }}
           >
-            <Label htmlFor={domainLabel}>HTTPS domain</Label>
-            <div className="flex flex-wrap items-center gap-2">
-              <SearchableSelect
-                id={domainLabel}
-                options={domains.map((domain) => ({
-                  value: domain.id,
-                  label:
-                    domain.domain +
-                    (domain.path && domain.path !== "/" ? domain.path : ""),
-                }))}
-                value={domainId}
-                onChange={setDomainId}
-                disabled={busy}
-                className="min-w-32 flex-1"
-              />
-              <Button type="submit" disabled={busy || !domainId}>
-                Create link
-              </Button>
-            </div>
+            <Field>
+              <FieldLabel htmlFor={domainLabel} className="text-xs">
+                HTTPS domain
+              </FieldLabel>
+              <div className="flex flex-wrap items-center gap-2">
+                <SearchableSelect
+                  id={domainLabel}
+                  options={domains.map((domain) => ({
+                    value: domain.id,
+                    label:
+                      domain.domain +
+                      (domain.path && domain.path !== "/" ? domain.path : ""),
+                  }))}
+                  value={domainId}
+                  onChange={setDomainId}
+                  disabled={busy}
+                  className="min-w-32 flex-1"
+                />
+                <Button type="submit" disabled={busy || !domainId}>
+                  Create link
+                </Button>
+              </div>
+            </Field>
           </form>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -140,8 +143,10 @@ export function MaintenanceLinksDialog({
           </p>
         )}
         {current && (
-          <div className="space-y-2">
-            <Label htmlFor={urlLabel}>New link</Label>
+          <Field>
+            <FieldLabel htmlFor={urlLabel} className="text-xs">
+              New link
+            </FieldLabel>
             <Input id={urlLabel} value={current.url} readOnly />
             <div className="flex flex-wrap gap-2">
               <Button
@@ -162,7 +167,7 @@ export function MaintenanceLinksDialog({
                 Open link
               </a>
             </div>
-          </div>
+          </Field>
         )}
         {(create.error || revoke.error) && (
           <p role="alert" className="text-sm text-destructive">

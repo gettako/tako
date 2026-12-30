@@ -591,13 +591,14 @@ export function BackupsPanel() {
                             </span>
                             <Button
                               type="button"
-                              variant="outline"
-                              size="sm"
+                              variant="ghost"
+                              size="icon-sm"
+                              title="Restore"
+                              aria-label="Restore"
                               onClick={() => handleOpenRestore(snap)}
-                              className="ml-1 border-amber-500/30 text-amber-700 hover:bg-amber-500/10 dark:text-amber-500"
+                              className="text-muted-foreground"
                             >
                               <ArrowCounterClockwiseIcon />
-                              <span>Restore</span>
                             </Button>
                           </div>
                         )}
@@ -655,24 +656,24 @@ export function BackupsPanel() {
             </DialogDescription>
           </DialogHeader>
 
-          <div>
-            <label
+          <Field>
+            <FieldLabel
               htmlFor="restore-confirm-input"
-              className="block text-xs text-muted-foreground"
+              className="inline text-xs"
             >
               Type{" "}
               <strong className="font-mono text-foreground">RESTORE</strong> to
               confirm:
-            </label>
+            </FieldLabel>
             <Input
               id="restore-confirm-input"
               type="text"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder="RESTORE"
-              className="tk-enter mt-1 font-mono"
+              className="tk-enter font-mono"
             />
-          </div>
+          </Field>
 
           {selectedSnapshot?.encrypted && (
             <Field>

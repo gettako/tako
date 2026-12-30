@@ -28,6 +28,7 @@ import { Flag } from "@/components/ui/flag"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { ServiceCronsTab } from "@/components/services/service-crons-tab"
 import { ServiceDeploymentsTab } from "@/components/services/service-deployments-tab"
+import { ServiceDomains } from "@/components/services/service-domains"
 import { ServiceFuguTab } from "@/components/services/service-fugu-tab"
 import { ServiceLogsTab } from "@/components/services/service-logs-tab"
 import { MaintenanceLinksDialog } from "@/components/services/maintenance-links-dialog"
@@ -42,6 +43,7 @@ import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
+import { domainsNotRouted } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
 import { describeProtection, FUGU_PROFILES } from "@/lib/fugu"
 import { checkYaml } from "@/services/yaml.service"
@@ -363,6 +365,11 @@ export function ServiceDetailView({
               </span>
             </span>
           </div>
+
+          <ServiceDomains
+            domains={service.domains ?? []}
+            routed={!domainsNotRouted(targetNode)}
+          />
 
           <p className="mt-1 font-mono text-xs text-muted-foreground">
             {typeLabel}, {specs.replicas}{" "}

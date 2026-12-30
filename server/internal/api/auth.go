@@ -328,7 +328,11 @@ func handleLogin(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		twoFAState, twoFactorEnabled := loadUser2FA(r.Context(), orch, user.ID)
+		twoFAState, twoFactorEnabled, err := loadUser2FA(r.Context(), orch, user.ID)
+		if err != nil {
+			refuseUnread2FA(w, err)
+			return
+		}
 		if twoFactorEnabled {
 			totpCode := strings.TrimSpace(req.TOTPCode)
 			if totpCode == "" {
@@ -397,17 +401,27 @@ func user2FAKey(userID string) string {
 	return "user_2fa_" + userID
 }
 
-func loadUser2FA(ctx context.Context, orch *orchestrator.Orchestrator, userID string) (storedUser2FA, bool) {
-	if userID == "" {
-		return storedUser2FA{}, false
+// loadUser2FA returns the stored 2FA state of a user and whether it is on. After an error nobody knows
+// that, so the caller must not go on as if it were off.
+func loadUser2FA(ctx context.Context, orch *orchestrator.Orchestrator, userID string) (storedUser2FA, bool, error) {
+	var st storedUser2FA
+	s, err := orch.Queries().GetSetting(ctx, user2FAKey(userID))
+	if errors.Is(err, sql.ErrNoRows) || err == nil && s.Value == "" {
+		return st, false, nil
 	}
-	if s, err := orch.Queries().GetSetting(ctx, user2FAKey(userID)); err == nil && s.Value != "" {
-		var st storedUser2FA
-		if err := json.Unmarshal([]byte(s.Value), &st); err == nil {
-			return st, st.Enabled && st.SecretEnc != ""
-		}
+	if err == nil {
+		err = json.Unmarshal([]byte(s.Value), &st)
 	}
-	return storedUser2FA{}, false
+	if err != nil {
+		return storedUser2FA{}, false, fmt.Errorf("read the 2fa setting of user %s: %w", userID, err)
+	}
+	return st, st.Enabled && st.SecretEnc != "", nil
+}
+
+// refuseUnread2FA answers a request that depends on a 2FA setting that could not be read.
+func refuseUnread2FA(w http.ResponseWriter, err error) {
+	log.Printf("[tako-server] %v", err)
+	RespondError(w, http.StatusInternalServerError, "could not read the two-factor setting: try again later")
 }
 
 func saveUser2FA(ctx context.Context, orch *orchestrator.Orchestrator, userID string, st storedUser2FA) error {
@@ -422,8 +436,12 @@ func saveUser2FA(ctx context.Context, orch *orchestrator.Orchestrator, userID st
 	return err
 }
 
+// isUser2FAEnabled is only for showing the state. Whatever depends on it calls loadUser2FA.
 func isUser2FAEnabled(ctx context.Context, orch *orchestrator.Orchestrator, userID string) bool {
-	_, enabled := loadUser2FA(ctx, orch, userID)
+	_, enabled, err := loadUser2FA(ctx, orch, userID)
+	if err != nil {
+		log.Printf("[tako-server] %v", err)
+	}
 	return enabled
 }
 
@@ -643,7 +661,12 @@ func checkIdentity(w http.ResponseWriter, r *http.Request, orch *orchestrator.Or
 		RespondError(w, http.StatusForbidden, "the current password is wrong")
 		return false
 	}
-	if st, enabled := loadUser2FA(r.Context(), orch, user.ID); enabled {
+	st, enabled, err := loadUser2FA(r.Context(), orch, user.ID)
+	if err != nil {
+		refuseUnread2FA(w, err)
+		return false
+	}
+	if enabled {
 		code = strings.TrimSpace(code)
 		if code == "" {
 			RespondError(w, http.StatusBadRequest, "enter a code from your authenticator app")
@@ -683,7 +706,11 @@ func handleSetup2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		st, _ := loadUser2FA(r.Context(), orch, user.ID)
+		st, _, err := loadUser2FA(r.Context(), orch, user.ID)
+		if err != nil {
+			refuseUnread2FA(w, err)
+			return
+		}
 		st.PendingEnc = encSecret
 		if err := saveUser2FA(r.Context(), orch, user.ID, st); err != nil {
 			RespondError(w, http.StatusInternalServerError, "failed to store pending 2FA secret")
@@ -711,7 +738,11 @@ func handleUpdate2FA(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		st, activeEnabled := loadUser2FA(r.Context(), orch, user.ID)
+		st, activeEnabled, err := loadUser2FA(r.Context(), orch, user.ID)
+		if err != nil {
+			refuseUnread2FA(w, err)
+			return
+		}
 		code := strings.TrimSpace(req.Code)
 
 		if req.Enabled {

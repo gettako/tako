@@ -1,6 +1,12 @@
 "use client"
 
 import * as React from "react"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field"
 import { PencilSimpleIcon } from "@phosphor-icons/react"
 
 import { LocationPinPicker } from "@/components/nodes/location-pin-picker"
@@ -171,9 +177,12 @@ export function EditNodeDialog({
             </DialogTitle>
           </DialogHeader>
 
-          <label className="block text-xs">
-            <span className="font-medium text-foreground">Name</span>
+          <Field>
+            <FieldLabel htmlFor="node-name" className="text-xs">
+              Name
+            </FieldLabel>
             <Input
+              id="node-name"
               value={name}
               onChange={(e) => {
                 setName(e.target.value)
@@ -182,14 +191,13 @@ export function EditNodeDialog({
               placeholder={node.hostname || node.id}
               maxLength={MAX_NAME}
               disabled={busy}
-              className="mt-1"
             />
             {node.hostname && (
-              <span className="mt-1 block text-muted-foreground">
+              <FieldDescription className="text-xs">
                 Leave it empty to show the hostname.
-              </span>
+              </FieldDescription>
             )}
-          </label>
+          </Field>
 
           <LocationPinPicker
             value={picked}
@@ -210,15 +218,15 @@ export function EditNodeDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map(([key, label, placeholder]) => (
-              <label
+              <Field
                 key={key}
-                className={cn(
-                  "block text-xs",
-                  key === "city" && "sm:col-span-2"
-                )}
+                className={cn(key === "city" && "sm:col-span-2")}
               >
-                <span className="font-medium text-foreground">{label}</span>
+                <FieldLabel htmlFor={`node-${key}`} className="text-xs">
+                  {label}
+                </FieldLabel>
                 <Input
+                  id={`node-${key}`}
                   value={form[key]}
                   onChange={(e) => update(key, e.target.value)}
                   placeholder={placeholder}
@@ -226,17 +234,12 @@ export function EditNodeDialog({
                   inputMode={key === "city" ? "text" : "decimal"}
                   aria-invalid={Boolean(errors[key])}
                   className={cn(
-                    "mt-1",
                     key !== "city" && "font-mono",
                     errors[key] && "border-destructive"
                   )}
                 />
-                {errors[key] && (
-                  <span role="alert" className="mt-1 block text-destructive">
-                    {errors[key]}
-                  </span>
-                )}
-              </label>
+                {errors[key] && <FieldError>{errors[key]}</FieldError>}
+              </Field>
             ))}
           </div>
 

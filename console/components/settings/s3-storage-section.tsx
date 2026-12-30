@@ -14,6 +14,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react"
 
+import { CountBadge } from "@/components/ui/count-badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -240,7 +241,8 @@ export function S3StorageSection({
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-medium text-muted-foreground">
-              Storage buckets ({buckets.length})
+              Storage buckets{" "}
+              <CountBadge className="ml-1">{buckets.length}</CountBadge>
             </span>
             <span className="text-xs text-muted-foreground">
               Cluster snapshots are uploaded to the default storage target
