@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 
+import type { ServiceFugu } from "../services/fugu.service"
 import { mockApi, MOCK_PROJECT, MOCK_SERVICE } from "./fixtures/mock-api"
 
 const SERVICE_URL = `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`
@@ -63,8 +64,21 @@ test("an app with Fugu keeps its domain routes and Fugu tab", async ({
       json: {
         mode: "off",
         profile: "standard",
-        node: { installed: true },
-      },
+        failClosed: false,
+        ban: "",
+        allow: [],
+        exclusions: [],
+        bans: [],
+        node: {
+          installed: true,
+          applying: false,
+          queued: false,
+          removing: false,
+          error: "",
+          usage: {},
+          rules: {},
+        },
+      } satisfies ServiceFugu,
     })
   )
   await page.goto(`${SERVICE_URL}?tab=settings&section=domains`)

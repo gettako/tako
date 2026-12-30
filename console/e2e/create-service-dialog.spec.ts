@@ -153,7 +153,7 @@ test.describe("Create Service dialog", () => {
     expect(sent[0].body).toMatchObject({ nodeId: "node-2" })
 
     await page
-      .getByRole("button", { name: /Networking/ })
+      .getByRole("button", { name: /Domains & Ports/ })
       .first()
       .click()
     await page.getByLabel("App Port").fill("3000")
