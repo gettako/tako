@@ -7,7 +7,32 @@ entry here was true on its date.
 Status key: ✅ pass · ❌ fail (issue linked) · ⚠️ partial · ⬜ not tested yet ·
 🙋 needs a human with a real device or account
 
-Latest pass: 2026-12-29, everything since v0.7.0 on the five-node production
+Latest pass: 2026-12-30, PR #570, #572 and #577 on two disposable Onidel
+VMs (master 2 vCPU/4 GB, worker 1 vCPU/2 GB, New York) clean-installed at
+`nightly+bc69e57`. Production was not touched. API and direct HTTP checks;
+the console was not clicked in a browser.
+
+- ⚠️ Published ports (#570/#541): a stored Compose service with an explicit
+  domain target reported `openPorts: [18081]`, its domain answered 200 and
+  the published port answered 200 directly from the internet. A Git-only
+  Compose service (`docker/awesome-compose`, `prometheus-grafana/compose.yaml`)
+  reported `openPorts: [9090]` and answered directly on 9090; its stack ended
+  in error only because the sample Grafana also publishes 3000, which the
+  console already holds on loopback. Clicking the warnings in a browser, an
+  automatic target, and a reverse-proxy shared-address warning remain open.
+- ✅ CA rotation (#572/#545): with the worker stopped and offline, rotation
+  staged a new CA, the master renewed, early retirement was refused with
+  409, the worker reconnected with the new CA, retirement succeeded, the
+  current fingerprint changed, both nodes stayed online and a service
+  answered 200 afterwards.
+- ⚠️ Fugu profile wording (#577/#574): the new Standard/Strict descriptions
+  are in the running console bundle. On a disposable whoami service Standard
+  blocked `/.env` (403) and passed ordinary SQLi and XSS (200); Strict
+  blocked `/.env` and SQLi (403) while three encoded XSS samples still
+  passed (200), so the XSS part of the Strict wording is not yet proven by
+  a live sample.
+
+Previous pass: 2026-12-29, everything since v0.7.0 on the five-node production
 cluster at `nightly+5a942a9`, after merging #568 (squash), #569 and #571
 (rebase) and updating over the air from `nightly+7279488`. Disposable `lt-`
 services only; production settings were restored and the 23 production services
