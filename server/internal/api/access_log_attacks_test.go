@@ -160,6 +160,7 @@ func TestTheLiveLogTellsAttacks(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	rig.exec(`INSERT OR IGNORE INTO node_fugu (node_id) SELECT node_id FROM services WHERE id = 's'`)
 	rig.exec(`INSERT INTO fugu_bans (id, service_id, address, host, since, until) VALUES ('old-ban', 's', '2001:db8::/64', 'shop.example.com', ?, ?)`, now.Add(-time.Hour).UnixMilli(), now.Add(3*time.Hour).UnixMilli())
+	rig.exec(`INSERT INTO fugu_networks (id, kind, network, since) VALUES ('range', 'ban', '198.51.100.0/24', ?1), ('home', 'allow', '198.51.100.7/32', ?1)`, now.Add(-time.Hour).UnixMilli())
 	rig.exec(fmt.Sprintf(`INSERT INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules)
 		VALUES ('old-ban', 's', %d, 'banned', '2001:db8::1', 'GET', 'shop.example.com', '/', '[]')`, now.Add(-time.Hour).UnixMilli()))
 	line := func(ago time.Duration, ip, host, path, service string, status int) string {
@@ -174,6 +175,8 @@ func TestTheLiveLogTellsAttacks(t *testing.T) {
 			line(7*time.Second, "2001:db8::2", "www.example.com", "/", "tako_fugu@file", 403),
 			line(6*time.Second, "203.0.113.9", "shop.example.com", "/", "tako_fugu@file", 200),
 			line(5*time.Second, "203.0.113.9", "shop.example.com", "/", "shop@file", 403),
+			line(4*time.Second, "198.51.100.1", "www.example.com", "/", "tako_fugu@file", 403),
+			line(3*time.Second, "198.51.100.7", "www.example.com", "/", "tako_fugu@file", 403),
 		}, "\n"),
 		"tako-fugu": strings.Join([]string{
 			"not JSON",
@@ -199,7 +202,7 @@ func TestTheLiveLogTellsAttacks(t *testing.T) {
 		t.Fatal(err)
 	}
 	history, _ := accessLogCursor{}.next(t.Context(), rig.orch, nodes)
-	if got, want := results(history), "- - banned:old-ban banned:new-ban blocked:attack "; got != want {
+	if got, want := results(history), "- banned:range - - banned:old-ban banned:new-ban blocked:attack "; got != want {
 		t.Errorf("newest first: got %q, want %q", got, want)
 	}
 

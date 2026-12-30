@@ -29,6 +29,8 @@ test("names published ports that go around what protects a service", async ({
         ban: "",
         allow: [],
         exclusions: [],
+        blockPaths: [],
+        blockAgents: [],
         bans: [],
         node: {
           installed: true,

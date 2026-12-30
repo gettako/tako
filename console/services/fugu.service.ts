@@ -56,6 +56,10 @@ export interface FuguSettings {
   ban: string
   allow: string[]
   exclusions: FuguExclusion[]
+  /** Refused with all below them, without asking CrowdSec. */
+  blockPaths: string[]
+  /** Parts of user agents that are refused the same way. */
+  blockAgents: string[]
 }
 
 export interface ServiceFugu extends FuguSettings {
@@ -232,10 +236,26 @@ export const getServiceFugu = (id: string) =>
 export const saveServiceFugu = (id: string, settings: FuguSettings) =>
   apiPut<ServiceFugu>(servicePath(id), settings)
 
-export const banFuguAddress = (
-  serviceId: string,
-  ban: { address: string; minutes: number }
-) => apiPost<ServiceFugu>(`${servicePath(serviceId)}/bans`, ban)
+/** What counts for all services. */
+export interface FuguNetwork {
+  id: string
+  kind: "allow" | "ban"
+  /** Always with its length, such as 203.0.113.7/32. */
+  network: string
+  since: string
+  /** Missing for a ban without an end. */
+  until?: string
+}
+
+export const getFuguNetworks = () => apiGet<FuguNetwork[]>("/fugu/networks")
+
+/** A ban needs minutes, 0 for good. */
+export const addFuguNetwork = (
+  entry: Pick<FuguNetwork, "kind" | "network"> & { minutes?: number }
+) => apiPost<FuguNetwork[]>("/fugu/networks", entry)
+
+export const removeFuguNetwork = (id: string) =>
+  apiDelete<FuguNetwork[]>(`/fugu/networks/${encodeURIComponent(id)}`)
 
 export const liftFuguBan = (serviceId: string, banId: string) =>
   apiDelete<ServiceFugu>(

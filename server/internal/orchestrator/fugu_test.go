@@ -183,7 +183,7 @@ func TestFuguFollowsTheBrandingOfThePages(t *testing.T) {
 	if _, err := r.orch.queries.SetSetting(ctx, db.SetSettingParams{Key: "platform_settings", Value: `{"placeholderBranding":false}`}); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.orch.SyncFuguBranding(ctx); err != nil {
+	if err := r.orch.SyncAllFugu(ctx); err != nil {
 		t.Fatal(err)
 	}
 	r.wait("the policy keeps the names", func() bool { return strings.Contains(r.policy("a"), `"branding":false`) })

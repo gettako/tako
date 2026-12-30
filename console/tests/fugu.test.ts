@@ -7,7 +7,10 @@ import {
   banOptions,
   describeFuguAction,
   describeHealth,
+  describeNetworkSize,
   describeProtection,
+  isOwnRule,
+  parseLines,
   attackKinds,
   describeRepeats,
   describeRule,
@@ -60,6 +63,8 @@ const saved: ServiceFugu = {
   ban: "",
   allow: [],
   exclusions: [],
+  blockPaths: [],
+  blockAgents: [],
   node: {
     installed: true,
     applying: false,
@@ -367,6 +372,8 @@ describe("the health of Fugu", () => {
     ban: "",
     allow: [],
     exclusions: [],
+    blockPaths: [],
+    blockAgents: [],
     bans: [],
     ...settings,
     node: node(over),
@@ -409,4 +416,38 @@ describe("how long caught requests are kept", () => {
     expect(labels(14)).toHaveLength(6)
     expect(labels(10).slice(2, 5)).toEqual(["7 days", "10 days", "14 days"])
   })
+})
+
+describe("the size of a network", () => {
+  it.each([
+    ["203.0.113.7", "1 address"],
+    [" 203.0.113.0/24 ", "256 addresses"],
+    ["0.0.0.0/0", "4,294,967,296 addresses"],
+    ["2001:db8::1", "1 /64 network"],
+    ["2001:db8::/64", "1 /64 network"],
+    ["2001:db8::/48", "65,536 /64 networks"],
+    ["2001:db8::/96", "Part of a /64 network"],
+    ["", undefined],
+    ["203.0.113", undefined],
+    ["203.0.113.0/", undefined],
+    ["203.0.113.0/33", undefined],
+    ["203.0.113.0/24/1", undefined],
+    ["203.0.113.300", undefined],
+    ["shop.example.com", undefined],
+    ["2001:db8::/129", undefined],
+  ])("%s", (text, size) => expect(describeNetworkSize(text, "ban")).toBe(size))
+
+  it("allows one IPv6 address alone", () =>
+    expect(describeNetworkSize("2001:db8::1", "allow")).toBe("1 address"))
+})
+
+describe("what an operator refuses", () => {
+  it("has a name of its own, and is no rule to skip", () => {
+    expect(describeRule("fugu:path")).toBe("Blocked path")
+    expect(isOwnRule("fugu:user_agent")).toBe(true)
+    expect(isOwnRule("native_rule:942100")).toBe(false)
+  })
+
+  it("is one entry per line, spaces included", () =>
+    expect(parseLines(" /a \n\n/b c\n/a")).toEqual(["/a", "/b c"]))
 })

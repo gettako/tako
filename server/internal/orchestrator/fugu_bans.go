@@ -20,9 +20,15 @@ type FuguBan struct {
 	From      netip.Prefix
 	Hosts     []string
 	Manual    bool
-	Since     time.Time
-	Until     time.Time // when it was lifted, if it was
+	// Everywhere is for a ban from all services, and Except for the addresses it does not count for.
+	Everywhere bool
+	Except     []netip.Prefix
+	Since      time.Time
+	Until      time.Time // when it was lifted, if it was
 }
+
+// Covers says whether an address is shut out.
+func (b FuguBan) Covers(ip netip.Addr) bool { return b.From.Contains(ip) && !fuguCovers(b.Except, ip) }
 
 // FuguMaxBan is the longest ban that an operator can set.
 const FuguMaxBan = 30 * 24 * time.Hour
@@ -154,6 +160,11 @@ func (o *Orchestrator) FuguBans(ctx context.Context, nodeID string, recent FuguL
 		length time.Duration
 		from   int64
 	}
+	networks, err := o.fuguNetworksAt(ctx, time.Now().AddDate(0, 0, -1))
+	if err != nil {
+		return nil, err
+	}
+	allowed := fuguNetworks(fuguKind(networks, "allow"))
 	rows, err := o.db.QueryContext(ctx, `SELECT s.id, s.slug, f.settings, f.bans_from, (SELECT COALESCE(json_group_array(d.domain), '[]') FROM service_domains d WHERE d.service_id = s.id)
 		FROM services s JOIN service_fugu f ON f.service_id = s.id WHERE s.node_id = ?1 AND EXISTS (SELECT 1 FROM node_fugu WHERE node_id = ?1)`, nodeID)
 	if err != nil {
@@ -177,7 +188,7 @@ func (o *Orchestrator) FuguBans(ctx context.Context, nodeID string, recent FuguL
 		if set.Mode != "block" {
 			continue // it refuses nobody
 		}
-		s.allow = fuguNetworks(set.Allow)
+		s.allow = append(fuguNetworks(set.Allow), allowed...)
 		s.length, _ = time.ParseDuration(set.Ban) // empty without bans
 		byID[s.id], bySlug[slug] = s, s
 	}
@@ -186,6 +197,23 @@ func (o *Orchestrator) FuguBans(ctx context.Context, nodeID string, recent FuguL
 	}
 
 	var bans []FuguBan
+	for _, n := range networks {
+		from, err := netip.ParsePrefix(n.Network)
+		if err != nil {
+			return nil, err
+		}
+		if n.Kind != "ban" {
+			continue
+		}
+		ban := FuguBan{ID: n.ID, From: from, Manual: true, Everywhere: true, Since: n.Since, Until: time.Now().AddDate(1, 0, 0)}
+		if n.Until != nil {
+			ban.Until = *n.Until
+		}
+		for _, s := range byID {
+			ban.ServiceID, ban.Hosts, ban.Except = s.id, s.hosts, s.allow
+			bans = append(bans, ban)
+		}
+	}
 	seen := map[string]bool{}
 	add := func(s service, b FuguBan, host string) {
 		if seen[b.ID] || fuguCovers(s.allow, b.From.Addr()) { // it is not checked any more
@@ -243,7 +271,7 @@ type FuguBanned struct {
 	Manual bool `json:"manual"`
 }
 
-// ServiceFuguBans returns the addresses that a service refuses now, the longest first. A new one is
+// ServiceFuguBans returns the addresses that only this service refuses now, the longest first. A new one is
 // there after the next heartbeat of the node.
 func (o *Orchestrator) ServiceFuguBans(ctx context.Context, nodeID, serviceID string) ([]FuguBanned, error) {
 	out := []FuguBanned{}
@@ -256,7 +284,7 @@ func (o *Orchestrator) ServiceFuguBans(ctx context.Context, nodeID, serviceID st
 	})
 	seen := map[netip.Prefix]bool{}
 	for _, b := range bans {
-		if b.ServiceID != serviceID || !b.Until.After(time.Now()) || seen[b.From] {
+		if b.Everywhere || b.ServiceID != serviceID || !b.Until.After(time.Now()) || seen[b.From] {
 			continue
 		}
 		seen[b.From] = true

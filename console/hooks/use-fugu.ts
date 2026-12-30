@@ -14,19 +14,21 @@ import {
 import { withoutRules } from "@/lib/fugu"
 import {
   FUGU_EVENTS_PAGE,
-  banFuguAddress,
+  addFuguNetwork,
   forgetFuguAddress,
   getFugu,
   getFuguAddress,
   getFuguCountries,
   getFuguEvents,
   getFuguHours,
+  getFuguNetworks,
   getFuguReputation,
   getNodeFugu,
   getNodeFuguUsage,
   getServiceFugu,
   installNodeFugu,
   liftFuguBan,
+  removeFuguNetwork,
   removeNodeFugu,
   saveServiceFugu,
   setCtiKey,
@@ -41,6 +43,7 @@ const fuguKeys = {
   all: ["fugu"] as const,
   overview: () => [...fuguKeys.all, "inUse"] as const,
   node: (id: string) => [...fuguKeys.all, "node", id] as const,
+  networks: () => [...fuguKeys.all, "networks"] as const,
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
   events: (filters: FuguEventFilters) =>
     [...fuguKeys.all, "events", filters] as const,
@@ -179,13 +182,29 @@ export function useSaveServiceFugu(serviceId: string) {
   })
 }
 
-export function useBanFuguAddress(serviceId: string) {
+export function useFuguNetworks() {
+  return useQuery({
+    queryKey: fuguKeys.networks(),
+    queryFn: getFuguNetworks,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useAddFuguNetwork() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (ban: { address: string; minutes: number }) =>
-      banFuguAddress(serviceId, ban),
-    onSuccess: (saved) =>
-      queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+    mutationFn: addFuguNetwork,
+    onSuccess: (saved) => queryClient.setQueryData(fuguKeys.networks(), saved),
+  })
+}
+
+export function useRemoveFuguNetwork() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: removeFuguNetwork,
+    // It can be over already.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: fuguKeys.networks() }),
   })
 }
 

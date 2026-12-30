@@ -11,6 +11,7 @@ import (
 	"maps"
 	"net/netip"
 	"os"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -54,6 +55,10 @@ type FuguSettings struct {
 	Ban        string          `json:"ban"`
 	Allow      []string        `json:"allow"`
 	Exclusions []FuguExclusion `json:"exclusions"`
+	// BlockPaths and BlockAgents are refused without asking CrowdSec: a path with all below it, and
+	// a part of a user agent.
+	BlockPaths  []string `json:"blockPaths"`
+	BlockAgents []string `json:"blockAgents"`
 }
 
 // FuguExclusion switches a rule off for a path, or for all below it when the path ends in /*.
@@ -102,11 +107,11 @@ func (s *FuguSettings) Check() error {
 		s.Exclusions = []FuguExclusion{}
 	}
 	for _, e := range s.Exclusions {
-		path := e.Path
-		if strings.HasSuffix(path, "/*") {
-			path = strings.TrimSuffix(path, "*")
+		where := e.Path
+		if strings.HasSuffix(where, "/*") {
+			where = strings.TrimSuffix(where, "*")
 		}
-		if !strings.HasPrefix(path, "/") || strings.ContainsAny(path, "*?#") {
+		if !strings.HasPrefix(where, "/") || strings.ContainsAny(where, "*?#") {
 			return fmt.Errorf("path %q must look like /notes or /notes/*", e.Path)
 		}
 		if !fuguRule.MatchString(e.Rule) {
@@ -116,12 +121,28 @@ func (s *FuguSettings) Check() error {
 			return fmt.Errorf("field %q must look like ARGS.content", e.Field)
 		}
 	}
+	paths := []string{}
+	for _, p := range s.BlockPaths {
+		p = strings.TrimSpace(p)
+		if !strings.HasPrefix(p, "/") || strings.ContainsAny(p, `*?#%;\`) || path.Clean(p) == "/" {
+			return fmt.Errorf("blocked path %q must look like /wp-admin", p)
+		}
+		paths = append(paths, p)
+	}
+	agents := []string{}
+	for _, a := range s.BlockAgents {
+		if a = strings.TrimSpace(a); len(a) < 3 {
+			return fmt.Errorf("blocked user agent %q must have at least 3 characters", a)
+		}
+		agents = append(agents, a)
+	}
+	s.BlockPaths, s.BlockAgents = paths, agents
 	return nil
 }
 
 // FuguSettings returns the settings of a service, and false when it never had any.
 func (o *Orchestrator) FuguSettings(ctx context.Context, serviceID string) (FuguSettings, bool, error) {
-	s := FuguSettings{Mode: "off", Profile: "standard", Allow: []string{}, Exclusions: []FuguExclusion{}}
+	s := FuguSettings{Mode: "off", Profile: "standard", Allow: []string{}, Exclusions: []FuguExclusion{}, BlockPaths: []string{}, BlockAgents: []string{}}
 	var raw string
 	err := o.db.QueryRowContext(ctx, "SELECT settings FROM service_fugu WHERE service_id = ?", serviceID).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -424,7 +445,10 @@ type fuguPolicy struct {
 	// TrustedProxies stand in front of Traefik, such as a CDN.
 	TrustedProxies []string `json:"trusted_proxies,omitempty"`
 	// Branding is only sent when it is off, so that a Fugu from before it keeps accepting the policy.
-	Branding *bool                  `json:"branding,omitempty"`
+	Branding *bool `json:"branding,omitempty"`
+	// Allow and Bans are for all services, and only sent when there are any, for the same reason.
+	Allow    []string               `json:"allow,omitempty"`
+	Bans     []fuguNetworkBan       `json:"bans,omitempty"`
 	Services map[string]fuguService `json:"services"`
 }
 
@@ -435,9 +459,12 @@ type fuguService struct {
 	Exclusions []FuguExclusion `json:"exclusions,omitempty"`
 	Ban        string          `json:"ban,omitempty"`
 	FailClosed bool            `json:"fail_closed,omitempty"`
-	// A Fugu from before these two keeps accepting the policy while there are none.
+	// A Fugu from before these four keeps accepting the policy while there are none.
 	Bans   []fuguShutOut `json:"bans,omitempty"`
 	Lifted []string      `json:"lifted,omitempty"`
+
+	BlockPaths  []string `json:"block_paths,omitempty"`
+	BlockAgents []string `json:"block_agents,omitempty"`
 }
 
 // fuguSync makes changes on one node follow each other.
@@ -527,8 +554,9 @@ func (s *fuguSync) waits() bool {
 	return s.queued && s.busy.Load()
 }
 
-// SyncFuguBranding brings every node with Fugu in line with the setting, in the background.
-func (o *Orchestrator) SyncFuguBranding(ctx context.Context) error {
+// SyncAllFugu brings every node with Fugu in line with what is stored for all of them, in the
+// background.
+func (o *Orchestrator) SyncAllFugu(ctx context.Context) error {
 	rows, err := o.db.QueryContext(ctx, "SELECT node_id FROM node_fugu")
 	if err != nil {
 		return err
@@ -539,11 +567,7 @@ func (o *Orchestrator) SyncFuguBranding(ctx context.Context) error {
 		if err := rows.Scan(&nodeID); err != nil {
 			return err
 		}
-		go func() {
-			if err := o.syncFugu(context.Background(), nodeID, false); err != nil {
-				log.Printf("[orchestrator] could not bring Fugu on %s up to date: %v", nodeID, err)
-			}
-		}()
+		o.RequestFuguChange(nodeID)
 	}
 	return rows.Err()
 }
@@ -578,11 +602,14 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 	}
 	req.Protection = map[string]bool{}
 	for slug, s := range services {
-		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
+		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed, BlockPaths: s.BlockPaths, BlockAgents: s.BlockAgents}
 		if s.Mode != "off" {
 			req.Protection[slug] = s.FailClosed
 			req.Strict = req.Strict || s.Profile == "strict"
 		}
+	}
+	if err := o.addFuguNetworks(ctx, &policy); err != nil {
+		return err
 	}
 	if err := o.addFuguBans(ctx, services, policy); err != nil {
 		return err
@@ -1345,7 +1372,11 @@ func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
 		return err
 	}
 	// The Live page still finds the requests of the last day that a ban refused.
-	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_bans WHERE until < ?", now.AddDate(0, 0, -1).UnixMilli())
+	dayAgo := now.AddDate(0, 0, -1).UnixMilli()
+	if _, err = c.db.ExecContext(ctx, "DELETE FROM fugu_bans WHERE until < ?", dayAgo); err != nil {
+		return err
+	}
+	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_networks WHERE until != 0 AND until < ?", dayAgo)
 	return err
 }
 

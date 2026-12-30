@@ -119,6 +119,8 @@ for (const mode of ["block", "off"]) {
           ban: "",
           allow: [],
           exclusions: [],
+          blockPaths: [],
+          blockAgents: [],
           bans: [],
           node: {
             installed: true,

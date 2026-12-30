@@ -5,6 +5,7 @@ import type {
   FuguExclusion,
   FuguHealth,
   FuguHour,
+  FuguNetwork,
   FuguNode,
   FuguProfile,
   FuguRule,
@@ -84,8 +85,17 @@ const ATTACKS: Record<string, string> = {
   "944": "Java attack",
 }
 
+/** The refusals that an operator set for a service. They are no rules of CrowdSec. */
+const OWN_RULES: Record<string, string> = {
+  "fugu:path": "Blocked path",
+  "fugu:user_agent": "Blocked user agent",
+}
+
+export const isOwnRule = (name: string): boolean => name in OWN_RULES
+
 /** What a rule looks for, when its name says so. */
 export function describeRule(name: string): string | undefined {
+  if (isOwnRule(name)) return OWN_RULES[name]
   const id = /^native_rule:(\d{3})\d{3}$/.exec(name)?.[1]
   if (id) return ATTACKS[id]
   if (!name.startsWith("crowdsecurity/vpatch-")) return undefined
@@ -362,7 +372,47 @@ export const MANUAL_BANS: { value: string; label: string }[] = [
   { value: "1440", label: "1 day" },
   { value: "10080", label: "7 days" },
   { value: "43200", label: "30 days" },
+  { value: "0", label: "Permanent" },
 ]
+
+/** How many addresses a network has, or nothing when the text is not one. */
+export function describeNetworkSize(
+  text: string,
+  kind: FuguNetwork["kind"]
+): string | undefined {
+  const [address, length, ...rest] = text.trim().split("/")
+  const isV6 = address.includes(":")
+  // The browser knows what an address is, but it also takes short forms such as 10.1.
+  const isAddress = isV6
+    ? URL.canParse(`http://[${address}]`)
+    : /^\d+(\.\d+){3}$/.test(address) && URL.canParse(`http://${address}`)
+  const most = isV6 ? 128 : 32
+  const bits = length === undefined ? most : Number(length)
+  if (
+    !isAddress ||
+    rest.length > 0 ||
+    !/^\d{1,3}$/.test(length ?? "0") ||
+    bits > most
+  ) {
+    return undefined
+  }
+  if (!isV6 || bits > 64) {
+    // One visitor has a whole /64.
+    if (isV6 && length === undefined && kind === "ban") return "1 /64 network"
+    if (isV6 && bits < most) return "Part of a /64 network"
+    return counted(2 ** (most - bits), "address", "addresses")
+  }
+  return counted(2 ** (64 - bits), "/64 network", "/64 networks")
+}
+
+const counted = (n: number, one: string, many: string) =>
+  `${n.toLocaleString("en")} ${n === 1 ? one : many}`
+
+/** One entry per line, as they may have spaces. */
+export function parseLines(text: string): string[] {
+  const lines = text.split("\n").map((line) => line.trim())
+  return [...new Set(lines.filter(Boolean))]
+}
 
 /** One address or network per line; commas and spaces also separate them. */
 export function parseAllowList(text: string): string[] {
@@ -415,7 +465,17 @@ export function activeRules(
 /** The settings alone, as the server wants them back. */
 export function fuguSettings(from: FuguSettings): FuguSettings {
   const { mode, profile, failClosed, ban, allow, exclusions } = from
-  return { mode, profile, failClosed, ban, allow, exclusions }
+  const { blockPaths, blockAgents } = from
+  return {
+    mode,
+    profile,
+    failClosed,
+    ban,
+    allow,
+    exclusions,
+    blockPaths,
+    blockAgents,
+  }
 }
 
 /** The settings with these rules off for a path, or null when they are already. */

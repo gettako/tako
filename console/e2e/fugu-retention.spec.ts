@@ -110,14 +110,14 @@ test("an address can be banned from an event, for a chosen time", async ({
 }) => {
   await openFugu(page)
   const sent: unknown[] = []
-  await page.route("**/api/v1/services/*/fugu/bans", (route) => {
+  await page.route("**/api/v1/fugu/networks", (route) => {
     sent.push(route.request().postDataJSON())
     return sent.length === 1
       ? route.fulfill({
           status: 400,
-          json: { error: "this service only refuses requests in Block mode" },
+          json: { error: "this includes a proxy in front of Tako" },
         })
-      : route.fulfill({ json: { bans: [] } })
+      : route.fulfill({ json: [] })
   })
   await page.getByRole("button", { name: "Inspect" }).click()
   const dialog = page.getByRole("dialog")
@@ -126,11 +126,11 @@ test("an address can be banned from an event, for a chosen time", async ({
   await dialog.getByRole("combobox", { name: "Ban for" }).click()
   await page.getByRole("option", { name: "7 days", exact: true }).click()
   await dialog.getByRole("button", { name: "Ban", exact: true }).click()
-  await expect(dialog.getByRole("alert")).toContainText("Block mode")
+  await expect(dialog.getByRole("alert")).toContainText("a proxy")
   await dialog.getByRole("button", { name: "Ban", exact: true }).click()
-  await expect(page.getByText("Address banned")).toBeVisible()
+  await expect(page.getByText("Address saved")).toBeVisible()
   expect(sent).toEqual([
-    { address: "192.0.2.7", minutes: 10080 },
-    { address: "192.0.2.7", minutes: 10080 },
+    { kind: "ban", network: "192.0.2.7", minutes: 10080 },
+    { kind: "ban", network: "192.0.2.7", minutes: 10080 },
   ])
 })

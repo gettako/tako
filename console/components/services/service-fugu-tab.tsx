@@ -36,7 +36,9 @@ import {
   describeRule,
   fuguSettings,
   FUGU_PROFILES,
+  isOwnRule,
   parseAllowList,
+  parseLines,
 } from "@/lib/fugu"
 import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
@@ -77,6 +79,27 @@ const FAIL_POLICIES = [
     hint: "The service is offline until both run again. New rules cause a few seconds of this.",
   },
 ] as const
+
+type FuguList = "allow" | "blockPaths" | "blockAgents"
+
+const LISTS: { id: FuguList; label: string; example: string; wide?: true }[] = [
+  {
+    id: "blockPaths",
+    label: "Paths to refuse, with everything below them",
+    example: "/wp-admin\n/.env",
+  },
+  {
+    id: "blockAgents",
+    label: "User agents to refuse, by a part of their name",
+    example: "sqlmap\nnikto",
+  },
+  {
+    id: "allow",
+    label: "Addresses that are never checked",
+    example: "203.0.113.7\n198.51.100.0/24",
+    wide: true,
+  },
+]
 
 export function ServiceFuguTab({ service }: { service: ProjectService }) {
   const { currentUser } = usePlatformData()
@@ -169,16 +192,19 @@ function SettingsPanel({
 }: Omit<PanelProps, "serviceId"> & { service: ProjectService }) {
   // Only what was touched. The rest follows the server.
   const [edits, setEdits] = React.useState<
-    Partial<Omit<FuguSettings, "allow" | "exclusions">> & { allow?: string }
+    Partial<Omit<FuguSettings, FuguList | "exclusions">> &
+      Partial<Record<FuguList, string>>
   >({})
   const save = useSaveServiceFugu(service.id)
-  const allowId = React.useId()
+  const listId = React.useId()
 
-  const { allow: allowEdit, ...choices } = edits
+  const { allow, blockPaths, blockAgents, ...choices } = edits
   const next: FuguSettings = {
     ...fuguSettings(saved),
     ...choices,
-    ...(allowEdit === undefined ? {} : { allow: parseAllowList(allowEdit) }),
+    ...(allow !== undefined && { allow: parseAllowList(allow) }),
+    ...(blockPaths !== undefined && { blockPaths: parseLines(blockPaths) }),
+    ...(blockAgents !== undefined && { blockAgents: parseLines(blockAgents) }),
   }
   const dirty = JSON.stringify(next) !== JSON.stringify(fuguSettings(saved))
   const locked = !canEdit || save.isPending
@@ -282,22 +308,24 @@ function SettingsPanel({
               : undefined
           }
         />
-        <Field className="lg:col-span-2">
-          <FieldLabel htmlFor={allowId} className="text-xs">
-            Addresses that are never checked
-          </FieldLabel>
-          <Textarea
-            id={allowId}
-            value={allowEdit ?? saved.allow.join("\n")}
-            onChange={(e) => edit({ allow: e.target.value })}
-            readOnly={!canEdit}
-            disabled={save.isPending}
-            rows={3}
-            spellCheck={false}
-            placeholder={"For example:\n203.0.113.7\n198.51.100.0/24"}
-            className="font-mono text-base sm:text-xs"
-          />
-        </Field>
+        {LISTS.map(({ id, label, example, wide }) => (
+          <Field key={id} className={wide ? "lg:col-span-2" : undefined}>
+            <FieldLabel htmlFor={`${listId}-${id}`} className="text-xs">
+              {label}
+            </FieldLabel>
+            <Textarea
+              id={`${listId}-${id}`}
+              value={edits[id] ?? saved[id].join("\n")}
+              onChange={(e) => edit({ [id]: e.target.value })}
+              readOnly={!canEdit}
+              disabled={save.isPending}
+              rows={3}
+              spellCheck={false}
+              placeholder={`For example:\n${example}`}
+              className="font-mono text-base sm:text-xs"
+            />
+          </Field>
+        ))}
       </div>
     </form>
   )
@@ -496,7 +524,7 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
           pages={pages}
           action={(event) =>
             canEdit &&
-            event.rules.length > 0 &&
+            event.rules.some((rule) => !isOwnRule(rule.name)) &&
             (activeRules(event, saved.exclusions).length > 0 ? (
               <Button
                 type="button"

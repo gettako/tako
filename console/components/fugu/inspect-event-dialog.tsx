@@ -321,9 +321,7 @@ export function InspectEventDialog({
           </div>
           {banning && (
             <BanAddress
-              key={`${event.serviceId} ${event.clientIp}`}
-              serviceId={event.serviceId}
-              serviceName={event.serviceName}
+              key={event.clientIp}
               address={event.clientIp}
               onDone={() => setBanning(false)}
             />

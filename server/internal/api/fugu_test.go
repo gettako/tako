@@ -278,3 +278,37 @@ func TestBanningAndLiftingAnAddress(t *testing.T) {
 		t.Errorf("%d audited, %d with the address, %v", audited, named, err)
 	}
 }
+
+func TestNetworksOfFugu(t *testing.T) {
+	rig := newAlertRig(t)
+	const path = "/fugu/networks"
+	is := func(method, path, body string, code int, want string) string {
+		t.Helper()
+		rec := rig.request(method, path, body)
+		if rec.Code != code || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%s %s %s = %d %s", method, path, body, rec.Code, rec.Body)
+		}
+		return rec.Body.String()
+	}
+	is("GET", path, "", 200, "[]")
+	// Requests of this test come from 192.0.2.1.
+	is("POST", path, `{"kind":"ban","network":"192.0.2.0/24","minutes":0}`, 400, "your own address, 192.0.2.1")
+	is("POST", path, `{"kind":"ban","network":"198.51.100.0/24"}`, 400, "minutes is required")
+	for _, bad := range []string{`{`, `{}`, `{"kind":"ban","network":"198.51.100.0/33","minutes":0}`, `{"kind":"ban","network":"198.51.100.0/24","minutes":-1}`, `{"kind":"ban","network":"198.51.100.0/24","minutes":9000000000000000000}`} {
+		is("POST", path, bad, 400, "")
+	}
+	is("POST", path, `{"kind":"allow","network":"192.0.2.1"}`, 200, `"network":"192.0.2.1/32"`)
+	var list []orchestrator.FuguNetwork
+	if err := json.Unmarshal([]byte(is("POST", path, `{"kind":"ban","network":"192.0.2.0/24","minutes":60}`, 200, `"until"`)), &list); err != nil || len(list) != 2 {
+		t.Fatal(err, list)
+	}
+	is("DELETE", path+"/none", "", 404, "gone already")
+	for _, n := range list {
+		is("DELETE", path+"/"+n.ID, "", 200, "[")
+	}
+	is("GET", path, "", 200, "[]")
+	var audited, named int
+	if err := rig.orch.DB().QueryRow(`SELECT COUNT(*), COALESCE(SUM(metadata LIKE '%192.0.2%'), 0) FROM audit_logs WHERE action LIKE '%_network_in_fugu'`).Scan(&audited, &named); err != nil || audited != 4 || named != 0 {
+		t.Errorf("%d audited, %d with the address, %v", audited, named, err)
+	}
+}

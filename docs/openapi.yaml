@@ -2863,6 +2863,96 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/networks:
+    get:
+      summary: List the networks allowed or banned for all services
+      description: Experimental. Newest first, without the bans that are over.
+      operationId: listFuguNetworks
+      tags:
+        - Services
+      responses:
+        "200":
+          description: What counts now
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguNetwork"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    post:
+      summary: Allow or ban a network for all services
+      description: Experimental. An allowed one is never refused or checked, on any service and before every ban. A banned one is refused by every service in `block` mode. A ban that includes your own address, a node or a trusted proxy is refused. Send the same network again to change its end. The address is in the body, so that no log keeps it. Admin only.
+      operationId: addFuguNetwork
+      tags:
+        - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - kind
+                - network
+              properties:
+                kind:
+                  type: string
+                  enum: [allow, ban]
+                network:
+                  type: string
+                  description: One address or a network in CIDR form. A ban of one IPv6 address covers its `/64` network.
+                  example: 203.0.113.0/24
+                minutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 43200
+                  description: How long a ban lasts, 0 for good. Required for a ban.
+      responses:
+        "200":
+          description: The new list. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguNetwork"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/networks/{network}:
+    delete:
+      summary: Take a network off the list
+      description: Experimental. Admin only.
+      operationId: removeFuguNetwork
+      tags:
+        - Services
+      parameters:
+        - name: network
+          in: path
+          required: true
+          description: The id of the entry.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The new list. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguNetwork"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   /api/v1/fugu/events/forget:
     post:
       summary: Delete what is known about an address
@@ -8968,6 +9058,31 @@ components:
           minimum: 0
           maximum: 1048576
           description: Available memory and free swap together. 0 is no limit.
+    FuguNetwork:
+      type: object
+      required:
+        - id
+        - kind
+        - network
+        - since
+      properties:
+        id:
+          type: string
+          description: The page of a banned visitor shows it.
+        kind:
+          type: string
+          enum: [allow, ban]
+        network:
+          type: string
+          description: In CIDR form, also for a single address.
+          example: 203.0.113.0/24
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+          description: Missing without an end.
     FuguForgotten:
       type: object
       required:
@@ -9222,6 +9337,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FuguExclusion"
+        blockPaths:
+          type: array
+          description: Paths that are refused without asking CrowdSec, each with everything below it.
+          items:
+            type: string
+            example: /wp-admin
+        blockAgents:
+          type: array
+          description: Parts of user agents that are refused the same way, at least 3 characters each.
+          items:
+            type: string
+            example: sqlmap
     FuguChecks:
       type: object
       description: How long the checks of the last hour took, those of requests that passed included. Missing without any.
@@ -9248,6 +9375,8 @@ components:
         - ban
         - allow
         - exclusions
+        - blockPaths
+        - blockAgents
         - node
         - bans
       properties:
@@ -9273,6 +9402,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FuguExclusion"
+        blockPaths:
+          type: array
+          description: Paths that are refused without asking CrowdSec, each with everything below it.
+          items:
+            type: string
+            example: /wp-admin
+        blockAgents:
+          type: array
+          description: Parts of user agents that are refused the same way, at least 3 characters each.
+          items:
+            type: string
+            example: sqlmap
         node:
           $ref: "#/components/schemas/FuguNode"
         bans:

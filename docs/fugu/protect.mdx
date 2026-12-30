@@ -60,14 +60,40 @@ out from the service for a time you choose. This is off at first.
 - Bans hold when Fugu restarts. A new one is safe from that after about a
   minute.
 
-You can also ban an address yourself: open **Inspect** on one of its requests,
-then **Ban This Address**, for 1 hour to 30 days. The service has to be in Block
-mode, and the address must not be one that is never checked.
-
 The **Fugu** tab of the service lists the banned addresses and the time each
 has left. **Lift** ends a ban early. A banned visitor gets `403` for every page, with the title "Your
 address is blocked for now". The page of a single blocked request says "This
 request was blocked" instead.
+
+## Addresses for all services
+
+**Fugu WAF → Addresses** has two lists that count on every service and node:
+
+- **Always allowed:** never checked or refused, before every ban and every rule.
+  Add the address of your home or office first, so that no ban locks you out.
+- **Banned:** refused by every service in Block mode, for 1 hour to 30 days or
+  permanently.
+
+Write one address, or a network such as `203.0.113.0/24`. The console shows how
+many addresses that is before you save it. To ban the sender of a request, open
+**Inspect** on it, then **Ban This Address**.
+
+Tako refuses a ban that includes your own address, a node, or a proxy you
+trust, and says which one it is. A network that you allowed may lie inside one
+that you ban.
+
+## Paths and user agents to refuse
+
+Scanners ask for software you do not run. List such paths in the **Fugu** tab
+of a service, for example `/wp-admin` or `/.env`. Fugu refuses them, with
+everything below them, without asking CrowdSec, which saves CPU. Upper and lower
+case do not matter, and neither do disguises such as `/x/../wp-admin`.
+
+User agents are refused by a part of their name, such as `sqlmap`. Anyone can
+send another name, so this stops only the careless.
+
+Both are for that service alone, count in Block mode, and are listed in Monitor
+mode as requests that would be blocked. They do not count towards a ban.
 
 ## While a change is applied
 

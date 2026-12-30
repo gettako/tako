@@ -106,6 +106,8 @@ it("skips a rule once and keeps the other settings", () => {
     ban: "30m",
     allow: ["192.0.2.1/32"],
     exclusions: [{ path: "/notes/*", rule: "a" }],
+    blockPaths: ["/wp-admin"],
+    blockAgents: [],
   }
   expect(withoutRules(before, "/notes/1", [{ rule: "a" }])).toBeNull()
   expect(

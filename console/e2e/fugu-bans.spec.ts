@@ -27,6 +27,8 @@ test("a service shows who is banned, for how long, and that a change waits", asy
     ban: "30m",
     allow: [],
     exclusions: [],
+    blockPaths: [],
+    blockAgents: [],
   }
   const inMs = (ms: number) => new Date(Date.now() + ms).toISOString()
   let bans = [
