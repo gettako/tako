@@ -8,9 +8,11 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -20,10 +22,6 @@ import (
 )
 
 func TestMaintenanceWithTraefik(t *testing.T) {
-	traefik := os.Getenv("TAKO_TEST_TRAEFIK")
-	if traefik == "" {
-		t.Skip("set TAKO_TEST_TRAEFIK to a Traefik binary")
-	}
 	const host = "shop.example.com"
 	const service = "shop"
 	token := strings.Repeat("a", 32) + "." + strings.Repeat("b", 43)
@@ -65,68 +63,7 @@ func TestMaintenanceWithTraefik(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, service+".yml")
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, bytes.ReplaceAll(raw, []byte("tls:\n        certResolver: letsencrypt"), []byte("tls: {}")), 0600); err != nil {
-		t.Fatal(err)
-	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	address := listener.Addr().String()
-	if err := listener.Close(); err != nil {
-		t.Fatal(err)
-	}
-	log, err := os.Create(filepath.Join(t.TempDir(), "traefik.log"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	cmd := exec.CommandContext(ctx, traefik, "--entrypoints.web.address=127.0.0.1:0",
-		"--entrypoints.websecure.address="+address, "--providers.file.directory="+dir)
-	cmd.Stdout, cmd.Stderr = log, log
-	if err := cmd.Start(); err != nil {
-		log.Close()
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		cancel()
-		_ = cmd.Wait()
-		_ = log.Close()
-		if t.Failed() {
-			if raw, err := os.ReadFile(log.Name()); err == nil {
-				t.Logf("Traefik log:\n%s", raw)
-			}
-		}
-	})
-	client := &http.Client{
-		Timeout:       time.Second,
-		Transport:     &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}, // Local Traefik fixture uses its own certificate.
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
-	}
-	request := func(method, query string, cookie *http.Cookie, link string, password bool) (*http.Response, error) {
-		req, err := http.NewRequest(method, "https://"+address+"/"+query, nil)
-		if err != nil {
-			return nil, err
-		}
-		req.Host = host
-		if cookie != nil {
-			req.AddCookie(cookie)
-		}
-		if link != "" {
-			req.Header.Set("Origin", "https://"+host)
-			req.Header.Set(placeholder.MaintenanceLinkHeader, link)
-		}
-		if password {
-			req.SetBasicAuth("admin", "preview")
-		}
-		return client.Do(req)
-	}
+	request := startTraefik(t, dir, service)
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		resp, err := request(http.MethodGet, "", nil, "", false)
@@ -169,5 +106,136 @@ func TestMaintenanceWithTraefik(t *testing.T) {
 				t.Fatalf("got %d %s", resp.StatusCode, body)
 			}
 		})
+	}
+}
+
+type traefikRequest func(method, query string, cookie *http.Cookie, link string, password bool) (*http.Response, error)
+
+// startTraefik serves the routes of dir and returns a function that asks for shop.example.com.
+func startTraefik(t *testing.T, dir, service string) traefikRequest {
+	t.Helper()
+	traefik := os.Getenv("TAKO_TEST_TRAEFIK")
+	if traefik == "" {
+		t.Skip("set TAKO_TEST_TRAEFIK to a Traefik binary")
+	}
+	path := filepath.Join(dir, service+".yml")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, bytes.ReplaceAll(raw, []byte("tls:\n        certResolver: letsencrypt"), []byte("tls: {}")), 0600); err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := listener.Addr().String()
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	log, err := os.Create(filepath.Join(t.TempDir(), "traefik.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cmd := exec.CommandContext(ctx, traefik, "--entrypoints.web.address=127.0.0.1:0",
+		"--entrypoints.websecure.address="+address, "--providers.file.directory="+dir)
+	cmd.Stdout, cmd.Stderr = log, log
+	if err := cmd.Start(); err != nil {
+		log.Close()
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cancel()
+		_ = cmd.Wait()
+		_ = log.Close()
+		if t.Failed() {
+			if raw, err := os.ReadFile(log.Name()); err == nil {
+				t.Logf("Traefik log:\n%s", raw)
+			}
+		}
+	})
+	client := &http.Client{
+		Timeout:       time.Second,
+		Transport:     &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}, // Local Traefik fixture uses its own certificate.
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	return func(method, query string, cookie *http.Cookie, link string, password bool) (*http.Response, error) {
+		req, err := http.NewRequest(method, "https://"+address+"/"+query, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Host = "shop.example.com"
+		if cookie != nil {
+			req.AddCookie(cookie)
+		}
+		if link != "" {
+			req.Header.Set("Origin", "https://"+req.Host)
+			req.Header.Set(placeholder.MaintenanceLinkHeader, link)
+		}
+		if password {
+			req.SetBasicAuth("admin", "preview")
+		}
+		return client.Do(req)
+	}
+}
+
+// An application may redirect its health check to its public address, which answers 503 while the
+// service is in maintenance. That must not take the container out of the route of a preview.
+func TestMaintenancePreviewReachesAServiceThatRedirectsItsHealthCheck(t *testing.T) {
+	maintenance := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(maintenance.Close)
+	checked := make(chan struct{}, 10)
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/up" {
+			http.Redirect(w, r, maintenance.URL, http.StatusFound)
+			select {
+			case checked <- struct{}{}:
+			default:
+			}
+			return
+		}
+		_, _ = io.WriteString(w, "the application")
+	}))
+	t.Cleanup(app.Close)
+	backend, err := url.Parse(app.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(backend.Port())
+	if err != nil {
+		t.Fatal(err)
+	}
+	gate := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(gate.Close)
+	t.Setenv("TAKO_PLACEHOLDER_URL", gate.URL)
+	dir := t.TempDir()
+	if err := WriteDynamicConfig(dir, RouteConfig{
+		ServiceName: "shop", ContainerName: backend.Hostname(), TargetPort: port,
+		Domains: []string{"shop.example.com"}, EnableTLS: true, MaintenanceMode: true,
+		HealthCheckPath: "/up", HealthCheckInterval: 1,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	request := startTraefik(t, dir, "shop")
+	for range 3 {
+		select {
+		case <-checked:
+		case <-time.After(10 * time.Second):
+			t.Fatal("Traefik did not check the application")
+		}
+	}
+	resp, err := request(http.MethodGet, "", nil, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if body, _ := io.ReadAll(resp.Body); resp.StatusCode != http.StatusOK || string(body) != "the application" {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
 	}
 }

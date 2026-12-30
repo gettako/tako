@@ -10,7 +10,7 @@ import (
 )
 
 func TestMaintenanceAccessExchangesLinkAndKeepsOtherCookies(t *testing.T) {
-	token := strings.Repeat("a", 32) + "." + strings.Repeat("b", 43)
+	token := strings.Repeat("b", 22)
 	cookieValue := strings.Repeat("a", 32) + "." + strings.Repeat("c", 43)
 	expires := time.Now().Add(5 * time.Hour)
 	calls, revoked := 0, false
@@ -40,9 +40,11 @@ func TestMaintenanceAccessExchangesLinkAndKeepsOtherCookies(t *testing.T) {
 	if w := request(host, "https", "GET", "/shop", "", ""); w.Code != 503 || calls != 0 {
 		t.Fatalf("visitor got %d, master called %d times", w.Code, calls)
 	}
-	if w := request(host, "https", "GET", "/shop?tako-maintenance=1", "", ""); w.Code != 503 ||
-		!strings.Contains(w.Body.String(), "history.replaceState") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "script-src 'sha256-") {
-		t.Fatalf("landing got %d %v", w.Code, w.Header())
+	for _, entry := range []string{"/.tako/bypass", "/shop/.tako/bypass", "/shop?tako-maintenance=1"} {
+		if w := request(host, "https", "GET", entry, "", ""); w.Code != 503 ||
+			!strings.Contains(w.Body.String(), "history.replaceState") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "script-src 'sha256-") {
+			t.Fatalf("%s got %d %v", entry, w.Code, w.Header())
+		}
 	}
 	if w := request(host, "http", "POST", "/shop", token, ""); w.Code != 503 || calls != 0 {
 		t.Fatalf("HTTP exchange got %d, master called %d times", w.Code, calls)

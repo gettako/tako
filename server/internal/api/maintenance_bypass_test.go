@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"gettako.dev/tako/internal/orchestrator"
+	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
 )
@@ -58,7 +59,7 @@ func TestMaintenanceBypassLifecycle(t *testing.T) {
 			t.Fatalf("member %s = %d", method, w.Code)
 		}
 	}
-	refuse("maintenance-bypass-probe")
+	refuse("maintenance-bypass-path-probe")
 	if code, _ := rig.request(http.MethodPost, path, body); code != http.StatusBadGateway {
 		t.Fatalf("old agent = %d", code)
 	}
@@ -75,13 +76,13 @@ func TestMaintenanceBypassLifecycle(t *testing.T) {
 		}
 		entry, err := url.Parse(link.URL)
 		if err != nil || entry.Host != "one.example.com" || entry.Scheme != "https" ||
-			entry.Query().Get("tako-maintenance") != "1" || !strings.HasPrefix(entry.Fragment, "tako-maintenance=") {
+			entry.Path != "/.tako/bypass" || entry.RawQuery != "" || len(entry.Fragment) != 22 {
 			t.Fatalf("bad maintenance URL: %v", err)
 		}
 		if left := time.Until(link.ExpiresAt); left < 6*time.Hour-time.Second*2 || left > 6*time.Hour {
 			t.Fatalf("link has %v left", left)
 		}
-		return link, strings.TrimPrefix(entry.Fragment, "tako-maintenance=")
+		return link, entry.Fragment
 	}
 	check := func(node, slug, host, credential string, redeem, allowed bool) string {
 		t.Helper()
@@ -135,6 +136,13 @@ func TestMaintenanceBypassLifecycle(t *testing.T) {
 	if strings.Contains(audit, token) || strings.Contains(audit, cookie) {
 		t.Fatal("audit exposed a credential")
 	}
+	// A link of before the short tokens opens until it expires.
+	old, _ := create()
+	rig.exec("UPDATE maintenance_bypass_links SET token_hash = '' WHERE id = ?", old.ID)
+	signed := security.SignMaintenanceAccess("link", old.ID, service, "one.example.com")
+	check("node-b", "store", "one.example.com", signed, true, true)
+	check("node-b", "store", "one.example.com", signed[:len(signed)-1]+"!", true, false)
+	check("node-b", "store", "one.example.com", "", true, false)
 	expired, token := create()
 	cookie = check("node-b", "store", "one.example.com", token, true, true)
 	rig.exec("UPDATE maintenance_bypass_links SET expires_at = ? WHERE id = ?", time.Now().Unix()-1, expired.ID)

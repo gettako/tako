@@ -13,14 +13,14 @@ import (
 )
 
 const MaintenanceGatePath = "/__tako_maintenance/"
+const maintenanceEntry = "/.tako/bypass"
 const MaintenanceLinkHeader = "X-Tako-Maintenance-Link"
 const maintenanceCookiePrefix = "__Host-tako-maintenance-"
 
+// maintenanceExchange also takes the links of before /.tako/bypass, which lived for six hours.
 const maintenanceExchange = `(() => {
-  const prefix = "#tako-maintenance=";
-  if (!location.hash.startsWith(prefix)) return;
-  const credential = location.hash.slice(prefix.length);
-  const clean = location.pathname;
+  const credential = location.hash.replace(/^#(tako-maintenance=)?/, "");
+  const clean = location.pathname.replace(/\/\.tako\/bypass$/, "") || "/";
   history.replaceState(null, "", clean);
   fetch(clean, {
     method: "POST",
@@ -34,7 +34,8 @@ const maintenanceExchange = `(() => {
   });
 })();`
 
-var maintenanceCredential = regexp.MustCompile(`^[a-f0-9]{32}\.[A-Za-z0-9_-]{43}$`)
+// The token of a link, or the signed value of the cookie and of older links.
+var maintenanceCredential = regexp.MustCompile(`^([A-Za-z0-9_-]{22}|[a-f0-9]{32}\.[A-Za-z0-9_-]{43})$`)
 var maintenanceSlug = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
 
 type CheckMaintenanceAccess func(ctx context.Context, service, host, credential string, redeem bool) (cookie string, expires time.Time, err error)
@@ -61,7 +62,7 @@ func (p *Page) checkMaintenance(w http.ResponseWriter, r *http.Request, service 
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	method := r.Header.Get("X-Forwarded-Method")
-	if method == http.MethodGet && uri.Query().Get("tako-maintenance") == "1" {
+	if method == http.MethodGet && (strings.HasSuffix(uri.Path, maintenanceEntry) || uri.Query().Get("tako-maintenance") == "1") {
 		sum := sha256.Sum256([]byte(maintenanceExchange))
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; connect-src 'self'; script-src 'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
