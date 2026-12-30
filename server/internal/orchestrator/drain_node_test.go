@@ -98,16 +98,17 @@ func TestDrainedOnceEveryServiceHasLeft(t *testing.T) {
 	if running() != movesAtOnce {
 		t.Fatalf("%d moves at once", running())
 	}
-	for _, srv := range services {
-		for _, id := range []string{rig.str("SELECT id FROM deployments WHERE service_id = ? AND move_to = 'b'", srv.ID)} {
-			rig.wait("the turn of "+srv.Slug, func() bool {
-				rig.orch.GetAgentSession("b").HandleResult(&takov1.AgentTaskResult{TaskId: id, Result: &takov1.AgentTaskResult_DeployLog{
-					DeployLog: &takov1.DeployLogChunk{Step: "Live", Message: "serving"},
-				}})
-				return rig.str("SELECT node_id FROM services WHERE id = ?", srv.ID) == "b"
+	// Which move gets a free place next is not known, so every one is answered until all are done.
+	session := rig.orch.GetAgentSession("b")
+	rig.wait("every move", func() bool {
+		for _, srv := range services {
+			session.HandleResult(&takov1.AgentTaskResult{
+				TaskId: rig.str("SELECT id FROM deployments WHERE service_id = ? AND move_to = 'b'", srv.ID),
+				Result: &takov1.AgentTaskResult_DeployLog{DeployLog: &takov1.DeployLogChunk{Step: "Live", Message: "serving"}},
 			})
 		}
-	}
+		return rig.str("SELECT COUNT(*) FROM services WHERE node_id = 'a'") == "0"
+	})
 	rig.wait("an empty node", func() bool { return drained("a") })
 	if got := strings.Count(rig.tasks(), "a remove"); got != len(services) {
 		t.Errorf("drained after %d of %d removals", got, len(services))
