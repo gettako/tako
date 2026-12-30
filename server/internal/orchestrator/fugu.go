@@ -1163,6 +1163,50 @@ func (o *Orchestrator) countryOfAddress(address string) string {
 	return ""
 }
 
+// FuguAddressService is a service that an address was caught at.
+type FuguAddressService struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	ProjectID string `json:"projectId"`
+	Events    int    `json:"events"`
+}
+
+// FuguAddressHistory is what an address was caught with here, as far as the events are kept.
+type FuguAddressHistory struct {
+	Events int `json:"events"`
+	// Services are those with the most events first.
+	Services  []FuguAddressService `json:"services"`
+	FirstSeen *time.Time           `json:"firstSeen,omitempty"`
+	LastSeen  *time.Time           `json:"lastSeen,omitempty"`
+}
+
+func (o *Orchestrator) FuguAddressHistory(ctx context.Context, address string) (FuguAddressHistory, error) {
+	out := FuguAddressHistory{Services: []FuguAddressService{}}
+	rows, err := o.db.QueryContext(ctx, `SELECT s.id, s.name, s.project_id, COUNT(*), MIN(e.at), MAX(e.at) FROM fugu_events e JOIN services s ON s.id = e.service_id
+		WHERE e.client_ip = ? GROUP BY s.id ORDER BY 4 DESC, s.name`, address)
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var s FuguAddressService
+		var first, last int64
+		if err := rows.Scan(&s.ID, &s.Name, &s.ProjectID, &s.Events, &first, &last); err != nil {
+			return out, err
+		}
+		from, to := time.UnixMilli(first).UTC(), time.UnixMilli(last).UTC()
+		if out.FirstSeen == nil || from.Before(*out.FirstSeen) {
+			out.FirstSeen = &from
+		}
+		if out.LastSeen == nil || to.After(*out.LastSeen) {
+			out.LastSeen = &to
+		}
+		out.Events += s.Events
+		out.Services = append(out.Services, s)
+	}
+	return out, rows.Err()
+}
+
 // FuguCountries counts the events that match since a time by the country of their address, most
 // first. Addresses without a known country are left out.
 func (o *Orchestrator) FuguCountries(ctx context.Context, f FuguFilter, since time.Time, limit int) ([]FuguCountry, error) {

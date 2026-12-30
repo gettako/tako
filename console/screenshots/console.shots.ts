@@ -94,7 +94,7 @@ async function sampleCluster(page: Page) {
         attribution: "IP geolocation by DB-IP.com (CC BY 4.0)",
       },
     ],
-    ["fugu", { inUse: true, eventDays: 14 }],
+    ["fugu", { inUse: true, eventDays: 14, ctiKey: true }],
     [
       "fugu/pro",
       {

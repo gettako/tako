@@ -33,6 +33,7 @@ func isSQLiteUniqueErr(err error) bool {
 
 // allowedSettingKeys defines the explicit allowlist of setting keys writable via the settings API.
 var allowedSettingKeys = map[string]bool{
+	ctiKeySetting:              true,
 	"platform_settings":        true,
 	"domain_settings":          true,
 	"s3_buckets":               true,

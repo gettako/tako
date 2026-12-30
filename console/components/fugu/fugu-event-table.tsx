@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 
+import { AddressButton } from "@/components/fugu/address-dialog"
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
 import { Button } from "@/components/ui/button"
@@ -152,7 +153,10 @@ function EventRow({
         title={event.clientIp}
         className="truncate font-mono text-muted-foreground @max-2xl:order-5 @2xl:px-3 @2xl:@max-4xl:hidden"
       >
-        {event.clientIp}
+        <AddressButton
+          address={event.clientIp}
+          className="max-w-full truncate max-md:min-h-11"
+        />
       </td>
       {showService && (
         <td className="@max-2xl:order-7 @max-2xl:self-center @2xl:truncate @2xl:px-3 @2xl:@max-4xl:hidden">

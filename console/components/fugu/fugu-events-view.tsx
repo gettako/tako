@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
+import { CtiKey } from "@/components/fugu/cti-key"
 import { FuguCountries } from "@/components/fugu/fugu-countries"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import {
@@ -207,7 +208,12 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
         </div>
       )}
 
-      {isAdminRole(currentUser.role) && <FuguRetention />}
+      {isAdminRole(currentUser.role) && (
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-6">
+          <CtiKey />
+          <FuguRetention />
+        </div>
+      )}
     </div>
   )
 }

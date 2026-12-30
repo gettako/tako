@@ -5,6 +5,8 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { BanAddress } from "@/components/fugu/ban-address"
+import { AddressButton } from "@/components/fugu/address-dialog"
+import { Item, Section, SourcePlace } from "@/components/fugu/details"
 import { GeoCredit } from "@/components/fugu/geo-credit"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,11 +17,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Flag } from "@/components/ui/flag"
 import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useForgetFuguAddress, useFuguRepeats } from "@/hooks/use-fugu"
-import { countryFlag, countryName, formatDateTime } from "@/lib/adapters"
+import { formatDateTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
@@ -115,9 +116,12 @@ export function InspectEventDialog({
           <div className="min-w-0 space-y-2">
             <DialogTitle className="flex items-center gap-2 font-mono text-lg leading-tight sm:text-xl">
               <MagnifyingGlassIcon className="size-4 shrink-0" />
-              <span className="wrap-anywhere select-all">{event.clientIp}</span>
+              <AddressButton
+                address={event.clientIp}
+                className="wrap-anywhere"
+              />
             </DialogTitle>
-            <SourcePlace event={event} />
+            <SourcePlace place={event} />
             <DialogDescription>
               {event.serviceName}, {formatDateTime(event.at)}
             </DialogDescription>
@@ -326,31 +330,6 @@ export function InspectEventDialog({
   )
 }
 
-/** The country and the network of an address, as far as the server knows them. */
-function SourcePlace({ event }: { event: FuguEvent }) {
-  if (!event.country && !event.asn) return null
-  return (
-    <p className="flex flex-wrap items-center gap-x-2 text-sm text-foreground">
-      {event.country && (
-        <>
-          <Flag
-            src={countryFlag(event.country)}
-            alt=""
-            width={18}
-            height={12}
-          />
-          <span>{countryName(event.country)}</span>
-        </>
-      )}
-      {event.asn && (
-        <span className="wrap-anywhere text-muted-foreground">
-          AS{event.asn} {event.asOwner}
-        </span>
-      )}
-    </p>
-  )
-}
-
 const STAMP: Record<FuguVerdict, string> = {
   banned: "border-destructive text-destructive",
   blocked: "border-[var(--tk-warn-fill)] text-[var(--tk-warn)]",
@@ -367,36 +346,6 @@ function VerdictStamp({ verdict }: { verdict: FuguVerdict }) {
     >
       {verdict}
     </p>
-  )
-}
-
-function Section({
-  title,
-  children,
-}: {
-  title: string
-  children: React.ReactNode
-}) {
-  return (
-    <section className="space-y-3 border-t border-border pt-4 text-sm">
-      <h3 className="font-medium text-foreground">{title}</h3>
-      <dl className="space-y-3 sm:space-y-2">{children}</dl>
-    </section>
-  )
-}
-
-function Item({
-  label,
-  children,
-}: {
-  label: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
-      <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-foreground">{children}</dd>
-    </div>
   )
 }
 

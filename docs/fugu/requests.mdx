@@ -64,6 +64,22 @@ same visitor tried.
 The body is not stored, so for an attack in a form you see the field under
 **Not recorded**, but not what was in it.
 
+## Who is this address?
+
+Click an address in the list or in **Inspect**. You see its country and network,
+how many of its requests were caught, at which services, and when it was first
+and last seen. This comes from your own master. Links lead to services that may
+know more.
+
+An admin can add what CrowdSec knows, such as whether others reported the
+address and for what. Enter your own [CTI key](https://docs.crowdsec.net/u/console/cti/cti_api_keys)
+under the list on the **Fugu WAF** page. CrowdSec gives one for free, with
+120 lookups a month. The key is stored encrypted and never shown again.
+
+With a key, the address you open is sent to CrowdSec. This happens only when
+somebody opens it, never for each attack. Tako keeps the answer in memory for a
+day, so the same address does not use another lookup.
+
 ## On the Live page
 
 A shield in the access log marks an attack. A click shows what Fugu found.

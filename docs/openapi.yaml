@@ -2847,6 +2847,70 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/address:
+    post:
+      summary: Get what the master knows about an address
+      description: Experimental. The country and the network come from the local DB-IP Lite databases, the history from the caught requests that are kept. Nobody else is asked. The address is in the body, so that no access log keeps it.
+      operationId: getFuguAddress
+      tags:
+        - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - address
+              properties:
+                address:
+                  type: string
+                  description: One IPv4 or IPv6 address.
+      responses:
+        "200":
+          description: What is known
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguAddress"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /api/v1/fugu/address/reputation:
+    post:
+      summary: Ask CrowdSec about an address
+      description: Experimental. Uses a lookup of the CTI key in the setting `crowdsec_cti_api_key`, and sends the address to CrowdSec. An answer is kept in memory for a day.
+      operationId: getFuguReputation
+      tags:
+        - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - address
+              properties:
+                address:
+                  type: string
+                  description: One IPv4 or IPv6 address.
+      responses:
+        "200":
+          description: The answer of CrowdSec
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguReputation"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
+          description: There is no CTI key
+        "502":
+          description: CrowdSec gave no answer, refused the key, or the key has no lookups left
   /api/v1/fugu/events:
     get:
       summary: List what Fugu found in the requests of all services
@@ -8826,12 +8890,16 @@ components:
       required:
         - inUse
         - eventDays
+        - ctiKey
       properties:
         inUse:
           type: boolean
         eventDays:
           type: integer
           description: The number of days that events are kept.
+        ctiKey:
+          type: boolean
+          description: Whether there is a key to ask CrowdSec about an address
     TakoPro:
       type: object
       required:
@@ -9129,6 +9197,82 @@ components:
         passed:
           type: integer
           description: Requests that reached the service
+    FuguAddress:
+      type: object
+      required:
+        - events
+        - services
+        - public
+      properties:
+        events:
+          type: integer
+          description: How many of its requests were caught
+        services:
+          type: array
+          description: Most events first
+          items:
+            $ref: "#/components/schemas/FuguAddressService"
+        firstSeen:
+          type: string
+          format: date-time
+        lastSeen:
+          type: string
+          format: date-time
+        public:
+          type: boolean
+          description: False for an address of a private network
+        country:
+          type: string
+          description: ISO 3166-1 code. Missing when unknown.
+          example: ID
+        asn:
+          type: integer
+          description: The number of the network. Missing when unknown.
+          example: 64500
+        asOwner:
+          type: string
+          example: Example Hosting
+    FuguAddressService:
+      type: object
+      required:
+        - id
+        - name
+        - projectId
+        - events
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        projectId:
+          type: string
+        events:
+          type: integer
+    FuguReputation:
+      type: object
+      required:
+        - reputation
+        - behaviors
+        - tags
+      properties:
+        reputation:
+          type: string
+          description: Such as malicious, suspicious, known, safe or unknown
+          example: malicious
+        behaviors:
+          type: array
+          description: The kinds of attack that others reported
+          items:
+            type: string
+        tags:
+          type: array
+          description: What the address is, such as a VPN or the crawler of a search engine
+          items:
+            type: string
+        firstSeen:
+          type: string
+        lastSeen:
+          type: string
     FuguCountry:
       type: object
       required:
