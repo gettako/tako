@@ -64,33 +64,40 @@ func TestNodeDiagnostics(t *testing.T) {
 	report("too old")
 }
 
-func TestNodeIngressPorts(t *testing.T) {
-	rig := newAlertRig(t)
-	ask := func(code int, want string) {
-		t.Helper()
-		if rec := rig.request("GET", "/nodes/n1/ingress-ports", ""); rec.Code != code || !strings.Contains(rec.Body.String(), want) {
-			t.Errorf("%d %s, want %d %s", rec.Code, rec.Body, code, want)
-		}
-	}
-	ask(409, "offline")
-	tasks := make(chan *takov1.MasterTask, 1)
-	sess := rig.orch.RegisterAgentSession("n1", tasks)
-	defer close(tasks)
-	answer := &takov1.ContainerActionResponse{}
-	go func() {
-		for task := range tasks {
-			if a := task.GetContainerAction().GetAction(); a != "ingress-ports" {
-				t.Errorf("asked for %s", a)
+func TestAskingANode(t *testing.T) {
+	for action, answers := range map[string][]string{
+		"ingress-ports": {`[{"port":443,"name":"dokploy-traefik","container":true}]`, `[]`},
+		"disk-usage":    {`{"images":9,"containers":1,"volumes":7,"buildCache":5,"prunable":4}`},
+	} {
+		t.Run(action, func(t *testing.T) {
+			rig := newAlertRig(t)
+			ask := func(code int, want string) {
+				t.Helper()
+				if rec := rig.request("GET", "/nodes/n1/"+action, ""); rec.Code != code || !strings.Contains(rec.Body.String(), want) {
+					t.Errorf("%d %s, want %d %s", rec.Code, rec.Body, code, want)
+				}
 			}
-			sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.TaskId, Result: &takov1.AgentTaskResult_ContainerActionResult{ContainerActionResult: answer}})
-		}
-	}()
-	answer = &takov1.ContainerActionResponse{Success: true, Message: `[{"port":443,"name":"dokploy-traefik","container":true}]`}
-	ask(200, `[{"port":443,"name":"dokploy-traefik","container":true}]`)
-	answer = &takov1.ContainerActionResponse{Success: true, Message: `[]`}
-	ask(200, `[]`)
-	answer = &takov1.ContainerActionResponse{Message: "unsupported action: ingress-ports"}
-	ask(502, "too old")
+			ask(409, "offline")
+			tasks := make(chan *takov1.MasterTask, 1)
+			sess := rig.orch.RegisterAgentSession("n1", tasks)
+			defer close(tasks)
+			answer := &takov1.ContainerActionResponse{}
+			go func() {
+				for task := range tasks {
+					if a := task.GetContainerAction().GetAction(); a != action {
+						t.Errorf("asked for %s", a)
+					}
+					sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.TaskId, Result: &takov1.AgentTaskResult_ContainerActionResult{ContainerActionResult: answer}})
+				}
+			}()
+			for _, text := range answers {
+				answer = &takov1.ContainerActionResponse{Success: true, Message: text}
+				ask(200, text)
+			}
+			answer = &takov1.ContainerActionResponse{Message: "unsupported action: " + action}
+			ask(502, "too old")
+		})
+	}
 }
 
 // Fugu checks what Traefik passes on. Without Traefik it cannot be turned on, only off (#612).

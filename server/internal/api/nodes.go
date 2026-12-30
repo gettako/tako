@@ -379,6 +379,7 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		r.Get("/{id}/retention", handleGetNodeRetention(orch))
 		r.With(RequireAdmin).Put("/{id}/retention", handleUpdateNodeRetention(orch))
+		r.Get("/{id}/disk-usage", handleNodeDiskUsage(orch))
 		r.With(RequireAdmin).Post("/{id}/prune", handlePruneNodeDisk(orch))
 		r.With(RequireAdmin).Get("/{id}/diagnostics", handleNodeDiagnostics(orch))
 		r.With(RequireAdmin).Get("/{id}/ingress-ports", handleNodeIngressPorts(orch))

@@ -9,6 +9,7 @@ import {
   getNodeMetrics,
   getNodes,
   getDeployLimits,
+  getDiskUsage,
   getIngressPorts,
   getNodeReport,
   pruneNodeDisk,
@@ -30,6 +31,7 @@ export const nodeKeys = {
   report: (id: string) => [...nodeKeys.all, "report", id] as const,
   ingressPorts: (id: string) => [...nodeKeys.all, "ingress-ports", id] as const,
   deployLimits: (id: string) => [...nodeKeys.all, "deploy-limits", id] as const,
+  diskUsage: (id: string) => [...nodeKeys.all, "disk-usage", id] as const,
   metrics: (id: string, range?: string) =>
     [...nodeKeys.all, "metrics", id, range] as const,
 }
@@ -145,6 +147,19 @@ export function useIngressPorts(id: string, enabled: boolean) {
   })
 }
 
+/** Docker walks through all volumes for it, so it is measured when a page opens and after a prune. */
+export function useDiskUsage(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: nodeKeys.diskUsage(id),
+    queryFn: () => getDiskUsage(id),
+    enabled,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+}
+
 export function useDeployLimits(id: string, enabled: boolean) {
   return useQuery({
     queryKey: nodeKeys.deployLimits(id),
@@ -168,6 +183,7 @@ export function usePruneNodeDisk() {
   return useMutation({
     mutationFn: (id: string) => pruneNodeDisk(id),
     onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: nodeKeys.diskUsage(id) })
       queryClient.invalidateQueries({ queryKey: nodeKeys.detail(id) })
     },
   })

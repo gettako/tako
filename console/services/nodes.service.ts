@@ -150,7 +150,23 @@ export interface PruneNodeDiskResult {
 }
 
 export async function pruneNodeDisk(id: string): Promise<PruneNodeDiskResult> {
-  return apiPost<PruneNodeDiskResult>(`/nodes/${id}/prune`, {})
+  return apiPost<PruneNodeDiskResult>(`/nodes/${id}/prune`, {
+    pruneBuildCache: true,
+  })
+}
+
+/** Bytes, as `docker system df` counts them. */
+export interface DiskUsage {
+  images: number
+  containers: number
+  volumes: number
+  buildCache: number
+  /** The part of the build cache that a prune can remove. */
+  prunable: number
+}
+
+export async function getDiskUsage(id: string): Promise<DiskUsage> {
+  return apiGet<DiskUsage>(`/nodes/${id}/disk-usage`)
 }
 
 export async function getNodeMetrics(

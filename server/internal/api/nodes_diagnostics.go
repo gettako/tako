@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"gettako.dev/tako/internal/orchestrator"
@@ -20,6 +21,15 @@ func handleNodeDiagnostics(orch *orchestrator.Orchestrator) http.HandlerFunc {
 }
 
 func handleNodeIngressPorts(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return askingNode(orch, orch.IngressPorts)
+}
+
+func handleNodeDiskUsage(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return askingNode(orch, orch.DiskUsage)
+}
+
+// askingNode answers with what the agent of a node reads right now.
+func askingNode[T any](orch *orchestrator.Orchestrator, ask func(context.Context, string) (T, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		node, ok := fuguNode(w, r, orch)
 		if !ok {
@@ -29,11 +39,11 @@ func handleNodeIngressPorts(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusConflict, "this node is offline")
 			return
 		}
-		owners, err := orch.IngressPorts(r.Context(), node.ID)
+		answer, err := ask(r.Context(), node.ID)
 		if err != nil {
 			RespondError(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		RespondJSON(w, http.StatusOK, owners)
+		RespondJSON(w, http.StatusOK, answer)
 	}
 }

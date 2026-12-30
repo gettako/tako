@@ -334,6 +334,10 @@ export async function mockApi(
     ["**/api/v1/fugu/rules", []],
     ["**/api/v1/nodes/*/fugu/usage", []],
     [
+      "**/api/v1/nodes/*/disk-usage",
+      { images: 0, containers: 0, volumes: 0, buildCache: 0, prunable: 0 },
+    ],
+    [
       "**/api/v1/services/*/fugu",
       {
         mode: "off",
