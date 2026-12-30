@@ -58,6 +58,7 @@ var specResponses = map[string]any{
 	"FuguBanned":                orchestrator.FuguBanned{},
 	"FuguChecks":                orchestrator.FuguChecks{},
 	"FuguRule":                  orchestrator.FuguRule{},
+	"FuguServiceMode":           orchestrator.FuguServiceMode{},
 	"FuguCondition":             orchestrator.FuguCondition{},
 	"FuguNode":                  orchestrator.FuguNode{},
 	"NodeDiagnostics":           NodeDiagnostics{},

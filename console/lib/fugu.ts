@@ -5,6 +5,7 @@ import type {
   FuguExclusion,
   FuguHealth,
   FuguHour,
+  FuguMode,
   FuguNode,
   FuguProfile,
   FuguRule,
@@ -439,3 +440,13 @@ export function withoutRules(
     ? null
     : { ...fuguSettings(from), exclusions: [...from.exclusions, ...added] }
 }
+
+export const FUGU_MODES: { id: FuguMode; label: string; hint: string }[] = [
+  { id: "off", label: "Off", hint: "Requests are not checked." },
+  {
+    id: "monitor",
+    label: "Monitor",
+    hint: "All requests pass. The list below shows what Block would stop.",
+  },
+  { id: "block", label: "Block", hint: "Attacks get a 403 error page." },
+]

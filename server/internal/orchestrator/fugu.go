@@ -815,6 +815,8 @@ type fuguLine struct {
 	EngineMs  *int64          `json:"engine_ms"`
 	Detail    string          `json:"detail"`
 	TookMs    fuguTimes       `json:"took_ms"`
+	// Matches are requests by the id of the rule that decided them.
+	Matches map[string]int64 `json:"matches"`
 }
 
 // fuguGroupPause is how long a visitor has to stop before the same attack counts as a new one.
@@ -871,6 +873,12 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 		}
 		if l.Action == "checks" {
 			o.fuguSync(nodeID).checks.add(time.Now(), l)
+			continue
+		}
+		if l.Action == "rule_matches" {
+			if err := addFuguMatches(ctx, tx, nodeID, l); err != nil {
+				return err
+			}
 			continue
 		}
 		if l.Action == "engine_up" {

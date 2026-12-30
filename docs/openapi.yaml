@@ -2899,6 +2899,24 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/services:
+    get:
+      summary: List the mode of Fugu for each service
+      description: Experimental. Without databases, which have no web requests.
+      operationId: listFuguServices
+      tags:
+        - Services
+      responses:
+        "200":
+          description: The services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguServiceMode"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
   /api/v1/fugu/rules:
     get:
       summary: List the rules of Fugu
@@ -9203,6 +9221,21 @@ components:
           minimum: 0
           maximum: 1048576
           description: Available memory and free swap together. 0 is no limit.
+    FuguServiceMode:
+      type: object
+      required:
+        - serviceId
+        - mode
+        - installed
+      properties:
+        serviceId:
+          type: string
+        mode:
+          type: string
+          enum: ["off", monitor, block]
+        installed:
+          type: boolean
+          description: Whether the node of the service has Fugu. Without it, the mode has no effect.
     FuguRule:
       type: object
       required:
@@ -9212,6 +9245,7 @@ components:
         - enabled
         - any
         - since
+        - matches
       properties:
         id:
           type: string
@@ -9246,6 +9280,13 @@ components:
         idle:
           type: string
           description: Why a `deny` rule refuses nothing now, such as a service in `monitor` mode. Missing for one that counts.
+        matches:
+          type: integer
+          description: How many requests the rule decided so far. Fugu reports them within seconds, but not those of its last moments before a restart.
+        lastMatch:
+          type: string
+          format: date-time
+          description: About when it last matched. Missing for a rule that never did.
     FuguRuleChange:
       type: object
       required:

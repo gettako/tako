@@ -11,6 +11,9 @@ Open the service and choose the **Fugu** tab. Every service has its own
 settings, and only admins can change them. This works for single containers
 and for the web services of a Compose stack.
 
+The **Services** tab of the **Fugu WAF** page lists the mode of every service, so
+you see at once which one is not protected. You can change it there too.
+
 ## Start with Monitor
 
 | Mode        | Requests                                       |
@@ -100,6 +103,8 @@ IP** not in CIDR `203.0.113.0/24`.
 - Rules deny in Block mode only. In Monitor mode the request passes and is
   listed as one that would be blocked. A rule that denies nothing now says why
   in the list.
+- The list shows how many requests each rule matched, and when the last one was.
+  That is also how you see that a ban works.
 - A rule with nothing but **Source IP** is a ban. Its requests are not listed
   under **Requests**, or a banned address could fill the list.
 
