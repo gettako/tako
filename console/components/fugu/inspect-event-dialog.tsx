@@ -118,18 +118,15 @@ export function InspectEventDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader className="flex-row items-start justify-between gap-4 pr-8 text-left">
-          <div className="min-w-0 space-y-2">
-            <DialogTitle className="flex items-center gap-2 text-lg leading-tight sm:text-xl">
-              <EyeIcon className="size-4 shrink-0" />
-              {attackKinds(event.rules)[0] ??
-                describeFuguAction(event.action).label}
-            </DialogTitle>
-            <DialogDescription>
-              {event.serviceName}, {formatDateTime(event.at)}
-            </DialogDescription>
-          </div>
-          <VerdictStamp verdict={fuguVerdict(event.action)} />
+        <DialogHeader className="space-y-2 pr-8 text-left">
+          <DialogTitle className="flex items-center gap-2 text-lg leading-tight sm:text-xl">
+            <EyeIcon className="size-4 shrink-0" />
+            {attackKinds(event.rules)[0] ??
+              describeFuguAction(event.action).label}
+          </DialogTitle>
+          <DialogDescription>
+            {event.serviceName}, {formatDateTime(event.at)}
+          </DialogDescription>
         </DialogHeader>
 
         {count > 1 && (
@@ -196,7 +193,10 @@ export function InspectEventDialog({
           )}
         </Section>
 
-        <Section title="Request">
+        <Section
+          title="Request"
+          watermark={<Verdict verdict={fuguVerdict(event.action)} />}
+        >
           <DetailItem label="Method">
             <Code>{event.method}</Code>
           </DetailItem>
@@ -362,18 +362,18 @@ export function InspectEventDialog({
   )
 }
 
-const STAMP: Record<FuguVerdict, string> = {
-  banned: "border-destructive text-destructive",
-  blocked: "border-[var(--tk-warn-fill)] text-[var(--tk-warn)]",
-  allowed: "border-muted-foreground text-muted-foreground",
+const VERDICT: Record<FuguVerdict, string> = {
+  banned: "text-destructive",
+  blocked: "text-[var(--tk-warn)]",
+  allowed: "text-muted-foreground",
 }
 
-function VerdictStamp({ verdict }: { verdict: FuguVerdict }) {
+function Verdict({ verdict }: { verdict: FuguVerdict }) {
   return (
     <p
       className={cn(
-        "mt-1 shrink-0 -rotate-6 border-2 px-2 py-0.5 text-sm font-bold tracking-wider uppercase select-none sm:px-3 sm:text-base",
-        STAMP[verdict]
+        "pointer-events-none absolute top-8 right-2 -rotate-12 text-4xl font-bold tracking-wider uppercase opacity-30 select-none sm:right-4 sm:text-6xl",
+        VERDICT[verdict]
       )}
     >
       {verdict}

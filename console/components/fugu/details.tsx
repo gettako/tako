@@ -28,15 +28,19 @@ export function SourcePlace({
 
 export function Section({
   title,
+  watermark,
   children,
 }: {
   title: string
+  /** Shown behind the text. */
+  watermark?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
-    <section className="space-y-3 border-t border-border pt-4 text-sm">
-      <h3 className="font-medium text-foreground">{title}</h3>
-      <dl className="space-y-3 sm:space-y-2">{children}</dl>
+    <section className="relative space-y-3 border-t border-border pt-4 text-sm">
+      {watermark}
+      <h3 className="relative font-medium text-foreground">{title}</h3>
+      <dl className="relative space-y-3 sm:space-y-2">{children}</dl>
     </section>
   )
 }

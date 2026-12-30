@@ -254,3 +254,34 @@ test("a service lists the rules that count for it", async ({ page }) => {
     0
   )
 })
+
+test("without rules the panel offers the first one", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  await mockRules(page)
+  await page.route("**/api/v1/fugu/rules", (route) =>
+    route.fulfill({ json: [] })
+  )
+  for (const list of ["hours", "countries", "events"]) {
+    await page.route(`**/api/v1/fugu/${list}*`, (route) =>
+      route.fulfill({ json: [] })
+    )
+  }
+  await page.goto("/fugu")
+  const about = page.getByText("Checks the requests to all services.")
+  await expect(about).toBeVisible()
+  await page
+    .getByRole("navigation", { name: "Fugu" })
+    .getByRole("button", { name: "Rules" })
+    .click()
+  await expect(about).toBeVisible()
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible()
+  await page.getByRole("button", { name: "Add First Rule" }).click()
+  // The choice is the whole box, and the arrow keys change it.
+  const dialog = page.getByRole("dialog")
+  const deny = dialog.getByRole("radio", { name: "Deny" })
+  await expect(deny).toBeChecked()
+  await deny.press("ArrowLeft")
+  await expect(dialog.getByRole("radio", { name: "Allow" })).toBeChecked()
+  await dialog.getByText("Deny", { exact: true }).click()
+  await expect(deny).toBeChecked()
+})

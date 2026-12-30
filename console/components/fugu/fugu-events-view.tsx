@@ -1,11 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  GearIcon,
-  MagnifyingGlassIcon,
-  ShieldCheckIcon,
-} from "@phosphor-icons/react"
+import { MagnifyingGlassIcon, ShieldCheckIcon } from "@phosphor-icons/react"
 
 import { FuguCountries } from "@/components/fugu/fugu-countries"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
@@ -13,9 +9,7 @@ import {
   FuguHoursChart,
   type FuguPeriod,
 } from "@/components/fugu/fugu-hours-chart"
-import { FuguSettingsDialog } from "@/components/fugu/fugu-settings-dialog"
 import { GeoCredit } from "@/components/fugu/geo-credit"
-import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FilterBar } from "@/components/ui/filter-bar"
@@ -24,7 +18,6 @@ import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useFuguCountries, useFuguEvents, useFuguHours } from "@/hooks/use-fugu"
 import { countryName } from "@/lib/adapters"
-import { isAdminRole } from "@/lib/roles"
 import type { FuguResult } from "@/services/fugu.service"
 
 const RESULTS: { value: FuguResult | "all"; label: string }[] = [
@@ -35,8 +28,8 @@ const RESULTS: { value: FuguResult | "all"; label: string }[] = [
 ]
 
 /** The requests Fugu caught, from all services. */
-export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
-  const { services, projects, currentUser } = usePlatformData()
+export function FuguEventsView() {
+  const { services, projects } = usePlatformData()
   const [service, setService] = React.useState("all")
   const [result, setResult] = React.useState<FuguResult | "all">("all")
   const [typed, setTyped] = React.useState("")
@@ -63,7 +56,6 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
   const countries = useFuguCountries(anywhere, Number(period))
   const events = query.data ?? []
   const hasRows = events.length > 0 || pages.page > 1
-  const [isChangingSettings, setIsChangingSettings] = React.useState(false)
 
   const projectNames = new Map(projects.map((p) => [p.id, p.name]))
   const serviceOptions = [
@@ -98,23 +90,6 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Fugu WAF"
-        description="Requests that Fugu caught, from all services."
-        primary={
-          isAdminRole(currentUser.role)
-            ? {
-                label: "Settings",
-                icon: GearIcon,
-                variant: "outline",
-                onClick: () => setIsChangingSettings(true),
-              }
-            : undefined
-        }
-      />
-
-      {tabs}
-
       <LoadError what="the chart" query={hours} />
       <LoadError what="the countries" query={countries} />
 
@@ -220,9 +195,6 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
       )}
 
       {!hasRows && countries.data && countries.data.length > 0 && <GeoCredit />}
-      {isChangingSettings && (
-        <FuguSettingsDialog onClose={() => setIsChangingSettings(false)} />
-      )}
     </div>
   )
 }

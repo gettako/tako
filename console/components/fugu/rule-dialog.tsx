@@ -114,7 +114,7 @@ export function RuleDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-4xl">
         <form
           className="contents"
           onSubmit={(e) => {
@@ -158,14 +158,15 @@ export function RuleDialog({
                   <label
                     key={value}
                     className={cn(
-                      "flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-sm transition-colors",
+                      "relative flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-sm transition-colors has-focus-visible:ring-1 has-focus-visible:ring-ring",
                       chosen
-                        ? "border-primary text-foreground"
+                        ? "border-primary bg-primary/5 font-medium text-foreground"
                         : "border-border text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <Checkbox
+                    <input
                       type="radio"
+                      className="absolute inset-0 cursor-pointer appearance-none opacity-0"
                       name={`${id}-action`}
                       checked={chosen}
                       onChange={() => setAction(value)}
@@ -388,7 +389,7 @@ function ConditionRow({
   // The labels of the first row name the columns below it too.
   const label = cn("text-xs", !first && "sm:sr-only")
   return (
-    <div className="grid items-start gap-3 max-sm:border-b max-sm:border-border max-sm:pb-3 sm:grid-cols-[8.5rem_10.5rem_1fr_auto]">
+    <div className="grid items-start gap-3 max-sm:border-b max-sm:border-border max-sm:pb-3 sm:grid-cols-[10rem_12rem_1fr_auto]">
       <Field>
         <FieldLabel htmlFor={`${id}-field`} className={label}>
           Match

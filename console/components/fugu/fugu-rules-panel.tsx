@@ -6,12 +6,14 @@ import {
   PencilSimpleIcon,
   PlayIcon,
   PlusIcon,
+  ShieldCheckIcon,
   TrashIcon,
 } from "@phosphor-icons/react"
 
 import { RuleDialog } from "@/components/fugu/rule-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
@@ -91,7 +93,15 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
         <p className="text-xs text-muted-foreground">Loading...</p>
       )}
       {query.data && rules.length === 0 && (
-        <p className="text-xs text-muted-foreground">No rules yet.</p>
+        <EmptyState
+          className="border-0 sm:p-8"
+          icon={ShieldCheckIcon}
+          title="No rules yet"
+          description="Allow or deny requests by address, path, host and more."
+          actionLabel={canEdit ? "Add First Rule" : undefined}
+          actionIcon={PlusIcon}
+          onAction={() => setEditing("new")}
+        />
       )}
       {rules.length > 0 && (
         <div

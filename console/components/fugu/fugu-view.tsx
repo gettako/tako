@@ -1,18 +1,27 @@
 "use client"
 
+import * as React from "react"
+import { GearIcon } from "@phosphor-icons/react"
+import { motion } from "motion/react"
+
 import { FuguEventsView } from "@/components/fugu/fugu-events-view"
 import { FuguReportsTab } from "@/components/fugu/fugu-reports-tab"
 import { FuguReviewTab } from "@/components/fugu/fugu-review-tab"
 import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
+import { FuguSettingsDialog } from "@/components/fugu/fugu-settings-dialog"
 import { PageHeader } from "@/components/layout/page-header"
 import { TabBar } from "@/components/ui/tab-bar"
+import { usePlatformData } from "@/context/platform-data-context"
 import { useTakoPro } from "@/hooks/use-tako-pro"
 import { useUrlParam } from "@/hooks/use-url-param"
+import { isAdminRole } from "@/lib/roles"
 
 type Tab = "requests" | "rules" | "review" | "reports"
 
 /** Fugu for all services. Review and Reports need Tako Pro. */
 export function FuguView() {
+  const { currentUser } = usePlatformData()
+  const [isChangingSettings, setIsChangingSettings] = React.useState(false)
   const { data: pro } = useTakoPro()
   const status = pro?.installed ? pro.status : undefined
 
@@ -30,16 +39,40 @@ export function FuguView() {
     tabs.map(({ id }) => id)
   )
 
-  const bar = <TabBar label="Fugu" tabs={tabs} value={tab} onChange={setTab} />
-
-  if (tab === "requests") return <FuguEventsView tabs={bar} />
   return (
     <div className="space-y-6">
-      <PageHeader title="Fugu WAF" />
-      {bar}
-      {tab === "rules" && <FuguRulesPanel />}
-      {tab === "review" && <FuguReviewTab />}
-      {tab === "reports" && <FuguReportsTab />}
+      <PageHeader
+        title="Fugu WAF"
+        description="Checks the requests to all services."
+        primary={
+          isAdminRole(currentUser.role)
+            ? {
+                label: "Settings",
+                icon: GearIcon,
+                variant: "outline",
+                onClick: () => setIsChangingSettings(true),
+              }
+            : undefined
+        }
+      />
+
+      <TabBar label="Fugu" tabs={tabs} value={tab} onChange={setTab} />
+
+      <motion.div
+        key={tab}
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+      >
+        {tab === "requests" && <FuguEventsView />}
+        {tab === "rules" && <FuguRulesPanel />}
+        {tab === "review" && <FuguReviewTab />}
+        {tab === "reports" && <FuguReportsTab />}
+      </motion.div>
+
+      {isChangingSettings && (
+        <FuguSettingsDialog onClose={() => setIsChangingSettings(false)} />
+      )}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { FuguView } from "@/components/fugu/fugu-view"
 
 export const metadata: Metadata = {
   title: "Fugu WAF",
-  description: "Requests that Fugu caught, from all services.",
+  description: "Checks the requests to all services.",
 }
 
 export default function FuguPage() {
