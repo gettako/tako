@@ -13,6 +13,8 @@ export interface CreateServiceForm {
   gitBranch: string
   publicGitUrl: string
   dockerImage: string
+  upstream: string
+  domain: string
   targetNode: string
 }
 

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"reflect"
 	"slices"
 	"sort"
 	"strconv"
@@ -26,6 +27,7 @@ type CreateServiceRequest struct {
 	Name             string                            `json:"name"`
 	Slug             string                            `json:"slug"`
 	Type             string                            `json:"type"`
+	Upstream         string                            `json:"upstream,omitempty"`
 	Repository       string                            `json:"repository"`
 	Branch           string                            `json:"branch"`
 	Dockerfile       string                            `json:"dockerfile"`
@@ -265,6 +267,7 @@ type ServiceResponse struct {
 	Name             string                   `json:"name"`
 	Slug             string                   `json:"slug"`
 	Type             string                   `json:"type"`
+	Upstream         string                   `json:"upstream,omitempty"`
 	Status           string                   `json:"status"`
 	Repository       string                   `json:"repository,omitempty"`
 	Branch           string                   `json:"branch,omitempty"`
@@ -636,7 +639,11 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			svcType := strings.ToLower(strings.TrimSpace(req.Type))
-			if svcType != "database" {
+			if svcType == orchestrator.TypeExternal {
+				if req = externalRequest(req); refuseDomainWithoutIngress(w, r.Context(), orch, req.NodeID) || !permitUpstream(w, r, orch, req.NodeID, &req.Upstream) {
+					return
+				}
+			} else if svcType != "database" {
 				if strings.TrimSpace(req.Image) == "" && strings.TrimSpace(req.Repository) == "" && strings.TrimSpace(req.ComposeFile) == "" {
 					RespondError(w, http.StatusBadRequest, "app service requires an image, repository, or composeFile")
 					return
@@ -716,6 +723,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			srv, err := orch.CreateService(r.Context(), orchestrator.CreateServiceParams{
+				Upstream:         req.Upstream,
 				ProjectID:        req.ProjectID,
 				NodeID:           req.NodeID,
 				Name:             req.Name,
@@ -778,6 +786,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				domains = nil // a database has no domains
 			}
 			res := mapServiceToResponse(*srv, domains, envVars)
+			if srv.Type == orchestrator.TypeExternal {
+				res.Upstream = req.Upstream
+				if err := orch.SyncServiceRoutes(r.Context(), srv.ID); err != nil {
+					res.Warning = "The node did not take the route yet: " + err.Error()
+				}
+			}
 			// The only answer with the password in it.
 			node, _ := orch.Queries().GetNodeByID(r.Context(), srv.NodeID)
 			res.ConnectionString, res.InternalConnectionString = orch.DatabaseConnections(*srv, node)
@@ -796,6 +810,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 
 			oomByService := orch.OOMSummaries(r.Context())
+			upstreams, _ := orch.Upstreams(r.Context())
 			nodes, _ := orch.Queries().ListNodes(r.Context())
 			nodeMap := make(map[string]db.Node, len(nodes))
 			for _, n := range nodes {
@@ -893,6 +908,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 					Usage:         usage,
 					DomainDetails: domainDetailsByService[s.ID],
 				})
+				sResp.Upstream = upstreams[s.ID]
 				applyOOM(&sResp, oomByService[s.ID])
 				if usage != nil {
 					sResp.Containers = orch.GetServiceContainerRuntimes(s.ID, s.Slug)
@@ -967,6 +983,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				DomainDetails: domainDetails,
 				Usage:         usage,
 			})
+			sResp.Upstream, _ = orch.Upstream(r.Context(), srv.ID)
 			applyOOM(&sResp, orch.OOMSummaries(r.Context())[srv.ID])
 			applyServiceOps(&sResp, loadServiceOps(r, orch))
 			if health, ok := orch.CurrentHealth(srv.ID); ok {
@@ -1101,6 +1118,14 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				return
 			}
 
+			if srv.Type == orchestrator.TypeExternal {
+				rest := req
+				rest.Name, rest.MaintenanceMode, rest.Domains = nil, nil, nil
+				if !reflect.ValueOf(rest).IsZero() {
+					RespondError(w, http.StatusConflict, orchestrator.ErrExternal.Error())
+					return
+				}
+			}
 			if req.Name != nil && strings.TrimSpace(*req.Name) == "" {
 				RespondError(w, http.StatusBadRequest, "service name cannot be empty")
 				return
@@ -1602,6 +1627,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				DomainDetails: domainDetails,
 			})
 			res.Warning = strings.Join(warnings, " ")
+			res.Upstream, _ = orch.Upstream(r.Context(), srv.ID)
 			node, _ := orch.Queries().GetNodeByID(r.Context(), srv.NodeID)
 			applyConnections(&res, orch, srv, node)
 			RespondJSON(w, http.StatusOK, res)
@@ -1616,7 +1642,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Get("/{id}/maintenance-bypasses", handleMaintenanceBypasses(orch))
 		r.With(RequireAdmin).Post("/{id}/maintenance-bypasses", handleCreateMaintenanceBypass(orch))
 		r.With(RequireAdmin).Delete("/{id}/maintenance-bypasses/{linkId}", handleRevokeMaintenanceBypass(orch))
-		r.Post("/{id}/image-check", handleCheckServiceImage(orch))
+		r.With(needsContainers(orch)).Post("/{id}/image-check", handleCheckServiceImage(orch))
 		r.Get("/{id}/volumes", handleListComposeVolumes(orch))
 		r.Get("/{id}/health-history", handleServiceHealthHistory(orch))
 		r.Get("/{id}/fugu", handleGetServiceFugu(orch))
@@ -1624,6 +1650,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Get("/{id}/fugu/events", handleListServiceFuguEvents(orch))
 		r.With(RequireAdmin).Post("/{id}/fugu/bans", handleBanFuguAddress(orch))
 		r.With(RequireAdmin).Delete("/{id}/fugu/bans/{ban}", handleLiftFuguBan(orch))
+		r.With(RequireAdmin).Put("/{id}/upstream", handleSetUpstream(orch))
 		r.Get("/{id}/rate-limit", handleGetServiceRateLimit(orch))
 		r.With(RequireAdmin).Put("/{id}/rate-limit", handleSetServiceRateLimit(orch))
 		r.Get("/{id}/icon", handleGetServiceIcon(orch))
@@ -1707,7 +1734,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.With(RequireAdmin).Post("/{id}/terminal/ticket", handleTerminalTicket(orch))
 
 		// POST /api/v1/services/{id}/exec (Terminal)
-		r.With(RequireAdmin).Post("/{id}/exec", func(w http.ResponseWriter, r *http.Request) {
+		r.With(RequireAdmin, needsContainers(orch)).Post("/{id}/exec", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")
 			srv, err := orch.Queries().GetServiceByID(r.Context(), id)
 			if err != nil {
@@ -1794,7 +1821,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// Env vars
 		r.Get("/{id}/env", handleListServiceEnvVars(orch))
-		r.Put("/{id}/env", handleUpdateServiceEnvVars(orch))
+		r.With(needsContainers(orch)).Put("/{id}/env", handleUpdateServiceEnvVars(orch))
 
 		// Ingress access logs
 		r.Get("/{id}/access-logs", handleGetServiceTraefikAccessLogs(orch))
@@ -1868,7 +1895,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 
 		// POST /api/v1/services/{id}/health-check/test
-		r.Post("/{id}/health-check/test", func(w http.ResponseWriter, r *http.Request) {
+		r.With(needsContainers(orch)).Post("/{id}/health-check/test", func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "id")
 			srv, err := orch.Queries().GetServiceByID(r.Context(), id)
 			if err != nil {
@@ -1998,8 +2025,8 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 
 		// Service Backup & S3 Storage
 		r.Get("/{id}/backup", handleGetServiceBackup(orch))
-		r.With(RequireAdmin).Put("/{id}/backup", handleUpdateServiceBackup(orch))
-		r.With(RequireAdmin).Post("/{id}/backup", handleTriggerServiceBackup(orch))
+		r.With(RequireAdmin, needsContainers(orch)).Put("/{id}/backup", handleUpdateServiceBackup(orch))
+		r.With(RequireAdmin, needsContainers(orch)).Post("/{id}/backup", handleTriggerServiceBackup(orch))
 		registerServiceRestoreRoutes(r, orch)
 
 		// Per-service Volume Backups

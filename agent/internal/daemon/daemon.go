@@ -22,6 +22,7 @@ import (
 	"gettako.dev/tako/agent/internal/metrics"
 	"gettako.dev/tako/agent/internal/placeholder"
 	"gettako.dev/tako/agent/internal/traefik"
+	"gettako.dev/tako/agent/internal/upstream"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/filters"
@@ -1245,6 +1246,18 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 			return
 		}
 
+		if address, ok := strings.CutPrefix(action, upstream.ActionPrefix); ok {
+			found, _ := json.Marshal(upstream.Check(ctx, address))
+			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
+				TaskId: taskID,
+				NodeId: nodeID,
+				Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: string(found)},
+				},
+			})
+			return
+		}
+
 		if strings.HasPrefix(action, SyncRoutesActionPrefix) {
 			dynamicDir := os.Getenv("TAKO_TRAEFIK_DYNAMIC_DIR")
 			if dynamicDir == "" {
@@ -1557,12 +1570,14 @@ const DomainAuthProbeAction = "domain-auth-probe"
 const RateLimitProbeAction = "rate-limit-probe"
 
 type routeSyncPayload struct {
-	ServiceName     string   `json:"serviceName"`
-	Domains         []string `json:"domains"`
-	TargetPort      int      `json:"targetPort"`
-	EnableTLS       bool     `json:"enableTls"`
-	MaintenanceMode bool     `json:"maintenanceMode,omitempty"`
-	HealthCheckPath string   `json:"healthCheckPath,omitempty"`
+	ServiceName string   `json:"serviceName"`
+	Domains     []string `json:"domains"`
+	TargetPort  int      `json:"targetPort"`
+	// Upstream is set for a service outside Tako.
+	Upstream        string `json:"upstream,omitempty"`
+	EnableTLS       bool   `json:"enableTls"`
+	MaintenanceMode bool   `json:"maintenanceMode,omitempty"`
+	HealthCheckPath string `json:"healthCheckPath,omitempty"`
 	// Routes is set for Compose services and replaces Domains/TargetPort.
 	Routes []traefik.ComposeRoute `json:"routes,omitempty"`
 	// PathRoutes are domains restricted to a path prefix, kept out of Domains.
@@ -1620,6 +1635,7 @@ func ApplyRouteSyncAction(ctx context.Context, dockerCli *docker.Client, dynamic
 		PathRoutes:      payload.PathRoutes,
 		Hosts:           payload.Hosts,
 		TargetPort:      targetPort,
+		Upstream:        payload.Upstream,
 		EnableTLS:       payload.EnableTLS,
 		Network:         "tako-network",
 		HealthCheckPath: payload.HealthCheckPath,

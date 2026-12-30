@@ -55,6 +55,7 @@ import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
 import { DomainAuthDialog } from "@/components/services/domain-auth-dialog"
 import { RateLimitPanel } from "@/components/services/rate-limit-panel"
+import { ExternalServiceSettings } from "@/components/services/external-service-settings"
 import { MoveNodeDialog } from "@/components/services/move-node-dialog"
 import { MoveServiceDialog } from "@/components/services/move-service-dialog"
 import { PasteEnvDialog } from "@/components/services/paste-env-dialog"
@@ -228,6 +229,7 @@ export function ServiceSettingsView({
   // editable here: the backend PATCH does not accept them.
   const [name, setName] = React.useState(service.name)
   const [gitBranch, setGitBranch] = React.useState(service.gitBranch)
+  const isExternal = service.type === SERVICE_TYPE.EXTERNAL
   const isComposeService = service.type === SERVICE_TYPE.COMPOSE
   const [gitRepo, setGitRepo] = React.useState(service.gitRepo ?? "")
   // A compose service keeps the path of its compose file in the repository here.
@@ -914,7 +916,14 @@ export function ServiceSettingsView({
           transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
         >
           {/* Panel 1: General Settings */}
-          {activeSection === "general" && (
+          {activeSection === "general" && isExternal && (
+            <ExternalServiceSettings
+              key={service.id}
+              service={service}
+              nodes={nodes}
+            />
+          )}
+          {activeSection === "general" && !isExternal && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
                 title="General service settings"
@@ -1281,13 +1290,19 @@ export function ServiceSettingsView({
                             <span>Path: {path}</span>
                             <span>→ Internal: {internalPath}</span>
                             <span>Entry: {entryPoint}</span>
-                            <span>
-                              Container: {targetContainer?.name ?? "unset"}
-                            </span>
-                            <span>
-                              Port: {dom.targetPort}/
-                              {dom.targetProtocol ?? "tcp"}
-                            </span>
+                            {isExternal ? (
+                              <span>To: {service.upstream}</span>
+                            ) : (
+                              <>
+                                <span>
+                                  Container: {targetContainer?.name ?? "unset"}
+                                </span>
+                                <span>
+                                  Port: {dom.targetPort}/
+                                  {dom.targetProtocol ?? "tcp"}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
 
@@ -1867,7 +1882,7 @@ export function ServiceSettingsView({
           )}
 
           {/* Panel 5: Networking & Ports */}
-          {activeSection === "domains" && (
+          {activeSection === "domains" && !isExternal && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
                 title="Networking & port mappings"
@@ -2456,7 +2471,7 @@ export function ServiceSettingsView({
                   </Button>
                 </div>
 
-                {nodes.length > 1 && !notDeployed && (
+                {nodes.length > 1 && !notDeployed && !isExternal && (
                   <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="text-xs font-bold text-foreground">
@@ -2484,8 +2499,9 @@ export function ServiceSettingsView({
                       Delete this service
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Deletes the service, stops its containers, and deletes its
-                      metric history.
+                      {isExternal
+                        ? "Deletes the service and its routes. What it leads to keeps running."
+                        : "Deletes the service, stops its containers, and deletes its metric history."}
                     </div>
                   </div>
                   <Button
@@ -2518,8 +2534,9 @@ export function ServiceSettingsView({
               <span>Add domain route</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Route a public host and path to a declared container port through
-              a configured entrypoint.
+              {isExternal
+                ? `Route a public host and path to ${service.upstream}.`
+                : "Route a public host and path to a declared container port through a configured entrypoint."}
             </DialogDescription>
           </DialogHeader>
 
@@ -2635,94 +2652,101 @@ export function ServiceSettingsView({
                   {domainErrors.internalPath}
                 </FieldError>
               </Field>
-              <Field
-                data-invalid={Boolean(domainErrors.container)}
-                className="gap-1.5"
-              >
-                {serviceContainers.length > 1 ? (
-                  <>
-                    <FieldLabel
-                      htmlFor="new-domain-container"
+              {!isExternal && (
+                <>
+                  <Field
+                    data-invalid={Boolean(domainErrors.container)}
+                    className="gap-1.5"
+                  >
+                    {serviceContainers.length > 1 ? (
+                      <>
+                        <FieldLabel
+                          htmlFor="new-domain-container"
+                          className="text-xs"
+                        >
+                          Target container
+                        </FieldLabel>
+                        <SearchableSelect
+                          id="new-domain-container"
+                          value={newDomainContainer}
+                          onChange={(value) => {
+                            setNewDomainContainer(value)
+                            clearDomainError("container")
+                            const nextContainer = serviceContainers.find(
+                              (container) => container.name === value
+                            )
+                            const firstPort = nextContainer?.ports[0]
+                            setNewDomainPort(
+                              firstPort ? String(firstPort.port) : ""
+                            )
+                          }}
+                          options={domainContainerOptions}
+                          placeholder="Select container..."
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <FieldLabel className="text-xs">
+                          Target container
+                        </FieldLabel>
+                        <div className="flex h-9 items-center justify-between gap-2 border border-input bg-muted/20 px-2.5 font-mono text-xs">
+                          <span className="truncate">
+                            {mainContainer?.name ?? "unset"}
+                          </span>
+                          <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
+                            main
+                          </span>
+                        </div>
+                      </>
+                    )}
+                    <FieldError
+                      id="new-domain-container-error"
                       className="text-xs"
                     >
-                      Target container
+                      {domainErrors.container}
+                    </FieldError>
+                  </Field>
+                  <Field
+                    data-invalid={Boolean(domainErrors.port)}
+                    className="gap-1.5"
+                  >
+                    <FieldLabel htmlFor="new-domain-port" className="text-xs">
+                      Target port
                     </FieldLabel>
-                    <SearchableSelect
-                      id="new-domain-container"
-                      value={newDomainContainer}
-                      onChange={(value) => {
-                        setNewDomainContainer(value)
-                        clearDomainError("container")
-                        const nextContainer = serviceContainers.find(
-                          (container) => container.name === value
-                        )
-                        const firstPort = nextContainer?.ports[0]
-                        setNewDomainPort(
-                          firstPort ? String(firstPort.port) : ""
-                        )
-                      }}
-                      options={domainContainerOptions}
-                      placeholder="Select container..."
-                    />
-                  </>
-                ) : (
-                  <>
-                    <FieldLabel className="text-xs">
-                      Target container
-                    </FieldLabel>
-                    <div className="flex h-9 items-center justify-between gap-2 border border-input bg-muted/20 px-2.5 font-mono text-xs">
-                      <span className="truncate">
-                        {mainContainer?.name ?? "unset"}
-                      </span>
-                      <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
-                        main
-                      </span>
-                    </div>
-                  </>
-                )}
-                <FieldError id="new-domain-container-error" className="text-xs">
-                  {domainErrors.container}
-                </FieldError>
-              </Field>
-              <Field
-                data-invalid={Boolean(domainErrors.port)}
-                className="gap-1.5"
-              >
-                <FieldLabel htmlFor="new-domain-port" className="text-xs">
-                  Target port
-                </FieldLabel>
-                {selectedDomainPorts.length > 0 ? (
-                  <SearchableSelect
-                    id="new-domain-port"
-                    value={newDomainPort}
-                    onChange={(value) => {
-                      setNewDomainPort(value)
-                      clearDomainError("port")
-                    }}
-                    options={domainPortOptions}
-                    placeholder="Select port..."
-                  />
-                ) : (
-                  <Input
-                    id="new-domain-port"
-                    type="number"
-                    min={1}
-                    max={65535}
-                    inputMode="numeric"
-                    value={newDomainPort}
-                    onChange={(e) => {
-                      setNewDomainPort(e.target.value)
-                      clearDomainError("port")
-                    }}
-                    placeholder="e.g. 3000"
-                    aria-invalid={Boolean(domainErrors.port)}
-                    className="font-mono"
-                  />
-                )}
-                <FieldError id="new-domain-port-error" className="text-xs">
-                  {domainErrors.port}
-                </FieldError>
-              </Field>
+                    {selectedDomainPorts.length > 0 ? (
+                      <SearchableSelect
+                        id="new-domain-port"
+                        value={newDomainPort}
+                        onChange={(value) => {
+                          setNewDomainPort(value)
+                          clearDomainError("port")
+                        }}
+                        options={domainPortOptions}
+                        placeholder="Select port..."
+                      />
+                    ) : (
+                      <Input
+                        id="new-domain-port"
+                        type="number"
+                        min={1}
+                        max={65535}
+                        inputMode="numeric"
+                        value={newDomainPort}
+                        onChange={(e) => {
+                          setNewDomainPort(e.target.value)
+                          clearDomainError("port")
+                        }}
+                        placeholder="e.g. 3000"
+                        aria-invalid={Boolean(domainErrors.port)}
+                        className="font-mono"
+                      />
+                    )}
+                    <FieldError id="new-domain-port-error" className="text-xs">
+                      {domainErrors.port}
+                    </FieldError>
+                  </Field>
+                </>
+              )}
               <Field
                 data-invalid={Boolean(domainErrors.entryPoint)}
                 className="gap-1.5 sm:col-span-2"

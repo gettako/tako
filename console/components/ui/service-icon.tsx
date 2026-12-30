@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
+import {
+  CubeIcon,
+  FileCodeIcon,
+  GlobeIcon,
+  PackageIcon,
+} from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { SERVICE_TYPE, type ProjectService } from "@/types/platform"
@@ -10,6 +15,7 @@ const TYPE_ICONS = {
   [SERVICE_TYPE.DOCKERFILE]: FileCodeIcon,
   [SERVICE_TYPE.IMAGE]: PackageIcon,
   [SERVICE_TYPE.COMPOSE]: CubeIcon,
+  [SERVICE_TYPE.EXTERNAL]: GlobeIcon,
 }
 
 /** The logo or favicon of a service, or the icon of its type. Always served by Tako. */

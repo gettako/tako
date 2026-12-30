@@ -3,6 +3,7 @@ package traefik
 
 import (
 	"fmt"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -232,7 +233,11 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		}
 		b.WriteString(pathMiddlewares.String())
 		for _, port := range ports.ports {
-			fugu.writeMiddleware(&b, ports.service(port), backendHosts(cfg, containerHost), port)
+			backends := fuguBackendLine("          ", backendHosts(cfg, containerHost), port)
+			if cfg.Upstream != "" {
+				backends = fuguUpstreamLine("          ", cfg.Upstream)
+			}
+			fugu.writeMiddleware(&b, ports.service(port), backends)
 		}
 	}
 
@@ -256,6 +261,12 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			for _, h := range backendHosts(cfg, containerHost) {
 				b.WriteString(fmt.Sprintf("        # paused: %s:%d\n", h, port))
 			}
+		} else if cfg.Upstream != "" {
+			if upstreamHost(cfg.Upstream) != "" {
+				b.WriteString("        passHostHeader: false\n")
+			}
+			// The single quotes keep it from being taken for a container, see serverURLLine.
+			fmt.Fprintf(&b, "        servers:\n          - url: '%s'\n", cfg.Upstream)
 		} else {
 			if cfg.HealthCheckPath != "" && i == 0 {
 				interval := cfg.HealthCheckInterval
@@ -282,6 +293,19 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 
 	// Replace in one step: a failed write must leave the route that was there working.
 	return replaceFile(filepath.Join(dir, fmt.Sprintf("%s.yml", configName)), []byte(b.String()))
+}
+
+// upstreamHost is the name that a service outside Tako knows itself by, and empty for one that is only
+// an IP address. That one gets the domain that the visitor asked for.
+func upstreamHost(upstream string) string {
+	u, err := url.Parse(upstream)
+	if err != nil {
+		return ""
+	}
+	if _, err := netip.ParseAddr(u.Hostname()); err == nil {
+		return ""
+	}
+	return u.Host
 }
 
 // maintenanceNote marks a route file whose service is in maintenance.

@@ -5,6 +5,7 @@ import {
   CaretDownIcon,
   CubeIcon,
   FileCodeIcon,
+  GlobeIcon,
   PackageIcon,
   PlusIcon,
 } from "@phosphor-icons/react"
@@ -175,6 +176,34 @@ export function CreateServiceDropdown({
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   Run several containers, networks and volumes from one Compose
                   file.
+                </p>
+              </div>
+            </button>
+          )}
+
+          {/* Option 4: External */}
+          {isAdminRole(currentUser.role) && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleSelect(SERVICE_TYPE.EXTERNAL)}
+              className="mt-0.5 flex w-full items-start gap-3 p-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+            >
+              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center border border-border bg-muted text-primary">
+                <GlobeIcon className="size-4" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-foreground">
+                    External service
+                  </span>
+                  <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+                    Outside Tako
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  Send a domain to something that Tako does not run, such as a
+                  hosting panel or another server.
                 </p>
               </div>
             </button>

@@ -4,6 +4,7 @@ import {
   DEPLOYMENT_STEP_STATUS,
   NODE_STATUS,
   SERVICE_STATUS,
+  SERVICE_TYPE,
   type ClusterNode,
   type ProjectService,
 } from "@/types/platform"
@@ -84,6 +85,7 @@ export function hasFailingContainer(
 export function serviceStatusReason(
   service: Pick<
     ProjectService,
+    | "type"
     | "status"
     | "targetNodeId"
     | "lastDeployment"
@@ -98,6 +100,12 @@ export function serviceStatusReason(
   const node = nodes.find((n) => n.id === service.targetNodeId)
   if (node?.status === NODE_STATUS.OFFLINE) {
     return `${node.name} is offline`
+  }
+
+  if (service.type === SERVICE_TYPE.EXTERNAL) {
+    return service.status === SERVICE_STATUS.FAILED
+      ? (service.health?.detail ?? null)
+      : null
   }
 
   if (service.containerState === "restarting") {

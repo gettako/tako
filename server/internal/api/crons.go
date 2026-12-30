@@ -122,7 +122,7 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		})
 
 		// POST /api/v1/services/{id}/crons
-		r.Post("/", func(w http.ResponseWriter, r *http.Request) {
+		r.With(needsContainers(orch)).Post("/", func(w http.ResponseWriter, r *http.Request) {
 			serviceID := chi.URLParam(r, "id")
 			var req CreateCronJobRequest
 			if err := DecodeJSON(r, &req); err != nil {

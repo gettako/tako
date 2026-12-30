@@ -1,4 +1,9 @@
-import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
+import {
+  CubeIcon,
+  FileCodeIcon,
+  GlobeIcon,
+  PackageIcon,
+} from "@phosphor-icons/react"
 
 import { usePlatformData } from "@/context/platform-data-context"
 import { isAdminRole } from "@/lib/roles"
@@ -24,6 +29,12 @@ const TABS = [
     short: "Compose",
     icon: CubeIcon,
   },
+  {
+    type: SERVICE_TYPE.EXTERNAL,
+    label: "External",
+    short: "External",
+    icon: GlobeIcon,
+  },
 ] as const
 
 interface DeployTypeTabsProps {
@@ -35,7 +46,10 @@ export function DeployTypeTabs({ type, onChange }: DeployTypeTabsProps) {
   const { currentUser } = usePlatformData()
   const tabs = isAdminRole(currentUser.role)
     ? TABS
-    : TABS.filter((tab) => tab.type !== SERVICE_TYPE.COMPOSE)
+    : TABS.filter(
+        ({ type }) =>
+          type !== SERVICE_TYPE.COMPOSE && type !== SERVICE_TYPE.EXTERNAL
+      )
 
   return (
     <div

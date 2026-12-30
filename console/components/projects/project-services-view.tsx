@@ -90,7 +90,11 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
   const totalContainers = React.useMemo(
     () =>
       projectServices
-        .filter((s) => s.status !== SERVICE_STATUS.NOT_DEPLOYED)
+        .filter(
+          (s) =>
+            s.status !== SERVICE_STATUS.NOT_DEPLOYED &&
+            s.type !== SERVICE_TYPE.EXTERNAL
+        )
         .reduce((acc, s) => acc + (s.containers?.length || 1), 0),
     [projectServices]
   )

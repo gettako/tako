@@ -51,6 +51,7 @@ type Orchestrator struct {
 	moveMu            sync.Mutex
 	moveSlots         chan struct{}
 	health            healthRecorder
+	upstreams         upstreamChecks
 	leavingMu         sync.Mutex
 	leaving           map[string]map[string]int // node ID -> slug -> moves whose old containers are still there
 	placeholderOn     atomic.Bool

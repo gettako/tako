@@ -9,7 +9,7 @@ import {
 import { statusDotClass } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import {
-  SERVICE_TYPE,
+  SERVICE_TYPE_LABELS,
   type ClusterNode,
   type Project,
   type ProjectService,
@@ -78,11 +78,7 @@ export function CommandResourceGroups({
                     {service.name}
                   </span>
                   <span className="shrink-0 bg-muted px-1.5 py-0.5 tk-label text-muted-foreground">
-                    {service.type === SERVICE_TYPE.DOCKERFILE
-                      ? "Dockerfile"
-                      : service.type === SERVICE_TYPE.IMAGE
-                        ? "Image"
-                        : "Compose"}
+                    {SERVICE_TYPE_LABELS[service.type]}
                   </span>
                   <span className="ml-auto flex shrink-0 items-center gap-2">
                     <span className="font-mono text-xs text-muted-foreground">

@@ -16,6 +16,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import {
   SERVICE_STATUS,
   SERVICE_TYPE,
+  SERVICE_TYPE_LABELS,
   type ProjectService,
 } from "@/types/platform"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
@@ -96,11 +97,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
 
                 <td className="hidden px-4 py-3 lg:table-cell">
                   <span className="bg-muted px-2 py-0.5 tk-label">
-                    {service.type === SERVICE_TYPE.DOCKERFILE
-                      ? "Dockerfile"
-                      : service.type === SERVICE_TYPE.IMAGE
-                        ? "Image"
-                        : "Compose"}
+                    {SERVICE_TYPE_LABELS[service.type]}
                   </span>
                 </td>
 
@@ -160,7 +157,9 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                 </td>
 
                 <td className="hidden px-4 py-3 font-mono text-foreground xl:table-cell">
-                  {service.metrics.memoryMb} MB
+                  {service.type === SERVICE_TYPE.EXTERNAL
+                    ? "None"
+                    : `${service.metrics.memoryMb} MB`}
                 </td>
 
                 <td className="hidden px-4 py-3 font-mono text-muted-foreground lg:table-cell">
@@ -171,12 +170,16 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                   <RowActions
                     name={service.name}
                     actions={[
-                      {
-                        label: "Deploy",
-                        icon: RocketLaunchIcon,
-                        onClick: () => void handleDeploy(service),
-                        disabled: isDeploying,
-                      },
+                      ...(service.type === SERVICE_TYPE.EXTERNAL
+                        ? []
+                        : [
+                            {
+                              label: "Deploy",
+                              icon: RocketLaunchIcon,
+                              onClick: () => void handleDeploy(service),
+                              disabled: isDeploying,
+                            },
+                          ]),
                       ...(onDelete
                         ? [
                             {

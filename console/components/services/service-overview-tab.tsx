@@ -100,6 +100,7 @@ export function ServiceOverviewTab({
         : 0
   // Usage is the sum over all containers, so the limit is too. A Compose stack has its limits in
   // the compose file: Docker reports the memory limit, and nothing reports the CPU limit.
+  const isExternal = service.type === SERVICE_TYPE.EXTERNAL
   const isCompose = service.type === SERVICE_TYPE.COMPOSE
   const nodeMemoryMb = (targetNode?.totalMemoryGb ?? 0) * 1024
   const enforcedMemoryMb = service.metrics.memoryLimitMb
@@ -185,55 +186,59 @@ export function ServiceOverviewTab({
         </section>
       )}
 
-      <section
-        aria-label="Resource usage"
-        className="tk-metrics tk-enter grid grid-cols-2 border border-border bg-card lg:grid-cols-4"
-      >
-        <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
-          <span className="text-xs text-muted-foreground">CPU allocation</span>
-          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
-            {effectiveCpuPercent}%
-          </span>
-          <Meter percent={effectiveCpuPercent} />
-          <span className="font-mono text-xs text-muted-foreground">
-            {cpuNote}
-          </span>
-        </div>
+      {!isExternal && (
+        <section
+          aria-label="Resource usage"
+          className="tk-metrics tk-enter grid grid-cols-2 border border-border bg-card lg:grid-cols-4"
+        >
+          <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
+            <span className="text-xs text-muted-foreground">
+              CPU allocation
+            </span>
+            <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
+              {effectiveCpuPercent}%
+            </span>
+            <Meter percent={effectiveCpuPercent} />
+            <span className="font-mono text-xs text-muted-foreground">
+              {cpuNote}
+            </span>
+          </div>
 
-        <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
-          <span className="text-xs text-muted-foreground">Memory usage</span>
-          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
-            {effectiveMemoryMb}
-            <span className="text-base text-muted-foreground"> MB</span>
-          </span>
-          <Meter percent={memoryPercent} />
-          <span className="font-mono text-xs text-muted-foreground">
-            {memoryNote}
-          </span>
-        </div>
+          <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
+            <span className="text-xs text-muted-foreground">Memory usage</span>
+            <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
+              {effectiveMemoryMb}
+              <span className="text-base text-muted-foreground"> MB</span>
+            </span>
+            <Meter percent={memoryPercent} />
+            <span className="font-mono text-xs text-muted-foreground">
+              {memoryNote}
+            </span>
+          </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
-          <span className="text-xs text-muted-foreground">Network in</span>
-          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
-            {service.metrics.networkRxMb}
-            <span className="text-base text-muted-foreground"> MB/s</span>
-          </span>
-          <span className="font-mono text-xs text-muted-foreground">
-            RX rate
-          </span>
-        </div>
+          <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
+            <span className="text-xs text-muted-foreground">Network in</span>
+            <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
+              {service.metrics.networkRxMb}
+              <span className="text-base text-muted-foreground"> MB/s</span>
+            </span>
+            <span className="font-mono text-xs text-muted-foreground">
+              RX rate
+            </span>
+          </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
-          <span className="text-xs text-muted-foreground">Network out</span>
-          <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
-            {service.metrics.networkTxMb}
-            <span className="text-base text-muted-foreground"> MB/s</span>
-          </span>
-          <span className="font-mono text-xs text-muted-foreground">
-            TX rate
-          </span>
-        </div>
-      </section>
+          <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
+            <span className="text-xs text-muted-foreground">Network out</span>
+            <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
+              {service.metrics.networkTxMb}
+              <span className="text-base text-muted-foreground"> MB/s</span>
+            </span>
+            <span className="font-mono text-xs text-muted-foreground">
+              TX rate
+            </span>
+          </div>
+        </section>
+      )}
 
       {service.oomKills ? (
         <p className="flex items-start gap-2 text-sm text-destructive">
@@ -311,12 +316,19 @@ export function ServiceOverviewTab({
 
       {isCompose && <ComposeVolumes serviceId={service.id} />}
 
-      <ServiceMetricsChart
-        serviceId={service.id}
-        memoryLimitMb={effectiveMemoryLimitMb}
-      />
+      {!isExternal && (
+        <ServiceMetricsChart
+          serviceId={service.id}
+          memoryLimitMb={effectiveMemoryLimitMb}
+        />
+      )}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div
+        className={cn(
+          "grid grid-cols-1 items-start gap-6",
+          !isExternal && "lg:grid-cols-2"
+        )}
+      >
         <section
           aria-labelledby="endpoints-heading"
           className="tk-enter min-w-0 border border-border bg-card"
@@ -372,9 +384,10 @@ export function ServiceOverviewTab({
                         </span>
                       </div>
                       <p className="mt-1 font-mono text-xs text-muted-foreground">
-                        {path} to {internalPath}, {entryPoint}, container{" "}
-                        {targetContainer?.name ?? "unset"}, port{" "}
-                        {dom.targetPort}/{dom.targetProtocol ?? "tcp"}
+                        {path} to {internalPath}, {entryPoint},{" "}
+                        {isExternal
+                          ? service.upstream
+                          : `container ${targetContainer?.name ?? "unset"}, port ${dom.targetPort}/${dom.targetProtocol ?? "tcp"}`}
                       </p>
                       {secure && !notRouted && (
                         <CertificateStatus
@@ -456,154 +469,158 @@ export function ServiceOverviewTab({
           )}
         </section>
 
+        {!isExternal && (
+          <section
+            aria-labelledby="deployment-heading"
+            className="tk-enter min-w-0 border border-border bg-card"
+          >
+            <div className={cardHead}>
+              <h2 id="deployment-heading" className={cardTitle}>
+                Current active deployment
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigateTab("deployments")}
+                className={cardLink}
+              >
+                View Pipeline &amp; Logs
+              </button>
+            </div>
+
+            <div className="space-y-2 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="font-mono text-sm font-medium text-foreground"
+                    title={deployment.commitHash}
+                  >
+                    commit {formatCommitHash(deployment.commitHash)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className={cn("size-2", deploymentMeta.dotClass)} />
+                    {deploymentMeta.label}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {deployment.startedAt}
+                </span>
+              </div>
+              <p className="font-mono text-xs text-foreground">
+                {deployment.message}
+              </p>
+              <p className="font-mono text-xs text-muted-foreground">
+                Trigger: {deployment.triggerBy}, build duration:{" "}
+                {deployment.duration}
+              </p>
+            </div>
+
+            <dl className="tk-metrics grid grid-cols-2 border-t border-border text-xs">
+              {service.type === SERVICE_TYPE.IMAGE ? (
+                <ServiceImageCheck service={service} />
+              ) : (
+                <div
+                  className={cn(
+                    "px-4 py-3",
+                    !service.restartPolicy && "col-span-2"
+                  )}
+                >
+                  <dt className="text-muted-foreground">Git repository</dt>
+                  <dd
+                    className="mt-1 truncate font-mono font-medium text-foreground"
+                    title={service.gitRepo || undefined}
+                  >
+                    {service.gitRepo || "—"}
+                  </dd>
+                  {service.gitBranch && (
+                    <dd className="mt-0.5 truncate font-mono text-muted-foreground">
+                      branch {service.gitBranch}
+                    </dd>
+                  )}
+                </div>
+              )}
+              {service.restartPolicy && (
+                <div className="px-4 py-3">
+                  <dt className="text-muted-foreground">Restart policy</dt>
+                  <dd className="mt-1 font-mono font-medium text-foreground">
+                    {service.restartPolicy}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
+      </div>
+
+      {!isExternal && (
         <section
-          aria-labelledby="deployment-heading"
-          className="tk-enter min-w-0 border border-border bg-card"
+          aria-labelledby="activity-heading"
+          className="tk-enter border border-border bg-card"
         >
           <div className={cardHead}>
-            <h2 id="deployment-heading" className={cardTitle}>
-              Current active deployment
+            <h2 id="activity-heading" className={cardTitle}>
+              Recent Container Activity &amp; Lifecycle
             </h2>
-            <button
-              type="button"
-              onClick={() => onNavigateTab("deployments")}
-              className={cardLink}
-            >
-              View Pipeline &amp; Logs
-            </button>
           </div>
 
-          <div className="space-y-2 px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <div className="flex items-center gap-2">
+          <ul className="divide-y divide-border px-4 font-mono text-xs">
+            <li className="flex items-center justify-between gap-3 py-2.5">
+              <span className="flex min-w-0 items-center gap-2.5">
                 <span
-                  className="font-mono text-sm font-medium text-foreground"
+                  className={cn(
+                    "size-2 shrink-0",
+                    targetNode?.status === NODE_STATUS.OFFLINE
+                      ? "bg-destructive"
+                      : targetNode?.status === NODE_STATUS.DEGRADED
+                        ? "bg-amber-500"
+                        : "bg-muted-foreground"
+                  )}
+                />
+                <span className="font-medium text-foreground">
+                  Agent heartbeat
+                </span>
+                <span className="truncate text-muted-foreground">
+                  last from {targetNode?.name ?? "unknown node"}
+                </span>
+              </span>
+              <span className="shrink-0 text-muted-foreground">
+                {targetNode?.lastHeartbeat || "unknown"}
+              </span>
+            </li>
+
+            <li className="flex items-center justify-between gap-3 py-2.5">
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className={cn("size-2 shrink-0", deploymentMeta.dotClass)}
+                />
+                <span className="font-medium text-foreground">
+                  Deployment {deploymentMeta.label}
+                </span>
+                <span
+                  className="truncate text-muted-foreground"
                   title={deployment.commitHash}
                 >
                   commit {formatCommitHash(deployment.commitHash)}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className={cn("size-2", deploymentMeta.dotClass)} />
-                  {deploymentMeta.label}
-                </span>
-              </div>
-              <span className="font-mono text-xs text-muted-foreground">
+              </span>
+              <span className="shrink-0 text-muted-foreground">
                 {deployment.startedAt}
               </span>
-            </div>
-            <p className="font-mono text-xs text-foreground">
-              {deployment.message}
-            </p>
-            <p className="font-mono text-xs text-muted-foreground">
-              Trigger: {deployment.triggerBy}, build duration:{" "}
-              {deployment.duration}
-            </p>
-          </div>
+            </li>
 
-          <dl className="tk-metrics grid grid-cols-2 border-t border-border text-xs">
-            {service.type === SERVICE_TYPE.IMAGE ? (
-              <ServiceImageCheck service={service} />
-            ) : (
-              <div
-                className={cn(
-                  "px-4 py-3",
-                  !service.restartPolicy && "col-span-2"
-                )}
-              >
-                <dt className="text-muted-foreground">Git repository</dt>
-                <dd
-                  className="mt-1 truncate font-mono font-medium text-foreground"
-                  title={service.gitRepo || undefined}
-                >
-                  {service.gitRepo || "—"}
-                </dd>
-                {service.gitBranch && (
-                  <dd className="mt-0.5 truncate font-mono text-muted-foreground">
-                    branch {service.gitBranch}
-                  </dd>
-                )}
-              </div>
-            )}
-            {service.restartPolicy && (
-              <div className="px-4 py-3">
-                <dt className="text-muted-foreground">Restart policy</dt>
-                <dd className="mt-1 font-mono font-medium text-foreground">
-                  {service.restartPolicy}
-                </dd>
-              </div>
-            )}
-          </dl>
+            <li className="flex items-center justify-between gap-3 py-2.5">
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="size-2 shrink-0 bg-muted-foreground" />
+                <span className="font-medium text-foreground">
+                  Container configuration
+                </span>
+                <span className="truncate text-muted-foreground">
+                  {service.envVars.length} environment variables loaded
+                </span>
+              </span>
+            </li>
+          </ul>
         </section>
-      </div>
-
-      <section
-        aria-labelledby="activity-heading"
-        className="tk-enter border border-border bg-card"
-      >
-        <div className={cardHead}>
-          <h2 id="activity-heading" className={cardTitle}>
-            Recent Container Activity &amp; Lifecycle
-          </h2>
-        </div>
-
-        <ul className="divide-y divide-border px-4 font-mono text-xs">
-          <li className="flex items-center justify-between gap-3 py-2.5">
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span
-                className={cn(
-                  "size-2 shrink-0",
-                  targetNode?.status === NODE_STATUS.OFFLINE
-                    ? "bg-destructive"
-                    : targetNode?.status === NODE_STATUS.DEGRADED
-                      ? "bg-amber-500"
-                      : "bg-muted-foreground"
-                )}
-              />
-              <span className="font-medium text-foreground">
-                Agent heartbeat
-              </span>
-              <span className="truncate text-muted-foreground">
-                last from {targetNode?.name ?? "unknown node"}
-              </span>
-            </span>
-            <span className="shrink-0 text-muted-foreground">
-              {targetNode?.lastHeartbeat || "unknown"}
-            </span>
-          </li>
-
-          <li className="flex items-center justify-between gap-3 py-2.5">
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span
-                className={cn("size-2 shrink-0", deploymentMeta.dotClass)}
-              />
-              <span className="font-medium text-foreground">
-                Deployment {deploymentMeta.label}
-              </span>
-              <span
-                className="truncate text-muted-foreground"
-                title={deployment.commitHash}
-              >
-                commit {formatCommitHash(deployment.commitHash)}
-              </span>
-            </span>
-            <span className="shrink-0 text-muted-foreground">
-              {deployment.startedAt}
-            </span>
-          </li>
-
-          <li className="flex items-center justify-between gap-3 py-2.5">
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span className="size-2 shrink-0 bg-muted-foreground" />
-              <span className="font-medium text-foreground">
-                Container configuration
-              </span>
-              <span className="truncate text-muted-foreground">
-                {service.envVars.length} environment variables loaded
-              </span>
-            </span>
-          </li>
-        </ul>
-      </section>
+      )}
     </div>
   )
 }

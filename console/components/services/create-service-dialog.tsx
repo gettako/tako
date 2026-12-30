@@ -2,7 +2,12 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { CubeIcon, FileCodeIcon, PackageIcon } from "@phosphor-icons/react"
+import {
+  CubeIcon,
+  FileCodeIcon,
+  GlobeIcon,
+  PackageIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -24,6 +29,7 @@ import {
   type CreateServiceForm,
 } from "@/lib/create-service"
 import { serviceSchema } from "@/lib/create-service-schema"
+import { normalizeHost } from "@/lib/domain"
 import { buildGitHubCloneUrl, normalizeRepositoryUrl } from "@/lib/git"
 import {
   SERVICE_TYPE,
@@ -32,6 +38,7 @@ import {
 } from "@/types/platform"
 
 import { DeployTypeTabs } from "./create-service/deploy-type-tabs"
+import { ExternalSection } from "./create-service/external-section"
 import { ServiceSection } from "./create-service/service-section"
 import { SourceSection } from "./create-service/source-section"
 
@@ -49,12 +56,17 @@ const TYPE_COPY: Record<ServiceType, { title: string; description: string }> = {
     description:
       "Several containers, networks and volumes run from one Compose file",
   },
+  [SERVICE_TYPE.EXTERNAL]: {
+    title: "Connect external service",
+    description: "Tako sends its domain there and does not run it",
+  },
 }
 
 const TYPE_ICON = {
   [SERVICE_TYPE.DOCKERFILE]: FileCodeIcon,
   [SERVICE_TYPE.IMAGE]: PackageIcon,
   [SERVICE_TYPE.COMPOSE]: CubeIcon,
+  [SERVICE_TYPE.EXTERNAL]: GlobeIcon,
 }
 
 function initialForm(
@@ -70,6 +82,8 @@ function initialForm(
     gitBranch: "main",
     publicGitUrl: "",
     dockerImage: "",
+    upstream: "",
+    domain: "",
     targetNode: defaultTargetNode(nodes),
   }
 }
@@ -221,6 +235,8 @@ function CreateServiceContent({
     }
 
     const isImage = form.type === SERVICE_TYPE.IMAGE
+    const isExternal = form.type === SERVICE_TYPE.EXTERNAL
+    const domain = normalizeHost(form.domain)
     const name = form.name.trim()
     setSubmitError(null)
     let created: ProjectService
@@ -231,13 +247,18 @@ function CreateServiceContent({
         name,
         slug: slugify(name),
         type: form.type,
-        repository: isImage
-          ? ""
-          : form.sourceMode === "github"
-            ? buildGitHubCloneUrl(form.selectedAccount, form.selectedRepo)
-            : normalizeRepositoryUrl(form.publicGitUrl),
-        branch: isImage ? "" : form.gitBranch,
+        repository:
+          isImage || isExternal
+            ? ""
+            : form.sourceMode === "github"
+              ? buildGitHubCloneUrl(form.selectedAccount, form.selectedRepo)
+              : normalizeRepositoryUrl(form.publicGitUrl),
+        branch: isImage || isExternal ? "" : form.gitBranch,
         image: isImage ? form.dockerImage.trim() : "",
+        ...(isExternal && {
+          upstream: form.upstream.trim(),
+          domains: domain ? [domain] : [],
+        }),
       })
     } catch (err) {
       setSubmitError(
@@ -283,14 +304,18 @@ function CreateServiceContent({
         noValidate
         className="max-h-[min(66vh,calc(100dvh-16rem))] space-y-6 overflow-y-auto px-6 py-5"
       >
-        <SourceSection
-          {...section}
-          accounts={accounts}
-          onAccountChange={handleAccountChange}
-          onRepoChange={handleRepoChange}
-          onPublicUrlChange={handlePublicUrlChange}
-          onImageChange={handleImageChange}
-        />
+        {form.type === SERVICE_TYPE.EXTERNAL ? (
+          <ExternalSection {...section} />
+        ) : (
+          <SourceSection
+            {...section}
+            accounts={accounts}
+            onAccountChange={handleAccountChange}
+            onRepoChange={handleRepoChange}
+            onPublicUrlChange={handlePublicUrlChange}
+            onImageChange={handleImageChange}
+          />
+        )}
 
         <ServiceSection {...section} nodes={nodes} />
       </form>

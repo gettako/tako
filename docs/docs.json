@@ -79,6 +79,7 @@
               "guides/images",
               "guides/compose",
               "guides/databases",
+              "guides/external-services",
               "guides/environment",
               "guides/storage",
               "guides/health-checks",

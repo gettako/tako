@@ -316,6 +316,7 @@ function normalizeServiceType(
   const hasImage = Boolean(options?.image?.trim())
   const hasRepository = Boolean(options?.repository?.trim())
 
+  if (normalizedType === SERVICE_TYPE.EXTERNAL) return SERVICE_TYPE.EXTERNAL
   if (
     normalizedType === SERVICE_TYPE.COMPOSE ||
     normalizedType === "compose" ||
@@ -610,10 +611,15 @@ export function adaptService(service: ApiService): ProjectService {
       ? service.repository
       : service.image
         ? `Image ${service.image}`
-        : "",
+        : service.upstream || "",
     type,
+    // No container tells that an external service is down, only its check does.
     status: normalizeServiceStatus(
-      service.status,
+      type === SERVICE_TYPE.EXTERNAL &&
+        service.status === "healthy" &&
+        service.health?.state === "down"
+        ? "unhealthy"
+        : service.status,
       service.lastDeployment?.status
     ),
     targetNodeId: service.nodeId,
@@ -631,6 +637,7 @@ export function adaptService(service: ApiService): ProjectService {
     dockerfileContent: service.dockerfile || "",
     composeContent: service.composeFile || "",
     image: service.image || undefined,
+    upstream: service.upstream || undefined,
     databaseType: service.databaseType || undefined,
     databaseVersion: service.databaseVersion || undefined,
     connectionString: service.connectionString || undefined,
