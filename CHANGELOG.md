@@ -12,6 +12,11 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Changed
 
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)
+- **Shorter maintenance links.** They end in `/.tako/bypass#` and the token. Links made before the update keep working until they expire. Nodes need the agent of this release for new links. (#597)
+
+### Fixed
+
+- **A maintenance link could answer "no available server".** Traefik's health check followed a redirect of the application to its public address, met the maintenance page there and took the service for down. (#597)
 
 ## [0.8.0] - 2026-12-30
 

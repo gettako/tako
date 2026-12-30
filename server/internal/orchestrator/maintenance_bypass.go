@@ -68,7 +68,7 @@ func (o *Orchestrator) CreateMaintenanceBypass(ctx context.Context, srv db.Servi
 	if err := security.CheckKey(); err != nil {
 		return link, err
 	}
-	if err := o.requireAgentAction(ctx, srv.NodeID, "maintenance-bypass-probe", "offer a maintenance preview"); err != nil {
+	if err := o.requireAgentAction(ctx, srv.NodeID, "maintenance-bypass-path-probe", "offer a maintenance preview"); err != nil {
 		return link, err
 	}
 	if err := o.SyncServiceRoutes(ctx, srv.ID); err != nil {
@@ -101,12 +101,12 @@ func (o *Orchestrator) CreateMaintenanceBypass(ctx context.Context, srv db.Servi
 		_, cleanupErr := o.db.ExecContext(context.WithoutCancel(ctx), "DELETE FROM maintenance_bypass_links WHERE id = ?", link.ID)
 		return MaintenanceBypass{}, errors.Join(err, cleanupErr)
 	}
-	entry := url.URL{Scheme: "https", Host: link.Domain, Path: "/"}
+	entry := url.URL{Scheme: "https", Host: link.Domain}
 	if route, ok := pathRouteOf(domain, IsCompose(srv) || strings.TrimSpace(srv.ComposeFile) != ""); ok {
-		entry.Path = route.Path
+		entry.Path = strings.TrimRight(route.Path, "/")
 	}
-	entry.RawQuery = "tako-maintenance=1"
-	entry.Fragment = "tako-maintenance=" + security.SignMaintenanceAccess("link", link.ID, srv.ID, link.Domain)
+	entry.Path += "/.tako/bypass"
+	entry.Fragment = security.SignMaintenanceAccess("link", link.ID, srv.ID, link.Domain)
 	link.URL = entry.String()
 	return link, nil
 }

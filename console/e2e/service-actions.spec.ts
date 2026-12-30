@@ -304,7 +304,7 @@ test("an admin can create and revoke a maintenance link", async ({ page }) => {
     expiresAt: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
   }
   const url =
-    "https://a.example.com/?tako-maintenance=1#tako-maintenance=one-time-view"
+    "https://a.example.com/.tako/bypass#one-time-view"
   let active = false
   await page.route(
     "**/api/v1/services/*/maintenance-bypasses**",
