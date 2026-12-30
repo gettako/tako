@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Enhancements and modules such as the Fugu WAF addon may be added. Tako stays focused on deployment and fleet operations: no template catalog, no ads, and no unrelated super-app features.
 
+### Added
+
+- **A message when a domain stops pointing at its node.** Tako looks up the domains of your services every 5 minutes and tells you what the DNS says now, since when, and what to check, before the certificate fails to renew. It is a new rule under **Settings → Notifications**. (#587)
+
 ### Changed
 
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)

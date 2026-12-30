@@ -22,6 +22,7 @@ const (
 	ruleNodeOffline   = "node_offline"
 	ruleServiceDown   = "service_down"
 	ruleFuguDown      = "fugu_down"
+	ruleDomainDNS     = "domain_dns"
 	ruleBackupFailed  = "backup_failed"
 	ruleBackupOverdue = "backup_overdue"
 
@@ -45,6 +46,7 @@ var defaultAlertRules = []AlertRule{
 	{ID: ruleNodeOffline, Enabled: true, Minutes: 5},
 	{ID: ruleServiceDown, Enabled: true, Minutes: 5},
 	{ID: ruleFuguDown, Enabled: true, Minutes: 5},
+	{ID: ruleDomainDNS, Enabled: true, Minutes: 15},
 	{ID: ruleBackupFailed, Enabled: true},
 	{ID: ruleBackupOverdue, Enabled: true},
 }
@@ -181,6 +183,12 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 			detail:    fmt.Sprintf("Down for more than %d minutes on node %s.", rules[ruleServiceDown].Minutes, nodeName[s.NodeID]),
 		})
 	}
+
+	domains, err := domainDNSSamples(ctx, orch)
+	if err != nil {
+		return nil, nil, err
+	}
+	samples = append(samples, domains...)
 
 	volumes, err := volumeBackupHealth(ctx, orch, now)
 	if err != nil {

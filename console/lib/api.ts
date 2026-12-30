@@ -361,6 +361,7 @@ export interface ApiAlertRule {
     | "node_offline"
     | "service_down"
     | "fugu_down"
+    | "domain_dns"
     | "backup_failed"
     | "backup_overdue"
   enabled: boolean

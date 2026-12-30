@@ -116,6 +116,7 @@ func main() {
 	api.StartBackupScheduler(ctx, orch, 1*time.Minute)
 	api.StartVolumeBackupScheduler(ctx, orch, 1*time.Minute)
 	api.StartServiceBackupScheduler(ctx, orch, 1*time.Minute)
+	api.StartDomainDNSWatcher(ctx, orch, 5*time.Minute)
 	api.StartAlertWatcher(ctx, orch, time.Minute)
 	orch.StartTakoPro(ctx, 15*time.Second)
 	api.StartConsoleDomainWatcher(ctx, orch, 10*time.Second)
