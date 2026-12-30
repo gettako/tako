@@ -83,6 +83,7 @@ export function NodesView() {
                 {
                   label: "CA rotation",
                   icon: KeyIcon,
+                  menuOnly: true,
                   onClick: () => setCARotationOpen(true),
                 },
               ]

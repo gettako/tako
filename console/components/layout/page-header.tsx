@@ -28,6 +28,7 @@ export interface PageHeaderAction {
   /** Red in the "..." menu. */
   destructive?: boolean
   separatorBefore?: boolean
+  menuOnly?: boolean
 }
 
 export interface PageHeaderStatus {
@@ -187,13 +188,15 @@ export function PageHeader({
       {(primary || primarySlot || secondary.length > 0) && (
         <div className="flex shrink-0 items-center gap-2">
           {!secondaryInMenu &&
-            secondary.map((action) => (
-              <ActionButton
-                key={action.label}
-                action={action}
-                className="hidden sm:inline-flex"
-              />
-            ))}
+            secondary
+              .filter((action) => !action.menuOnly)
+              .map((action) => (
+                <ActionButton
+                  key={action.label}
+                  action={action}
+                  className="hidden sm:inline-flex"
+                />
+              ))}
           {primary && (
             <ActionButton action={{ variant: "default", ...primary }} />
           )}
@@ -201,7 +204,11 @@ export function PageHeader({
           {secondary.length > 0 && (
             <ActionsMenu
               actions={secondary}
-              className={cn(!secondaryInMenu && "sm:hidden")}
+              className={cn(
+                !secondaryInMenu &&
+                  !secondary.some((action) => action.menuOnly) &&
+                  "sm:hidden"
+              )}
             />
           )}
         </div>

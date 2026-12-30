@@ -451,12 +451,12 @@ pre code,
   padding-right: 2rem !important;
 }
 
-/* The text fills the space between the menu at the left edge and the table of contents at the right. */
+/* The menu and the table of contents are at the edges, with the text centered between them. */
 #content-area {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
   min-width: 0 !important;
-  max-width: none !important;
+  max-width: 1000px !important;
   width: 100% !important;
 }
 

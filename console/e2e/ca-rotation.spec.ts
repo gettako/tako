@@ -31,7 +31,10 @@ test("shows the offline node and gates retirement until it reconnects", async ({
   })
 
   await page.goto("/nodes")
-  await page.getByRole("button", { name: "CA rotation" }).click()
+  await expect(page.getByRole("button", { name: "CA rotation" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Live Traffic" })).toBeVisible()
+  await page.getByRole("button", { name: "More actions" }).click()
+  await page.getByRole("menuitem", { name: "CA rotation" }).click()
   const dialog = page.getByRole("dialog", { name: "Rotate the agent CA" })
   await dialog.getByRole("button", { name: "Start rotation" }).click()
   await expect(dialog.getByText("worker-offline")).toBeVisible()
