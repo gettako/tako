@@ -568,7 +568,7 @@ func (d *Daemon) confirmBuild(ctx context.Context) {
 	d.confirmed = true
 	if updated && d.dockerCli != nil {
 		if err := d.dockerCli.ProtectComposeFile(ctx); err != nil {
-			log.Printf("[tako-agent] warning: could not make docker-compose.yml private: %v", err)
+			log.Printf("[tako-agent] warning: could not make the compose file private: %v", err)
 		}
 	}
 }

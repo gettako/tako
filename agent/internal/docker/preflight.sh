@@ -16,7 +16,7 @@ CHANNEL=$(sed -n 's/^channel=//p' "$DIR/channel" 2>/dev/null | head -n 1)
 # WANT is the channel the update is for when it moves the node; it then needs what that channel
 # fetches from, not what the node's own channel does.
 WANT=${WANT:-$CHANNEL}
-[ -f "$DIR/docker-compose.yml" ] || fail "$DIR/docker-compose.yml is missing"
+[ -f "$DIR/compose.yaml" ] || [ -f "$DIR/docker-compose.yml" ] || fail "$DIR/compose.yaml is missing"
 command -v docker >/dev/null 2>&1 || fail "docker is not installed on the host"
 docker info >/dev/null 2>&1 || fail "the docker daemon does not answer"
 docker compose version >/dev/null 2>&1 || fail "docker compose is not available on the host"

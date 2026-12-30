@@ -20,7 +20,7 @@ func TestTraefikUpdateCmdIsPinned(t *testing.T) {
 // Every place that names the ingress image must use the pinned tag.
 func TestTraefikPinMatchesDeployFiles(t *testing.T) {
 	re := regexp.MustCompile(`image:\s*(traefik:\S+)`)
-	for _, f := range []string{"../../../install.sh", "../../../deploy/compose.server.yml", "../../../deploy/compose.agent.yml"} {
+	for _, f := range []string{"../../../install.sh", "../../../deploy/compose.server.yaml", "../../../deploy/compose.agent.yaml"} {
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

@@ -9,11 +9,12 @@ most settings are in the console.
 ## Change a variable
 
 The containers get only the variables that are listed in
-`/opt/tako/docker-compose.yml`. A new line in `.env` alone does nothing for the
+`/opt/tako/compose.yaml`, or `docker-compose.yml` on an installation from v0.8 or
+before. A new line in `.env` alone does nothing for the
 others.
 
 1. Add the variable under `environment:` of its service in
-   `/opt/tako/docker-compose.yml`:
+   that file:
 
    ```yaml
    services:

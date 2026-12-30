@@ -219,3 +219,18 @@ func TestComposeDeployFromRepositoryWithoutPathAutoDetects(t *testing.T) {
 		t.Fatalf("the Dockerfile must not be used as the compose file:\n%s", strings.Join(logs, "\n"))
 	}
 }
+
+// The order of Docker itself. It was the other way round, so a repository that moved to the new name and
+// left the old file deployed the old one (#590).
+func TestFindComposeFileFollowsTheOrderOfDocker(t *testing.T) {
+	dir := t.TempDir()
+	names := []string{"compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"}
+	for i := len(names) - 1; i >= 0; i-- {
+		if err := os.WriteFile(filepath.Join(dir, names[i]), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := findComposeFile(dir, ""); err != nil || got != filepath.Join(dir, names[i]) {
+			t.Errorf("with %v there: got %s, %v", names[i:], got, err)
+		}
+	}
+}

@@ -188,3 +188,22 @@ func TestSafeRmDirRefusesDangerousPaths(t *testing.T) {
 		t.Errorf("safe_rm_dir should accept a tako directory:\n%s", out)
 	}
 }
+
+// #590: new installs have compose.yaml.
+func TestUninstallFindsTheNewComposeName(t *testing.T) {
+	e := newUninstallEnv(t, "")
+	compose := filepath.Join(e.tako, "compose.yaml")
+	if err := os.WriteFile(filepath.Join(e.tako, "docker-compose.yml"), []byte("container_name: tako-server\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(e.tako, "docker-compose.yml"), compose); err != nil {
+		t.Fatal(err)
+	}
+	out, err := e.run("ASSUME_YES=1", "tako_uninstall")
+	if err != nil {
+		t.Fatalf("uninstall failed: %v\n%s", err, out)
+	}
+	if calls := e.dockerCalls(); !strings.Contains(calls, "compose -f "+compose) || exists(compose) {
+		t.Errorf("the stack has to be stopped and its file removed:\n%s", calls)
+	}
+}

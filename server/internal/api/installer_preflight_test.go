@@ -57,10 +57,10 @@ func TestInstallerSyntaxAndDefaultLocalhostBindings(t *testing.T) {
 		}
 	}
 
-	// 3. Verify deploy/compose.server.yml binds console/API/gRPC to 127.0.0.1 by default
-	composeBytes, err := os.ReadFile(filepath.Join(root, "deploy", "compose.server.yml"))
+	// 3. Verify deploy/compose.server.yaml binds console/API/gRPC to 127.0.0.1 by default
+	composeBytes, err := os.ReadFile(filepath.Join(root, "deploy", "compose.server.yaml"))
 	if err != nil {
-		t.Fatalf("ReadFile compose.server.yml failed: %v", err)
+		t.Fatalf("ReadFile compose.server.yaml failed: %v", err)
 	}
 	composeText := string(composeBytes)
 	for _, required := range []string{
@@ -71,7 +71,7 @@ func TestInstallerSyntaxAndDefaultLocalhostBindings(t *testing.T) {
 		`"443:443"`,
 	} {
 		if !strings.Contains(composeText, required) {
-			t.Errorf("deploy/compose.server.yml missing expected port binding %q", required)
+			t.Errorf("deploy/compose.server.yaml missing expected port binding %q", required)
 		}
 	}
 

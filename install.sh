@@ -125,10 +125,22 @@ check_master_reachable() {
   return 1
 }
 
+# The compose file of an install in $1. One that is there keeps its name. The agents of releases up to
+# v0.8 know only docker-compose.yml.
+compose_file() {
+  if [[ ! -f "$1/compose.yaml" ]] && { [[ -f "$1/docker-compose.yml" ]] ||
+    [[ "${CHANNEL:-}" == "stable" && "${TAKO_VERSION_TAG:-}" =~ ^v0\.[0-8]\. ]]; }; then
+    printf '%s/docker-compose.yml' "$1"
+  else
+    printf '%s/compose.yaml' "$1"
+  fi
+}
+
 # Changes the address of the gRPC port in the compose file and the .env of an installed master.
 set_grpc_bind() {
-  local dir="$1" bind="$2"
-  sed "s|^\( *- \"\).*:50051\"\$|\1${bind}:50051\"|" "${dir}/docker-compose.yml" | write_private "${dir}/docker-compose.yml"
+  local dir="$1" bind="$2" compose
+  compose="$(compose_file "$dir")"
+  sed "s|^\( *- \"\).*:50051\"\$|\1${bind}:50051\"|" "$compose" | write_private "$compose"
   {
     grep -v '^TAKO_GRPC_BIND=' "${dir}/.env" || true
     env_line TAKO_GRPC_BIND "$bind"
@@ -213,7 +225,7 @@ verify_traefik_running() {
   fi
 }
 
-# Writes the worker docker-compose.yml. Without Traefik (NO_TRAEFIK=1) the agent reports ingress as disabled.
+# Writes the compose file of a worker. Without Traefik (NO_TRAEFIK=1) the agent reports ingress as disabled.
 write_agent_compose() {
   local out="$1" traefik_block="" ingress_env=""
   if [[ "${NO_TRAEFIK:-0}" == "1" ]]; then
@@ -369,7 +381,8 @@ safe_rm_dir() {
 }
 
 detect_install_mode() {
-  local compose="${TAKO_DIR}/docker-compose.yml"
+  local compose
+  compose="$(compose_file "$TAKO_DIR")"
   if [[ -f "$compose" ]] && grep -q 'container_name: tako-server' "$compose"; then
     echo master
     return
@@ -466,8 +479,10 @@ tako_uninstall() {
   done
 
   echo "Stopping Tako..."
-  if [[ -f "${TAKO_DIR}/docker-compose.yml" ]]; then
-    uninstall_run docker compose -f "${TAKO_DIR}/docker-compose.yml" --project-directory "${TAKO_DIR}" down --remove-orphans || true
+  local compose
+  compose="$(compose_file "$TAKO_DIR")"
+  if [[ -f "$compose" ]]; then
+    uninstall_run docker compose -f "$compose" --project-directory "${TAKO_DIR}" down --remove-orphans || true
   fi
   for c in "${present[@]}"; do
     uninstall_run docker rm -f -v "$c" >/dev/null 2>&1 || true
@@ -493,7 +508,7 @@ tako_uninstall() {
     [[ "$DRY_RUN" == "1" ]] || rmdir /etc/tako 2>/dev/null || true
   else
     safe_rm_dir "${TAKO_DIR}/src"
-    uninstall_run rm -f -- "${TAKO_DIR}/docker-compose.yml"
+    uninstall_run rm -f -- "$compose"
   fi
 
   if [[ "$mode" == "master" ]] && grep -qs "$TAKO_CLI_MARK" "$TAKO_CLI_PATH" 2>/dev/null; then
@@ -600,7 +615,7 @@ write_agent_env() {
   } | write_private "$1"
 }
 
-# Writes the docker-compose.yml of the master. Its secrets stay in .env, next to it.
+# Writes the compose file of the master. Its secrets stay in .env, next to it.
 write_server_compose() {
   write_private "$1" <<EOF
 services:
@@ -917,7 +932,7 @@ if [[ "$ENABLE_TRAEFIK" == "1" ]]; then
     echo -e "${RED}[ERROR] Docker is not installed.${NC}" >&2
     exit 1
   }
-  WORKER_COMPOSE="${TAKO_DIR}/docker-compose.yml"
+  WORKER_COMPOSE="$(compose_file "$TAKO_DIR")"
   if ! grep -qs 'container_name: tako-agent' "$WORKER_COMPOSE"; then
     echo -e "${RED}[ERROR] No worker install found in ${TAKO_DIR}. Install the worker first (with --no-traefik if ports 80/443 are taken).${NC}" >&2
     exit 1
@@ -941,7 +956,7 @@ if [[ "$ENABLE_TRAEFIK" == "1" ]]; then
 fi
 
 # 1b. Open the gRPC port of a master that is already installed.
-if [[ $EXPOSE_GRPC -eq 1 && $IS_AGENT -ne 1 && "$SKIP_PORT_CHECK" != "1" ]] && grep -qs 'container_name: tako-server' "${TAKO_DIR}/docker-compose.yml"; then
+if [[ $EXPOSE_GRPC -eq 1 && $IS_AGENT -ne 1 && "$SKIP_PORT_CHECK" != "1" ]] && grep -qs 'container_name: tako-server' "$(compose_file "$TAKO_DIR")"; then
   set_grpc_bind "$TAKO_DIR" "$GRPC_BIND"
   (cd "${TAKO_DIR}" && docker compose up -d --no-deps server)
   echo -e "${GREEN}${BOLD}✓ Agents can connect to this master on ${GRPC_BIND}.${NC} If your provider has a firewall, allow ${GRPC_PORT}/tcp there."
@@ -1182,7 +1197,7 @@ if [[ $IS_AGENT -eq 1 ]]; then
 
   write_agent_env "${TAKO_DIR}/.env"
 
-  write_agent_compose "${TAKO_DIR}/docker-compose.yml"
+  write_agent_compose "$(compose_file "$TAKO_DIR")"
 
   fetch_tako_images agent
 
@@ -1257,7 +1272,7 @@ if [[ $EXPOSE_GRPC -eq 1 || "${GRPC_BIND}" == 0.0.0.0:* ]]; then
   echo -e "${YELLOW}Agents on other servers can connect on ${GRPC_BIND}.${NC} Mutual TLS protects the port. To limit who can connect as well: https://docs.gettako.dev/guides/security#the-agent-port"
 fi
 
-write_server_compose "${TAKO_DIR}/docker-compose.yml"
+write_server_compose "$(compose_file "$TAKO_DIR")"
 
 fetch_tako_images server console agent
 

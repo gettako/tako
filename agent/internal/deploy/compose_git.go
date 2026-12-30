@@ -12,8 +12,9 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// composeFileCandidates are the names looked up in a repository when no compose path is configured.
-var composeFileCandidates = []string{"docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"}
+// composeFileCandidates are the names looked up in a repository when no compose path is configured,
+// in the order of Docker.
+var composeFileCandidates = []string{"compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"}
 
 // syncComposeRepo puts the repository at the requested commit into dir and returns its HEAD hash.
 // An existing checkout is updated in place so untracked files, such as data directories
