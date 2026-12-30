@@ -13,6 +13,9 @@ import (
 // MinPasswordLength is the shortest password the console and the CLI accept.
 const MinPasswordLength = 8
 
+// PasswordCost is the bcrypt cost of the passwords of accounts. Only tests lower it.
+var PasswordCost = bcrypt.DefaultCost
+
 // ErrUserNotFound is returned when no account has the given email.
 var ErrUserNotFound = errors.New("no user with that email")
 
@@ -26,7 +29,7 @@ func ResetUserPassword(ctx context.Context, database *sql.DB, email, password st
 	if IsPublicPassword(password) {
 		return 0, ErrPublicPassword
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), PasswordCost)
 	if err != nil {
 		return 0, fmt.Errorf("hash password: %w", err)
 	}

@@ -15,6 +15,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/pki"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -26,7 +27,7 @@ func TestWriteBootstrapEnrollsExistingMasterNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	ctx := context.Background()

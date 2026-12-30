@@ -18,6 +18,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 	"github.com/go-chi/chi/v5"
 )
@@ -45,7 +46,7 @@ func setupTestRouter(t *testing.T) (http.Handler, *orchestrator.Orchestrator) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -200,7 +201,7 @@ func TestAuthSecurityAndRBAC(t *testing.T) {
 	}
 	defer database.Close()
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

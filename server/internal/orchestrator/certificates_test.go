@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -57,7 +58,7 @@ func TestCertificateWatcher(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if err := store.Migrate(conn); err != nil {
+	if err := storetest.Migrate(conn); err != nil {
 		t.Fatal(err)
 	}
 	o := New(conn, events.NewBus(), "test-secret")
@@ -167,7 +168,7 @@ func TestCertificateAlertRepeatsOnlyWhereItFailed(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if err := store.Migrate(conn); err != nil {
+	if err := storetest.Migrate(conn); err != nil {
 		t.Fatal(err)
 	}
 	o := New(conn, events.NewBus(), "test-secret")

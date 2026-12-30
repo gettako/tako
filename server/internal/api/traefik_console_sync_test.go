@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestGenerateConsoleTraefikYaml(t *testing.T) {
@@ -52,7 +53,7 @@ func TestSyncConsoleTraefikConfigIntegration(t *testing.T) {
 	}
 	defer database.Close()
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("failed to run migrations: %v", err)
 	}
 

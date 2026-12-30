@@ -9,6 +9,7 @@ import (
 
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 // created is a new service on node a, next to the running "web".
@@ -147,7 +148,7 @@ func TestMigrationKeepsDeployedServicesAsTheyAre(t *testing.T) {
 		mustExec(t, database, `INSERT INTO services (id, project_id, node_id, name, slug, type, status) VALUES (?1, 'p', 'a', ?1, ?1, 'image', ?2)`, id, status)
 	}
 	mustExec(t, database, `INSERT INTO deployments (id, service_id, status) VALUES ('1', 'stopped', 'live'), ('2', 'running', 'live'), ('3', 'failed', 'failed'), ('4', 'skipped', 'skipped')`)
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{"never": StatusNotDeployed, "skipped": StatusNotDeployed, "stopped": "stopped", "running": "healthy", "failed": "error"}

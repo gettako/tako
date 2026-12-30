@@ -8,6 +8,7 @@ import (
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestServiceIconFollowsThePrimaryDomain(t *testing.T) {
@@ -17,7 +18,7 @@ func TestServiceIconFollowsThePrimaryDomain(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	orch := New(database, events.NewBus(), "secret")

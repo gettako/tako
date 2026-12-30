@@ -15,6 +15,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	dbStore "gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	"gettako.dev/tako/internal/testutil"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -101,7 +102,7 @@ func newAccessLogRig(t *testing.T) *accessLogRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { database.Close() })
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
 	previous := consoleTraefikDir

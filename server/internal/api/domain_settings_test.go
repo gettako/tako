@@ -13,6 +13,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestDomainSettingsAndVerification(t *testing.T) {
@@ -22,7 +23,7 @@ func TestDomainSettingsAndVerification(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -146,7 +147,7 @@ func TestDomainSanitizationAndEdgeCases(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err := store.Migrate(db); err != nil {
+	if err := storetest.Migrate(db); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -229,7 +230,7 @@ func TestVerifyDomain_UsesPublicIPWithPrivateFallback(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer dbConn.Close()
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

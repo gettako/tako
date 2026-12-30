@@ -15,6 +15,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -24,7 +25,7 @@ func setupSystemTestRouter(t *testing.T) (http.Handler, *orchestrator.Orchestrat
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

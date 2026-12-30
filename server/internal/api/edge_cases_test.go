@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestAPI_EdgeCasesRollbackEnvAndRBAC(t *testing.T) {
@@ -23,7 +24,7 @@ func TestAPI_EdgeCasesRollbackEnvAndRBAC(t *testing.T) {
 		t.Fatalf("open db: %v", err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	orch := orchestrator.New(database, events.NewBus(), "test-secret")

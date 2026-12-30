@@ -11,6 +11,7 @@ import (
 
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 func TestDispatchDeploymentNotification(t *testing.T) {
@@ -20,7 +21,7 @@ func TestDispatchDeploymentNotification(t *testing.T) {
 	}
 	defer dbConn.Close()
 
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatalf("migration failed: %v", err)
 	}
 

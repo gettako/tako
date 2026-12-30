@@ -11,6 +11,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 // Validate in the Compose and Traefik editors: the rules of a save, with nothing saved (#481).
@@ -20,7 +21,7 @@ func TestCheckYAML(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer dbConn.Close()
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatal(err)
 	}
 	router := newTestRouter(t, dbConn, orchestrator.New(dbConn, events.NewBus(), "test-secret"))

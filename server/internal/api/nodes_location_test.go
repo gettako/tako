@@ -11,6 +11,7 @@ import (
 	"gettako.dev/tako/internal/events"
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
+	"gettako.dev/tako/internal/store/storetest"
 	"gettako.dev/tako/internal/testutil"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
@@ -21,7 +22,7 @@ func TestNodeLocation_SetClearAndValidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer dbConn.Close()
-	if err := store.Migrate(dbConn); err != nil {
+	if err := storetest.Migrate(dbConn); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(dbConn, events.NewBus(), "test-secret")

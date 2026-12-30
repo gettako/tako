@@ -25,6 +25,7 @@ import (
 	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 )
 
 const passkeyTestOrigin = "https://tako.example.com"
@@ -137,7 +138,7 @@ func newPasskeyEnv(t *testing.T) *passkeyEnv {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { sqlDB.Close() })
-	if err := store.Migrate(sqlDB); err != nil {
+	if err := storetest.Migrate(sqlDB); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.SeedDefaultAdmin(context.Background(), sqlDB, "admin@gettako.dev", "secret123"); err != nil {

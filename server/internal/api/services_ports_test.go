@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -24,7 +25,7 @@ func TestServicePortMappingsCreatePatchValidationAndDeployDispatch(t *testing.T)
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 

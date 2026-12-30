@@ -41,7 +41,7 @@ func SeedDefaultAdmin(ctx context.Context, db *sql.DB, email, password string) e
 		return ErrNoAdminPassword
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), PasswordCost)
 	if err != nil {
 		return fmt.Errorf("failed to hash admin password: %w", err)
 	}

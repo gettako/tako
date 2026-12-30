@@ -14,6 +14,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/store"
 	"gettako.dev/tako/internal/store/db"
+	"gettako.dev/tako/internal/store/storetest"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -39,7 +40,7 @@ func TestGlobalIngressAccessLogsAPI(t *testing.T) {
 	}
 	defer database.Close()
 
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -182,7 +183,7 @@ func TestServiceAccessLogsFromTraefikJSONFile(t *testing.T) {
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -378,7 +379,7 @@ func TestServiceAccessLogs_FetchesFromAgentTraefikContainerOnMasterAndWorker(t *
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
@@ -520,7 +521,7 @@ func TestEnsureTraefikAccessLogConfig_ReconcilesLegacyAndBufferedConfigs(t *test
 		t.Fatalf("OpenDB failed: %v", err)
 	}
 	defer database.Close()
-	if err := store.Migrate(database); err != nil {
+	if err := storetest.Migrate(database); err != nil {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
