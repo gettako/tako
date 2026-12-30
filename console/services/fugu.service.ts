@@ -254,9 +254,14 @@ export interface FuguOwnRule {
   since: string
   /** Missing without an end. */
   until?: string
+  /** Why a deny rule refuses nothing now. */
+  idle?: string
 }
 
-export type FuguRuleChange = Omit<FuguOwnRule, "id" | "since" | "until"> & {
+export type FuguRuleChange = Omit<
+  FuguOwnRule,
+  "id" | "since" | "until" | "idle"
+> & {
   /** Missing for a new rule. */
   id?: string
   /** 0 for good. Without it, the end stays. */

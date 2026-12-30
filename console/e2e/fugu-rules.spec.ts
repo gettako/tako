@@ -36,6 +36,7 @@ async function mockRules(page: Page) {
       ],
       since: new Date().toISOString(),
       until: new Date(Date.now() + 90.5 * 60_000).toISOString(),
+      idle: "this service is in Monitor mode.",
     },
     {
       id: "R3",
@@ -90,6 +91,10 @@ test("a rule is written with AND and OR, and placed in the list", async ({
   )
   await expect(rows.nth(1)).toContainText("or User agent contains sqlmap")
   await expect(rows.nth(1)).toContainText("In 1h 30m")
+  await expect(rows.nth(1)).toContainText(
+    "Denies nothing: this service is in Monitor mode."
+  )
+  await expect(panel.getByText("Denies nothing")).toHaveCount(1)
 
   await panel.getByRole("button", { name: "Add Rule" }).click()
   const dialog = page.getByRole("dialog")
@@ -167,9 +172,17 @@ test("a rule is changed, switched off and deleted", async ({ page }) => {
     any: [[{ field: "path", is: "below", value: "/admin" }]],
   })
 
+  await panel.getByRole("button", { name: "Delete Office" }).click()
+  await expect(page.getByRole("dialog")).toContainText(
+    "All services no longer make an exception for requests where Source IP in CIDR 203.0.113.0/24."
+  )
+  await page.getByRole("button", { name: "Cancel" }).click()
   await panel.getByRole("button", { name: "Switch Off Office" }).click()
   await expect(panel.getByText("Office (off)")).toBeVisible()
   await panel.getByRole("button", { name: "Delete Office" }).click()
+  await expect(page.getByRole("dialog")).toContainText(
+    "It has no effect now, so nothing changes for visitors."
+  )
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))

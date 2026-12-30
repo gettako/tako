@@ -178,8 +178,11 @@ export function useSaveServiceFugu(serviceId: string) {
   return useMutation({
     mutationFn: (settings: FuguSettings) =>
       saveServiceFugu(serviceId, settings),
-    onSuccess: (saved) =>
-      queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(fuguKeys.service(serviceId), saved)
+      // The mode decides whether a rule denies.
+      return queryClient.invalidateQueries({ queryKey: fuguKeys.rules() })
+    },
   })
 }
 

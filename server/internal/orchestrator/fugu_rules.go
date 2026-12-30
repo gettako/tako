@@ -30,6 +30,8 @@ type FuguRule struct {
 	Since time.Time `json:"since"`
 	// Until is missing without an end.
 	Until *time.Time `json:"until,omitempty"`
+	// Idle is why a deny rule refuses nothing now. Only NoteIdleRules sets it.
+	Idle string `json:"idle,omitempty"`
 }
 
 // FuguCondition holds when its value fits, or does not fit with Not.
@@ -188,6 +190,52 @@ func (o *Orchestrator) fuguRulesAt(ctx context.Context, at time.Time) ([]FuguRul
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// NoteIdleRules says which deny rules refuse nothing, and why.
+func (o *Orchestrator) NoteIdleRules(ctx context.Context, rules []FuguRule) error {
+	for i, r := range rules {
+		if !r.Enabled || r.Action != "deny" {
+			continue
+		}
+		var err error
+		if rules[i].Idle, err = o.whyIdle(ctx, r.ServiceID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (o *Orchestrator) whyIdle(ctx context.Context, serviceID string) (string, error) {
+	if serviceID == "" {
+		var some bool
+		err := o.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM services s JOIN service_fugu f ON f.service_id = s.id
+			JOIN node_fugu n ON n.node_id = s.node_id WHERE f.settings ->> '$.mode' = 'block')`).Scan(&some)
+		if err != nil || some {
+			return "", err
+		}
+		return "no service is in Block mode.", nil
+	}
+	srv, err := o.queries.GetServiceByID(ctx, serviceID)
+	if err != nil {
+		return "", err
+	}
+	node, err := o.FuguNode(ctx, srv.NodeID)
+	if err != nil {
+		return "", err
+	}
+	settings, _, err := o.FuguSettings(ctx, serviceID)
+	switch {
+	case err != nil:
+		return "", err
+	case !node.Installed:
+		return "Fugu is not installed on the node of this service.", nil
+	case settings.Mode == "off":
+		return "Fugu is off for this service.", nil
+	case settings.Mode == "monitor":
+		return "this service is in Monitor mode.", nil
+	}
+	return "", nil
 }
 
 // FuguRuleChange is a rule as an operator wants it.

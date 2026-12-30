@@ -35,6 +35,16 @@ const ACTIONS = {
   deny: { label: "Deny", dot: "bg-destructive" },
 } satisfies Record<FuguOwnRule["action"], object>
 
+function afterDeletion(rule: FuguOwnRule, where: string): string {
+  if (!rule.enabled || rule.idle)
+    return "It has no effect now, so nothing changes for visitors."
+  const [first, ...more] = rule.any.map((group) =>
+    group.map(describeCondition).join(" and ")
+  )
+  const does = rule.action === "deny" ? "denies" : "makes an exception for"
+  return `${where} no longer ${rule.serviceId ? does : does.replace(/s\b/, "")} requests where ${first}${more.length > 0 ? `, or ${more.length} more` : ""}.`
+}
+
 /** The rules of the operator: all of them, or those that count for one service. */
 export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
   const { currentUser, services } = usePlatformData()
@@ -49,12 +59,15 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
   )
   const busy = save.isPending || remove.isPending
 
+  const serviceName = (rule: FuguOwnRule) =>
+    rule.serviceId
+      ? services.find((s) => s.id === rule.serviceId)?.name
+      : "All services"
+
   const handleDelete = async (rule: FuguOwnRule) => {
     const confirmed = await confirmAction({
-      title: "Delete this rule?",
-      description: rule.serviceId
-        ? rule.name
-        : `${rule.name} counts for all services.`,
+      title: `Delete ${rule.name}?`,
+      description: afterDeletion(rule, serviceName(rule) ?? "The service"),
       label: "Delete Rule",
       destructive: true,
     })
@@ -147,6 +160,11 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                       {!rule.enabled && " (off)"}
                     </span>
                     <Conditions rule={rule} />
+                    {rule.idle && (
+                      <p className="mt-1.5 text-amber-700 dark:text-amber-400">
+                        Denies nothing: {rule.idle}
+                      </p>
+                    )}
                     <Action
                       action={rule.action}
                       className="mt-1.5 flex sm:hidden"
@@ -157,9 +175,7 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                   </td>
                   {!serviceId && (
                     <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
-                      {rule.serviceId
-                        ? services.find((s) => s.id === rule.serviceId)?.name
-                        : "All services"}
+                      {serviceName(rule)}
                     </td>
                   )}
                   <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums md:table-cell">
@@ -181,6 +197,7 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                             const {
                               since: _since,
                               until: _until,
+                              idle: _idle,
                               ...kept
                             } = rule
                             save.mutate({ ...kept, enabled: !rule.enabled })
