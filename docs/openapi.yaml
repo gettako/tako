@@ -9243,6 +9243,9 @@ components:
           type: string
           format: date-time
           description: Missing without an end.
+        idle:
+          type: string
+          description: Why a `deny` rule refuses nothing now, such as a service in `monitor` mode. Missing for one that counts.
     FuguRuleChange:
       type: object
       required:

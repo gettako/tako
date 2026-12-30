@@ -98,7 +98,8 @@ IP** not in CIDR `203.0.113.0/24`.
   `/WP-Admin` and `/x/../wp-admin`.
 - **Do not allow by user agent alone.** Anyone can send the same one.
 - Rules deny in Block mode only. In Monitor mode the request passes and is
-  listed as one that would be blocked.
+  listed as one that would be blocked. A rule that denies nothing now says why
+  in the list.
 - A rule with nothing but **Source IP** is a ban. Its requests are not listed
   under **Requests**, or a banned address could fill the list.
 

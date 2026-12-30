@@ -208,3 +208,46 @@ func TestTheRuleThatDecidesAboutAnAddress(t *testing.T) {
 		t.Error("another service")
 	}
 }
+
+func TestADenyRuleSaysWhyItRefusesNothing(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	const own = "203.0.113.50"
+	one := fuguTestRule("One", "deny", fuguIP("equal", false, "198.51.100.7"))
+	one.ServiceID = "s"
+	off := fuguTestRule("Off", "deny", fuguIP("equal", false, "198.51.100.7"))
+	off.Enabled = false
+	for _, in := range []FuguRuleChange{
+		one, off,
+		fuguTestRule("All", "deny", fuguIP("equal", false, "198.51.100.7")),
+		fuguTestRule("Allowed", "allow", fuguIP("equal", false, "198.51.100.7")),
+	} {
+		if _, _, err := r.orch.SaveFuguRule(ctx, in, own); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expect := func(state, one, all string) {
+		t.Helper()
+		rules, err := r.orch.FuguRules(ctx)
+		if err == nil {
+			err = r.orch.NoteIdleRules(ctx, rules)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, want := range []string{one, "", all, ""} {
+			if (want == "") != (rules[i].Idle == "") || !strings.Contains(rules[i].Idle, want) {
+				t.Errorf("%s: %s says %q, not %q", state, rules[i].Name, rules[i].Idle, want)
+			}
+		}
+	}
+	r.set("block", nil)
+	expect("without Fugu", "not installed", "no service")
+	r.install("a")
+	r.settle("a")
+	expect("block", "", "")
+	r.set("monitor", nil)
+	expect("monitor", "Monitor", "no service")
+	r.set("off", nil)
+	expect("off", "off", "no service")
+}
