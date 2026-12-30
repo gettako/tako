@@ -129,6 +129,11 @@ func main() {
 		log.Printf("visitor country database loaded from %s", cfg.GeoIPDBPath)
 	}
 
+	if networks, err := geoip.Open(cfg.GeoIPASNPath); err == nil {
+		defer networks.Close()
+		api.SetNetworkDB(networks)
+	}
+
 	router := api.NewRouter(db, orch)
 
 	httpSrv := &http.Server{

@@ -12,6 +12,8 @@ import {
   describeFuguAction,
   describeRepeats,
   eventUrl,
+  fuguVerdict,
+  VERDICT_FILL,
 } from "@/lib/fugu"
 import { cn } from "@/lib/utils"
 import type { FuguEvent, FuguEventFilters } from "@/services/fugu.service"
@@ -88,7 +90,7 @@ function EventRow({
   action?: React.ReactNode
   onInspect: () => void
 }) {
-  const { label, refused } = describeFuguAction(event.action)
+  const { label } = describeFuguAction(event.action)
   const kinds = attackKinds(event.rules)
   const repeats = describeRepeats(event)
   const path = event.path + (event.query ? `?${event.query}` : "")
@@ -108,7 +110,7 @@ function EventRow({
         <span
           className={cn(
             "mr-2 inline-block size-2",
-            refused ? "bg-destructive" : "bg-amber-500"
+            VERDICT_FILL[fuguVerdict(event.action)]
           )}
         />
         {label}

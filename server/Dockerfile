@@ -26,7 +26,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X gettako.dev/tako/internal/buildinfo.Commit=${TAKO_COMMIT} -X gettako.dev/tako/internal/buildinfo.Channel=${TAKO_CHANNEL} -X gettako.dev/tako/internal/buildinfo.BuildTime=${TAKO_BUILD_TIME}" -o /bin/tako-server ./cmd/server
 
-# Country database for the Live map (DB-IP Lite, CC BY 4.0). Fetched while the
+# Country and network (ASN) databases (DB-IP Lite, CC BY 4.0). Fetched while the
 # image is built, never at runtime. The newest published month is used; if none
 # can be fetched the image still builds and the feature reports itself as
 # unavailable. Pass --build-arg GEOIP_MONTH=$(date +%Y-%m) to refresh the layer.
@@ -34,10 +34,12 @@ FROM alpine:3.25.1 AS geoip
 ARG GEOIP_MONTH=""
 RUN apk add --no-cache curl && mkdir -p /geoip && \
     now=$(date -u +%s) && \
-    for ts in "$now" "$((now - 2678400))" "$((now - 5356800))"; do \
-      month=$(date -u -d "@$ts" +%Y-%m); \
-      if curl -fsSL --retry 2 -o /tmp/c.gz "https://download.db-ip.com/free/dbip-country-lite-${month}.mmdb.gz" && gunzip -c /tmp/c.gz > /geoip/country.mmdb; then break; fi; \
-      rm -f /geoip/country.mmdb; \
+    for db in country asn; do \
+      for ts in "$now" "$((now - 2678400))" "$((now - 5356800))"; do \
+        month=$(date -u -d "@$ts" +%Y-%m); \
+        if curl -fsSL --retry 2 -o /tmp/db.gz "https://download.db-ip.com/free/dbip-${db}-lite-${month}.mmdb.gz" && gunzip -c /tmp/db.gz > "/geoip/${db}.mmdb"; then break; fi; \
+        rm -f "/geoip/${db}.mmdb"; \
+      done; \
     done; true
 
 FROM alpine:3.25.1 AS runner

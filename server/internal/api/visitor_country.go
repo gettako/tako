@@ -19,6 +19,11 @@ var countryDB atomic.Pointer[geoip.Reader]
 // Pass nil when none is available.
 func SetCountryDB(r *geoip.Reader) { countryDB.Store(r) }
 
+var networkDB atomic.Pointer[geoip.Reader]
+
+// SetNetworkDB installs the database used for the network of an attacker.
+func SetNetworkDB(r *geoip.Reader) { networkDB.Store(r) }
+
 func visitorCountryEnabled(ctx context.Context, orch *orchestrator.Orchestrator) bool {
 	s, err := orch.Queries().GetSetting(ctx, liveMapSettingKey)
 	if err != nil {

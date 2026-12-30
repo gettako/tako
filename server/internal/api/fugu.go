@@ -263,6 +263,11 @@ func respondFuguEvents(w http.ResponseWriter, r *http.Request, orch *orchestrato
 		RespondError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	countries, networks := countryDB.Load(), networkDB.Load()
+	for i := range list {
+		list[i].Country = countries.Country(list[i].ClientIP)
+		list[i].ASN, list[i].ASOwner = networks.Network(list[i].ClientIP)
+	}
 	RespondJSON(w, http.StatusOK, list)
 }
 

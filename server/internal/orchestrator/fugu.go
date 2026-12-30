@@ -971,9 +971,13 @@ type FuguEvent struct {
 	At       time.Time `json:"at"`
 	Action   string    `json:"action"`
 	ClientIP string    `json:"clientIp"`
-	Method   string    `json:"method"`
-	Host     string    `json:"host"`
-	Path     string    `json:"path"`
+	// Where the address is, looked up when the event is read and never stored.
+	Country string `json:"country,omitempty"`
+	ASN     uint   `json:"asn,omitempty"`
+	ASOwner string `json:"asOwner,omitempty"`
+	Method  string `json:"method"`
+	Host    string `json:"host"`
+	Path    string `json:"path"`
 	// Both are there when a rule matched. Fugu leaves credentials out of the query.
 	Query     string `json:"query,omitempty"`
 	UserAgent string `json:"userAgent,omitempty"`
@@ -993,7 +997,9 @@ type FuguHour struct {
 	At time.Time `json:"at"`
 	// Stopped requests did not reach the service, the others did.
 	Stopped int `json:"stopped"`
-	Passed  int `json:"passed"`
+	// Banned are the stopped ones that began a ban.
+	Banned int `json:"banned"`
+	Passed int `json:"passed"`
 }
 
 type FuguMatch struct {
@@ -1112,7 +1118,7 @@ func (o *Orchestrator) FuguHours(ctx context.Context, f FuguFilter, since time.T
 	}
 	const hour = int64(time.Hour / time.Millisecond)
 	where, args := f.where()
-	rows, err := o.db.QueryContext(ctx, `SELECT e.at / ?5, COUNT(*), COALESCE(SUM(`+fuguResults["passed"]+`), 0) FROM fugu_events e
+	rows, err := o.db.QueryContext(ctx, `SELECT e.at / ?5, COUNT(*), COALESCE(SUM(`+fuguResults["passed"]+`), 0), COALESCE(SUM(`+fuguResults["banned"]+`), 0) FROM fugu_events e
 		WHERE `+where+` AND e.at >= ?6 GROUP BY 1 ORDER BY 1`, append(args, hour, since.UnixMilli())...)
 	if err != nil {
 		return nil, err
@@ -1123,7 +1129,7 @@ func (o *Orchestrator) FuguHours(ctx context.Context, f FuguFilter, since time.T
 		var at int64
 		var all int
 		var h FuguHour
-		if err := rows.Scan(&at, &all, &h.Passed); err != nil {
+		if err := rows.Scan(&at, &all, &h.Passed, &h.Banned); err != nil {
 			return nil, err
 		}
 		h.At, h.Stopped = time.UnixMilli(at*hour).UTC(), all-h.Passed

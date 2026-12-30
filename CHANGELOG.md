@@ -12,6 +12,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Changed
 
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)
+- **Inspect is easier to read.** A stamp says whether a request was banned, blocked or allowed, and the request, with the matched parts marked, is apart from the reason. It names the country and network of the address, looked up in databases inside Tako. The list and the chart use the same colors. (#584)
 
 ## [0.8.0] - 2026-12-30
 

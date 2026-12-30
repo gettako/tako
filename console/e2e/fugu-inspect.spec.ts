@@ -33,6 +33,9 @@ test("a caught request can be inspected, with its repeats", async ({
     at: new Date(Date.now() - (60 - seq) * 60_000).toISOString(),
     action: "blocked",
     clientIp: "192.0.2.7",
+    country: "ID",
+    asn: 64500,
+    asOwner: "Example Hosting",
     method: "GET",
     host: "shop.example.com",
     path: "/login",
@@ -51,7 +54,7 @@ test("a caught request can be inspected, with its repeats", async ({
   })
   await page.route("**/api/v1/fugu/hours*", (route) =>
     route.fulfill({
-      json: [{ at: hourNow(), stopped: 60, passed: 2 }],
+      json: [{ at: hourNow(), stopped: 60, banned: 1, passed: 2 }],
     })
   )
   // 60 repeats, on two pages.
@@ -99,13 +102,19 @@ test("a caught request can be inspected, with its repeats", async ({
   await expect(page.getByText("native_rule:942100")).toHaveCount(0)
   await expect(
     page.getByRole("region", { name: "Caught requests per hour" })
-  ).toContainText("Stopped60Passed2")
+  ).toContainText("Banned1Blocked59Passed2")
 
   await page.getByRole("button", { name: "Inspect" }).click()
 
   const dialog = page.getByRole("dialog")
   for (const text of [
-    "shop.example.com/login?id=60' OR 1=1&token=***",
+    "blocked",
+    "192.0.2.7",
+    "Indonesia",
+    "AS64500 Example Hosting",
+    "shop.example.com",
+    "/login",
+    "Strict",
     "native_rule:942100, ARGS.id",
     "RCE",
     "XSS",
@@ -116,6 +125,8 @@ test("a caught request can be inspected, with its repeats", async ({
   ]) {
     await expect(dialog.getByText(text, { exact: true })).toBeVisible()
   }
+  // What the rules matched in is marked, and nothing else.
+  await expect(dialog.locator("mark")).toHaveText(["60' OR 1=1"])
   // Two of its rules look for SQL injection.
   await expect(dialog.getByText("SQLi", { exact: true })).toHaveCount(2)
   await expect(

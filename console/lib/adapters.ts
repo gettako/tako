@@ -152,7 +152,10 @@ export function formatNodeLocation(location?: {
   }
 }
 
-function countryName(code: string): string {
+export const countryFlag = (code: string) =>
+  `/images/flags/${code.toUpperCase()}.png`
+
+export function countryName(code: string): string {
   try {
     return (
       new Intl.DisplayNames(["en"], { type: "region" }).of(
@@ -195,7 +198,7 @@ export function adaptNode(node: ApiNode): ClusterNode {
       ? {
           code: node.locationCountry.toUpperCase(),
           name: countryName(node.locationCountry),
-          flag: `/images/flags/${node.locationCountry.toUpperCase()}.png`,
+          flag: countryFlag(node.locationCountry),
           country: countryName(node.locationCountry),
           lat: auto.lat,
           lng: auto.lng,
