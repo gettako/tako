@@ -85,7 +85,7 @@ test("distinguishes a DNS mismatch from a recorded proxy address in rate limit s
     route.fulfill({ json: { average: 0, burst: 0 } })
   )
   let sameAddress = true
-  let address = visitor
+  let peer = visitor
   await page.route("**/domains/dns-check", (route) =>
     route.fulfill({
       json: {
@@ -102,7 +102,8 @@ test("distinguishes a DNS mismatch from a recorded proxy address in rate limit s
           nodeId: MOCK_SERVICE.nodeId,
           timestamp: new Date(Date.now() - 5000).toISOString(),
           host: domain,
-          clientIp: address,
+          clientIp: visitor,
+          peerIp: peer,
         },
       ],
     })
@@ -130,12 +131,12 @@ test("distinguishes a DNS mismatch from a recorded proxy address in rate limit s
   sameAddress = false
   const nat = await openLimit()
   await expect(nat.getByText(/does not match the node address/)).toBeVisible()
-  await expect(nat.getByText(/Traefik recorded/)).toHaveCount(0)
+  await expect(nat.getByText(/Traefik received a connection/)).toHaveCount(0)
 
-  address = edge
+  peer = edge
   const proxy = await openLimit()
   await expect(
-    proxy.getByText(`Traefik recorded ${edge} as a visitor address`, {
+    proxy.getByText(`Traefik received a connection from ${edge}`, {
       exact: false,
     })
   ).toBeVisible()

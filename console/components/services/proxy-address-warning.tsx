@@ -49,13 +49,17 @@ export function ProxyAddressWarning({
     queryFn: async () =>
       kind === "fugu"
         ? getFuguEvents({ service: service.id })
-        : (await getServiceAccessLog(service.id))
-            .filter((entry) => entry.nodeId === service.targetNodeId)
-            .map((entry) => ({
-              host: entry.host,
-              clientIp: entry.clientIp,
-              at: entry.timestamp,
-            })),
+        : (await getServiceAccessLog(service.id)).flatMap((entry) =>
+            entry.nodeId === service.targetNodeId && entry.peerIp
+              ? [
+                  {
+                    host: entry.host,
+                    clientIp: entry.peerIp,
+                    at: entry.timestamp,
+                  },
+                ]
+              : []
+          ),
     enabled: candidates.length > 0,
     staleTime: STALE_TIME,
     retry: false,
@@ -72,17 +76,15 @@ export function ProxyAddressWarning({
   const more = !matched && candidates.length > 1 ? candidates.length - 1 : 0
 
   return (
-    <p
-      role="status"
-      className="flex gap-2 text-xs wrap-anywhere text-amber-700 dark:text-amber-500"
-    >
+    <output className="flex gap-2 text-xs wrap-anywhere text-amber-700 dark:text-amber-500">
       <WarningIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       <span>
         {matched ? (
           <>
-            {kind === "fugu" ? "Fugu" : "Traefik"} recorded {matched.ip} as a
-            visitor address for {affected}. DNS for this domain points to that
-            address.
+            {kind === "fugu"
+              ? `Fugu recorded ${matched.ip} as a visitor address for ${affected}.`
+              : `Traefik received a connection from ${matched.ip} for ${affected}.`}{" "}
+            DNS for this domain points to that address.
           </>
         ) : (
           <>
@@ -109,6 +111,6 @@ export function ProxyAddressWarning({
           </>
         )}
       </span>
-    </p>
+    </output>
   )
 }

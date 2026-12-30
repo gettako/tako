@@ -17,6 +17,14 @@ import (
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
+func TestTraefikPeerAddressIsSeparateFromVisitor(t *testing.T) {
+	line := `{"ClientAddr":"[::ffff:198.51.100.10]:5678","ClientHost":"192.0.2.12","RequestHost":"app.example.com","RequestMethod":"GET","RequestPath":"/"}`
+	entry, ok := parseTraefikLogEntry(line, db.Node{})
+	if !ok || entry.ClientIP != "192.0.2.12" || entry.PeerIP != "198.51.100.10" {
+		t.Fatalf("visitor = %q, peer = %q, parsed = %t", entry.ClientIP, entry.PeerIP, ok)
+	}
+}
+
 func TestGlobalIngressAccessLogsAPI(t *testing.T) {
 	logPath := filepath.Join(t.TempDir(), "access.log")
 	sampleLine := `{"StartUTC":"2026-06-07T10:00:01Z","ClientHost":"127.0.0.1","RequestMethod":"GET","RequestPath":"/api/v1/health","RequestProtocol":"HTTP/1.1","DownstreamStatus":200,"Duration":1200000,"RequestHost":"api-service.gettako.cloud","RouterName":"api-service-secure@file","ServiceName":"api-service"}` + "\n"

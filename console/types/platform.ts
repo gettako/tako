@@ -752,6 +752,7 @@ export interface HttpTrafficEvent {
   id: string
   timestamp: string
   clientIp: string
+  peerIp?: string
   method: string
   path: string
   statusCode: number

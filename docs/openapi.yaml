@@ -7055,6 +7055,9 @@ components:
           type: string
         clientIp:
           type: string
+        peerIp:
+          type: string
+          description: IP address of the TCP peer that connected to Traefik, when present in the access log.
         method:
           type: string
         path:
