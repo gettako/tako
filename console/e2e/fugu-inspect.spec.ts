@@ -107,7 +107,6 @@ test("a caught request can be inspected, with its repeats", async ({
   for (const text of [
     "shop.example.com/login?id=60' OR 1=1&token=***",
     "native_rule:942100, ARGS.id",
-    "SQLi",
     "RCE",
     "XSS",
     "sqlmap/1.9",
@@ -117,11 +116,13 @@ test("a caught request can be inspected, with its repeats", async ({
   ]) {
     await expect(dialog.getByText(text, { exact: true })).toBeVisible()
   }
+  // Two of its rules look for SQL injection.
+  await expect(dialog.getByText("SQLi", { exact: true })).toHaveCount(2)
   await expect(
     dialog.getByRole("link", { name: "CVE-2025-55182" })
   ).toHaveAttribute("href", "https://www.cve.org/CVERecord?id=CVE-2025-55182")
   await dialog.getByRole("button", { name: "Virtual patch" }).hover()
-  await expect(page.getByRole("tooltip")).toHaveText(
+  await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(
     "A rule for a known vulnerability in a specific application."
   )
   // The repeats are there one by one, also those on the next page.

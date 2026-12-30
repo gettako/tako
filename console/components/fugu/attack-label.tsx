@@ -33,7 +33,10 @@ export function AttackLabel({
       <Tooltip>
         <TooltipTrigger
           type="button"
-          className={cn("cursor-help text-left", className)}
+          className={cn(
+            "cursor-help text-left underline decoration-dotted underline-offset-4",
+            className
+          )}
         >
           {label}
         </TooltipTrigger>

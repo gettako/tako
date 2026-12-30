@@ -10,8 +10,9 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx";
 The **Fugu** tab of a service lists its caught requests. The **Fugu WAF** page
 in the menu shows those of all services, with a search and filters.
 
-Each request has the kind of attack, such as SQL injection. A rule that Tako
-has no kind for shows its own name.
+Each request has the kind of attack, such as SQLi (SQL injection), XSS
+(cross-site scripting) or RCE (running commands on the server). A CVE number
+links to its public record. A rule that Tako has no kind for shows its own name.
 
 An attack that repeats is one row with a count, such as `38× in 4m`. Repeats
 come from the same address, on the same service, with the same kind of attack
