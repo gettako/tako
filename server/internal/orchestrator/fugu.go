@@ -973,7 +973,7 @@ type FuguEvent struct {
 	ClientIP string    `json:"clientIp"`
 	// Where the address is, looked up when the event is read and never stored.
 	Country string `json:"country,omitempty"`
-	ASN     uint   `json:"asn,omitempty"`
+	ASN     int    `json:"asn,omitempty"`
 	ASOwner string `json:"asOwner,omitempty"`
 	Method  string `json:"method"`
 	Host    string `json:"host"`

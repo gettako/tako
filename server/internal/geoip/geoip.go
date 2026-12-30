@@ -39,9 +39,9 @@ func (r *Reader) Close() error {
 
 // Network returns the number and the owner of the autonomous system that ip is
 // in, or zero values as Country does. It needs the ASN database.
-func (r *Reader) Network(ip string) (number uint, owner string) {
+func (r *Reader) Network(ip string) (number int, owner string) {
 	var rec struct {
-		Number uint   `maxminddb:"autonomous_system_number"`
+		Number int    `maxminddb:"autonomous_system_number"`
 		Owner  string `maxminddb:"autonomous_system_organization"`
 	}
 	if !r.lookup(ip, &rec) {
