@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 
+import { AttackLabel } from "@/components/fugu/attack-label"
 import { InspectEventDialog } from "@/components/fugu/inspect-event-dialog"
 import { Button } from "@/components/ui/button"
 import { formatDateTime, formatRelativeTime } from "@/lib/adapters"
@@ -118,7 +119,7 @@ function EventRow({
       >
         {kinds.length > 0 && (
           <span className="flex gap-1.5">
-            <span className="truncate">{kinds[0]}</span>
+            <AttackLabel label={kinds[0]} className="truncate" />
             {kinds.length > 1 && (
               <span className="shrink-0 text-muted-foreground">
                 +{kinds.length - 1} more

@@ -60,11 +60,11 @@ const ATTACKS: Record<string, string> = {
   "922": "Malformed upload",
   "930": "Reading files of the server",
   "931": "Loading a remote file",
-  "932": "Running commands",
+  "932": "RCE",
   "933": "PHP injection",
   "934": "Code injection",
-  "941": "XSS (cross-site scripting)",
-  "942": "SQL injection",
+  "941": "XSS",
+  "942": "SQLi",
   "943": "Session fixation",
   "944": "Java attack",
 }
@@ -75,7 +75,7 @@ export function describeRule(name: string): string | undefined {
   if (id) return ATTACKS[id]
   if (!name.startsWith("crowdsecurity/vpatch-")) return undefined
   const cve = /CVE-\d+-\d+/i.exec(name)?.[0].toUpperCase()
-  return cve ? `${cve} (known hole)` : "Known hole"
+  return cve ?? "Virtual patch"
 }
 
 /** The kinds of attack in a request, each once. A rule this console does not know keeps its own name. */

@@ -80,10 +80,13 @@ describe("an attack", () => {
   })
 
   it("has the kind its rule looks for", () => {
-    expect(describeRule("native_rule:942100")).toBe("SQL injection")
-    expect(describeRule("crowdsecurity/vpatch-env-access")).toBe("Known hole")
+    expect(describeRule("native_rule:942100")).toBe("SQLi")
+    expect(describeRule("native_rule:932100")).toBe("RCE")
+    expect(describeRule("crowdsecurity/vpatch-env-access")).toBe(
+      "Virtual patch"
+    )
     expect(describeRule("crowdsecurity/vpatch-CVE-2017-9841")).toBe(
-      "CVE-2017-9841 (known hole)"
+      "CVE-2017-9841"
     )
     expect(describeRule("native_rule:200002")).toBeUndefined()
   })
@@ -136,7 +139,7 @@ describe("an attack", () => {
           "native_rule:200002"
         )
       )
-    ).toEqual(["SQL injection", "XSS (cross-site scripting)"])
+    ).toEqual(["SQLi", "XSS"])
     expect(attackKinds(rules("protocol error"))).toEqual(["protocol error"])
     expect(attackKinds([])).toEqual([])
   })

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 
+import { AttackLabel } from "@/components/fugu/attack-label"
 import { BanAddress } from "@/components/fugu/ban-address"
 import { Button } from "@/components/ui/button"
 import {
@@ -166,7 +167,9 @@ export function InspectEventDialog({
                 {event.rules.map((rule, i) => (
                   <li key={i}>
                     <p className="text-foreground">
-                      {describeRule(rule.name) ?? rule.name}
+                      <AttackLabel
+                        label={describeRule(rule.name) ?? rule.name}
+                      />
                     </p>
                     <p className="font-mono text-xs wrap-anywhere text-muted-foreground">
                       {[describeRule(rule.name) && rule.name, ...rule.variables]
