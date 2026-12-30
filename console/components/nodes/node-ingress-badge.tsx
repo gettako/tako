@@ -9,6 +9,10 @@ const LABELS = {
     text: "Ingress down",
     hint: "Traefik is not running on this node (ports 80/443 may be taken). Domains are not routed.",
   },
+  restarting: {
+    text: "Traefik restarting",
+    hint: "Traefik is restarting to apply the access log change.",
+  },
 } as const
 
 /** Shown only when the node cannot route traffic; healthy nodes stay unmarked. */
@@ -17,8 +21,8 @@ export function NodeIngressBadge({
 }: {
   status: ClusterNode["ingressStatus"]
 }) {
-  if (status !== "disabled" && status !== "degraded") return null
-  const label = LABELS[status]
+  const label = status && status !== "active" ? LABELS[status] : undefined
+  if (!label) return null
   return (
     <span
       title={label.hint}

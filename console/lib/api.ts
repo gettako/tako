@@ -69,7 +69,7 @@ export interface ApiNode {
   usage: ApiNodeUsage
   servicesCount: number
   agentConnected: boolean
-  ingressStatus?: "active" | "disabled" | "degraded"
+  ingressStatus?: "active" | "disabled" | "degraded" | "restarting"
   draining?: boolean
   drained?: boolean
   fugu?: FuguHealth | "applying" | "unknown"
@@ -741,6 +741,7 @@ export function subscribeSse(path: string, handlers: SseHandlers = {}) {
     "services",
     "changed",
     "node.status_changed",
+    "node.ingress_changed",
     "node.metrics",
     "requests",
   ]

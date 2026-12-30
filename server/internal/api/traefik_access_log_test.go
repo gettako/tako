@@ -83,14 +83,15 @@ api:
 
 // accessLogRig is a cluster of the master and one worker whose agents answer like real ones.
 type accessLogRig struct {
-	t       *testing.T
-	orch    *orchestrator.Orchestrator
-	router  http.Handler
-	master  string // traefik.yml of the master, as the server writes it
-	mu      sync.Mutex
-	worker  map[string]string // the worker's Traefik files
-	actions []string          // node: action, in order
-	refuse  map[string]string // action -> the error an agent answers with
+	t        *testing.T
+	orch     *orchestrator.Orchestrator
+	router   http.Handler
+	master   string // traefik.yml of the master, as the server writes it
+	mu       sync.Mutex
+	worker   map[string]string // the worker's Traefik files
+	actions  []string          // node: action, in order
+	refuse   map[string]string // action -> the error an agent answers with
+	onReload func(string)
 }
 
 func newAccessLogRig(t *testing.T) *accessLogRig {
@@ -155,12 +156,57 @@ func (rig *accessLogRig) connect(nodeID string) {
 					msg = "unsupported action: " + action
 				}
 				rig.mu.Unlock()
+				if action == "reload-traefik" && rig.onReload != nil {
+					rig.onReload(nodeID)
+				}
 				sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.GetTaskId(), Result: &takov1.AgentTaskResult_ContainerActionResult{
 					ContainerActionResult: &takov1.ContainerActionResponse{Success: ok, Message: msg},
 				}})
 			}
 		}
 	}()
+}
+
+// #579
+func TestAccessLogRestartReportsTransitionUntilAgentAnswers(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		refuse bool
+		want   string
+	}{
+		{"recovers", false, "active"},
+		{"failed restart remains down", true, "degraded"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newAccessLogRig(t)
+			nodeStatus := func(id string) string {
+				w := rig.do(http.MethodGet, "/api/v1/nodes/"+id, "")
+				var got NodeResponse
+				if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != http.StatusOK {
+					t.Errorf("GET node %s: %d %s (%v)", id, w.Code, w.Body, err)
+				}
+				return got.IngressStatus
+			}
+			if tt.refuse {
+				rig.refuse["reload-traefik"] = "Traefik did not start"
+			}
+			rig.onReload = func(id string) {
+				_, err := rig.orch.DB().Exec("UPDATE nodes SET ingress_status = 'degraded' WHERE id = ?", id)
+				if err != nil {
+					t.Error(err)
+				}
+				if got := nodeStatus(id); got != "restarting" {
+					t.Errorf("node %s during restart = %q, want restarting", id, got)
+				}
+			}
+			decodeAccessLog(t, rig.do(http.MethodPut, "/api/v1/traefik/access-log", `{"enabled":false}`))
+			for _, id := range []string{rig.orch.MasterNodeID(), "node-worker"} {
+				if got := nodeStatus(id); got != tt.want {
+					t.Errorf("node %s after restart = %q, want %q", id, got, tt.want)
+				}
+			}
+		})
+	}
 }
 
 func (rig *accessLogRig) do(method, path, body string) *httptest.ResponseRecorder {

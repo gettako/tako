@@ -180,7 +180,10 @@ func syncTraefikAccessLog(ctx context.Context, orch *orchestrator.Orchestrator, 
 	if err := writeTraefikStatic(ctx, orch, node, updated); err != nil {
 		return false, err
 	}
-	return true, reloadTraefik(ctx, orch, node.ID)
+	finish := orch.BeginTraefikRestart(node.ID)
+	err = reloadTraefik(ctx, orch, node.ID)
+	finish(ctx, err == nil)
+	return true, err
 }
 
 // syncTraefikAccessLogOnConnect brings a node that connects in line with the access log setting, once

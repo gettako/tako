@@ -10,11 +10,12 @@ import (
 type EventType string
 
 const (
-	EventNodeStatusChanged EventType = "node.status_changed"
-	EventNodeMetrics       EventType = "node.metrics"
-	EventDeploymentLog     EventType = "deployment.log"
-	EventAuditCreated      EventType = "audit.created"
-	EventServiceUpdated    EventType = "service.updated"
+	EventNodeStatusChanged  EventType = "node.status_changed"
+	EventNodeIngressChanged EventType = "node.ingress_changed"
+	EventNodeMetrics        EventType = "node.metrics"
+	EventDeploymentLog      EventType = "deployment.log"
+	EventAuditCreated       EventType = "audit.created"
+	EventServiceUpdated     EventType = "service.updated"
 )
 
 // Event represents an event payload dispatched across the bus.

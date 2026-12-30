@@ -144,6 +144,9 @@ func mapNodeToResponseEnriched(n db.Node, servicesCount int, agentConnected bool
 // nodeResponse adds what only the running orchestrator knows about a node.
 func nodeResponse(ctx context.Context, orch *orchestrator.Orchestrator, n db.Node, servicesCount int) NodeResponse {
 	res := mapNodeToResponseEnriched(n, servicesCount, orch.GetAgentSession(n.ID) != nil)
+	if res.AgentConnected && orch.TraefikRestarting(n.ID) {
+		res.IngressStatus = "restarting"
+	}
 	res.Drained = orch.NodeDrained(ctx, n)
 	res.Fugu = orch.FuguState(ctx, n.ID)
 	return res
