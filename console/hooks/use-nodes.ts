@@ -9,6 +9,7 @@ import {
   getNodeMetrics,
   getNodes,
   getDeployLimits,
+  getIngressPorts,
   getNodeReport,
   pruneNodeDisk,
   setDeployLimits,
@@ -27,6 +28,7 @@ export const nodeKeys = {
   list: (filters?: object) => [...nodeKeys.all, "list", filters] as const,
   detail: (id: string) => [...nodeKeys.all, "detail", id] as const,
   report: (id: string) => [...nodeKeys.all, "report", id] as const,
+  ingressPorts: (id: string) => [...nodeKeys.all, "ingress-ports", id] as const,
   deployLimits: (id: string) => [...nodeKeys.all, "deploy-limits", id] as const,
   metrics: (id: string, range?: string) =>
     [...nodeKeys.all, "metrics", id, range] as const,
@@ -126,6 +128,18 @@ export function useNodeReport(id: string, enabled: boolean) {
     enabled,
     staleTime: 0,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+}
+
+/** Starts a container on the node to look, so it asks once and not on every refresh. */
+export function useIngressPorts(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: nodeKeys.ingressPorts(id),
+    queryFn: () => getIngressPorts(id),
+    enabled,
+    staleTime: 60_000,
     refetchOnReconnect: false,
     retry: false,
   })

@@ -160,6 +160,17 @@ func handleSetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		if name, ingress := nodeIngress(r.Context(), orch, srv.NodeID); ingress == "disabled" && s.Mode != "off" {
+			now, _, err := orch.FuguSettings(r.Context(), srv.ID)
+			if err != nil {
+				RespondError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			if now.Mode == "off" {
+				RespondError(w, http.StatusBadRequest, fmt.Sprintf("node %s has no Traefik, so no requests that Fugu could check", name))
+				return
+			}
+		}
 		if err := orch.SetFuguSettings(r.Context(), srv.ID, s); err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return

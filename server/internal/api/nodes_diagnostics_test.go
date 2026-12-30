@@ -63,3 +63,53 @@ func TestNodeDiagnostics(t *testing.T) {
 	answer = &takov1.ContainerActionResponse{Message: "unsupported action: diagnostics"}
 	report("too old")
 }
+
+func TestNodeIngressPorts(t *testing.T) {
+	rig := newAlertRig(t)
+	ask := func(code int, want string) {
+		t.Helper()
+		if rec := rig.request("GET", "/nodes/n1/ingress-ports", ""); rec.Code != code || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%d %s, want %d %s", rec.Code, rec.Body, code, want)
+		}
+	}
+	ask(409, "offline")
+	tasks := make(chan *takov1.MasterTask, 1)
+	sess := rig.orch.RegisterAgentSession("n1", tasks)
+	defer close(tasks)
+	answer := &takov1.ContainerActionResponse{}
+	go func() {
+		for task := range tasks {
+			if a := task.GetContainerAction().GetAction(); a != "ingress-ports" {
+				t.Errorf("asked for %s", a)
+			}
+			sess.HandleResult(&takov1.AgentTaskResult{TaskId: task.TaskId, Result: &takov1.AgentTaskResult_ContainerActionResult{ContainerActionResult: answer}})
+		}
+	}()
+	answer = &takov1.ContainerActionResponse{Success: true, Message: `[{"port":443,"name":"dokploy-traefik","container":true}]`}
+	ask(200, `[{"port":443,"name":"dokploy-traefik","container":true}]`)
+	answer = &takov1.ContainerActionResponse{Success: true, Message: `[]`}
+	ask(200, `[]`)
+	answer = &takov1.ContainerActionResponse{Message: "unsupported action: ingress-ports"}
+	ask(502, "too old")
+}
+
+// Fugu checks what Traefik passes on. Without Traefik it cannot be turned on, only off (#612).
+func TestServiceFuguNeedsIngress(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('pf', 'pf', 'pf')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, image) VALUES ('sf', 'pf', 'n1', 'web', 'web', 'web')`)
+	put := func(mode string, code int) {
+		t.Helper()
+		if rec := rig.request("PUT", "/services/sf/fugu", `{"mode":"`+mode+`","profile":"standard"}`); rec.Code != code {
+			t.Errorf("%s = %d %s, want %d", mode, rec.Code, rec.Body, code)
+		}
+	}
+	rig.exec(`UPDATE nodes SET ingress_status = 'disabled'`)
+	put("block", 400)
+	rig.exec(`UPDATE nodes SET ingress_status = 'active'`)
+	put("block", 200)
+	rig.exec(`UPDATE nodes SET ingress_status = 'disabled'`)
+	put("monitor", 200)
+	put("off", 200)
+	put("monitor", 400)
+}

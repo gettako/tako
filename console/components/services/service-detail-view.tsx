@@ -43,7 +43,7 @@ import { statusDotClass } from "@/lib/status"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
-import { domainsNotRouted } from "@/lib/ingress"
+import { domainsNotRouted, nodeRouting } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
 import { describeProtection, FUGU_PROFILES } from "@/lib/fugu"
 import { checkYaml } from "@/services/yaml.service"
@@ -128,15 +128,18 @@ export function ServiceDetailView({
   const canUseFugu = Boolean(service && !service.databaseType)
   const { data: fugu, dataUpdatedAt } = useServiceFugu(serviceId, canUseFugu)
   const fuguInUse = fugu && fugu.mode !== "off"
+  const noIngress = nodeRouting(targetNode) === "none"
   const fuguTrouble =
     fuguInUse &&
-    !fugu.node.applying &&
-    describeProtection(fugu, new Date(dataUpdatedAt))
+    (noIngress
+      ? "Fugu is not active, because this node has no Traefik."
+      : !fugu.node.applying &&
+        describeProtection(fugu, new Date(dataUpdatedAt)))
   // Fugu is optional: without it on the node, only a service that was set up for it shows the tab.
   const showFugu =
     canUseFugu &&
     (fugu
-      ? fugu.node.installed || fuguInUse
+      ? (fugu.node.installed && !noIngress) || fuguInUse
       : activeTab === SERVICE_DETAIL_TAB.FUGU)
 
   // Derive active tab to prevent invalid config tab state on Dockerfile services
@@ -380,18 +383,20 @@ export function ServiceDetailView({
             <p className="mt-2 text-sm text-destructive">{statusReason}</p>
           )}
 
-          {fuguInUse && currentTab === SERVICE_DETAIL_TAB.OVERVIEW && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              <Link
-                href="?tab=fugu"
-                className="tk-hit underline underline-offset-4"
-              >
-                Fugu {FUGU_PROFILES[fugu.profile].label}
-              </Link>
-              {" · "}
-              {FUGU_PROFILES[fugu.profile].hint}
-            </p>
-          )}
+          {fuguInUse &&
+            !noIngress &&
+            currentTab === SERVICE_DETAIL_TAB.OVERVIEW && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                <Link
+                  href="?tab=fugu"
+                  className="tk-hit underline underline-offset-4"
+                >
+                  Fugu {FUGU_PROFILES[fugu.profile].label}
+                </Link>
+                {" · "}
+                {FUGU_PROFILES[fugu.profile].hint}
+              </p>
+            )}
 
           {fugu?.mode === "block" &&
             fugu.ban &&
@@ -405,10 +410,11 @@ export function ServiceDetailView({
             <p className="mt-2 text-sm text-destructive">
               {fuguTrouble}{" "}
               <Link
-                href={`/nodes/${targetNode.id}?tab=fugu`}
+                href={`/nodes/${targetNode.id}${noIngress ? "" : "?tab=fugu"}`}
                 className="tk-hit underline underline-offset-4"
               >
-                Open Fugu on {targetNode.name}
+                Open {noIngress ? "" : "Fugu on "}
+                {targetNode.name}
               </Link>
             </p>
           )}

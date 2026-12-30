@@ -18,3 +18,22 @@ func handleNodeDiagnostics(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 	}
 }
+
+func handleNodeIngressPorts(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		node, ok := fuguNode(w, r, orch)
+		if !ok {
+			return
+		}
+		if orch.GetAgentSession(node.ID) == nil {
+			RespondError(w, http.StatusConflict, "this node is offline")
+			return
+		}
+		owners, err := orch.IngressPorts(r.Context(), node.ID)
+		if err != nil {
+			RespondError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		RespondJSON(w, http.StatusOK, owners)
+	}
+}

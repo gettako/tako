@@ -35,6 +35,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Click an address to see who it is.** Its country, network and history on your services open in place, from the list and from Inspect. With your own CrowdSec CTI key it also shows what others reported. (#583)
 - **Shorter maintenance links.** They end in `/.tako/bypass#` and a token of 22 characters, of which Tako keeps only the hash. Links made before the update keep working until they expire. Nodes need the agent of this release for new links. (#597)
 - **`compose.yaml` is the name of Compose files, as Docker recommends.** A new installation has `/opt/tako/compose.yaml`; one that has `docker-compose.yml` keeps it. In a repository, Tako now looks for `compose.yaml` first and for `docker-compose.yml` last, like Docker. It was the other way round, so a repository that has both now deploys the other file. Set **Compose file path** to choose one. (#590)
+- **A node without Traefik shows only what works on it.** The Traefik and Fugu tabs, **Restart Traefik** and the rate limit of its services are gone. The page of the node says what does not work there, which container or program holds ports 80 and 443, and the command that adds Traefik. Fugu cannot be turned on for a service there, and a service that had it on says that it is not active. (#612)
 
 ### Fixed
 

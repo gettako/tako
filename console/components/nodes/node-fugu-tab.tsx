@@ -13,7 +13,6 @@ import { useChangeNodeFugu, useNodeFugu } from "@/hooks/use-fugu"
 import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
 import { describeApplying, describeHealth, memoryWarning } from "@/lib/fugu"
-import { blocksNewDomains } from "@/lib/ingress"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import type { FuguHealth, FuguNode } from "@/services/fugu.service"
@@ -38,11 +37,7 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
   }
 
   // Why a change is not possible now.
-  const obstacle = !node.agentConnected
-    ? "This node is offline."
-    : !fugu?.installed && blocksNewDomains(node)
-      ? "This node has no Traefik, so it receives no requests that Fugu could check."
-      : ""
+  const obstacle = !node.agentConnected ? "This node is offline." : ""
 
   const handleInstall = async () => {
     const confirmed = await confirmAction({
