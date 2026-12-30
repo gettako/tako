@@ -211,6 +211,22 @@ func runningComposeServices(containers []orchestrator.ContainerRuntime) []Compos
 	return out
 }
 
+func applyRepositoryCompose(r *ServiceResponse, orch *orchestrator.Orchestrator, s db.Service) {
+	if !orchestrator.ComposeInRepository(s) {
+		return
+	}
+	r.ComposeServices = runningComposeServices(r.Containers)
+	var targets, automaticDomains []string
+	for _, d := range r.DomainDetails {
+		if d.TargetService != "" {
+			targets = append(targets, d.TargetService)
+		} else {
+			automaticDomains = append(automaticDomains, d.Domain)
+		}
+	}
+	r.OpenPorts = orch.RepositoryComposeOpenPorts(s, targets, automaticDomains)
+}
+
 // ServiceEnvVarResponse represents a service environment variable or secret.
 type ServiceEnvVarResponse struct {
 	ID        string `json:"id"`
@@ -880,9 +896,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				applyOOM(&sResp, oomByService[s.ID])
 				if usage != nil {
 					sResp.Containers = orch.GetServiceContainerRuntimes(s.ID, s.Slug)
-					if orchestrator.ComposeInRepository(s) {
-						sResp.ComposeServices = runningComposeServices(sResp.Containers)
-					}
+					applyRepositoryCompose(&sResp, orch, s)
 				}
 				applyConnections(&sResp, orch, s, node)
 				if nodeName != "" {
@@ -964,9 +978,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			}
 			if usage != nil {
 				sResp.Containers = orch.GetServiceContainerRuntimes(srv.ID, srv.Slug)
-				if orchestrator.ComposeInRepository(srv) {
-					sResp.ComposeServices = runningComposeServices(sResp.Containers)
-				}
+				applyRepositoryCompose(&sResp, orch, srv)
 			}
 			applyConnections(&sResp, orch, srv, node)
 			if node.Name != "" {

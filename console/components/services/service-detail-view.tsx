@@ -22,6 +22,7 @@ import { CodeEditor } from "@/components/ui/code-editor"
 import { motion } from "motion/react"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Flag } from "@/components/ui/flag"
+import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { ServiceCronsTab } from "@/components/services/service-crons-tab"
 import { ServiceDeploymentsTab } from "@/components/services/service-deployments-tab"
 import { ServiceFuguTab } from "@/components/services/service-fugu-tab"
@@ -397,6 +398,14 @@ export function ServiceDetailView({
               {FUGU_PROFILES[fugu.profile].hint}
             </p>
           )}
+
+          {fugu?.mode === "block" &&
+            fugu.ban &&
+            currentTab === SERVICE_DETAIL_TAB.OVERVIEW && (
+              <div className="mt-2 empty:hidden">
+                <ProxyAddressWarning service={service} kind="fugu" />
+              </div>
+            )}
 
           {targetNode && fuguTrouble && (
             <p className="mt-2 text-sm text-destructive">

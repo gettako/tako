@@ -29,6 +29,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 // Config defines agent startup configuration including master connection parameters,
@@ -422,6 +423,23 @@ func (d *Daemon) sendHeartbeat(ctx context.Context) {
 	var containers []*takov1.ContainerTelemetry
 	if d.dockerCli != nil {
 		containers = d.dockerCli.GetCachedTelemetry()
+		routes := make(map[string]map[string][]string)
+		for i, c := range containers {
+			if c.GetComposeService() == "" || c.GetServiceSlug() == "" || len(c.GetPublishedPorts()) == 0 {
+				continue
+			}
+			slug := c.GetServiceSlug()
+			byHost, seen := routes[slug]
+			if !seen {
+				byHost = traefik.ComposeRouteDomains(traefikDynamicDir(), slug)
+				routes[slug] = byHost
+			}
+			if domains := byHost[strings.TrimPrefix(c.GetName(), "/")]; len(domains) > 0 {
+				report := proto.CloneOf(c)
+				report.ComposeRouteDomains = domains
+				containers[i] = report
+			}
+		}
 	}
 
 	// Snapshot the active deployments before listing containers: a deployment missing from the

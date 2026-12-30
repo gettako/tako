@@ -96,9 +96,10 @@ type ContainerRuntime struct {
 	PublishedPorts []string `json:"-"`
 	// ComposeService is the service of the compose file this container runs, ExposedPorts where it
 	// listens.
-	ComposeService string    `json:"-"`
-	ExposedPorts   []int32   `json:"-"`
-	seen           time.Time `json:"-"`
+	ComposeService      string    `json:"-"`
+	ComposeRouteDomains []string  `json:"-"`
+	ExposedPorts        []int32   `json:"-"`
+	seen                time.Time `json:"-"`
 }
 
 // Troubled reports a container that is restarting or failing its health check.
@@ -116,15 +117,22 @@ type TelemetryStore struct {
 	history map[string][]ServiceTelemetryPoint
 	// runtime holds the latest ContainerRuntime of every container of a service, by service key and
 	// container name. latest only has their sums.
-	runtime map[string]map[string]ContainerRuntime
+	runtime       map[string]map[string]ContainerRuntime
+	composeByNode map[string]composeRuntimeSample
+}
+
+type composeRuntimeSample struct {
+	seen     time.Time
+	services map[string][]ContainerRuntime
 }
 
 // NewTelemetryStore constructs an initialized TelemetryStore.
 func NewTelemetryStore() *TelemetryStore {
 	return &TelemetryStore{
-		latest:  make(map[string]ServiceTelemetryPoint),
-		history: make(map[string][]ServiceTelemetryPoint),
-		runtime: make(map[string]map[string]ContainerRuntime),
+		latest:        make(map[string]ServiceTelemetryPoint),
+		history:       make(map[string][]ServiceTelemetryPoint),
+		runtime:       make(map[string]map[string]ContainerRuntime),
+		composeByNode: make(map[string]composeRuntimeSample),
 	}
 }
 
@@ -132,13 +140,18 @@ func NewTelemetryStore() *TelemetryStore {
 // appends to the rolling history of each service. A service runs on one node, so one heartbeat has
 // all its containers.
 func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTelemetry) {
-	if len(containers) == 0 {
-		return
-	}
+	t.recordContainerSamples("", containers)
+}
+
+func (t *TelemetryStore) recordContainerSamples(nodeID string, containers []*takov1.ContainerTelemetry) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	now := time.Now().UTC()
+	var compose map[string][]ContainerRuntime
+	if nodeID != "" {
+		compose = make(map[string][]ContainerRuntime)
+	}
 	totals := make(map[string]ServiceTelemetryPoint)
 	for _, c := range containers {
 		pt := ServiceTelemetryPoint{
@@ -171,19 +184,23 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 		}
 
 		rt := ContainerRuntime{
-			Name:           strings.TrimPrefix(c.GetName(), "/"),
-			State:          c.GetState(),
-			Health:         c.GetHealth(),
-			RestartCount:   int(c.GetRestartCount()),
-			ExitCode:       int(c.GetExitCode()),
-			StartedAt:      c.GetStartedAt(),
-			FinishedAt:     c.GetFinishedAt(),
-			OOMKilled:      c.GetOomKilled(),
-			StableHost:     c.GetStableHost(),
-			PublishedPorts: c.GetPublishedPorts(),
-			ComposeService: c.GetComposeService(),
-			ExposedPorts:   c.GetExposedPorts(),
-			seen:           now,
+			Name:                strings.TrimPrefix(c.GetName(), "/"),
+			State:               c.GetState(),
+			Health:              c.GetHealth(),
+			RestartCount:        int(c.GetRestartCount()),
+			ExitCode:            int(c.GetExitCode()),
+			StartedAt:           c.GetStartedAt(),
+			FinishedAt:          c.GetFinishedAt(),
+			OOMKilled:           c.GetOomKilled(),
+			StableHost:          c.GetStableHost(),
+			PublishedPorts:      c.GetPublishedPorts(),
+			ComposeService:      c.GetComposeService(),
+			ComposeRouteDomains: c.GetComposeRouteDomains(),
+			ExposedPorts:        c.GetExposedPorts(),
+			seen:                now,
+		}
+		if slug := normalizeTelemetryKey(c.GetServiceSlug()); compose != nil && slug != "" && rt.ComposeService != "" {
+			compose[slug] = append(compose[slug], rt)
 		}
 
 		for k := range keys {
@@ -203,6 +220,13 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 			totals[k] = totals[k].add(pt)
 		}
 	}
+	if nodeID != "" {
+		if len(compose) == 0 {
+			delete(t.composeByNode, nodeID)
+		} else {
+			t.composeByNode[nodeID] = composeRuntimeSample{seen: now, services: compose}
+		}
+	}
 	for k, total := range totals {
 		t.latest[k] = total
 		if total.Containers == 0 {
@@ -215,6 +239,16 @@ func (t *TelemetryStore) RecordContainerSamples(containers []*takov1.ContainerTe
 		}
 		t.history[k] = hist
 	}
+}
+
+func (t *TelemetryStore) composeRuntimes(node, slug string) []ContainerRuntime {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	sample, ok := t.composeByNode[node]
+	if !ok || time.Since(sample.seen) > TelemetryFreshness {
+		return nil
+	}
+	return sample.services[normalizeTelemetryKey(slug)]
 }
 
 // add returns the sum of p and the sample of one more container. A troubled container is not hidden
@@ -351,6 +385,11 @@ func (t *TelemetryStore) PruneStale(olderThan time.Duration) int {
 			delete(t.history, k)
 			delete(t.runtime, k)
 			pruned++
+		}
+	}
+	for node, sample := range t.composeByNode {
+		if sample.seen.Before(cutoff) {
+			delete(t.composeByNode, node)
 		}
 	}
 	return pruned

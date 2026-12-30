@@ -13,7 +13,7 @@ import (
 // matches, the protocol changed: raise Protocol in api/proto/version if the change is not
 // compatible both ways, then record the new digest here. The nightly to stable switch gate
 // compares those numbers, so an unbumped breaking change would let a downgrade through.
-const protoHash = "b9c4ecfaa3c009ced8ca3c170279af00018e6d5b6203b47ed62754e2ca0b9d12"
+const protoHash = "fefaeb91c97c861649dd480c8c0f643df90fef59cf2f80ee36da3d61e00d6366"
 
 func TestProtocolVersionMatchesTheProtoFiles(t *testing.T) {
 	files, err := filepath.Glob("../../../api/proto/tako/v1/*.proto")

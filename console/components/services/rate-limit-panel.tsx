@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
+import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,21 +13,20 @@ import { Segmented } from "@/components/ui/segmented"
 import { useRateLimit, useSaveRateLimit } from "@/hooks/use-rate-limit"
 import { failureMessage } from "@/lib/failure"
 import type { RateLimit } from "@/services/rate-limit.service"
+import type { ProjectService } from "@/types/platform"
 
 const USUAL: RateLimit = { average: 50, burst: 100 }
 const MAX = 100_000
 
 export function RateLimitPanel({
-  serviceId,
-  openPorts,
+  service,
   canEdit,
 }: {
-  serviceId: string
-  openPorts: string[]
+  service: ProjectService
   canEdit: boolean
 }) {
-  const query = useRateLimit(serviceId)
-  const save = useSaveRateLimit(serviceId)
+  const query = useRateLimit(service.id)
+  const save = useSaveRateLimit(service.id)
   // Only what was touched. The rest follows the server.
   const [edits, setEdits] = React.useState<{
     on?: boolean
@@ -103,7 +103,11 @@ export function RateLimitPanel({
 
       {on && (
         <>
-          <OpenPortsWarning ports={openPorts} without="this limit" />
+          <OpenPortsWarning
+            ports={service.openPorts ?? []}
+            without="this limit"
+          />
+          <ProxyAddressWarning service={service} kind="rate-limit" />
           <div className="grid max-w-md grid-cols-2 gap-4">
             <NumberField
               label="Requests per second"
@@ -119,8 +123,7 @@ export function RateLimitPanel({
             />
           </div>
           <p className="max-w-prose text-xs text-muted-foreground">
-            Counted for each visitor address. With a CDN such as Cloudflare all
-            visitors count as a few addresses, so leave it off there.
+            Counted for each address that connects to Traefik.
           </p>
         </>
       )}

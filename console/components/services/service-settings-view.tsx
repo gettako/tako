@@ -1315,8 +1315,7 @@ export function ServiceSettingsView({
           {activeSection === "domains" && !service.databaseType && (
             <RateLimitPanel
               key={service.id}
-              serviceId={service.id}
-              openPorts={service.openPorts ?? []}
+              service={service}
               canEdit={isAdminRole(currentUser.role)}
             />
           )}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/netip"
 	"os"
 	"regexp"
 	"sort"
@@ -26,6 +27,7 @@ var traefikNameSanitizer = regexp.MustCompile(`[^a-zA-Z0-9_\-]`)
 type TraefikAccessLogEntry struct {
 	Timestamp   string  `json:"timestamp"`
 	ClientIP    string  `json:"clientIp"`
+	PeerIP      string  `json:"peerIp,omitempty"`
 	Method      string  `json:"method"`
 	Path        string  `json:"path"`
 	Protocol    string  `json:"protocol"`
@@ -354,6 +356,9 @@ func parseTraefikLogEntry(line string, node db.Node) (TraefikAccessLogEntry, boo
 		entry.ClientIP = raw.ClientAddr
 	} else {
 		entry.ClientIP = "127.0.0.1"
+	}
+	if peer, err := netip.ParseAddrPort(raw.ClientAddr); err == nil {
+		entry.PeerIP = peer.Addr().Unmap().String()
 	}
 
 	if raw.Method != "" {

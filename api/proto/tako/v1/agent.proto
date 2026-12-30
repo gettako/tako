@@ -110,6 +110,8 @@ message ContainerTelemetry {
   // image or the compose file. Empty for a container outside Compose.
   string compose_service = 21;
   repeated int32 exposed_ports = 22;
+  // Domain names whose Compose route points at this container.
+  repeated string compose_route_domains = 23;
 }
 
 message HeartbeatRequest {

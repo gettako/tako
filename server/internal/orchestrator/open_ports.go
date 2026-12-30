@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net"
 	"net/netip"
 	"slices"
 	"strconv"
@@ -14,8 +15,7 @@ import (
 )
 
 // OpenPorts returns the TCP ports of the node that reach a service without Traefik. targets are the
-// Compose services its domains point at; other parts of a stack do not count. A Compose file that is
-// only in the repository is not known here, so its ports are missing.
+// Compose services its domains point at; other parts of a stack do not count.
 func OpenPorts(srv db.Service, targets []string) []string {
 	if IsCompose(srv) {
 		return openComposePorts(srv.ComposeFile, targets)
@@ -38,6 +38,46 @@ func OpenPorts(srv db.Service, targets []string) []string {
 	// The agent publishes the first port only when no mapping has it.
 	if srv.PublishToHost != 0 && len(ports) > 0 && !mapped[ports[0]] {
 		out = append(out, strconv.Itoa(int(ports[0])))
+	}
+	return out
+}
+
+// RepositoryComposeOpenPorts reads published TCP ports on the node that runs the stack.
+func (o *Orchestrator) RepositoryComposeOpenPorts(srv db.Service, targets, automaticDomains []string) []string {
+	if !ComposeInRepository(srv) || len(targets)+len(automaticDomains) == 0 {
+		return nil
+	}
+	ports := map[uint64]bool{}
+	for _, c := range o.telemetry.composeRuntimes(srv.NodeID, srv.Slug) {
+		auto := slices.ContainsFunc(c.ComposeRouteDomains, func(domain string) bool {
+			return slices.Contains(automaticDomains, domain)
+		})
+		if c.State != "running" || (!slices.Contains(targets, c.ComposeService) && !auto) {
+			continue
+		}
+		for _, binding := range c.PublishedPorts {
+			addr, target, ok := strings.Cut(binding, "->")
+			if !ok || !strings.HasSuffix(target, "/tcp") {
+				continue
+			}
+			ip, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				continue
+			}
+			if ip != "" {
+				local, err := netip.ParseAddr(ip)
+				if err != nil || local.Unmap().IsLoopback() {
+					continue
+				}
+			}
+			if n, err := strconv.ParseUint(port, 10, 16); err == nil && n > 0 {
+				ports[n] = true
+			}
+		}
+	}
+	var out []string
+	for _, port := range slices.Sorted(maps.Keys(ports)) {
+		out = append(out, strconv.FormatUint(port, 10))
 	}
 	return out
 }

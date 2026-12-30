@@ -365,6 +365,18 @@ export async function mockApi(
     )
   }
 
+  await page.route("**/api/v1/services/*/domains/dns-check", (route) => {
+    if (route.request().method() !== "POST") return route.fallback()
+    const { domain } = route.request().postDataJSON()
+    return route.fulfill({
+      json: {
+        status: "resolves_here",
+        resolvedIps: [MOCK_NODE.publicIp],
+        record: `A ${domain} ${MOCK_NODE.publicIp}`,
+      },
+    })
+  })
+
   await page.route("**/api/v1/events/access-logs*", (route) =>
     route.fulfill({
       status: 200,

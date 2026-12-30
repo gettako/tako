@@ -572,8 +572,10 @@ type ContainerTelemetry struct {
 	// image or the compose file. Empty for a container outside Compose.
 	ComposeService string  `protobuf:"bytes,21,opt,name=compose_service,json=composeService,proto3" json:"compose_service,omitempty"`
 	ExposedPorts   []int32 `protobuf:"varint,22,rep,packed,name=exposed_ports,json=exposedPorts,proto3" json:"exposed_ports,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Domain names whose Compose route points at this container.
+	ComposeRouteDomains []string `protobuf:"bytes,23,rep,name=compose_route_domains,json=composeRouteDomains,proto3" json:"compose_route_domains,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ContainerTelemetry) Reset() {
@@ -756,6 +758,13 @@ func (x *ContainerTelemetry) GetComposeService() string {
 func (x *ContainerTelemetry) GetExposedPorts() []int32 {
 	if x != nil {
 		return x.ExposedPorts
+	}
+	return nil
+}
+
+func (x *ContainerTelemetry) GetComposeRouteDomains() []string {
+	if x != nil {
+		return x.ComposeRouteDomains
 	}
 	return nil
 }
@@ -1539,7 +1548,7 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12#\n" +
 	"\rregistered_at\x18\x03 \x01(\tR\fregisteredAtJ\x04\b\x04\x10\x05R\n" +
-	"auth_token\"\x85\x06\n" +
+	"auth_token\"\xb9\x06\n" +
 	"\x12ContainerTelemetry\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -1569,7 +1578,8 @@ const file_tako_v1_agent_proto_rawDesc = "" +
 	"stableHost\x12'\n" +
 	"\x0fpublished_ports\x18\x14 \x03(\tR\x0epublishedPorts\x12'\n" +
 	"\x0fcompose_service\x18\x15 \x01(\tR\x0ecomposeService\x12#\n" +
-	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\"\xca\a\n" +
+	"\rexposed_ports\x18\x16 \x03(\x05R\fexposedPorts\x122\n" +
+	"\x15compose_route_domains\x18\x17 \x03(\tR\x13composeRouteDomains\"\xca\a\n" +
 	"\x10HeartbeatRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\vcpu_percent\x18\x02 \x01(\x01R\n" +

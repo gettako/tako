@@ -9,6 +9,7 @@ import {
 
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
+import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
@@ -97,8 +98,7 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
       <LoadError what="the Fugu settings" query={query} />
       <SettingsPanel
         key={service.id}
-        serviceId={service.id}
-        openPorts={service.openPorts ?? []}
+        service={service}
         saved={query.data}
         canEdit={canEdit}
       />
@@ -163,16 +163,15 @@ function Choice<T extends string>({
 }
 
 function SettingsPanel({
-  serviceId,
-  openPorts,
+  service,
   saved,
   canEdit,
-}: PanelProps & { openPorts: string[] }) {
+}: Omit<PanelProps, "serviceId"> & { service: ProjectService }) {
   // Only what was touched. The rest follows the server.
   const [edits, setEdits] = React.useState<
     Partial<Omit<FuguSettings, "allow" | "exclusions">> & { allow?: string }
   >({})
-  const save = useSaveServiceFugu(serviceId)
+  const save = useSaveServiceFugu(service.id)
   const allowId = React.useId()
 
   const { allow: allowEdit, ...choices } = edits
@@ -239,7 +238,10 @@ function SettingsPanel({
         </p>
       )}
       {next.mode !== "off" && (
-        <OpenPortsWarning ports={openPorts} without="Fugu" />
+        <OpenPortsWarning ports={service.openPorts ?? []} without="Fugu" />
+      )}
+      {next.mode === "block" && next.ban && (
+        <ProxyAddressWarning service={service} kind="fugu" />
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -275,7 +277,7 @@ function SettingsPanel({
           disabled={locked}
           hint={
             next.ban
-              ? "Shuts out everyone behind that address. With a CDN such as Cloudflare that is all visitors, so leave it on Never there. Changing this choice ends the bans that Fugu began."
+              ? "Shuts out everyone sharing that address. Changing this choice ends the bans that Fugu began."
               : undefined
           }
         />

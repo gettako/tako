@@ -280,8 +280,8 @@ func (o *Orchestrator) Heartbeat(ctx context.Context, req *takov1.HeartbeatReque
 	reportingIDs := make(map[string]bool)
 	reportingSlugs := make(map[string]bool)
 	var reportingNames []string
+	o.telemetry.recordContainerSamples(nodeID, req.GetContainers())
 	if len(req.GetContainers()) > 0 {
-		o.telemetry.RecordContainerSamples(req.GetContainers())
 		for _, c := range req.GetContainers() {
 			slug := strings.TrimSpace(c.GetServiceSlug())
 			if slug == "" {
