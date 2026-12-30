@@ -98,13 +98,15 @@ test.describe("Deployment cancellation & global queue (#31)", () => {
     await expect(page.getByText("111aaaa").first()).toBeVisible()
     await expect(page.getByText("222bbbb").first()).toBeVisible()
 
+    await page.getByRole("button", { name: /^Cancel Queue$/i }).click()
+    expect(cancelledDepId).toBe("")
     await Promise.all([
       page.waitForResponse(
         (res) =>
           res.url().includes("/api/v1/deployments/dep-queue-2/cancel") &&
           res.request().method() === "POST"
       ),
-      page.getByRole("button", { name: /^Cancel Queue$/i }).click(),
+      page.getByRole("button", { name: "Stop Deploy" }).click(),
     ])
 
     expect(cancelledDepId).toBe("dep-queue-2")

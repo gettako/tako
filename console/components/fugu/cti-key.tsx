@@ -7,6 +7,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useFugu, useSetCtiKey } from "@/hooks/use-fugu"
+import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 
 /** The operator's own key of the CrowdSec CTI. Only for an admin. */
@@ -15,6 +16,17 @@ export function CtiKey() {
   const save = useSetCtiKey()
   const [key, setKey] = React.useState("")
   if (!data) return null
+
+  const handleRemove = async () => {
+    const confirmed = await confirmAction({
+      title: "Remove the CrowdSec CTI key?",
+      description:
+        "Addresses no longer show what CrowdSec knows. The key cannot be read back from Tako.",
+      label: "Remove Key",
+      destructive: true,
+    })
+    if (confirmed) save.mutate("")
+  }
 
   return (
     <form
@@ -51,7 +63,7 @@ export function CtiKey() {
               type="button"
               variant="ghost"
               disabled={save.isPending}
-              onClick={() => save.mutate("")}
+              onClick={() => void handleRemove()}
             >
               Remove
             </Button>

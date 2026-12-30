@@ -19,6 +19,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Changed
 
+- **What interrupts a service asks first.** Restart, Stop Service, cancelling a deploy, updating a node from the list, revoking a maintenance link and removing the CTI key no longer start with one click.
 - **Ban This Address** in **Inspect** now adds a rule for all services. Earlier bans stay with their service until they end. (#586)
 - **The addresses that a service never checked are a rule now.** Tako turns each list into a rule that allows it. (#586)
 - **Buttons and icons follow one rule in the whole console.** The main action of a page, a dialog or a form is a full-size button, and the same action has the same icon everywhere. Corners are less round, and the border of a card under the pointer fits both themes.

@@ -67,7 +67,12 @@ import { buildCacheIsLarge } from "@/lib/disk"
 import { failureMessage } from "@/lib/failure"
 import { nodeRouting } from "@/lib/ingress"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
-import { confirmAction, type ConfirmOptions } from "@/lib/confirm"
+import {
+  confirmAction,
+  confirmNodeUpdate,
+  confirmRestart,
+  type ConfirmOptions,
+} from "@/lib/confirm"
 import { cn } from "@/lib/utils"
 import { OsIcon } from "@/components/ui/os-icon"
 import {
@@ -260,7 +265,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   }
 
   const handleRestartAgent = async () => {
-    if (!node) return
+    if (!(await confirmNodeUpdate(node.name, isMaster))) return
     setActionError(null)
     setIsRestartingAgent(true)
     try {
@@ -315,7 +320,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     }
   }
 
-  const handleRestartService = async (serviceId: string) => {
+  const handleRestartService = async (serviceId: string, name: string) => {
+    if (!(await confirmRestart(name))) return
     setRestartingServiceId(serviceId)
     setRestartError(null)
     try {
@@ -388,13 +394,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         isRestartingAgent ||
         agentRestartSuccess ||
         !node.agentConnected,
-      onClick: () =>
-        void ask({
-          title: `Update ${node.name}?`,
-          description: `Installs the newest Tako on this node${isMaster ? " and restarts the console" : ""}. If a check fails, the previous version is put back.`,
-          label: "Update",
-          run: handleRestartAgent,
-        }),
+      onClick: () => void handleRestartAgent(),
     },
     ...(!isMaster && !isOnline
       ? [
@@ -815,14 +815,10 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                 size="icon-sm"
                                 variant="ghost"
                                 onClick={() =>
-                                  ask({
-                                    title: `Restart ${c.serviceName}?`,
-                                    description:
-                                      "It may not answer until it is running again.",
-                                    label: "Restart",
-                                    run: () =>
-                                      handleRestartService(c.serviceId),
-                                  })
+                                  void handleRestartService(
+                                    c.serviceId,
+                                    c.serviceName
+                                  )
                                 }
                                 disabled={isRestarting}
                                 className="text-muted-foreground hover:text-foreground"

@@ -25,6 +25,7 @@ import { FilterBar } from "@/components/ui/filter-bar"
 import { ViewModeToggle } from "@/components/ui/view-mode-toggle"
 import { useNodes, useDeleteNode } from "@/hooks/use-nodes"
 import { usePlatformData } from "@/context/platform-data-context"
+import { confirmNodeUpdate } from "@/lib/confirm"
 import { ClusterNode, NODE_ROLE, USER_ROLE } from "@/types/platform"
 
 export function NodesView() {
@@ -47,7 +48,10 @@ export function NodesView() {
     currentUser.role === USER_ROLE.ADMIN || currentUser.role === USER_ROLE.OWNER
   const actions = isAdmin
     ? {
-        onUpdate: (n: ClusterNode) => nodeUpdate.start(n.id),
+        onUpdate: async (n: ClusterNode) => {
+          if (await confirmNodeUpdate(n.name, n.role === NODE_ROLE.MASTER))
+            await nodeUpdate.start(n.id)
+        },
         onEdit: setNodeToEdit,
         onDelete: setNodeToDelete,
       }

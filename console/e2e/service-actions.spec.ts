@@ -98,6 +98,13 @@ async function chooseServiceAction(page: Page, name: string) {
   await page.getByRole("menuitem", { name, exact: true }).click()
 }
 
+/** Restart and Stop Service ask first. */
+async function confirm(page: Page, name: string) {
+  const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name, exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+}
+
 async function openDomains(page: Page) {
   await page.goto(servicePage)
   await page.getByRole("button", { name: "Service settings" }).click()
@@ -184,6 +191,7 @@ for (const [status, button, error] of [
     } else {
       await page.getByRole("button", { name: button, exact: true }).click()
     }
+    if (button !== "Start Service") await confirm(page, button)
 
     await expect(page.getByRole("alert").getByText(error)).toBeVisible()
     if (button === "Stop Service") {
@@ -207,6 +215,7 @@ test("a stop that worked only halfway shows the real status", async ({
   state.failure = { error, status: "stopped" }
   await page.goto(servicePage)
   await chooseServiceAction(page, "Stop Service")
+  await confirm(page, "Stop Service")
   await expect(page.getByRole("alert").getByText(error)).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Start Service" })
@@ -285,8 +294,10 @@ test("maintenance has its own state and can be ended", async ({ page }) => {
 
   // The containers still run, so they can be restarted and stopped.
   await button("Restart").click()
+  await confirm(page, "Restart")
   await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
   await chooseServiceAction(page, "Stop Service")
+  await confirm(page, "Stop Service")
   await expect(header.getByText("stopped", { exact: true })).toBeVisible()
   await button("Start Service").click()
   await expect(header.getByText("maintenance", { exact: true })).toBeVisible()
@@ -340,6 +351,28 @@ test("an admin can create and revoke a maintenance link", async ({ page }) => {
   )
   await expect(dialog.getByText(/\d+m left/)).toBeVisible()
   await dialog.getByRole("button", { name: "Revoke" }).click()
+  await page.getByRole("button", { name: "Revoke Link" }).click()
   await expect(dialog.getByText("No active links.")).toBeVisible()
   await expect(dialog.getByLabel("New link")).toHaveCount(0)
+})
+
+test("restart and stop do nothing until they are confirmed", async ({
+  page,
+}) => {
+  await mockServer(page)
+  const writes: string[] = []
+  page.on("request", (request) => {
+    if (request.method() !== "GET") writes.push(request.url())
+  })
+  await page.goto(servicePage)
+  const dialog = page.getByRole("dialog")
+  await page.getByRole("button", { name: "Restart", exact: true }).click()
+  await expect(dialog).toContainText(`Restart ${MOCK_SERVICE.name}?`)
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toHaveCount(0)
+  await chooseServiceAction(page, "Stop Service")
+  await expect(dialog).toContainText(`Stop ${MOCK_SERVICE.name}?`)
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(writes).toEqual([])
 })
