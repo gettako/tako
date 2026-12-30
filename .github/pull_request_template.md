@@ -17,7 +17,7 @@ Closes #
 
 - [ ] `CHANGELOG.md` updated under **Unreleased**, if a user or operator would notice
 - [ ] `docs/openapi.yaml` and docs updated, if API routes changed
-- [ ] `TESTING.md` updated, or the change is marked as needing a live retest there
+- [ ] `Live test recorded, or the change is marked as needing one
 - [ ] No invented data, synthetic success states, or claims the code does not back up
 - [ ] Breaking changes or migrations called out in the summary, if any
 

@@ -26,7 +26,7 @@ gettako/
 ├── .github/      # CI workflows (agent, console, server, docs)
 ├── install.sh    # Universal installer script for Master Server and Worker Agent
 ├── CHANGELOG.md  # User-facing changes, under "Unreleased" until a release
-└── TESTING.md    # Manual testing checklist
+└── TESTING.md    # How Tako is tested
 ```
 
 Documentation changes go in `docs/` (pages are `.mdx`; navigation is `docs/docs.json`). CI runs `mintlify validate` and a broken-links check on them.
