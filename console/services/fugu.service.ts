@@ -92,6 +92,10 @@ export interface FuguEvent {
   at: string
   action: string
   clientIp: string
+  /** Where the address is, if the server knows: a country code and the network. */
+  country?: string
+  asn?: number
+  asOwner?: string
   method: string
   host: string
   path: string
@@ -113,6 +117,8 @@ export interface FuguEvent {
 export interface FuguHour {
   at: string
   stopped: number
+  /** The stopped ones that began a ban. */
+  banned: number
   passed: number
 }
 

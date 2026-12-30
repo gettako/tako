@@ -43,7 +43,8 @@ These are for the service `server` on the master.
 | `TAKO_TRUSTED_PROXIES`                                    | Local and private networks | Proxies that may tell the server the address of a visitor, separated by commas             |
 | `TAKO_GRPC_SANS`                                          | Empty                      | More names or addresses for the certificate of the server, separated by commas             |
 | `TAKO_BACKUP_DIR`                                         | `/data/backups`            | Folder for snapshots inside the container                                                  |
-| `TAKO_GEOIP_DB`                                           | `/app/geoip/country.mmdb`  | The database for the countries on the Live map                                             |
+| `TAKO_GEOIP_DB`                                           | `/app/geoip/country.mmdb`  | The database for the countries of visitors and attackers                                   |
+| `TAKO_GEOIP_ASN_DB`                                       | `/app/geoip/asn.mmdb`      | The database for the network of an attacker                                                |
 | `TAKO_FUGU_EVENT_DAYS`                                    | `14`                       | See [Fugu reference](/fugu/reference)                                                      |
 | `TAKO_FUGU_TRUSTED_PROXIES`                               | Empty                      | See [Fugu reference](/fugu/reference#behind-a-cdn)                                         |
 | `TAKO_INITIAL_ADMIN_EMAIL`, `TAKO_INITIAL_ADMIN_PASSWORD` | From the installer         | The first admin. Used only while the database is empty                                     |

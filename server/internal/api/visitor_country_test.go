@@ -22,6 +22,7 @@ import (
 	"gettako.dev/tako/internal/store/db"
 )
 
+// testCountryDB knows one network, with its owner.
 func testCountryDB(t *testing.T) *geoip.Reader {
 	t.Helper()
 	w, err := mmdbwriter.New(mmdbwriter.Options{DatabaseType: "DBIP-Country-Lite", RecordSize: 24})
@@ -29,7 +30,11 @@ func testCountryDB(t *testing.T) *geoip.Reader {
 		t.Fatal(err)
 	}
 	_, n, _ := net.ParseCIDR("103.10.0.0/16")
-	if err := w.Insert(n, mmdbtype.Map{"country": mmdbtype.Map{"iso_code": mmdbtype.String("ID")}}); err != nil {
+	if err := w.Insert(n, mmdbtype.Map{
+		"country":                        mmdbtype.Map{"iso_code": mmdbtype.String("ID")},
+		"autonomous_system_number":       mmdbtype.Uint32(64500),
+		"autonomous_system_organization": mmdbtype.String("Example Hosting"),
+	}); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "c.mmdb")

@@ -51,6 +51,21 @@ export function describeFuguAction(action: string): {
   return EVENT_LABELS[action] ?? { label: action }
 }
 
+export type FuguVerdict = "banned" | "blocked" | "allowed"
+
+/** What an action means for the request. The rest of the action says why. */
+export function fuguVerdict(action: string): FuguVerdict {
+  if (action === "banned") return "banned"
+  return describeFuguAction(action).refused ? "blocked" : "allowed"
+}
+
+/** The colour of a verdict, the same on all pages. */
+export const VERDICT_FILL: Record<FuguVerdict, string> = {
+  banned: "bg-destructive",
+  blocked: "bg-[var(--tk-warn-fill)]",
+  allowed: "bg-muted-foreground",
+}
+
 /** The groups of the OWASP Core Rule Set, by the first digits of a rule. */
 const ATTACKS: Record<string, string> = {
   "911": "Method not allowed",
@@ -155,13 +170,13 @@ export function fillHours(
   hours: FuguHour[],
   days: number,
   now: Date
-): { at: Date; stopped: number; passed: number }[] {
+): { at: Date; blocked: number; banned: number; passed: number }[] {
   const known = new Map(hours.map((hour) => [Date.parse(hour.at), hour]))
   const first = Math.floor(now.getTime() / HOUR) - days * 24 + 1
   return Array.from({ length: days * 24 }, (_, i) => {
     const at = (first + i) * HOUR
-    const { stopped = 0, passed = 0 } = known.get(at) ?? {}
-    return { at: new Date(at), stopped, passed }
+    const { stopped = 0, banned = 0, passed = 0 } = known.get(at) ?? {}
+    return { at: new Date(at), blocked: stopped - banned, banned, passed }
   })
 }
 
@@ -191,6 +206,73 @@ export function readableUrl(url: string): string {
   })
 }
 
+export interface RequestPart {
+  /** Of a query parameter. */
+  name?: string
+  value: string
+  /** A rule matched in here. */
+  matched: boolean
+}
+
+/** A request in readable parts, with those that a rule matched in marked. */
+export function requestParts(event: FuguEvent): {
+  path: RequestPart
+  query: RequestPart[]
+  userAgent?: RequestPart
+  /** Fields that matched and that Fugu keeps no content of, such as those of a body. */
+  unseen: string[]
+} {
+  const seen = new Set<string>()
+  const fields = [...new Set(event.rules.flatMap((rule) => rule.variables))]
+  const has = (test: (field: string) => boolean) => {
+    const found = fields.filter(test)
+    found.forEach((field) => seen.add(field))
+    return found.length > 0
+  }
+  const whole = has((f) => /^REQUEST_(URI(_RAW)?|LINE)$/.test(f))
+  const path = has((f) => /^REQUEST_(FILENAME|BASENAME)$/.test(f))
+  const wholeQuery = has((f) => f === "QUERY_STRING")
+  const query = (event.query ?? "")
+    .split("&")
+    .filter(Boolean)
+    .map((pair) => {
+      const at = pair.indexOf("=")
+      const read = (text: string) => readableUrl(`?${text}`).slice(1)
+      const name = read(at < 0 ? pair : pair.slice(0, at))
+      const matched = has((f) => {
+        const [collection, ...rest] = f.split(".")
+        return (
+          /^ARGS(_GET)?(_NAMES)?$/.test(collection) &&
+          rest.join(".").toLowerCase() === name.toLowerCase()
+        )
+      })
+      return {
+        name,
+        value: at < 0 ? "" : read(pair.slice(at + 1)),
+        matched: matched || whole || wholeQuery,
+      }
+    })
+  const agent = has((f) => f.toLowerCase() === "request_headers.user-agent")
+  return {
+    path: { value: readableUrl(event.path), matched: whole || path },
+    query,
+    userAgent: event.userAgent
+      ? { value: event.userAgent, matched: agent }
+      : undefined,
+    unseen: fields.filter((field) => !seen.has(field)),
+  }
+}
+
+/** The profile a request was caught by. Only Strict has the rules of OWASP. */
+export function matchedProfile(rules: FuguRule[]): string | undefined {
+  if (rules.some(({ name }) => name.startsWith("native_rule:9"))) {
+    return FUGU_PROFILES.strict.label
+  }
+  return rules.some(({ name }) => name.startsWith("crowdsecurity/"))
+    ? FUGU_PROFILES.standard.label
+    : undefined
+}
+
 /** An event for an abuse report or research. */
 export function fuguReport(event: FuguEvent): string {
   return JSON.stringify(
@@ -199,6 +281,9 @@ export function fuguReport(event: FuguEvent): string {
       time: event.at,
       result: describeFuguAction(event.action).label,
       ip: event.clientIp,
+      country: event.country,
+      asn: event.asn,
+      network: event.asOwner,
       method: event.method,
       url: eventUrl(event),
       userAgent: event.userAgent,

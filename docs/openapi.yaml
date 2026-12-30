@@ -9043,6 +9043,7 @@ components:
       required:
         - at
         - stopped
+        - banned
         - passed
       properties:
         at:
@@ -9052,6 +9053,9 @@ components:
         stopped:
           type: integer
           description: Requests that did not reach the service
+        banned:
+          type: integer
+          description: The stopped requests that began a ban
         passed:
           type: integer
           description: Requests that reached the service
@@ -9090,6 +9094,18 @@ components:
           example: blocked
         clientIp:
           type: string
+        country:
+          type: string
+          description: The country of the address as an ISO 3166-1 code, from the local DB-IP Lite database. Missing when unknown.
+          example: ID
+        asn:
+          type: integer
+          description: The number of the network (autonomous system) of the address. Missing when unknown.
+          example: 64500
+        asOwner:
+          type: string
+          description: Who owns that network
+          example: Example Hosting
         method:
           type: string
         host:

@@ -26,6 +26,8 @@ type Config struct {
 	// GeoIPDBPath is a DB-IP Lite Country .mmdb file. Missing is fine: visitor
 	// countries are then unavailable.
 	GeoIPDBPath string
+	// GeoIPASNPath is the DB-IP Lite ASN .mmdb file, for the network of an attacker.
+	GeoIPASNPath string
 }
 
 // getEnv returns the environment variable for key or defaultVal if empty.
@@ -82,6 +84,7 @@ func Load() *Config {
 		NodeName:       getEnvAny([]string{"TAKO_NODE_NAME", "TAKO_NODE_ID"}, "tako-master-01"),
 		GRPCSANs:       os.Getenv("TAKO_GRPC_SANS"),
 		GeoIPDBPath:    getEnv("TAKO_GEOIP_DB", "/app/geoip/country.mmdb"),
+		GeoIPASNPath:   getEnv("TAKO_GEOIP_ASN_DB", "/app/geoip/asn.mmdb"),
 		BootstrapDir:   getEnv("TAKO_BOOTSTRAP_DIR", defaultBootstrapDir(DefaultTraefikDynamicDir)),
 		TrustedProxies: os.Getenv("TAKO_TRUSTED_PROXIES"),
 	}

@@ -95,6 +95,14 @@ func TestServiceFuguAPI(t *testing.T) {
 	if rec := rig.request("GET", "/services/s/fugu/events", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"variables":["ARGS.id"]`) {
 		t.Errorf("events = %d %s", rec.Code, rec.Body)
 	}
+	places := testCountryDB(t)
+	SetCountryDB(places)
+	SetNetworkDB(places)
+	t.Cleanup(func() { SetNetworkDB(nil) })
+	rig.exec("UPDATE fugu_events SET client_ip = '103.10.4.9'")
+	if rec := rig.request("GET", "/fugu/events", ""); !strings.Contains(rec.Body.String(), `"country":"ID","asn":64500,"asOwner":"Example Hosting"`) {
+		t.Errorf("place of the address = %s", rec.Body)
+	}
 	if rec := rig.request("GET", "/services/s/fugu/events?before=1", ""); rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != "[]" {
 		t.Errorf("before the first = %d %s", rec.Code, rec.Body)
 	}
@@ -112,7 +120,7 @@ func TestServiceFuguAPI(t *testing.T) {
 		t.Errorf("grouped = %d %s", rec.Code, rec.Body)
 	}
 	rig.exec(`UPDATE fugu_events SET at = unixepoch('subsec') * 1000`)
-	if rec := rig.request("GET", "/fugu/hours?days=7&service=s", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"stopped":1,"passed":0`) {
+	if rec := rig.request("GET", "/fugu/hours?days=7&service=s", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"stopped":1,"banned":0,"passed":0`) {
 		t.Errorf("hours = %d %s", rec.Code, rec.Body)
 	}
 	for _, query := range []string{"days=0", "days=15", "days=x", "result=x"} {

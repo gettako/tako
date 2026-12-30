@@ -12,6 +12,9 @@ import {
   describeRepeats,
   describeRule,
   fillHours,
+  fuguVerdict,
+  matchedProfile,
+  requestParts,
   formatMemory,
   fuguSettings,
   isExcluded,
@@ -69,6 +72,51 @@ const saved: ServiceFugu = {
   bans: [],
 }
 
+describe("the parts of a request", () => {
+  const caught = (variables: string[]) =>
+    requestParts({
+      path: "/a%20b",
+      query: "id=1%27+OR+1&page=2&flag",
+      userAgent: "sqlmap",
+      rules: [{ name: "native_rule:942100", variables }],
+    } as FuguEvent)
+
+  it("are readable, with what matched marked", () => {
+    const parts = caught(["ARGS.id", "ARGS.content"])
+    expect(parts.path).toEqual({ value: "/a b", matched: false })
+    expect(parts.query).toEqual([
+      { name: "id", value: "1' OR 1", matched: true },
+      { name: "page", value: "2", matched: false },
+      { name: "flag", value: "", matched: false },
+    ])
+    // A field of a body: Fugu names it and keeps nothing of it.
+    expect(parts.unseen).toEqual(["ARGS.content"])
+  })
+
+  it("are all marked when the whole address matched", () => {
+    const parts = caught(["REQUEST_URI", "REQUEST_HEADERS.User-Agent"])
+    expect([parts.path, ...parts.query].every((p) => p.matched)).toBe(true)
+    expect(parts.userAgent?.matched).toBe(true)
+    expect(parts.unseen).toEqual([])
+  })
+})
+
+it("has one verdict, whatever the reason", () => {
+  expect(fuguVerdict("banned")).toBe("banned")
+  expect(fuguVerdict("engine_timeout_blocked")).toBe("blocked")
+  expect(fuguVerdict("would_ban")).toBe("allowed")
+})
+
+it("names the profile that caught a request", () => {
+  const by = (...names: string[]) =>
+    matchedProfile(names.map((name) => ({ name, variables: [] })))
+  expect(by("crowdsecurity/vpatch-env-access")).toBe("Standard")
+  expect(by("crowdsecurity/vpatch-env-access", "native_rule:942100")).toBe(
+    "Strict"
+  )
+  expect(by("protocol error")).toBeUndefined()
+})
+
 describe("an attack", () => {
   it("can be read as it was meant", () => {
     expect(readableUrl("a.test/x+y?id=1%27+OR+%271%27%3D%271")).toBe(
@@ -107,19 +155,20 @@ describe("an attack", () => {
     const now = new Date("2026-12-28T10:30:00Z")
     const hours = fillHours(
       [
-        { at: "2026-12-26T00:00:00Z", stopped: 9, passed: 9 },
-        { at: "2026-12-27T11:00:00Z", stopped: 1, passed: 0 },
-        { at: "2026-12-28T10:00:00Z", stopped: 2, passed: 3 },
+        { at: "2026-12-26T00:00:00Z", stopped: 9, banned: 0, passed: 9 },
+        { at: "2026-12-27T11:00:00Z", stopped: 1, banned: 0, passed: 0 },
+        { at: "2026-12-28T10:00:00Z", stopped: 2, banned: 1, passed: 3 },
       ],
       1,
       now
     )
     expect(hours).toHaveLength(24)
-    expect(hours[0]).toMatchObject({ stopped: 1, passed: 0 })
-    expect(hours[1]).toMatchObject({ stopped: 0, passed: 0 })
+    expect(hours[0]).toMatchObject({ blocked: 1, passed: 0 })
+    expect(hours[1]).toMatchObject({ blocked: 0, passed: 0 })
     expect(hours[23]).toEqual({
       at: new Date("2026-12-28T10:00:00Z"),
-      stopped: 2,
+      blocked: 1,
+      banned: 1,
       passed: 3,
     })
     expect([0, 1, 3, 10, 11, 60, 5000].map(axisTop)).toEqual([

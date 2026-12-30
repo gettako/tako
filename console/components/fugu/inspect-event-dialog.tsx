@@ -5,6 +5,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { BanAddress } from "@/components/fugu/ban-address"
+import { GeoCredit } from "@/components/fugu/geo-credit"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -14,21 +15,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Flag } from "@/components/ui/flag"
 import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useForgetFuguAddress, useFuguRepeats } from "@/hooks/use-fugu"
-import { formatDateTime } from "@/lib/adapters"
+import { countryFlag, countryName, formatDateTime } from "@/lib/adapters"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import {
   describeFuguAction,
   describeRule,
-  eventUrl,
   fuguReport,
-  readableUrl,
+  fuguVerdict,
+  matchedProfile,
+  requestParts,
+  type FuguVerdict,
+  type RequestPart,
 } from "@/lib/fugu"
 import { isAdminRole } from "@/lib/roles"
+import { cn } from "@/lib/utils"
 import type { FuguEvent, FuguEventFilters } from "@/services/fugu.service"
 
 /** All that is known about a caught request, and about each of its repeats. */
@@ -93,8 +99,8 @@ export function InspectEventDialog({
       })
     }
   }
-  const url = eventUrl(event)
-  const readable = readableUrl(url)
+  const parts = requestParts(event)
+  const profile = matchedProfile(event.rules)
 
   const handleCopy = async () => {
     if (!(await copyToClipboard(fuguReport(event)))) return
@@ -105,14 +111,18 @@ export function InspectEventDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MagnifyingGlassIcon className="size-4 shrink-0" />
-            {describeFuguAction(event.action).label}
-          </DialogTitle>
-          <DialogDescription>
-            {event.serviceName}, {formatDateTime(event.at)}
-          </DialogDescription>
+        <DialogHeader className="flex-row items-start justify-between gap-4 pr-8 text-left">
+          <div className="min-w-0 space-y-2">
+            <DialogTitle className="flex items-center gap-2 font-mono text-lg leading-tight sm:text-xl">
+              <MagnifyingGlassIcon className="size-4 shrink-0" />
+              <span className="wrap-anywhere select-all">{event.clientIp}</span>
+            </DialogTitle>
+            <SourcePlace event={event} />
+            <DialogDescription>
+              {event.serviceName}, {formatDateTime(event.at)}
+            </DialogDescription>
+          </div>
+          <VerdictStamp verdict={fuguVerdict(event.action)} />
         </DialogHeader>
 
         {count > 1 && (
@@ -150,16 +160,57 @@ export function InspectEventDialog({
         )}
         <LoadError what="the repeats" query={repeats} />
 
-        <dl className="space-y-4 text-sm">
-          <Item label="Request">
+        <Section title="Request">
+          <Item label="Method">
+            <Code>{event.method}</Code>
+          </Item>
+          <Item label="Host">
+            <Code>{event.host}</Code>
+          </Item>
+          <Item label="Path">
             <Code>
-              {event.method} {url}
+              <Matched part={parts.path} />
             </Code>
           </Item>
-          {readable !== url && (
-            <Item label="Readable">
-              <Code>{readable}</Code>
+          {parts.query.length > 0 && (
+            <Item label="Query">
+              <ul className="max-h-48 space-y-1 overflow-y-auto">
+                {parts.query.map((part, i) => (
+                  <li key={i}>
+                    <Code>
+                      <span className="text-muted-foreground">
+                        {part.name}={" "}
+                      </span>
+                      <Matched part={part} />
+                    </Code>
+                  </li>
+                ))}
+              </ul>
             </Item>
+          )}
+          {parts.userAgent && (
+            <Item label="User agent">
+              <Code>
+                <Matched part={parts.userAgent} />
+              </Code>
+            </Item>
+          )}
+          {parts.unseen.length > 0 && (
+            <Item label="Not recorded">
+              <Code>
+                {parts.unseen.map((field) => (
+                  <span key={field} className="mr-3">
+                    {field}
+                  </span>
+                ))}
+              </Code>
+            </Item>
+          )}
+        </Section>
+
+        <Section title="Decision">
+          {event.action !== "blocked" && (
+            <Item label="Result">{describeFuguAction(event.action).label}</Item>
           )}
           {event.rules.length > 0 && (
             <Item label="Matched">
@@ -181,67 +232,7 @@ export function InspectEventDialog({
               </ul>
             </Item>
           )}
-          <Item label="IP address">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="font-mono text-[13px] wrap-anywhere select-all">
-                {event.clientIp}
-              </span>
-              {onSearch && (
-                <button
-                  type="button"
-                  className="underline underline-offset-4 hover:text-primary max-md:min-h-11"
-                  onClick={() => {
-                    onSearch(event.clientIp)
-                    onClose()
-                  }}
-                >
-                  Show all from this address
-                </button>
-              )}
-              {isAdminRole(currentUser.role) && !banning && (
-                <button
-                  type="button"
-                  className="underline underline-offset-4 hover:text-primary max-md:min-h-11"
-                  onClick={() => setBanning(true)}
-                >
-                  Ban this address
-                </button>
-              )}
-              {isAdminRole(currentUser.role) && (
-                <button
-                  type="button"
-                  className="text-destructive underline underline-offset-4 disabled:opacity-50 max-md:min-h-11"
-                  disabled={forget.isPending}
-                  onClick={() => void handleForget()}
-                >
-                  {forget.isPending
-                    ? "Deleting..."
-                    : "Delete all from this address"}
-                </button>
-              )}
-            </div>
-            {banning && (
-              <BanAddress
-                key={`${event.serviceId} ${event.clientIp}`}
-                serviceId={event.serviceId}
-                serviceName={event.serviceName}
-                address={event.clientIp}
-                onDone={() => setBanning(false)}
-              />
-            )}
-            {forget.error && (
-              <p role="alert" className="mt-2 text-xs text-destructive">
-                {failureMessage("delete the requests", forget.error)}
-              </p>
-            )}
-          </Item>
-          {event.userAgent && (
-            <Item label="Browser or tool">
-              <span className="font-mono text-[13px] wrap-anywhere">
-                {event.userAgent}
-              </span>
-            </Item>
-          )}
+          {profile && <Item label="Profile">{profile}</Item>}
           {event.engineMs !== undefined && (
             <Item label="Check took">
               {event.engineMs < 1 ? "< 1 ms" : `${event.engineMs} ms`}
@@ -252,9 +243,66 @@ export function InspectEventDialog({
               {event.id}
             </span>
           </Item>
-        </dl>
+        </Section>
 
-        <DialogFooter>
+        <div className="text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {onSearch && (
+              <button
+                type="button"
+                className="underline underline-offset-4 hover:text-primary max-md:min-h-11"
+                onClick={() => {
+                  onSearch(event.clientIp)
+                  onClose()
+                }}
+              >
+                Show all from this address
+              </button>
+            )}
+            {isAdminRole(currentUser.role) && !banning && (
+              <button
+                type="button"
+                className="underline underline-offset-4 hover:text-primary max-md:min-h-11"
+                onClick={() => setBanning(true)}
+              >
+                Ban this address
+              </button>
+            )}
+            {isAdminRole(currentUser.role) && (
+              <button
+                type="button"
+                className="text-destructive underline underline-offset-4 disabled:opacity-50 max-md:min-h-11"
+                disabled={forget.isPending}
+                onClick={() => void handleForget()}
+              >
+                {forget.isPending
+                  ? "Deleting..."
+                  : "Delete all from this address"}
+              </button>
+            )}
+          </div>
+          {banning && (
+            <BanAddress
+              key={`${event.serviceId} ${event.clientIp}`}
+              serviceId={event.serviceId}
+              serviceName={event.serviceName}
+              address={event.clientIp}
+              onDone={() => setBanning(false)}
+            />
+          )}
+          {forget.error && (
+            <p role="alert" className="mt-2 text-xs text-destructive">
+              {failureMessage("delete the requests", forget.error)}
+            </p>
+          )}
+        </div>
+
+        <DialogFooter className="sm:items-center">
+          {(event.country || event.asn) && (
+            <span className="max-sm:text-center sm:mr-auto">
+              <GeoCredit />
+            </span>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -278,6 +326,65 @@ export function InspectEventDialog({
   )
 }
 
+/** The country and the network of an address, as far as the server knows them. */
+function SourcePlace({ event }: { event: FuguEvent }) {
+  if (!event.country && !event.asn) return null
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-sm text-foreground">
+      {event.country && (
+        <>
+          <Flag
+            src={countryFlag(event.country)}
+            alt=""
+            width={18}
+            height={12}
+          />
+          <span>{countryName(event.country)}</span>
+        </>
+      )}
+      {event.asn && (
+        <span className="wrap-anywhere text-muted-foreground">
+          AS{event.asn} {event.asOwner}
+        </span>
+      )}
+    </p>
+  )
+}
+
+const STAMP: Record<FuguVerdict, string> = {
+  banned: "border-destructive text-destructive",
+  blocked: "border-[var(--tk-warn-fill)] text-[var(--tk-warn)]",
+  allowed: "border-muted-foreground text-muted-foreground",
+}
+
+function VerdictStamp({ verdict }: { verdict: FuguVerdict }) {
+  return (
+    <p
+      className={cn(
+        "mt-1 shrink-0 -rotate-6 border-2 px-2 py-0.5 text-sm font-bold tracking-wider uppercase select-none sm:px-3 sm:text-base",
+        STAMP[verdict]
+      )}
+    >
+      {verdict}
+    </p>
+  )
+}
+
+function Section({
+  title,
+  children,
+}: {
+  title: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className="space-y-3 border-t border-border pt-4 text-sm">
+      <h3 className="font-medium text-foreground">{title}</h3>
+      <dl className="space-y-3 sm:space-y-2">{children}</dl>
+    </section>
+  )
+}
+
 function Item({
   label,
   children,
@@ -286,17 +393,28 @@ function Item({
   children: React.ReactNode
 }) {
   return (
-    <div className="space-y-1">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-foreground">{children}</dd>
+    <div className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+      <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-foreground">{children}</dd>
     </div>
   )
 }
 
 function Code({ children }: { children: React.ReactNode }) {
   return (
-    <p className="max-h-48 overflow-y-auto border border-border bg-muted/50 p-3 font-mono text-[13px] wrap-anywhere whitespace-pre-wrap select-text">
+    <p className="font-mono text-[13px] leading-5 wrap-anywhere whitespace-pre-wrap select-text">
       {children}
     </p>
+  )
+}
+
+/** What a rule matched in stands out. */
+function Matched({ part }: { part: RequestPart }) {
+  return part.matched ? (
+    <mark className="bg-destructive/15 box-decoration-clone px-0.5 text-foreground underline decoration-destructive underline-offset-4">
+      {part.value || part.name}
+    </mark>
+  ) : (
+    <span>{part.value}</span>
   )
 }

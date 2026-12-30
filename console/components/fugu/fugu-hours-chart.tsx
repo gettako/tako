@@ -4,20 +4,24 @@ import * as React from "react"
 
 import { Segmented } from "@/components/ui/segmented"
 import { formatDateTime } from "@/lib/adapters"
-import { axisTop, fillHours } from "@/lib/fugu"
+import { axisTop, fillHours, VERDICT_FILL } from "@/lib/fugu"
 import { cn } from "@/lib/utils"
 import type { FuguHour } from "@/services/fugu.service"
 
 export type FuguPeriod = "1" | "7"
 
-const PASSED = "bg-[var(--tk-warn-fill)]"
+const SERIES = [
+  { key: "passed", label: "Passed", fill: VERDICT_FILL.allowed },
+  { key: "blocked", label: "Blocked", fill: VERDICT_FILL.blocked },
+  { key: "banned", label: "Banned", fill: VERDICT_FILL.banned },
+] as const
 
 const PERIODS: { id: FuguPeriod; label: string }[] = [
   { id: "1", label: "24 hours" },
   { id: "7", label: "7 days" },
 ]
 
-/** Caught requests in each hour, split by whether they reached the service. */
+/** Caught requests in each hour, split by what happened to them. */
 export function FuguHoursChart({
   hours,
   until,
@@ -32,9 +36,11 @@ export function FuguHoursChart({
 }) {
   const [hovered, setHovered] = React.useState<number | null>(null)
   const bars = fillHours(hours, Number(period), new Date(until))
-  const top = axisTop(Math.max(...bars.map((h) => h.stopped + h.passed)))
+  const top = axisTop(
+    Math.max(...bars.map((h) => h.blocked + h.banned + h.passed))
+  )
   const shown = hovered === null ? undefined : bars[hovered]
-  const total = (key: "stopped" | "passed") =>
+  const total = (key: (typeof SERIES)[number]["key"]) =>
     shown ? shown[key] : bars.reduce((sum, hour) => sum + hour[key], 0)
   const labels = period === "1" ? 4 : 7
 
@@ -51,12 +57,11 @@ export function FuguHoursChart({
               : "Caught requests per hour"}
           </h2>
           <p className="flex gap-4 text-xs text-muted-foreground tabular-nums">
-            <Key className="bg-destructive" label="Stopped">
-              {total("stopped")}
-            </Key>
-            <Key className={PASSED} label="Passed">
-              {total("passed")}
-            </Key>
+            {SERIES.toReversed().map(({ key, label, fill }) => (
+              <Key key={key} className={fill} label={label}>
+                {total(key)}
+              </Key>
+            ))}
           </p>
         </div>
         <Segmented
@@ -90,12 +95,9 @@ export function FuguHoursChart({
                   hovered === i && "bg-muted"
                 )}
               >
-                <Bar value={hour.passed} top={top} className={PASSED} />
-                <Bar
-                  value={hour.stopped}
-                  top={top}
-                  className="bg-destructive"
-                />
+                {SERIES.map(({ key, fill }) => (
+                  <Bar key={key} value={hour[key]} top={top} className={fill} />
+                ))}
               </div>
             ))}
           </div>
@@ -123,7 +125,8 @@ export function FuguHoursChart({
           <thead>
             <tr>
               <th>Hour</th>
-              <th>Stopped</th>
+              <th>Banned</th>
+              <th>Blocked</th>
               <th>Passed</th>
             </tr>
           </thead>
@@ -131,7 +134,8 @@ export function FuguHoursChart({
             {hours.map((hour) => (
               <tr key={hour.at}>
                 <td>{formatDateTime(hour.at)}</td>
-                <td>{hour.stopped}</td>
+                <td>{hour.banned}</td>
+                <td>{hour.stopped - hour.banned}</td>
                 <td>{hour.passed}</td>
               </tr>
             ))}

@@ -478,6 +478,7 @@ export function fuguHours(days: number): FuguHour[] {
     return {
       at: new Date(hour - (days * 24 - 1 - i) * HOUR).toISOString(),
       stopped: Math.round(random() * 7 + busy * random()),
+      banned: i % 11 === 4 ? 1 : 0,
       passed: Math.round(random() * 2.2),
     }
   })
@@ -501,6 +502,7 @@ const caught = (
   at: ago(minutes * MINUTE),
   action,
   clientIp: VISITORS[visitor][0],
+  country: VISITORS[visitor][1],
   method,
   host,
   path,

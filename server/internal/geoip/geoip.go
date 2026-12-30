@@ -1,5 +1,5 @@
-// Package geoip looks up the country of an IP address in a local MaxMind DB
-// file (DB-IP Lite Country). The lookup is offline: no address leaves the
+// Package geoip looks up the country and the network of an IP address in local
+// MaxMind DB files (DB-IP Lite Country and ASN). The lookup is offline: no address leaves the
 // process, and nothing is cached or stored.
 package geoip
 
@@ -37,29 +37,43 @@ func (r *Reader) Close() error {
 	return r.db.Close()
 }
 
+// Network returns the number and the owner of the autonomous system that ip is
+// in, or zero values as Country does. It needs the ASN database.
+func (r *Reader) Network(ip string) (number int, owner string) {
+	var rec struct {
+		Number int    `maxminddb:"autonomous_system_number"`
+		Owner  string `maxminddb:"autonomous_system_organization"`
+	}
+	if !r.lookup(ip, &rec) {
+		return 0, ""
+	}
+	return rec.Number, rec.Owner
+}
+
 // Country returns the upper case country code for ip, or "" when the address
 // is invalid, private, or not in the database. Safe on a nil Reader.
 func (r *Reader) Country(ip string) string {
-	if r == nil || r.db == nil {
-		return ""
-	}
-	addr, err := parseClientIP(ip)
-	if err != nil || !isPublic(addr) {
-		return ""
-	}
-	res := r.db.Lookup(addr)
-	if !res.Found() {
-		return ""
-	}
 	var rec struct {
 		Country struct {
 			ISOCode string `maxminddb:"iso_code"`
 		} `maxminddb:"country"`
 	}
-	if err := res.Decode(&rec); err != nil {
+	if !r.lookup(ip, &rec) {
 		return ""
 	}
 	return strings.ToUpper(rec.Country.ISOCode)
+}
+
+func (r *Reader) lookup(ip string, into any) bool {
+	if r == nil || r.db == nil {
+		return false
+	}
+	addr, err := parseClientIP(ip)
+	if err != nil || !isPublic(addr) {
+		return false
+	}
+	res := r.db.Lookup(addr)
+	return res.Found() && res.Decode(into) == nil
 }
 
 func parseClientIP(s string) (netip.Addr, error) {
