@@ -164,9 +164,9 @@ export function RuleDialog({
                         : "border-border text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <input
+                    <Checkbox
                       type="radio"
-                      className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+                      className="absolute inset-0 size-full opacity-0"
                       name={`${id}-action`}
                       checked={chosen}
                       onChange={() => setAction(value)}
