@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
+import { FuguCountries } from "@/components/fugu/fugu-countries"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import {
   FuguHoursChart,
@@ -20,7 +21,7 @@ import { FilterBar } from "@/components/ui/filter-bar"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
-import { useFuguEvents, useFuguHours } from "@/hooks/use-fugu"
+import { useFuguCountries, useFuguEvents, useFuguHours } from "@/hooks/use-fugu"
 import { isAdminRole } from "@/lib/roles"
 import type { FuguResult } from "@/services/fugu.service"
 
@@ -45,15 +46,19 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
     return () => clearTimeout(timer)
   }, [typed])
 
-  const filters = {
+  const [country, setCountry] = React.useState<string>()
+  const anywhere = {
     service: service === "all" ? undefined : service,
     result: result === "all" ? undefined : result,
     search: search || undefined,
   }
+  const filters = { ...anywhere, country }
   const isFiltered = Object.values(filters).some(Boolean)
   const query = useFuguEvents(filters)
   const [period, setPeriod] = React.useState<FuguPeriod>("1")
   const hours = useFuguHours(filters, Number(period))
+  // All countries stay in view when one is chosen.
+  const countries = useFuguCountries(anywhere, Number(period))
   const events = query.data?.pages.flat() ?? []
 
   const projectNames = new Map(projects.map((p) => [p.id, p.name]))
@@ -73,6 +78,7 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
     setResult("all")
     setTyped("")
     setSearch("")
+    setCountry(undefined)
   }
 
   return (
@@ -88,6 +94,7 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
           onClick: () => {
             void query.refetch()
             void hours.refetch()
+            void countries.refetch()
           },
           disabled: query.isFetching,
         }}
@@ -133,14 +140,27 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
 
       <LoadError what="the requests" query={query} />
       <LoadError what="the chart" query={hours} />
+      <LoadError what="the countries" query={countries} />
 
       {hours.data && events.length > 0 && (
-        <FuguHoursChart
-          hours={hours.data}
-          until={hours.dataUpdatedAt}
-          period={period}
-          onPeriod={setPeriod}
-        />
+        <div className="flex flex-col gap-6 lg:flex-row">
+          <div className="min-w-0 flex-1 [&>section]:h-full">
+            <FuguHoursChart
+              hours={hours.data}
+              until={hours.dataUpdatedAt}
+              period={period}
+              onPeriod={setPeriod}
+            />
+          </div>
+          {countries.data && countries.data.length > 0 && (
+            <FuguCountries
+              countries={countries.data}
+              selected={country}
+              onSelect={setCountry}
+              className="lg:w-80"
+            />
+          )}
+        </div>
       )}
 
       {query.isPending ? (

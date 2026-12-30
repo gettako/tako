@@ -41,6 +41,9 @@ async function openFugu(page: Page) {
       },
     })
   )
+  await page.route("**/api/v1/fugu/countries*", (route) =>
+    route.fulfill({ json: [] })
+  )
   await page.route("**/api/v1/fugu/hours*", (route) =>
     route.fulfill({ json: [] })
   )

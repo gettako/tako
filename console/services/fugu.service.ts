@@ -122,6 +122,14 @@ export interface FuguHour {
   passed: number
 }
 
+/** The events from the addresses of a country. */
+export interface FuguCountry {
+  /** ISO 3166-1 code. */
+  country: string
+  events: number
+  addresses: number
+}
+
 export type FuguResult = "blocked" | "banned" | "passed"
 
 export interface FuguEventFilters {
@@ -130,6 +138,8 @@ export interface FuguEventFilters {
   result?: FuguResult
   /** Part of an address, a host with its path and query, a user agent or a rule. */
   search?: string
+  /** The code of the country of the address. */
+  country?: string
   /** Only the newest event of each group. */
   grouped?: boolean
   /** Only the events of this group. */
@@ -202,6 +212,10 @@ export const getFuguEvents = (filters: FuguEventFilters, before?: number) =>
 /** Oldest first. An hour without events is left out. */
 export const getFuguHours = (filters: FuguEventFilters, days: number) =>
   apiGet<FuguHour[]>(`/fugu/hours?${toParams({ ...filters, days })}`)
+
+/** The top five, most events first. */
+export const getFuguCountries = (filters: FuguEventFilters, days: number) =>
+  apiGet<FuguCountry[]>(`/fugu/countries?${toParams({ ...filters, days })}`)
 
 function toParams(values: object): URLSearchParams {
   const params = new URLSearchParams()

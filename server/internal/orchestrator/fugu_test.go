@@ -878,6 +878,39 @@ func TestFuguGroups(t *testing.T) {
 	if hours, _ = r.orch.FuguHours(ctx, FuguFilter{}, start.Add(time.Hour)); len(hours) != 1 {
 		t.Errorf("since later = %+v", hours)
 	}
+
+	countries := func(f FuguFilter, since time.Time) string {
+		t.Helper()
+		list, err := r.orch.FuguCountries(ctx, f, since, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(list)
+	}
+	if got := countries(FuguFilter{}, start); got != "[]" {
+		t.Errorf("without a database = %s", got)
+	}
+	r.orch.SetCountryResolver(func(ip string) string {
+		return map[string]string{v: "ID", "192.0.2.2": "SG", "192.0.2.3": "SG", "192.0.2.4": "NL"}[ip]
+	})
+	hit(78*time.Minute, "blocked", "192.0.2.3", "/f", "native_rule:942100")
+	hit(79*time.Minute, "blocked", "192.0.2.4", "/f", "native_rule:942100")
+	hit(80*time.Minute, "blocked", "10.0.0.1", "/f", "native_rule:942100") // in no country
+	if got := countries(FuguFilter{}, start); got != "[{ID 7 1} {SG 2 2}]" {
+		t.Errorf("the top two = %s", got)
+	}
+	if got := countries(FuguFilter{}, start.Add(78*time.Minute)); got != "[{NL 1 1} {SG 1 1}]" {
+		t.Errorf("the top two since later = %s", got)
+	}
+	if got := show(FuguFilter{Country: "SG"}, 50); got != "9 4" {
+		t.Errorf("from Singapore = %q", got)
+	}
+	if got := show(FuguFilter{Country: "FR"}, 50); got != "" {
+		t.Errorf("from France = %q", got)
+	}
+	if hours, _ = r.orch.FuguHours(ctx, FuguFilter{Country: "SG"}, start); len(hours) != 2 || hours[0].Stopped != 1 || hours[1].Stopped != 1 {
+		t.Errorf("the hours of Singapore = %+v", hours)
+	}
 }
 
 func TestFuguSettingsAreChecked(t *testing.T) {

@@ -57,6 +57,14 @@ test("a caught request can be inspected, with its repeats", async ({
       json: [{ at: hourNow(), stopped: 60, banned: 1, passed: 2 }],
     })
   )
+  await page.route("**/api/v1/fugu/countries*", (route) =>
+    route.fulfill({
+      json: [
+        { country: "ID", events: 60, addresses: 1 },
+        { country: "SG", events: 2, addresses: 2 },
+      ],
+    })
+  )
   // 60 repeats, on two pages.
   await page.route("**/api/v1/fugu/events*", (route) => {
     const params = new URL(route.request().url()).searchParams
@@ -103,6 +111,16 @@ test("a caught request can be inspected, with its repeats", async ({
   await expect(
     page.getByRole("region", { name: "Caught requests per hour" })
   ).toContainText("Banned1Blocked59Passed2")
+
+  // A country is a filter, and choosing it again takes it away.
+  const singapore = page.getByRole("button", {
+    name: "Singapore 2 events, 2 IPs",
+  })
+  await singapore.click()
+  await expect(singapore).toHaveAttribute("aria-pressed", "true")
+  await expect.poll(() => asked.at(-1)?.get("country")).toBe("SG")
+  await singapore.click()
+  await expect(singapore).toHaveAttribute("aria-pressed", "false")
 
   await page.getByRole("button", { name: "Inspect" }).click()
 
