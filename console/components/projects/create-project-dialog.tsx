@@ -149,7 +149,7 @@ export function CreateProjectDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderPlusIcon className="size-4 shrink-0 text-primary" />
-            <span>Create Project</span>
+            <span>Create project</span>
           </DialogTitle>
           <DialogDescription>
             Group related services under one project. Each service picks its own
@@ -260,10 +260,10 @@ export function CreateProjectDialog({
           <Button
             type="submit"
             form="create-project-form"
-            size="sm"
+
             disabled={createProjectMutation.isPending}
           >
-            {createProjectMutation.isPending ? "Creating..." : "Create Project"}
+            {createProjectMutation.isPending ? "Creating..." : "Create project"}
           </Button>
         </DialogFooter>
       </DialogContent>

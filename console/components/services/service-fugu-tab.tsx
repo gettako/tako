@@ -2,9 +2,9 @@
 
 import * as React from "react"
 import {
-  ArrowClockwiseIcon,
   CircleNotchIcon,
   ShieldCheckIcon,
+  FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
@@ -217,10 +217,11 @@ function SettingsPanel({
             <Button
               type="submit"
               variant="outline"
-              size="sm"
+
               disabled={!dirty || locked}
               className="max-sm:min-h-11 max-sm:w-full"
             >
+              <FloppyDiskIcon />
               {save.isPending ? "Saving..." : "Save"}
             </Button>
           )

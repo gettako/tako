@@ -143,7 +143,7 @@ export function RestoreBackupDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               className="max-sm:min-h-11"
               onClick={onClose}
             >
@@ -152,7 +152,7 @@ export function RestoreBackupDialog({
             <Button
               type="submit"
               variant={same ? "destructive" : "default"}
-              size="sm"
+
               className="max-sm:min-h-11"
               disabled={
                 !target ||

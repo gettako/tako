@@ -41,8 +41,8 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >
-      <SunIcon className="size-4 scale-100 rotate-0 transition-all duration-240 dark:scale-0 dark:-rotate-90" />
-      <MoonIcon className="absolute size-4 scale-0 rotate-90 transition-all duration-240 dark:scale-100 dark:rotate-0" />
+      <SunIcon className="scale-100 rotate-0 transition-all duration-240 dark:scale-0 dark:-rotate-90" />
+      <MoonIcon className="absolute scale-0 rotate-90 transition-all duration-240 dark:scale-100 dark:rotate-0" />
       <span className="sr-only">Toggle theme</span>
     </Button>
   )

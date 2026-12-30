@@ -7,6 +7,7 @@ import {
   PauseIcon,
   PlayIcon,
   PulseIcon,
+  PlusIcon,
 } from "@phosphor-icons/react"
 
 import { Meter } from "@/components/nodes/node-load"
@@ -62,7 +63,8 @@ export function ClusterMonitorView() {
           icon={PulseIcon}
           title="No Connected Nodes"
           description="No node has connected to the master yet."
-          actionLabel="Connect Node"
+          actionLabel="Connect node"
+          actionIcon={PlusIcon}
           onAction={() => window.location.assign("/nodes")}
         />
       </div>

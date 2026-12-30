@@ -38,7 +38,7 @@ export function ProfileActivityTab() {
           <Link href="/audit-logs">
             <Button type="button" variant="outline" size="sm">
               <span>View All Audit Logs</span>
-              <ArrowUpRightIcon className="size-3.5" />
+              <ArrowUpRightIcon />
             </Button>
           </Link>
         </div>

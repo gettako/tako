@@ -16,7 +16,7 @@ interface ProjectCardProps {
 
 export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
   return (
-    <div className="tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-colors hover:border-primary/50">
+    <div className="tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-colors hover:border-line-strong">
       <div className="min-w-0">
         {/* Header */}
         <div className="flex items-start justify-between gap-2.5">

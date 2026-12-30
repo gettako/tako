@@ -1,5 +1,6 @@
 "use client"
 
+import { FloppyDiskIcon } from "@phosphor-icons/react"
 import * as React from "react"
 
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
@@ -73,10 +74,11 @@ export function RateLimitPanel({
             <Button
               type="submit"
               variant="outline"
-              size="sm"
+
               disabled={!dirty || locked}
               className="max-sm:min-h-11 max-sm:w-full"
             >
+              <FloppyDiskIcon />
               {save.isPending ? "Saving..." : "Save"}
             </Button>
           )

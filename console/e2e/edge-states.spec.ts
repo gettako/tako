@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test"
 import { mockApi } from "./fixtures/mock-api"
 
 test.describe("Edge states, validation, and HTTP error responses", () => {
-  test("shows empty state on Projects when none exist and validates Create Project form", async ({
+  test("shows empty state on Projects when none exist and validates Create project form", async ({
     page,
   }) => {
     await mockApi(page, { authenticated: true })
@@ -28,11 +28,11 @@ test.describe("Edge states, validation, and HTTP error responses", () => {
     await page.goto("/projects")
     await expect(page.getByText("No Projects Configured")).toBeVisible()
 
-    // Open Create Project modal and submit empty -> client validation blocks POST
+    // Open Create project modal and submit empty -> client validation blocks POST
     await page.getByRole("button", { name: "Create First Project" }).click()
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Create Project" })
+      .getByRole("button", { name: "Create project" })
       .click()
     expect(postCalls).toBe(0)
   })

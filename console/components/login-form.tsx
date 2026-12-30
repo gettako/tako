@@ -206,7 +206,7 @@ export function LoginForm({
                 >
                   {isSubmitting ? (
                     <>
-                      <CircleNotchIcon className="mr-2 size-4 animate-spin" />
+                      <CircleNotchIcon className="mr-2 animate-spin" />
                       Verifying...
                     </>
                   ) : (
@@ -313,7 +313,7 @@ export function LoginForm({
                 >
                   {isSubmitting ? (
                     <>
-                      <CircleNotchIcon className="mr-2 size-4 animate-spin" />
+                      <CircleNotchIcon className="mr-2 animate-spin" />
                       Signing in...
                     </>
                   ) : (
@@ -334,9 +334,9 @@ export function LoginForm({
                   className="w-full"
                 >
                   {isPasskeyLoading ? (
-                    <CircleNotchIcon className="mr-2 size-4 animate-spin" />
+                    <CircleNotchIcon className="mr-2 animate-spin" />
                   ) : (
-                    <FingerprintIcon className="mr-2 size-4" />
+                    <FingerprintIcon className="mr-2" />
                   )}
                   Sign in with Passkey
                 </Button>
@@ -388,12 +388,12 @@ export function LoginForm({
               >
                 {isCopied ? (
                   <>
-                    <CheckIcon className="size-3.5 text-primary" />
+                    <CheckIcon className="text-primary" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <CopyIcon className="size-3.5" />
+                    <CopyIcon />
                     <span>Copy</span>
                   </>
                 )}

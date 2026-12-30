@@ -10,6 +10,7 @@ import {
   PencilSimpleIcon,
   StackIcon,
   TrashIcon,
+  PlusIcon,
 } from "@phosphor-icons/react"
 
 import { DeleteServiceDialog } from "@/components/services/delete-service-dialog"
@@ -219,6 +220,7 @@ export function ProjectServicesView({ projectId }: ProjectServicesViewProps) {
           title="No Services in this Project"
           description="Deploy a Dockerfile, a container image or a Compose file."
           actionLabel="Create Service"
+          actionIcon={PlusIcon}
           onAction={() => setCreateServiceOpen(true)}
         />
       ) : filteredServices.length === 0 ? (

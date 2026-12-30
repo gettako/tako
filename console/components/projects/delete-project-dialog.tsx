@@ -104,7 +104,7 @@ export function DeleteProjectDialog({
                 className={buttonVariants({ size: "sm" })}
               >
                 <span>View Services</span>
-                <ArrowRightIcon className="size-3" />
+                <ArrowRightIcon />
               </Link>
             </DialogFooter>
           </>
@@ -178,7 +178,7 @@ export function DeleteProjectDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+
                 disabled={isDeleting}
                 onClick={() => handleOpenChange(false)}
               >
@@ -187,7 +187,7 @@ export function DeleteProjectDialog({
               <Button
                 type="button"
                 variant="destructive"
-                size="sm"
+
                 disabled={!isConfirmed || isDeleting}
                 onClick={async () => {
                   if (!isConfirmed) return

@@ -10,6 +10,7 @@ import {
   PlusIcon,
   ShieldWarningIcon,
   TrashIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react"
 
 import {
@@ -237,7 +238,7 @@ export function GitPanel() {
       {/* GitHub App setup feedback alerts */}
       {isProcessingCode && (
         <div className="flex items-center gap-2 border-t border-border pt-3 text-xs text-primary">
-          <ArrowsClockwiseIcon className="size-4 shrink-0 animate-spin" />
+          <CircleNotchIcon className="size-4 shrink-0 animate-spin" />
           <span>Finishing the GitHub App setup...</span>
         </div>
       )}
@@ -305,7 +306,7 @@ export function GitPanel() {
                 }
               >
                 <ArrowsClockwiseIcon
-                  className={cn("size-3.5", isSyncing && "animate-spin")}
+                  className={cn(isSyncing && "animate-spin")}
                 />
                 <span>
                   {isSyncing
@@ -327,7 +328,7 @@ export function GitPanel() {
                       size: "sm",
                     })}
                   >
-                    <PlusIcon className="size-3.5" />
+                    <PlusIcon />
                     Add account
                   </a>
                   <DropdownMenu>
@@ -371,7 +372,7 @@ export function GitPanel() {
                   size="sm"
                   onClick={() => setConnectModalOpen(true)}
                 >
-                  <PlusIcon className="size-3.5" />
+                  <PlusIcon />
                   <span>Connect Provider</span>
                 </Button>
               )}
@@ -402,7 +403,7 @@ export function GitPanel() {
                     )}
                   >
                     Configure
-                    <ArrowSquareOutIcon className="size-3" />
+                    <ArrowSquareOutIcon />
                   </a>
                 ) : (
                   <span className="text-xs text-amber-600">Disconnected</span>
@@ -440,7 +441,7 @@ export function GitPanel() {
                   buttonVariants({ variant: "outline", size: "sm" })
                 )}
               >
-                <ArrowSquareOutIcon className="size-3" />
+                <ArrowSquareOutIcon />
                 <span>Open app settings</span>
               </a>
               <Button
@@ -477,7 +478,7 @@ export function GitPanel() {
               className="shrink-0"
             >
               <span>Install on GitHub</span>
-              <ArrowSquareOutIcon className="size-3.5" />
+              <ArrowSquareOutIcon />
             </Button>
           )}
         </div>
@@ -521,7 +522,7 @@ export function GitPanel() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               onClick={closeDisconnect}
               disabled={isDisconnecting}
             >
@@ -530,11 +531,10 @@ export function GitPanel() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               onClick={handleDisconnect}
               disabled={isDisconnecting}
             >
-              <TrashIcon className="size-3.5" />
               <span>{isDisconnecting ? "Disconnecting..." : "Disconnect"}</span>
             </Button>
           </DialogFooter>

@@ -66,7 +66,6 @@ function ActionButton({
   const button = (
     <Button
       type="button"
-
       variant={action.variant ?? "outline"}
       onClick={action.onClick}
       disabled={action.disabled}
@@ -77,7 +76,7 @@ function ActionButton({
         action.href ? "w-full" : className
       )}
     >
-      {Icon && <Icon className={cn("size-3.5", action.iconClassName)} />}
+      {Icon && <Icon className={action.iconClassName} />}
       <span>{action.label}</span>
     </Button>
   )
@@ -108,7 +107,7 @@ export function ActionsMenu({
             className={cn("shrink-0", className)}
             aria-label="More actions"
           >
-            <DotsThreeIcon weight="bold" className="size-4" />
+            <DotsThreeIcon weight="bold" />
           </Button>
         }
       />
@@ -128,9 +127,7 @@ export function ActionsMenu({
                     "text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive"
                 )}
               >
-                {Icon && (
-                  <Icon className={cn("size-3.5", action.iconClassName)} />
-                )}
+                {Icon && <Icon className={action.iconClassName} />}
                 <span>{action.label}</span>
               </DropdownMenuItem>
             </Fragment>

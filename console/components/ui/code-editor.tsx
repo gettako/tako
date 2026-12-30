@@ -159,12 +159,12 @@ export function CodeEditor({
             >
               {copied ? (
                 <>
-                  <CheckIcon className="size-3.5 text-emerald-500" />
+                  <CheckIcon className="text-emerald-500" />
                   <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <CopyIcon className="size-3.5 text-muted-foreground" />
+                  <CopyIcon className="text-muted-foreground" />
                   <span>Copy</span>
                 </>
               )}
@@ -187,12 +187,12 @@ export function CodeEditor({
             <Button type="button" size="sm" onClick={onSave}>
               {isSaved ? (
                 <>
-                  <CheckIcon className="size-3.5 text-emerald-500" />
+                  <CheckIcon className="text-emerald-500" />
                   <span>Saved</span>
                 </>
               ) : (
                 <>
-                  <FloppyDiskIcon className="size-3.5" />
+                  <FloppyDiskIcon />
                   <span>Save</span>
                 </>
               )}

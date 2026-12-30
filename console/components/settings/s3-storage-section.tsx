@@ -163,7 +163,7 @@ export function S3StorageSection({
               type="button"
               onClick={handleOpenAdd}
             >
-              <PlusIcon className="size-3.5" />
+              <PlusIcon />
               <span>Add S3 Bucket</span>
             </Button>
           }
@@ -233,6 +233,7 @@ export function S3StorageSection({
           title="No S3 Storage Buckets Configured"
           description="Add an S3-compatible bucket to store cluster snapshots and volume backups in it."
           actionLabel="Add First S3 Bucket"
+          actionIcon={PlusIcon}
           onAction={handleOpenAdd}
         />
       ) : (
@@ -425,12 +426,12 @@ export function S3StorageSection({
                       >
                         {currentTest === "testing" ? (
                           <>
-                            <CircleNotchIcon className="size-3.5 animate-spin" />
+                            <CircleNotchIcon className="animate-spin" />
                             <span>Testing...</span>
                           </>
                         ) : (
                           <>
-                            <CheckCircleIcon className="size-3.5" />
+                            <CheckCircleIcon />
                             <span>Test Connection</span>
                           </>
                         )}
@@ -457,7 +458,7 @@ export function S3StorageSection({
                         size="sm"
                         onClick={() => handleOpenEdit(b)}
                       >
-                        <PencilSimpleIcon className="size-3.5" />
+                        <PencilSimpleIcon />
                         <span>Edit</span>
                       </Button>
 
@@ -469,7 +470,7 @@ export function S3StorageSection({
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         title="Remove bucket"
                       >
-                        <TrashIcon className="size-3.5" />
+                        <TrashIcon />
                         <span className="hidden sm:inline">Delete</span>
                       </Button>
                     </div>
@@ -536,7 +537,7 @@ export function S3StorageSection({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               onClick={() => openDelete(null)}
             >
               Cancel
@@ -544,11 +545,10 @@ export function S3StorageSection({
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={isSaving}
               onClick={handleConfirmDelete}
             >
-              <TrashIcon className="size-3.5" />
               <span>Remove Bucket</span>
             </Button>
           </DialogFooter>

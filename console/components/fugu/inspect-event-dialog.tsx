@@ -341,7 +341,7 @@ export function InspectEventDialog({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+
             className="max-sm:min-h-11"
             onClick={onClose}
           >
@@ -349,7 +349,7 @@ export function InspectEventDialog({
           </Button>
           <Button
             type="button"
-            size="sm"
+
             className="max-sm:min-h-11"
             onClick={() => void handleCopy()}
           >

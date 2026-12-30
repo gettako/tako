@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, CopyIcon, FileTextIcon } from "@phosphor-icons/react"
+import { FileTextIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -71,18 +71,13 @@ export function NodeReportDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            size="sm"
+
             disabled={isFetching}
             onClick={() => void refetch()}
           >
             Check again
           </Button>
-          <Button
-            size="sm"
-            disabled={isFetching || !report}
-            onClick={() => void copy()}
-          >
-            {copied ? <CheckIcon /> : <CopyIcon />}
+          <Button disabled={isFetching || !report} onClick={() => void copy()}>
             {copied ? "Copied" : "Copy report"}
           </Button>
         </DialogFooter>

@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   ListChecksIcon,
   UserCheckIcon,
+  FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
@@ -178,7 +179,7 @@ export function TakoProPanel() {
               <>
                 <Button
                   type="button"
-                  size="sm"
+
                   className={BUTTON}
                   onClick={() => setDialog("trial")}
                 >
@@ -186,7 +187,7 @@ export function TakoProPanel() {
                 </Button>
                 <Button
                   type="button"
-                  size="sm"
+
                   variant="outline"
                   className={BUTTON}
                   onClick={openLicence}
@@ -380,10 +381,11 @@ function Settings({ status }: { status: TakoProStatus }) {
           )}
           <Button
             type="submit"
-            size="sm"
+
             className="max-sm:min-h-11 max-sm:w-full"
             disabled={!changed || save.isPending}
           >
+            <FloppyDiskIcon />
             {save.isPending ? "Saving..." : "Save"}
           </Button>
         </div>

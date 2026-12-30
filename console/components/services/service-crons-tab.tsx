@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import {
-  ArrowClockwiseIcon,
   CheckCircleIcon,
   ClockIcon,
   PauseIcon,
@@ -12,6 +11,8 @@ import {
   TerminalIcon,
   TrashIcon,
   XCircleIcon,
+  CircleNotchIcon,
+  ArrowsClockwiseIcon,
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
@@ -178,14 +179,14 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             onClick={handleRefresh}
             disabled={isRefreshing || isLoading}
           >
-            <ArrowClockwiseIcon
-              className={cn("size-3.5", isRefreshing && "animate-spin")}
+            <ArrowsClockwiseIcon
+              className={cn(isRefreshing && "animate-spin")}
             />
             <span>Refresh</span>
           </Button>
 
           <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-            <PlusIcon className="size-3.5" />
+            <PlusIcon />
             <span>New Cron Job</span>
           </Button>
         </div>
@@ -203,7 +204,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       {isLoading ? (
         <div className="tk-enter flex h-48 items-center justify-center border border-border bg-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ArrowClockwiseIcon className="size-4 animate-spin text-primary" />
+            <CircleNotchIcon className="size-4 animate-spin text-primary" />
             <span>Loading scheduled tasks...</span>
           </div>
         </div>
@@ -213,6 +214,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           title="No cron jobs configured"
           description="Run a command in this service on a schedule."
           actionLabel="Create First Cron Job"
+          actionIcon={PlusIcon}
           onAction={() => setIsCreateOpen(true)}
         />
       ) : (
@@ -316,10 +318,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             aria-label="Run cron job now"
                           >
                             <PlayIcon
-                              className={cn(
-                                "size-3.5",
-                                isRunning && "animate-spin"
-                              )}
+                              className={cn(isRunning && "animate-spin")}
                             />
                             <span className="ml-1 hidden sm:inline">Run</span>
                           </Button>
@@ -337,9 +336,9 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             }
                           >
                             {isActive ? (
-                              <PauseIcon className="size-3.5 text-amber-500" />
+                              <PauseIcon className="text-amber-500" />
                             ) : (
-                              <PlayIcon className="size-3.5 text-emerald-500" />
+                              <PlayIcon className="text-emerald-500" />
                             )}
                           </Button>
 
@@ -351,7 +350,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             title="Execution Logs"
                             aria-label="View execution history"
                           >
-                            <TerminalIcon className="size-3.5" />
+                            <TerminalIcon />
                           </Button>
 
                           <Button
@@ -362,7 +361,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             title="Delete"
                             aria-label="Delete cron job"
                           >
-                            <TrashIcon className="size-3.5" />
+                            <TrashIcon />
                           </Button>
                         </div>
                       </td>
@@ -456,7 +455,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             )}
 
             <DialogFooter className="pt-2">
-              <Button type="submit" size="sm" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? "Creating..." : "Create Cron Job"}
               </Button>
             </DialogFooter>
@@ -489,7 +488,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             <LoadError what="the runs" query={runsQuery} />
             {isLoadingRuns ? (
               <div className="flex h-36 items-center justify-center">
-                <ArrowClockwiseIcon className="size-4 animate-spin text-primary" />
+                <CircleNotchIcon className="size-4 animate-spin text-primary" />
               </div>
             ) : runsQuery.isSuccess && runs.length === 0 ? (
               <div className="p-6 text-center text-xs text-muted-foreground">

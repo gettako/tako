@@ -73,7 +73,7 @@ export function ConfirmDialog() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
+
             onClick={() => answer(false)}
           >
             Cancel
@@ -81,7 +81,7 @@ export function ConfirmDialog() {
           <Button
             type="button"
             variant={options?.destructive ? "destructive" : "default"}
-            size="sm"
+
             onClick={() => answer(true)}
           >
             {options?.label}

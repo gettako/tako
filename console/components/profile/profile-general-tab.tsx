@@ -212,15 +212,15 @@ export function ProfileGeneralTab() {
             )}
 
             <div className="pt-2">
-              <Button type="submit" size="sm" disabled={isSaving}>
+              <Button type="submit" disabled={isSaving}>
                 {saved ? (
                   <>
-                    <CheckIcon className="size-3.5" />
+                    <CheckIcon />
                     <span>Profile Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3.5" />
+                    <FloppyDiskIcon />
                     <span>Save Profile Changes</span>
                   </>
                 )}

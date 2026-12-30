@@ -6,6 +6,7 @@ import {
   CircleNotchIcon,
   MagnifyingGlassIcon,
   ProhibitIcon,
+  ArrowsClockwiseIcon,
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
@@ -137,8 +138,8 @@ export function DeploymentHistoryTable({
               title="Refresh deployments"
               aria-label="Refresh deployments"
             >
-              <ArrowCounterClockwiseIcon
-                className={cn("size-3.5", isLoading && "animate-spin")}
+              <ArrowsClockwiseIcon
+                className={cn(isLoading && "animate-spin")}
               />
             </Button>
           )}
@@ -265,9 +266,9 @@ export function DeploymentHistoryTable({
                             className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                           >
                             {cancellingId === dep.id ? (
-                              <CircleNotchIcon className="size-3.5 animate-spin" />
+                              <CircleNotchIcon className="animate-spin" />
                             ) : (
-                              <ProhibitIcon className="size-3.5" />
+                              <ProhibitIcon />
                             )}
                             <span>
                               {dep.rawStatus === "queued"
@@ -290,7 +291,7 @@ export function DeploymentHistoryTable({
                             }
                             onClick={() => onRequestRollback(dep)}
                           >
-                            <ArrowCounterClockwiseIcon className="size-3.5 text-muted-foreground" />
+                            <ArrowCounterClockwiseIcon className="text-muted-foreground" />
                             <span className="hidden sm:inline">Rollback</span>
                           </Button>
                         )}

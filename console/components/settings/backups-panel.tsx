@@ -3,7 +3,6 @@
 import * as React from "react"
 import {
   ArchiveIcon,
-  ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   CheckIcon,
   CircleNotchIcon,
@@ -14,6 +13,7 @@ import {
   PushPinIcon,
   TrashIcon,
   WarningIcon,
+  PlusIcon,
 } from "@phosphor-icons/react"
 import { z } from "zod"
 
@@ -258,17 +258,17 @@ export function BackupsPanel() {
             >
               {isCreatingSnapshot ? (
                 <>
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                   <span>Snapshotting...</span>
                 </>
               ) : snapshotSuccess ? (
                 <>
-                  <CheckIcon className="size-3.5 text-emerald-500" />
+                  <CheckIcon className="text-emerald-500" />
                   <span>Snapshot created</span>
                 </>
               ) : (
                 <>
-                  <ArrowClockwiseIcon className="size-3.5" />
+                  <PlusIcon />
                   <span>Create Snapshot Now</span>
                 </>
               )}
@@ -387,17 +387,17 @@ export function BackupsPanel() {
             <div className="flex justify-end pt-2">
               <Button
                 type="submit"
-                size="sm"
+
                 disabled={updateBackupScheduleMutation.isPending}
               >
                 {scheduleSaved ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                     <span>Schedule Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3.5" />
+                    <FloppyDiskIcon />
                     <span>Save Snapshot Schedule</span>
                   </>
                 )}
@@ -596,7 +596,7 @@ export function BackupsPanel() {
                               onClick={() => handleOpenRestore(snap)}
                               className="ml-1 border-amber-500/30 text-amber-700 hover:bg-amber-500/10 dark:text-amber-500"
                             >
-                              <ArrowCounterClockwiseIcon className="size-3.5" />
+                              <ArrowCounterClockwiseIcon />
                               <span>Restore</span>
                             </Button>
                           </div>
@@ -705,7 +705,7 @@ export function BackupsPanel() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={isRestoring}
               onClick={handleCloseRestore}
             >
@@ -713,7 +713,7 @@ export function BackupsPanel() {
             </Button>
             <Button
               type="button"
-              size="sm"
+
               disabled={
                 confirmText !== "RESTORE" ||
                 isRestoring ||
@@ -724,12 +724,11 @@ export function BackupsPanel() {
             >
               {isRestoring ? (
                 <>
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                   <span>Restoring State...</span>
                 </>
               ) : (
                 <>
-                  <ArrowCounterClockwiseIcon className="size-3.5" />
                   <span>Confirm Restore</span>
                 </>
               )}

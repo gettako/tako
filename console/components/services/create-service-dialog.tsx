@@ -308,7 +308,7 @@ function CreateServiceContent({
         <Button
           type="submit"
           form="create-service-form"
-          size="sm"
+
           disabled={createServiceMutation.isPending}
         >
           {createServiceMutation.isPending ? "Creating..." : "Create Service"}

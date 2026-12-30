@@ -71,7 +71,7 @@ export function NodesView() {
         primary={
           isAdmin
             ? {
-                label: "Connect Node",
+                label: "Connect node",
                 icon: PlusIcon,
                 onClick: () => setAddNodeOpen(true),
               }
@@ -162,6 +162,7 @@ export function NodesView() {
           title="No nodes connected"
           description="No agent is connected yet. Run the installation script on a server to add one."
           actionLabel={isAdmin ? "Connect node" : undefined}
+          actionIcon={PlusIcon}
           onAction={() => setAddNodeOpen(true)}
         />
       ) : filteredNodes.length === 0 ? (

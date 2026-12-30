@@ -10,6 +10,9 @@ import {
   CircleNotchIcon,
   CopyIcon,
   StackIcon,
+  ArrowClockwiseIcon,
+  PlayIcon,
+  RocketLaunchIcon,
 } from "@phosphor-icons/react"
 
 import {
@@ -454,6 +457,13 @@ export function ServiceDetailView({
                   : () => void handleToggleState()
               }
             >
+              {isRestarting ? (
+                <CircleNotchIcon className="animate-spin" />
+              ) : isRunning ? (
+                <ArrowClockwiseIcon />
+              ) : (
+                <PlayIcon />
+              )}
               {isRunning
                 ? isRestarting
                   ? "Restarting..."
@@ -470,6 +480,11 @@ export function ServiceDetailView({
             onClick={() => void handleTriggerDeploy()}
             className="max-sm:flex-1"
           >
+            {isDeploying || isStartingDeploy ? (
+              <CircleNotchIcon className="animate-spin" />
+            ) : (
+              <RocketLaunchIcon />
+            )}
             {isDeploying
               ? "Deploying..."
               : isStartingDeploy

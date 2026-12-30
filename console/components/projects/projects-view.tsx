@@ -49,7 +49,7 @@ export function ProjectsView() {
         title="Projects"
         description="Projects group services, environments and deployments."
         primary={{
-          label: "Create Project",
+          label: "Create project",
           icon: PlusIcon,
           onClick: () => setCreateProjectOpen(true),
         }}
@@ -92,6 +92,7 @@ export function ProjectsView() {
           title="No Projects Configured"
           description="Projects group services and their environment variables, and deploy them to your nodes."
           actionLabel="Create First Project"
+          actionIcon={PlusIcon}
           onAction={() => setCreateProjectOpen(true)}
         />
       ) : filteredProjects.length === 0 ? (

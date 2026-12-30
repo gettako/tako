@@ -89,7 +89,7 @@ export function RenameNodeDialog({
             </p>
           )}
           <DialogFooter>
-            <Button type="submit" size="sm" disabled={update.isPending}>
+            <Button type="submit" disabled={update.isPending}>
               {update.isPending ? "Saving..." : "Save"}
             </Button>
           </DialogFooter>

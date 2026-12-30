@@ -141,7 +141,7 @@ export function TakoProLicenceDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               className="max-sm:min-h-11"
               onClick={onClose}
             >
@@ -149,7 +149,7 @@ export function TakoProLicenceDialog({
             </Button>
             <Button
               type="submit"
-              size="sm"
+
               className="max-sm:min-h-11"
               disabled={!canActivate || !text.trim() || activate.isPending}
             >
@@ -218,7 +218,7 @@ export function LicenceListDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               className="max-sm:min-h-11"
               onClick={onClose}
             >
@@ -226,7 +226,7 @@ export function LicenceListDialog({
             </Button>
             <Button
               type="submit"
-              size="sm"
+
               className="max-sm:min-h-11"
               disabled={!text.trim() || list.isPending}
             >

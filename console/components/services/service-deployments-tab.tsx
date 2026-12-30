@@ -455,7 +455,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   triggerDeployMutation.mutate()
                 }}
               >
-                <RocketLaunchIcon className="size-3.5" />
+                <RocketLaunchIcon />
                 <span>Deploy</span>
               </Button>
             )}
@@ -466,11 +466,11 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                 variant="outline"
                 size="sm"
                 onClick={handleSelectActiveProduction}
-                className="text-foreground hover:border-primary hover:text-primary"
+                className="text-foreground hover:text-primary"
                 title="Back to the active deployment"
               >
                 <span>Jump to Active</span>
-                <ArrowRightIcon className="size-3.5" />
+                <ArrowRightIcon />
               </Button>
             )}
 
@@ -486,7 +486,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <TerminalIcon className="size-3.5" />
+              <TerminalIcon />
               <span>{showLogs ? "Hide Output" : "View Output"}</span>
             </Button>
           </div>
@@ -827,7 +827,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={isRollingBack}
               onClick={() => {
                 setRollbackTarget(null)
@@ -838,18 +838,17 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
             </Button>
             <Button
               type="button"
-              size="sm"
+
               disabled={isRollingBack || isDeploying}
               onClick={handleConfirmRollback}
             >
               {isRollingBack ? (
                 <>
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                   <span>Rolling back...</span>
                 </>
               ) : (
                 <>
-                  <ArrowCounterClockwiseIcon className="size-3.5" />
                   <span>Execute Rollback</span>
                 </>
               )}

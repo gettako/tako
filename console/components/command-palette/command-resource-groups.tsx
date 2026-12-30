@@ -1,10 +1,4 @@
-import {
-  CubeIcon,
-  FileCodeIcon,
-  FolderIcon,
-  HardDrivesIcon,
-  PackageIcon,
-} from "@phosphor-icons/react"
+import { FolderIcon, HardDrivesIcon } from "@phosphor-icons/react"
 
 import { ServiceIcon } from "@/components/ui/service-icon"
 import {

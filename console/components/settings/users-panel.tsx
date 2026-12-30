@@ -9,7 +9,6 @@ import {
   ShieldIcon,
   ShieldWarningIcon,
   TrashIcon,
-  UserCheckIcon,
   UserPlusIcon,
   UsersIcon,
 } from "@phosphor-icons/react"
@@ -211,7 +210,7 @@ export function UsersPanel() {
               size="sm"
               onClick={handleOpenInvite}
             >
-              <UserPlusIcon className="size-3.5" />
+              <UserPlusIcon />
               <span>Invite Member</span>
             </Button>
           }
@@ -338,7 +337,7 @@ export function UsersPanel() {
                               className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                               title="Deactivate user"
                             >
-                              <TrashIcon className="size-3.5" />
+                              <TrashIcon />
                             </Button>
                           )}
                         </td>
@@ -425,12 +424,12 @@ export function UsersPanel() {
                           >
                             {copiedTokenId === inv.id ? (
                               <>
-                                <CheckIcon className="size-3.5 text-emerald-500" />
+                                <CheckIcon className="text-emerald-500" />
                                 <span>Copied</span>
                               </>
                             ) : (
                               <>
-                                <CopyIcon className="size-3.5" />
+                                <CopyIcon />
                                 <span>Copy Link</span>
                               </>
                             )}
@@ -506,12 +505,12 @@ export function UsersPanel() {
                   >
                     {copiedTokenId === "gen" ? (
                       <>
-                        <CheckIcon className="size-3.5 text-emerald-500" />
+                        <CheckIcon className="text-emerald-500" />
                         <span>Copied</span>
                       </>
                     ) : (
                       <>
-                        <CopyIcon className="size-3.5" />
+                        <CopyIcon />
                         <span>Copy</span>
                       </>
                     )}
@@ -522,7 +521,7 @@ export function UsersPanel() {
               <DialogFooter className="pt-2">
                 <Button
                   type="button"
-                  size="sm"
+
                   onClick={() => setInviteModalOpen(false)}
                   className="w-full"
                 >
@@ -599,10 +598,9 @@ export function UsersPanel() {
               <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
                 <Button
                   type="submit"
-                  size="sm"
+
                   disabled={addUserInviteMutation.isPending}
                 >
-                  <UserCheckIcon className="size-3.5" />
                   <span>Generate Invite Link</span>
                 </Button>
               </DialogFooter>
@@ -639,7 +637,7 @@ export function UsersPanel() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               onClick={closeDeleteDialog}
             >
               Cancel
@@ -647,7 +645,7 @@ export function UsersPanel() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={deleteUserMutation.isPending}
               onClick={() =>
                 userToDelete &&
@@ -656,7 +654,6 @@ export function UsersPanel() {
                 })
               }
             >
-              <TrashIcon className="size-3.5" />
               <span>Confirm Deactivation</span>
             </Button>
           </DialogFooter>

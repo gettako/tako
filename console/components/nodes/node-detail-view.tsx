@@ -18,18 +18,17 @@ import {
   CheckCircleIcon,
   CheckIcon,
   CopyIcon,
-  FileCodeIcon,
   FileTextIcon,
   GaugeIcon,
   HardDriveIcon,
   HardDrivesIcon,
   PencilSimpleIcon,
   PlugsIcon,
-  PulseIcon,
   ShieldIcon,
   SignOutIcon,
   StackIcon,
   TrashIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react"
 
 import { Meter } from "@/components/nodes/node-load"
@@ -358,9 +357,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   }
                 >
                   {copiedIp ? (
-                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                   ) : (
-                    <CopyIcon className="size-3.5" />
+                    <CopyIcon />
                   )}
                 </Button>
               </div>
@@ -397,9 +396,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
               }
             >
               {isPruning ? (
-                <ArrowClockwiseIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               ) : (
-                <HardDriveIcon className="size-3.5" />
+                <HardDriveIcon />
               )}
               <span>{isPruning ? "Pruning..." : "Prune Docker Cache"}</span>
             </Button>
@@ -411,7 +410,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 render={
                   <Button variant="outline">
                     <span>Actions</span>
-                    <CaretDownIcon className="size-3.5 text-muted-foreground" />
+                    <CaretDownIcon className="text-muted-foreground" />
                   </Button>
                 }
               />
@@ -820,7 +819,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                   title="View service details"
                                   aria-label="View service details"
                                 >
-                                  <ArrowSquareOutIcon className="size-3.5" />
+                                  <ArrowSquareOutIcon />
                                 </Button>
                               )}
                               <Button
@@ -843,7 +842,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                               >
                                 <ArrowClockwiseIcon
                                   className={cn(
-                                    "size-3.5",
                                     isRestarting && "animate-spin text-primary"
                                   )}
                                 />

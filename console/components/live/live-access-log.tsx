@@ -261,7 +261,7 @@ export function LiveAccessLog({
               className="min-w-0 shrink"
             >
               <span className="truncate">{selectedNode.name}</span>
-              <XIcon className="size-3.5" />
+              <XIcon />
             </Button>
           )}
 

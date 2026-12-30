@@ -242,12 +242,12 @@ function DomainForm({
                 >
                   {isVerifying ? (
                     <>
-                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                       <span>Verifying...</span>
                     </>
                   ) : (
                     <>
-                      <CheckCircleIcon className="size-3.5 text-emerald-500" />
+                      <CheckCircleIcon className="text-emerald-500" />
                       <span>Verify DNS & SSL</span>
                     </>
                   )}
@@ -369,15 +369,15 @@ function DomainForm({
             )}
 
             <div className="flex justify-end border-t border-border pt-3">
-              <Button type="submit" size="sm">
+              <Button type="submit">
                 {saved ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                     <span>Domain Settings Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3.5" />
+                    <FloppyDiskIcon />
                     <span>Save Domain Settings</span>
                   </>
                 )}

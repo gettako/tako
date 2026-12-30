@@ -82,7 +82,7 @@ export function FuguReportsTab() {
           nativeButton={false}
           render={<a href={fuguReportUrl(period.id, only)} download />}
         >
-          <DownloadSimpleIcon className="size-4" />
+          <DownloadSimpleIcon />
           Download PDF
         </Button>
       </div>

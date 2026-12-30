@@ -149,7 +149,7 @@ export function EditProjectDialog({
           <Button
             type="submit"
             form="edit-project-form"
-            size="sm"
+
             disabled={updateProject.isPending}
           >
             {updateProject.isPending ? "Saving..." : "Save"}

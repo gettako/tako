@@ -166,13 +166,13 @@ export function AlertRulesSection({
             </p>
           )}
           <div className="flex justify-end">
-            <Button type="submit" size="sm" disabled={save.isPending}>
+            <Button type="submit" disabled={save.isPending}>
               {save.isPending ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               ) : save.isSuccess ? (
-                <CheckIcon className="size-3.5" />
+                <CheckIcon />
               ) : (
-                <FloppyDiskIcon className="size-3.5" />
+                <FloppyDiskIcon />
               )}
               {save.isSuccess ? "Alert Rules Saved" : "Save Alert Rules"}
             </Button>

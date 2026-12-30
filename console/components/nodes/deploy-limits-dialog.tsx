@@ -94,7 +94,7 @@ export function DeployLimitsDialog({
           <DialogFooter>
             <Button
               type="submit"
-              size="sm"
+
               disabled={!saved.data || !valid || save.isPending}
             >
               {save.isPending ? "Saving..." : "Save"}

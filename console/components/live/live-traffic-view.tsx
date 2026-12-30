@@ -198,7 +198,7 @@ export function LiveTrafficView() {
               title={`Back to ${backLabel}`}
               aria-label={`Back to ${backLabel}`}
             >
-              <ArrowLeftIcon className="size-3.5" />
+              <ArrowLeftIcon />
               <span className="hidden sm:inline">{backLabel}</span>
             </Button>
           </Link>
@@ -245,11 +245,7 @@ export function LiveTrafficView() {
             aria-label={logOpen ? "Hide the access log" : "Show the access log"}
             className="hidden md:inline-flex"
           >
-            {logOpen ? (
-              <SquareHalfBottomIcon className="size-3.5" />
-            ) : (
-              <SquareHalfBottomIcon className="size-3.5" />
-            )}
+            {logOpen ? <SquareHalfBottomIcon /> : <SquareHalfBottomIcon />}
             <span>Log</span>
           </Button>
 
@@ -263,12 +259,12 @@ export function LiveTrafficView() {
           >
             {isStreaming ? (
               <>
-                <PauseIcon className="size-3.5 text-amber-500" />
+                <PauseIcon className="text-amber-500" />
                 <span className="hidden sm:inline">Pause</span>
               </>
             ) : (
               <>
-                <PlayIcon className="size-3.5 text-emerald-500" />
+                <PlayIcon className="text-emerald-500" />
                 <span className="hidden sm:inline">Resume</span>
               </>
             )}
@@ -283,11 +279,7 @@ export function LiveTrafficView() {
             title={isFullscreen ? "Exit full screen" : "Full screen"}
             aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
           >
-            {isFullscreen ? (
-              <ArrowsInIcon className="size-4" />
-            ) : (
-              <ArrowsOutIcon className="size-4" />
-            )}
+            {isFullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
           </Button>
 
           {/* Theme Toggle */}

@@ -208,12 +208,12 @@ export function NotificationsPanel() {
                 <span>Sending Alert...</span>
               ) : testStatus === "success" ? (
                 <>
-                  <CheckIcon className="size-3.5 text-emerald-500" />
+                  <CheckIcon className="text-emerald-500" />
                   <span>Test alert sent</span>
                 </>
               ) : (
                 <>
-                  <PaperPlaneTiltIcon className="size-3.5" />
+                  <PaperPlaneTiltIcon />
                   <span>Send Test Alert</span>
                 </>
               )}
@@ -467,15 +467,15 @@ export function NotificationsPanel() {
             )}
 
             <div className="flex justify-end border-t border-border pt-3">
-              <Button type="submit" size="sm" disabled={isSaving}>
+              <Button type="submit" disabled={isSaving}>
                 {saved ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                     <span>Notification Settings Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3.5" />
+                    <FloppyDiskIcon />
                     <span>Save Notification Settings</span>
                   </>
                 )}

@@ -3,7 +3,7 @@
 import * as React from "react"
 import type { Route } from "next"
 import Link from "next/link"
-import { HardDrivesIcon } from "@phosphor-icons/react"
+import { HardDrivesIcon, PlusIcon } from "@phosphor-icons/react"
 
 import { BackupsBar } from "@/components/dashboard/backups-bar"
 import { Timeline, TimelineItem } from "@/components/ui/timeline"
@@ -377,6 +377,7 @@ export function DashboardView() {
               variant="outline"
               onClick={() => setAddNodeOpen(true)}
             >
+              <PlusIcon />
               <span>Connect node</span>
             </Button>
           )}
@@ -385,7 +386,8 @@ export function DashboardView() {
             onClick={() => setCreateProjectOpen(true)}
             className="only:col-span-2"
           >
-            <span>New project</span>
+            <PlusIcon />
+            <span>Create project</span>
           </Button>
         </div>
       </header>

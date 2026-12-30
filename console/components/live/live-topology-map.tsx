@@ -590,7 +590,7 @@ export function LiveTopologyMap({
               variant="outline"
               className="border-border/80 bg-background/90 hover:border-emerald-500/50 hover:bg-background"
             >
-              <ArrowsOutIcon className="size-3.5 text-emerald-500" />
+              <ArrowsOutIcon className="text-emerald-500" />
               <span className="hidden sm:inline">Fullscreen</span>
             </Button>
           </Link>
@@ -881,7 +881,7 @@ export function LiveTopologyMap({
                           ? "border-primary bg-card font-semibold text-foreground ring-2 ring-primary/30"
                           : isDead
                             ? "border-red-500/80 bg-red-950/90 text-red-200"
-                            : "border-border/80 bg-background/90 text-foreground hover:border-primary/40"
+                            : "border-border/80 bg-background/90 text-foreground hover:border-line-strong"
                       )}
                     >
                       <span
@@ -988,7 +988,7 @@ export function LiveTopologyMap({
                           title="Close details (Esc)"
                           aria-label="Close card"
                         >
-                          <XIcon className="size-3.5" />
+                          <XIcon />
                         </Button>
                       </div>
                     </div>
@@ -1055,7 +1055,7 @@ export function LiveTopologyMap({
                           variant="outline"
                           className="w-full text-foreground hover:bg-muted"
                         >
-                          <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
+                          <ArrowSquareOutIcon className="text-muted-foreground" />
                           <span>View Node Details</span>
                         </Button>
                       </Link>
@@ -1302,7 +1302,7 @@ export function LiveTopologyMap({
                   className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Close modal"
                 >
-                  <XIcon className="size-4" />
+                  <XIcon />
                 </Button>
               </div>
             </div>
@@ -1359,7 +1359,7 @@ export function LiveTopologyMap({
             <div className="mt-4 flex gap-2">
               <Link href={`/nodes/${selectedNode.id}`} className="flex-1">
                 <Button className="w-full">
-                  <ArrowSquareOutIcon className="size-4" />
+                  <ArrowSquareOutIcon />
                   <span>Manage Node & Details</span>
                 </Button>
               </Link>

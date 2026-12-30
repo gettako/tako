@@ -3,8 +3,8 @@
 import * as React from "react"
 import {
   ArrowSquareOutIcon,
-  ArrowsClockwiseIcon,
   GitBranchIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react"
 import { z } from "zod"
 
@@ -249,7 +249,7 @@ export function GitConnectModal({
                 }}
                 className="w-full border-border text-primary hover:bg-muted"
               >
-                <ArrowSquareOutIcon className="size-3.5" />
+                <ArrowSquareOutIcon />
                 <span>Create GitHub App</span>
               </Button>
               <p className="mt-1.5 text-center text-xs text-muted-foreground">
@@ -259,15 +259,14 @@ export function GitConnectModal({
           </FieldGroup>
 
           <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
-            <Button type="submit" size="sm" disabled={isConnecting}>
+            <Button type="submit" disabled={isConnecting}>
               {isConnecting ? (
                 <>
-                  <ArrowsClockwiseIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                   <span>Connecting...</span>
                 </>
               ) : (
                 <>
-                  <GitHubIcon className="size-3.5" />
                   <span>Save & Connect GitHub</span>
                 </>
               )}

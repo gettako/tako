@@ -6,7 +6,6 @@ import {
   ArrowsClockwiseIcon,
   CheckIcon,
   CircleNotchIcon,
-  ClockIcon,
   CloudIcon,
   CpuIcon,
   DatabaseIcon,
@@ -1111,18 +1110,18 @@ export function ServiceSettingsView({
                 </span>
                 <Button
                   type="button"
-                  size="sm"
+
                   onClick={handleSaveGeneral}
                   disabled={isSavingGeneral}
                 >
                   {saveSuccess === "general" ? (
                     <>
-                      <CheckIcon className="size-3.5 text-white" />
+                      <CheckIcon className="text-white" />
                       <span>Saved</span>
                     </>
                   ) : (
                     <>
-                      <FloppyDiskIcon className="size-3.5" />
+                      <FloppyDiskIcon />
                       <span>Save Changes</span>
                     </>
                   )}
@@ -1157,7 +1156,7 @@ export function ServiceSettingsView({
                         : undefined
                     }
                   >
-                    <PlusIcon className="size-3.5" />
+                    <PlusIcon />
                     <span>Add Domain</span>
                   </Button>
                 }
@@ -1292,7 +1291,7 @@ export function ServiceSettingsView({
                             onClick={() => setAuthDomain(dom.domain)}
                             aria-label={`Password protection for ${dom.domain}`}
                           >
-                            <KeyIcon className="size-3.5" />
+                            <KeyIcon />
                             {isProtected ? "Edit password" : "Set password"}
                           </Button>
                           <Button
@@ -1304,7 +1303,7 @@ export function ServiceSettingsView({
                             className="text-muted-foreground hover:text-destructive"
                             title="Delete domain"
                           >
-                            <TrashIcon className="size-3.5" />
+                            <TrashIcon />
                           </Button>
                         </div>
                       </div>
@@ -1505,15 +1504,15 @@ export function ServiceSettingsView({
               )}
 
               <div className="flex items-center justify-end border-t border-border pt-4">
-                <Button type="button" size="sm" onClick={handleSaveSpecs}>
+                <Button type="button" onClick={handleSaveSpecs}>
                   {saveSuccess === "specs" ? (
                     <>
-                      <CheckIcon className="size-3.5 text-white" />
+                      <CheckIcon className="text-white" />
                       <span>Specs Saved</span>
                     </>
                   ) : (
                     <>
-                      <FloppyDiskIcon className="size-3.5" />
+                      <FloppyDiskIcon />
                       <span>Save limits</span>
                     </>
                   )}
@@ -1578,7 +1577,7 @@ export function ServiceSettingsView({
                         }
                         className="text-muted-foreground hover:text-destructive"
                       >
-                        <TrashIcon className="size-3.5" />
+                        <TrashIcon />
                       </Button>
                     </div>
                   ))}
@@ -1595,7 +1594,7 @@ export function ServiceSettingsView({
                         ])
                       }
                     >
-                      <PlusIcon className="size-3.5" />
+                      <PlusIcon />
                       <span>Add Variable</span>
                     </Button>
                     <Button
@@ -1648,28 +1647,28 @@ export function ServiceSettingsView({
               <div className="flex items-center justify-end border-t border-border pt-4">
                 <Button
                   type="button"
-                  size="sm"
+
                   disabled={updateEnvMutation.isPending || isServiceDeploying}
                   onClick={handleSaveEnv}
                 >
                   {updateEnvMutation.isPending ? (
                     <>
-                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                       <span>Saving & Redeploying...</span>
                     </>
                   ) : isServiceDeploying ? (
                     <>
-                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                       <span>Deployment in Progress...</span>
                     </>
                   ) : saveSuccess === "env" ? (
                     <>
-                      <CheckIcon className="size-3.5 text-white" />
+                      <CheckIcon className="text-white" />
                       <span>Variables Saved</span>
                     </>
                   ) : (
                     <>
-                      <FloppyDiskIcon className="size-3.5" />
+                      <FloppyDiskIcon />
                       <span>Save Variables</span>
                     </>
                   )}
@@ -1702,7 +1701,7 @@ export function ServiceSettingsView({
                       ])
                     }}
                   >
-                    <PlusIcon className="size-3.5" />
+                    <PlusIcon />
                     <span>Add Volume</span>
                   </Button>
                 }
@@ -1820,7 +1819,7 @@ export function ServiceSettingsView({
                           }
                           className="text-muted-foreground hover:text-destructive"
                         >
-                          <TrashIcon className="size-3.5" />
+                          <TrashIcon />
                           <span className="sr-only">Remove volume</span>
                         </Button>
                       </div>
@@ -1832,23 +1831,23 @@ export function ServiceSettingsView({
               <div className="flex items-center justify-end border-t border-border pt-4">
                 <Button
                   type="button"
-                  size="sm"
+
                   disabled={isSavingVolumes}
                   onClick={() => void handleSaveVolumes()}
                 >
                   {isSavingVolumes ? (
                     <>
-                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                       <span>Saving Volumes...</span>
                     </>
                   ) : saveSuccess === "volumes" ? (
                     <>
-                      <CheckIcon className="size-3.5 text-white" />
+                      <CheckIcon className="text-white" />
                       <span>Volumes Saved</span>
                     </>
                   ) : (
                     <>
-                      <FloppyDiskIcon className="size-3.5" />
+                      <FloppyDiskIcon />
                       <span>Save Volumes</span>
                     </>
                   )}
@@ -1891,6 +1890,11 @@ export function ServiceSettingsView({
                         className="max-w-40 font-mono"
                       />
                       <Button type="submit">
+                        {saveSuccess === "container-port" ? (
+                          <CheckIcon />
+                        ) : (
+                          <FloppyDiskIcon />
+                        )}
                         {saveSuccess === "container-port" ? "Saved" : "Save"}
                       </Button>
                     </div>
@@ -1945,7 +1949,7 @@ export function ServiceSettingsView({
                         onClick={() => handleDeletePort(idx)}
                         className="text-muted-foreground hover:text-destructive"
                       >
-                        <TrashIcon className="size-3.5" />
+                        <TrashIcon />
                       </Button>
                     </div>
                   ))}
@@ -2021,7 +2025,7 @@ export function ServiceSettingsView({
                     onClick={handleAddPort}
                     className="shrink-0"
                   >
-                    <PlusIcon className="size-3.5" />
+                    <PlusIcon />
                     <span>Bind Port</span>
                   </Button>
                 </div>
@@ -2142,10 +2146,7 @@ export function ServiceSettingsView({
                         onClick={handleTestHealth}
                       >
                         <ArrowsClockwiseIcon
-                          className={cn(
-                            "size-3.5",
-                            testingHealth && "animate-spin"
-                          )}
+                          className={cn(testingHealth && "animate-spin")}
                         />
                         <span>
                           {testingHealth
@@ -2179,15 +2180,15 @@ export function ServiceSettingsView({
               )}
 
               <div className="flex items-center justify-end border-t border-border pt-4">
-                <Button type="button" size="sm" onClick={handleSaveHealth}>
+                <Button type="button" onClick={handleSaveHealth}>
                   {saveSuccess === "health" ? (
                     <>
-                      <CheckIcon className="size-3.5 text-white" />
+                      <CheckIcon className="text-white" />
                       <span>Health Settings Saved</span>
                     </>
                   ) : (
                     <>
-                      <FloppyDiskIcon className="size-3.5" />
+                      <FloppyDiskIcon />
                       <span>Save Health Settings</span>
                     </>
                   )}
@@ -2211,7 +2212,7 @@ export function ServiceSettingsView({
                     onClick={handleOpenAddBackupModal}
                     variant="outline"
                   >
-                    <PlusIcon className="size-3.5" />
+                    <PlusIcon />
                     <span>Add Backup Plan</span>
                   </Button>
                 }
@@ -2238,7 +2239,7 @@ export function ServiceSettingsView({
 
               {backupLoading ? (
                 <div className="flex items-center justify-center p-8 text-xs text-muted-foreground">
-                  <ArrowsClockwiseIcon className="mr-2 size-4 animate-spin" />
+                  <CircleNotchIcon className="mr-2 size-4 animate-spin" />
                   <span>Loading backup configurations...</span>
                 </div>
               ) : !initialBackupConfigs ? null : backupConfigs.length === 0 ? (
@@ -2260,7 +2261,7 @@ export function ServiceSettingsView({
                     onClick={handleOpenAddBackupModal}
                     className="mt-4"
                   >
-                    <PlusIcon className="size-3.5" />
+                    <PlusIcon />
                     <span>Create First Plan</span>
                   </Button>
                 </div>
@@ -2365,12 +2366,9 @@ export function ServiceSettingsView({
                                     title="Run Backup Now"
                                   >
                                     {triggeringBackupId === plan.id ? (
-                                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                                      <CircleNotchIcon className="animate-spin" />
                                     ) : (
-                                      <PlayIcon
-                                        weight="fill"
-                                        className="size-3.5"
-                                      />
+                                      <PlayIcon weight="fill" />
                                     )}
                                     <span>
                                       {triggeringBackupId === plan.id
@@ -2388,7 +2386,7 @@ export function ServiceSettingsView({
                                     }
                                     title="Edit Configuration"
                                   >
-                                    <PencilSimpleIcon className="size-3.5 text-muted-foreground" />
+                                    <PencilSimpleIcon className="text-muted-foreground" />
                                   </Button>
 
                                   <Button
@@ -2402,7 +2400,7 @@ export function ServiceSettingsView({
                                     title="Delete Plan"
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                   >
-                                    <TrashIcon className="size-3.5" />
+                                    <TrashIcon />
                                   </Button>
                                 </div>
                               </td>
@@ -2788,8 +2786,7 @@ export function ServiceSettingsView({
             </div>
 
             <DialogFooter className="gap-2">
-              <Button type="submit" size="sm">
-                <PlusIcon className="size-3.5" />
+              <Button type="submit">
                 <span>Add Domain</span>
               </Button>
             </DialogFooter>
@@ -3068,7 +3065,7 @@ export function ServiceSettingsView({
               )}
 
               <DialogFooter className="gap-2 pt-2">
-                <Button type="submit" size="sm" disabled={backupSaving}>
+                <Button type="submit" disabled={backupSaving}>
                   {backupSaving ? "Saving..." : "Save Backup Plan"}
                 </Button>
               </DialogFooter>

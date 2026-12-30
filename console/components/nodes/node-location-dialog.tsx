@@ -211,7 +211,7 @@ export function NodeLocationDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+
                 onClick={remove}
                 disabled={busy}
               >
@@ -220,7 +220,7 @@ export function NodeLocationDialog({
             ) : (
               <span className="max-sm:hidden" />
             )}
-            <Button type="submit" size="sm" disabled={busy}>
+            <Button type="submit" disabled={busy}>
               {setLocation.isPending ? "Saving..." : "Save"}
             </Button>
           </DialogFooter>

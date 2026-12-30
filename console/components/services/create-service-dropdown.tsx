@@ -67,7 +67,7 @@ export function CreateServiceDropdown({
         onClick={() => handleSelect(SERVICE_TYPE.DOCKERFILE)}
         className="rounded-r-none"
       >
-        <PlusIcon className="size-3.5" />
+        <PlusIcon />
         <span>New Service</span>
       </Button>
 
@@ -83,7 +83,7 @@ export function CreateServiceDropdown({
       >
         <CaretDownIcon
           className={cn(
-            "size-3.5 transition-transform duration-120",
+            "transition-transform duration-120",
             isOpen && "rotate-180"
           )}
         />

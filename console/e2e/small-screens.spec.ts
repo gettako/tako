@@ -128,7 +128,7 @@ test("a form closes with its X alone, a deletion still offers Cancel", async ({
 }) => {
   await mock(page)
   await page.goto("/projects")
-  await page.getByRole("button", { name: "Create Project" }).click()
+  await page.getByRole("button", { name: "Create project" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByRole("button", { name: "Cancel" })).toHaveCount(0)
   await dialog.getByRole("button", { name: "Close" }).click()

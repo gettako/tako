@@ -292,11 +292,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             title={copyLabel}
             aria-label={copyLabel}
           >
-            {copied ? (
-              <CheckIcon className="size-3.5 text-emerald-500" />
-            ) : (
-              <CopyIcon className="size-3.5" />
-            )}
+            {copied ? <CheckIcon className="text-emerald-500" /> : <CopyIcon />}
           </Button>
           <Button
             type="button"
@@ -307,7 +303,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             title="Start a new session"
             aria-label="Start a new session"
           >
-            <ArrowsClockwiseIcon className="size-3.5" />
+            <ArrowsClockwiseIcon />
           </Button>
           <Button
             type="button"
@@ -317,11 +313,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             title={fullscreenLabel}
             aria-label={fullscreenLabel}
           >
-            {isFullscreen ? (
-              <ArrowsInIcon className="size-3.5" />
-            ) : (
-              <ArrowsOutIcon className="size-3.5" />
-            )}
+            {isFullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
           </Button>
         </div>
       </div>

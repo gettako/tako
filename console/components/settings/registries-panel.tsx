@@ -15,6 +15,7 @@ import { z } from "zod"
 
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty-state"
 import {
   Dialog,
   DialogContent,
@@ -135,7 +136,7 @@ export function RegistriesPanel() {
                 size="sm"
                 onClick={handleOpenAdd}
               >
-                <PlusIcon className="size-3.5" />
+                <PlusIcon />
                 <span>Connect Registry</span>
               </Button>
             )
@@ -149,32 +150,15 @@ export function RegistriesPanel() {
             Loading container registries...
           </div>
         ) : registriesQuery.isSuccess && registries.length === 0 ? (
-          <div className="space-y-3 px-4 py-12 text-center">
-            <CubeIcon
-              weight="duotone"
-              className="mx-auto size-10 text-muted-foreground/60"
-            />
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">
-                No private registries configured
-              </p>
-              <p className="mx-auto max-w-sm text-xs text-muted-foreground">
-                Connect private container registries (GHCR, Docker Hub, Quay) to
-                deploy proprietary containers directly.
-              </p>
-            </div>
-            {isAdmin && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleOpenAdd}
-                className="mt-2"
-              >
-                <PlusIcon className="size-3.5" />
-                <span>Connect your first registry</span>
-              </Button>
-            )}
-          </div>
+          <EmptyState
+            className="border-0 sm:p-8"
+            icon={CubeIcon}
+            title="No private registries configured"
+            description="Connect private container registries (GHCR, Docker Hub, Quay) to deploy proprietary containers directly."
+            actionLabel={isAdmin ? "Connect your first registry" : undefined}
+            actionIcon={PlusIcon}
+            onAction={handleOpenAdd}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {registries.map((reg) => (
@@ -197,7 +181,7 @@ export function RegistriesPanel() {
                         className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         title="Delete Registry"
                       >
-                        <TrashIcon className="size-3.5" />
+                        <TrashIcon />
                       </Button>
                     )}
                   </div>
@@ -379,10 +363,9 @@ export function RegistriesPanel() {
             <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
               <Button
                 type="submit"
-                size="sm"
+
                 disabled={addRegistryMutation.isPending}
               >
-                <CubeIcon className="size-3.5" />
                 <span>Connect Registry</span>
               </Button>
             </DialogFooter>
@@ -417,7 +400,7 @@ export function RegistriesPanel() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               onClick={closeDeleteDialog}
             >
               Cancel
@@ -425,7 +408,7 @@ export function RegistriesPanel() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={deleteRegistryMutation.isPending}
               onClick={() =>
                 registryToDelete &&
@@ -434,7 +417,6 @@ export function RegistriesPanel() {
                 })
               }
             >
-              <TrashIcon className="size-3.5" />
               <span>Confirm Delete</span>
             </Button>
           </DialogFooter>

@@ -290,7 +290,7 @@ export function DeleteNodeDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+
                 disabled={isDeleting}
                 onClick={() => handleOpenChange(false)}
               >
@@ -299,7 +299,7 @@ export function DeleteNodeDialog({
               <Button
                 type="button"
                 variant="destructive"
-                size="sm"
+
                 disabled={!isConfirmed || isDeleting}
                 onClick={async () => {
                   if (!isConfirmed) return

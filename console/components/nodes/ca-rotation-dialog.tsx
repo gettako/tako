@@ -124,14 +124,13 @@ export function CARotationDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            size="sm"
+
             onClick={() => close(false)}
             disabled={action.isPending}
           >
             Close
           </Button>
           <Button
-            size="sm"
             variant={pending ? "destructive" : "default"}
             disabled={
               !state || query.isError || waiting.length > 0 || action.isPending

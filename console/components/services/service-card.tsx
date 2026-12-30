@@ -3,12 +3,12 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ArrowClockwiseIcon,
   ArrowRightIcon,
   CircleNotchIcon,
   GitCommitIcon,
   HardDrivesIcon,
   PushPinIcon,
+  RocketLaunchIcon,
 } from "@phosphor-icons/react"
 
 import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
@@ -59,7 +59,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
     .join(", ")
 
   return (
-    <div className="group tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-all hover:border-primary/50">
+    <div className="group tk-enter relative flex flex-col justify-between border border-border bg-card p-4.5 transition-all hover:border-line-strong">
       <div className="min-w-0">
         {/* Top Header */}
         <div className="flex items-start justify-between gap-2.5">
@@ -218,12 +218,12 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
         >
           {isDeploying ? (
             <>
-              <CircleNotchIcon className="size-3.5 animate-spin text-primary" />
+              <CircleNotchIcon className="animate-spin text-primary" />
               <span>Deploying...</span>
             </>
           ) : (
             <>
-              <ArrowClockwiseIcon className="size-3.5 text-primary" />
+              <RocketLaunchIcon />
               <span>Deploy</span>
             </>
           )}
@@ -235,7 +235,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
             className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             <span>Console</span>
-            <ArrowRightIcon className="size-3" />
+            <ArrowRightIcon />
           </Link>
 
           {onDelete && (

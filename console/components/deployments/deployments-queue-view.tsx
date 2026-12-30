@@ -187,9 +187,9 @@ export function DeploymentsQueueView() {
               className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
             >
               {isCancellingAllQueued ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               ) : (
-                <ProhibitIcon className="size-3.5" />
+                <ProhibitIcon />
               )}
               <span>Cancel All Queued ({queuedItems.length})</span>
             </Button>
@@ -303,9 +303,9 @@ export function DeploymentsQueueView() {
                           className="border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                         >
                           {cancellingId === dep.id ? (
-                            <CircleNotchIcon className="size-3.5 animate-spin" />
+                            <CircleNotchIcon className="animate-spin" />
                           ) : (
-                            <ProhibitIcon className="size-3.5" />
+                            <ProhibitIcon />
                           )}
                           <span>
                             {isQueued ? "Cancel Queue" : "Kill Build"}
@@ -408,9 +408,9 @@ export function DeploymentsQueueView() {
                         className="relative z-10 border-rose-500/40 text-rose-500 hover:border-rose-500 hover:bg-rose-500/10 hover:text-rose-500"
                       >
                         {cancellingId === dep.id ? (
-                          <CircleNotchIcon className="size-3.5 animate-spin" />
+                          <CircleNotchIcon className="animate-spin" />
                         ) : (
-                          <ProhibitIcon className="size-3.5" />
+                          <ProhibitIcon />
                         )}
                         Cancel
                       </Button>

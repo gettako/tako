@@ -37,11 +37,7 @@ export function AppHeader({
           title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          {isCollapsed ? (
-            <SidebarSimpleIcon className="size-4" />
-          ) : (
-            <SidebarSimpleIcon className="size-4" />
-          )}
+          {isCollapsed ? <SidebarSimpleIcon /> : <SidebarSimpleIcon />}
         </Button>
 
         <nav
@@ -100,7 +96,7 @@ export function AppHeader({
           aria-keyshortcuts="Meta+K Control+K"
           className="font-normal text-muted-foreground hover:text-foreground max-sm:size-11 max-sm:border-transparent max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none max-sm:hover:bg-muted dark:border-border max-sm:dark:border-transparent max-sm:dark:bg-transparent max-sm:dark:hover:bg-muted/50"
         >
-          <MagnifyingGlassIcon className="size-3.5" />
+          <MagnifyingGlassIcon />
           <span className="hidden md:inline">Search console...</span>
           <kbd className="pointer-events-none hidden h-5 items-center border border-border bg-muted/40 px-1.5 font-mono text-xs font-medium text-muted-foreground sm:inline-flex">
             ⌘K

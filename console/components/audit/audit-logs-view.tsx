@@ -378,7 +378,7 @@ export function AuditLogsView() {
                           title="Inspect audit record"
                           aria-label={`Inspect audit record: ${entry.action}`}
                         >
-                          <EyeIcon className="size-3.5" />
+                          <EyeIcon />
                         </Button>
                       </div>
                     </td>

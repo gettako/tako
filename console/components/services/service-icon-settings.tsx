@@ -105,7 +105,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
                 change.mutate(() => refreshServiceIcon(service.id))
               }
             >
-              <ArrowsClockwiseIcon className="size-3.5" />
+              <ArrowsClockwiseIcon />
               Refresh Favicon
             </Button>
           )
@@ -118,7 +118,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
           disabled={change.isPending}
           onClick={() => fileRef.current?.click()}
         >
-          <UploadSimpleIcon className="size-3.5" />
+          <UploadSimpleIcon />
           Upload Logo
         </Button>
       </div>

@@ -189,12 +189,12 @@ function InviteFormContent() {
                 >
                   {isSubmitting ? (
                     <>
-                      <CircleNotchIcon className="size-4 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                       <span>Creating account...</span>
                     </>
                   ) : (
                     <>
-                      <UserPlusIcon className="size-4" />
+                      <UserPlusIcon />
                       <span>Accept invitation</span>
                     </>
                   )}

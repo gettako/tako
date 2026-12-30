@@ -62,7 +62,7 @@ export function NodeCard({ node, actions, updating }: NodeCardProps) {
   return (
     <div
       data-slot="node-card"
-      className="tk-enter relative flex flex-col gap-3 border border-border bg-card p-4 transition-colors hover:border-primary/50"
+      className="tk-enter relative flex flex-col gap-3 border border-border bg-card p-4 transition-colors hover:border-line-strong"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2.5">

@@ -229,14 +229,14 @@ function EventRow({
         >
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon-sm"
-            className="max-md:size-11"
+            className="text-muted-foreground hover:text-foreground max-md:size-11"
             aria-label="Inspect"
             title="Inspect"
             onClick={onInspect}
           >
-            <EyeIcon className="size-4" />
+            <EyeIcon />
           </Button>
           {action}
         </div>

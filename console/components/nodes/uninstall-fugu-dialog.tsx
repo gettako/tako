@@ -120,7 +120,7 @@ export function UninstallDialog({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               className="max-sm:min-h-11"
               onClick={onClose}
             >
@@ -129,7 +129,7 @@ export function UninstallDialog({
             <Button
               type="submit"
               variant="destructive"
-              size="sm"
+
               className="max-sm:min-h-11"
             >
               {choice === "purge" ? "Uninstall and delete" : "Uninstall"}

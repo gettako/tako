@@ -11,6 +11,7 @@ interface EmptyStateProps {
   title: string
   description: string
   actionLabel?: string
+  actionIcon?: Icon
   onAction?: () => void
   secondaryActionLabel?: string
   onSecondaryAction?: () => void
@@ -22,6 +23,7 @@ export function EmptyState({
   title,
   description,
   actionLabel,
+  actionIcon: ActionIcon,
   onAction,
   secondaryActionLabel,
   onSecondaryAction,
@@ -51,7 +53,8 @@ export function EmptyState({
       {(actionLabel || secondaryActionLabel) && (
         <div className="mt-6 flex flex-col items-center gap-2.5">
           {actionLabel && onAction && (
-            <Button variant="outline" size="sm" onClick={onAction}>
+            <Button variant="outline" onClick={onAction}>
+              {ActionIcon && <ActionIcon />}
               {actionLabel}
             </Button>
           )}

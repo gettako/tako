@@ -129,9 +129,9 @@ export function AddNodeDialog({
                 disabled={isLoading}
               >
                 {isLoading ? (
-                  <CircleNotchIcon className="size-3.5 animate-spin" />
+                  <CircleNotchIcon className="animate-spin" />
                 ) : (
-                  <ArrowsClockwiseIcon className="size-3.5" />
+                  <ArrowsClockwiseIcon />
                 )}
                 <span>New token</span>
               </Button>

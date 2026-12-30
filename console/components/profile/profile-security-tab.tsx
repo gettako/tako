@@ -7,7 +7,6 @@ import {
   EyeIcon,
   EyeSlashIcon,
   FingerprintIcon,
-  KeyIcon,
   LockIcon,
   PlusIcon,
   QrCodeIcon,
@@ -516,10 +515,10 @@ export function ProfileSecurityTab() {
             <div className="pt-2">
               <Button
                 type="submit"
-                size="sm"
+
                 disabled={passwordStatus === "saving"}
               >
-                <LockIcon className="size-3.5" />
+                <LockIcon />
                 <span>
                   {passwordStatus === "saving"
                     ? "Updating..."
@@ -680,7 +679,7 @@ export function ProfileSecurityTab() {
                   size="sm"
                   onClick={() => changeTwoFactorModal(true)}
                 >
-                  <QrCodeIcon className="size-3.5" />
+                  <QrCodeIcon />
                   <span>View QR / Secret</span>
                 </Button>
                 <Button
@@ -699,7 +698,7 @@ export function ProfileSecurityTab() {
                 size="sm"
                 onClick={() => changeTwoFactorModal(true)}
               >
-                <ShieldCheckIcon className="size-3.5" />
+                <ShieldCheckIcon />
                 <span>Configure 2FA</span>
               </Button>
             )}
@@ -754,7 +753,7 @@ export function ProfileSecurityTab() {
               setAddPasskeyModalOpen(true)
             }}
           >
-            <PlusIcon className="size-3.5" />
+            <PlusIcon />
             <span>Register Passkey</span>
           </Button>
         </div>
@@ -810,7 +809,7 @@ export function ProfileSecurityTab() {
                   className="text-muted-foreground hover:text-destructive"
                   aria-label={`Remove passkey ${passkey.name}`}
                 >
-                  <TrashIcon className="size-3.5" />
+                  <TrashIcon />
                 </Button>
               </div>
             ))}
@@ -862,7 +861,7 @@ export function ProfileSecurityTab() {
               <DialogFooter className="pt-2">
                 <Button
                   type="submit"
-                  size="sm"
+
                   disabled={isLoadingSetup || !proofComplete}
                 >
                   Continue
@@ -914,9 +913,9 @@ export function ProfileSecurityTab() {
                   aria-label={copiedSecret ? "Copied secret" : "Copy secret"}
                 >
                   {copiedSecret ? (
-                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                   ) : (
-                    <CopyIcon className="size-3.5" />
+                    <CopyIcon />
                   )}
                 </Button>
               </div>
@@ -974,7 +973,7 @@ export function ProfileSecurityTab() {
               <DialogFooter className="pt-2">
                 <Button
                   type="submit"
-                  size="sm"
+
                   disabled={
                     isLoadingSetup ||
                     isSubmitting2FA ||
@@ -1065,7 +1064,7 @@ export function ProfileSecurityTab() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={isDisabling2FA}
               onClick={() => setDisable2FAModalOpen(false)}
             >
@@ -1074,7 +1073,7 @@ export function ProfileSecurityTab() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={isDisabling2FA}
               onClick={() => void handleDisable2FA()}
             >
@@ -1138,7 +1137,7 @@ export function ProfileSecurityTab() {
             <DialogFooter className="pt-2">
               <Button
                 type="submit"
-                size="sm"
+
                 disabled={addPasskeyMutation.isPending || !proofComplete}
               >
                 {addPasskeyMutation.isPending
@@ -1181,7 +1180,7 @@ export function ProfileSecurityTab() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               onClick={closeDeleteDialog}
             >
               Cancel
@@ -1189,7 +1188,7 @@ export function ProfileSecurityTab() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={removePasskeyMutation.isPending}
               onClick={handleDeletePasskeyConfirm}
             >

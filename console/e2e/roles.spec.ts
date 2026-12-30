@@ -21,7 +21,7 @@ test("a token that cannot be made is asked for once, then on request", async ({
       : route.fulfill({ json: { token: "tk_1", ca_fingerprint: "ab" } })
   })
   await page.goto("/nodes")
-  await page.getByRole("button", { name: "Connect Node" }).click()
+  await page.getByRole("button", { name: "Connect node" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toContainText("no token today")
   await page.waitForTimeout(700)
@@ -43,7 +43,7 @@ for (const { role, count } of [
     await signInAs(page, role)
     for (const { path, ready } of [
       { path: "/nodes", ready: "Live Traffic" },
-      { path: "/dashboard", ready: "New project" },
+      { path: "/dashboard", ready: "Create project" },
     ]) {
       await page.goto(path)
       await expect(page.getByRole("button", { name: ready })).toBeVisible()

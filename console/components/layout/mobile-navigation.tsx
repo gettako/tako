@@ -58,7 +58,7 @@ export function MobileNavigation({
             onClick={onClose}
             aria-label="Close navigation"
           >
-            <XIcon className="size-4" />
+            <XIcon />
           </Button>
         </div>
 

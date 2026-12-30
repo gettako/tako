@@ -5,7 +5,6 @@ import {
   CheckCircleIcon,
   CheckIcon,
   CircleNotchIcon,
-  DatabaseIcon,
   EyeIcon,
   EyeSlashIcon,
   HardDriveIcon,
@@ -505,17 +504,17 @@ function S3BucketFormContent({
               >
                 {testStatus === "testing" ? (
                   <>
-                    <CircleNotchIcon className="size-3.5 animate-spin" />
+                    <CircleNotchIcon className="animate-spin" />
                     <span>Testing...</span>
                   </>
                 ) : testStatus === "success" ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-500" />
+                    <CheckIcon className="text-emerald-500" />
                     <span>Verified (200 OK)</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircleIcon className="size-3.5" />
+                    <CheckCircleIcon />
                     <span>Test connection</span>
                   </>
                 )}
@@ -547,8 +546,7 @@ function S3BucketFormContent({
         )}
 
         <DialogFooter className="gap-2 pt-2">
-          <Button type="submit" size="sm" disabled={isSaving}>
-            <DatabaseIcon className="size-3.5" />
+          <Button type="submit" disabled={isSaving}>
             <span>
               {isEditing ? "Save Bucket Changes" : "Add Storage Bucket"}
             </span>

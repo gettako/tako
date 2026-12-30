@@ -16,6 +16,7 @@ import {
   PowerIcon,
   TrashIcon,
   WarningCircleIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
@@ -320,7 +321,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             title="Refresh files"
           >
             <ArrowsClockwiseIcon
-              className={cn("size-3.5", isFetchingList && "animate-spin")}
+              className={cn(isFetchingList && "animate-spin")}
             />
             <span>Refresh</span>
           </Button>
@@ -337,11 +338,11 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             }
           >
             {reloadMutation.isPending ? (
-              <ArrowsClockwiseIcon className="size-3.5 animate-spin text-primary" />
+              <CircleNotchIcon className="animate-spin text-primary" />
             ) : reloaded ? (
-              <CheckIcon className="size-3.5 text-emerald-500" />
+              <CheckIcon className="text-emerald-500" />
             ) : (
-              <PowerIcon className="size-3.5" />
+              <PowerIcon />
             )}
             <span>
               {reloadMutation.isPending
@@ -359,7 +360,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             disabled={
               isUpgradingTraefik || !node.agentConnected || alreadyCurrent
             }
-            className="text-foreground hover:border-primary/50 hover:bg-muted"
+            className="text-foreground hover:border-line-strong hover:bg-muted"
             title={
               !node.agentConnected
                 ? "The agent on this node is not connected"
@@ -369,11 +370,11 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             }
           >
             {isUpgradingTraefik ? (
-              <ArrowsClockwiseIcon className="size-3.5 animate-spin text-primary" />
+              <CircleNotchIcon className="animate-spin text-primary" />
             ) : upgradeSuccess ? (
-              <CheckIcon className="size-3.5 text-emerald-500" />
+              <CheckIcon className="text-emerald-500" />
             ) : (
-              <ArrowCircleUpIcon className="size-3.5" />
+              <ArrowCircleUpIcon />
             )}
             <span>
               {upgradeSuccess
@@ -395,7 +396,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             }}
             disabled={Boolean(listError)}
           >
-            <PlusIcon className="size-3.5" />
+            <PlusIcon />
             <span>New Dynamic File</span>
           </Button>
         </div>
@@ -596,12 +597,12 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
               >
                 {saveSuccess ? (
                   <>
-                    <CheckIcon className="size-3.5 text-emerald-300" />
+                    <CheckIcon className="text-emerald-300" />
                     <span>Saved</span>
                   </>
                 ) : (
                   <>
-                    <FloppyDiskIcon className="size-3.5" />
+                    <FloppyDiskIcon />
                     <span>{isSaving ? "Saving..." : "Save File"}</span>
                   </>
                 )}
@@ -613,7 +614,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
           <div className="p-3">
             {isLoadingFile ? (
               <div className="flex min-h-[350px] items-center justify-center font-mono text-xs text-muted-foreground">
-                <ArrowsClockwiseIcon className="mr-2 size-4 animate-spin text-primary" />
+                <CircleNotchIcon className="mr-2 size-4 animate-spin text-primary" />
                 Loading {selectedFileName}...
               </div>
             ) : !fileData ? (
@@ -742,7 +743,7 @@ export function NodeTraefikConfigView({ node }: NodeTraefikConfigViewProps) {
             </div>
 
             <DialogFooter>
-              <Button type="submit" size="sm" disabled={!newFileName.trim()}>
+              <Button type="submit" disabled={!newFileName.trim()}>
                 Create File
               </Button>
             </DialogFooter>

@@ -416,14 +416,14 @@ export function ServiceVolumeBackupsTab({
             >
               <ArrowsClockwiseIcon
                 className={cn(
-                  "size-3.5",
+                  "",
                   (isLoadingConfigs || isLoadingBackups) && "animate-spin"
                 )}
               />
               <span>Refresh</span>
             </Button>
             <Button type="button" size="sm" onClick={openCreateModal}>
-              <PlusIcon className="size-3.5" />
+              <PlusIcon />
               <span>Add Backup Plan</span>
             </Button>
           </div>
@@ -484,9 +484,9 @@ export function ServiceVolumeBackupsTab({
                     onClick={() => void handleTriggerNow(cfg)}
                   >
                     {triggeringConfigId === cfg.id ? (
-                      <CircleNotchIcon className="size-3.5 animate-spin" />
+                      <CircleNotchIcon className="animate-spin" />
                     ) : (
-                      <PlayIcon className="size-3.5" />
+                      <PlayIcon />
                     )}
                     <span>Backup Now</span>
                   </Button>
@@ -497,7 +497,7 @@ export function ServiceVolumeBackupsTab({
                     onClick={() => openEditModal(cfg)}
                     aria-label={`Edit backup plan for ${cfg.volumeSource}`}
                   >
-                    <PencilSimpleIcon className="size-3.5" />
+                    <PencilSimpleIcon />
                   </Button>
                   <Button
                     type="button"
@@ -507,7 +507,7 @@ export function ServiceVolumeBackupsTab({
                     aria-label={`Delete backup plan for ${cfg.volumeSource}`}
                     className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
                   >
-                    <TrashIcon className="size-3.5" />
+                    <TrashIcon />
                   </Button>
                 </div>
               </div>
@@ -642,7 +642,7 @@ export function ServiceVolumeBackupsTab({
                           disabled={b.status !== "completed"}
                           onClick={() => setRestoreTarget(b)}
                         >
-                          <ArrowCounterClockwiseIcon className="size-3.5" />
+                          <ArrowCounterClockwiseIcon />
                           <span>Restore</span>
                         </Button>
                         <Button
@@ -653,7 +653,7 @@ export function ServiceVolumeBackupsTab({
                           aria-label={`Delete backup ${b.filename}`}
                           className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
                         >
-                          <TrashIcon className="size-3.5" />
+                          <TrashIcon />
                         </Button>
                       </div>
                     </td>
@@ -856,7 +856,7 @@ export function ServiceVolumeBackupsTab({
             <DialogFooter>
               <Button
                 type="submit"
-                size="sm"
+
                 disabled={
                   createConfigMutation.isPending ||
                   updateConfigMutation.isPending
@@ -910,7 +910,7 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={restoreMutation.isPending}
               onClick={() => setRestoreTarget(null)}
             >
@@ -918,14 +918,12 @@ export function ServiceVolumeBackupsTab({
             </Button>
             <Button
               type="button"
-              size="sm"
+
               disabled={restoreMutation.isPending}
               onClick={() => void handleConfirmRestore()}
             >
-              {restoreMutation.isPending ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
-              ) : (
-                <ArrowCounterClockwiseIcon className="size-3.5" />
+              {restoreMutation.isPending && (
+                <CircleNotchIcon className="animate-spin" />
               )}
               <span>Confirm Restore</span>
             </Button>
@@ -961,7 +959,7 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={deleteBackupMutation.isPending}
               onClick={() => setDeleteTarget(null)}
             >
@@ -970,7 +968,7 @@ export function ServiceVolumeBackupsTab({
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={deleteBackupMutation.isPending}
               onClick={() => void handleConfirmDeleteBackup()}
             >

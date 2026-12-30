@@ -240,16 +240,16 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
       })
     })
 
-    // 1. Create Project
+    // 1. Create project
     await page.goto("/projects")
-    await page.getByRole("button", { name: "Create Project" }).click()
+    await page.getByRole("button", { name: "Create project" }).click()
     await page.getByPlaceholder("e.g. Identity Services").fill("Demo Verify")
     await page
       .getByPlaceholder("What this project is for")
       .fill("E2E lifecycle test project")
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Create Project" })
+      .getByRole("button", { name: "Create project" })
       .click()
 
     await expect(page.getByText("Demo Verify").first()).toBeVisible()

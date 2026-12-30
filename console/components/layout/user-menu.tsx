@@ -69,7 +69,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         title="Account profile & options"
         className={cn(
-          "relative flex size-8 items-center justify-center overflow-clip rounded-lg border border-border bg-card text-xs font-semibold text-foreground transition-all hover:border-primary/50 hover:bg-muted focus-visible:border-ring focus-visible:outline-hidden",
+          "relative flex size-8 items-center justify-center overflow-clip rounded-lg border border-border bg-card text-xs font-semibold text-foreground transition-all hover:border-line-strong hover:bg-muted focus-visible:border-ring focus-visible:outline-hidden",
           open && "border-primary"
         )}
       >

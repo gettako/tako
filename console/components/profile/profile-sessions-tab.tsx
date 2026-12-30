@@ -139,7 +139,7 @@ export function ProfileSessionsTab() {
               onClick={() => setRevokeAllModalOpen(true)}
               className="text-destructive hover:bg-destructive/10"
             >
-              <SignOutIcon className="size-3.5" />
+              <SignOutIcon />
               <span>Revoke All Other Sessions</span>
             </Button>
           )}
@@ -253,7 +253,7 @@ export function ProfileSessionsTab() {
                     onClick={() => setRevokeTarget(session)}
                     className="text-muted-foreground hover:text-destructive"
                   >
-                    <SignOutIcon className="size-3.5" />
+                    <SignOutIcon />
                     <span>Revoke</span>
                   </Button>
                 </div>
@@ -290,7 +290,7 @@ export function ProfileSessionsTab() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={revokeSessionMutation.isPending}
               onClick={() => setRevokeTarget(null)}
             >
@@ -299,12 +299,12 @@ export function ProfileSessionsTab() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={revokeSessionMutation.isPending}
               onClick={() => void handleRevokeConfirm()}
             >
               {revokeSessionMutation.isPending && (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               )}
               <span>Revoke Session</span>
             </Button>
@@ -336,7 +336,7 @@ export function ProfileSessionsTab() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+
               disabled={revokeAllOtherSessionsMutation.isPending}
               onClick={() => setRevokeAllModalOpen(false)}
             >
@@ -345,12 +345,12 @@ export function ProfileSessionsTab() {
             <Button
               type="button"
               variant="destructive"
-              size="sm"
+
               disabled={revokeAllOtherSessionsMutation.isPending}
               onClick={() => void handleRevokeAllConfirm()}
             >
               {revokeAllOtherSessionsMutation.isPending && (
-                <CircleNotchIcon className="size-3.5 animate-spin" />
+                <CircleNotchIcon className="animate-spin" />
               )}
               <span>Revoke All Other Sessions</span>
             </Button>

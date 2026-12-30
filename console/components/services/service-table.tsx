@@ -3,9 +3,9 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ArrowClockwiseIcon,
   ArrowRightIcon,
   CircleNotchIcon,
+  RocketLaunchIcon,
 } from "@phosphor-icons/react"
 
 import { ServiceActionsMenu } from "@/components/services/service-actions-menu"
@@ -177,7 +177,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       disabled={isDeploying}
                       onClick={() => void handleDeploy(service)}
                     >
-                      <ArrowClockwiseIcon className="size-3.5 text-primary" />
+                      <RocketLaunchIcon />
                       <span>Deploy</span>
                     </Button>
 
@@ -189,7 +189,7 @@ export function ServiceTable({ services, onDelete }: ServiceTableProps) {
                       })}
                     >
                       <span>Console</span>
-                      <ArrowRightIcon className="size-3" />
+                      <ArrowRightIcon />
                     </Link>
 
                     {onDelete && (
