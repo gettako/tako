@@ -117,7 +117,6 @@ for (const mode of ["block", "off"]) {
           profile: "standard",
           failClosed: false,
           ban: "",
-          allow: [],
           exclusions: [],
           bans: [],
           node: {

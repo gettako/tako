@@ -7,4 +7,6 @@ export interface SelectOption {
   icon?: ComponentType<{ className?: string }>
   flag?: string
   badge?: string
+  /** Is shown, but cannot be chosen. */
+  disabled?: boolean
 }

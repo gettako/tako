@@ -331,6 +331,7 @@ export async function mockApi(
     ["**/api/v1/deployments/queue", []],
     ["**/api/v1/traefik/access-log", { enabled: true }],
     ["**/api/v1/fugu", { inUse: false, eventDays: 14, ctiKey: false }],
+    ["**/api/v1/fugu/rules", []],
     ["**/api/v1/nodes/*/fugu/usage", []],
     [
       "**/api/v1/services/*/fugu",
@@ -339,7 +340,6 @@ export async function mockApi(
         profile: "standard",
         failClosed: false,
         ban: "",
-        allow: [],
         exclusions: [],
         node: {
           installed: false,

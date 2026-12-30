@@ -1,3 +1,11 @@
+import {
+  describeCondition,
+  operatorOf,
+  operatorOptions,
+  positionOptions,
+  readOperator,
+} from "@/lib/fugu-rules"
+import type { FuguCondition, FuguOwnRule } from "@/services/fugu.service"
 import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import { actionMessage } from "@/lib/action-messages"
@@ -8,6 +16,8 @@ import {
   describeFuguAction,
   describeHealth,
   describeProtection,
+  isOwnRule,
+  parseLines,
   attackKinds,
   describeRepeats,
   describeRule,
@@ -20,7 +30,6 @@ import {
   isExcluded,
   skippableFields,
   memoryWarning,
-  parseAllowList,
   readableUrl,
   retentionOptions,
 } from "@/lib/fugu"
@@ -58,7 +67,6 @@ const saved: ServiceFugu = {
   profile: "standard",
   failClosed: false,
   ban: "",
-  allow: [],
   exclusions: [],
   node: {
     installed: true,
@@ -251,13 +259,6 @@ describe("a rule skipped in one field", () => {
 })
 
 describe("settings", () => {
-  it("read addresses from lines, commas and spaces, each once", () => {
-    expect(
-      parseAllowList(" 203.0.113.7\n\n198.51.100.0/24, 203.0.113.7 ")
-    ).toEqual(["203.0.113.7", "198.51.100.0/24"])
-    expect(parseAllowList(" \n ")).toEqual([])
-  })
-
   it("keep a ban that was set through the API", () => {
     expect(banOptions("30m").map((o) => o.label)).toEqual([
       "Never",
@@ -365,7 +366,6 @@ describe("the health of Fugu", () => {
     profile: "standard",
     failClosed: false,
     ban: "",
-    allow: [],
     exclusions: [],
     bans: [],
     ...settings,
@@ -408,5 +408,43 @@ describe("how long caught requests are kept", () => {
     expect(labels(14)[0]).toBe("1 day")
     expect(labels(14)).toHaveLength(6)
     expect(labels(10).slice(2, 5)).toEqual(["7 days", "10 days", "14 days"])
+  })
+})
+
+describe("a rule of the operator", () => {
+  it("is no rule to skip", () => {
+    expect(describeRule("fugu:01A")).toBe("Your rule")
+    expect(isOwnRule("fugu:01A")).toBe(true)
+    expect(isOwnRule("native_rule:942100")).toBe(false)
+  })
+
+  it("has one value per line, spaces included", () =>
+    expect(parseLines(" /a \n\n/b c\n/a")).toEqual(["/a", "/b c"]))
+
+  it.each([
+    [
+      { field: "ip", is: "in", value: "192.0.2.7/32" },
+      "Source IP in CIDR 192.0.2.7",
+    ],
+    [{ field: "path", is: "contains", value: "/a, b" }, "Path contains /a, b"],
+  ] as [FuguCondition, string][])("%o", (condition, text) =>
+    expect(describeCondition(condition)).toBe(text)
+  )
+
+  it("reads every operator it offers", () => {
+    for (const { value, disabled } of operatorOptions("ip")) {
+      if (!disabled) expect(operatorOf(readOperator(value))).toBe(value)
+    }
+    expect(operatorOptions("ip").filter((o) => o.disabled)).toHaveLength(6)
+    expect(operatorOptions("path").some((o) => o.disabled)).toBe(false)
+  })
+
+  it("can go before or after each other rule", () => {
+    const rule = (id: string) => ({ id, name: id }) as FuguOwnRule
+    const labels = (id?: string) =>
+      positionOptions([rule("a"), rule("b"), rule("c")], id).map((o) => o.label)
+    expect(labels()).toEqual(["First", "After a", "After b", "Last"])
+    expect(labels("b")).toEqual(["First", "After a", "Last"])
+    expect(positionOptions([], undefined)).toHaveLength(1)
   })
 })

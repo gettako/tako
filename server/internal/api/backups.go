@@ -501,6 +501,7 @@ var restoredTables = []string{
 	"node_fugu",
 	"service_fugu",
 	"fugu_bans",
+	"fugu_rules",
 	"service_rate_limits",
 	"service_domains",
 	"domain_certificates",

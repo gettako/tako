@@ -241,6 +241,83 @@ func handleLiftFuguBan(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func handleListFuguRules(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		list, err := orch.FuguRules(r.Context())
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		RespondJSON(w, http.StatusOK, list)
+	}
+}
+
+// handleSaveFuguRule adds a rule, or changes the one in the path. The audit log names it by its id,
+// because the rest can hold the address of a visitor.
+func handleSaveFuguRule(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Name      string                         `json:"name"`
+			Action    string                         `json:"action"`
+			Enabled   *bool                          `json:"enabled"`
+			ServiceID string                         `json:"serviceId"`
+			Any       [][]orchestrator.FuguCondition `json:"any"`
+			Minutes   *int                           `json:"minutes"`
+			Position  *int                           `json:"position"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		rule := orchestrator.FuguRule{ID: chi.URLParam(r, "rule"), Name: in.Name, Action: in.Action, Enabled: in.Enabled == nil || *in.Enabled, ServiceID: in.ServiceID, Any: in.Any}
+		id, found, err := orch.SaveFuguRule(r.Context(), orchestrator.FuguRuleChange{FuguRule: rule, Minutes: in.Minutes, Position: in.Position}, extractRequestIP(r))
+		if !savedInFugu(w, found, err) {
+			return
+		}
+		action := "update_fugu_rule"
+		if rule.ID == "" {
+			action = "create_fugu_rule"
+		}
+		auditFugu(r, orch, action, "settings", "fugu", "Fugu", map[string]any{"rule": id, "action": rule.Action, "enabled": rule.Enabled})
+		respondFuguChange(w, r, orch, handleListFuguRules(orch))
+	}
+}
+
+func handleRemoveFuguRule(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "rule")
+		if found, err := orch.RemoveFuguRule(r.Context(), id); savedInFugu(w, found, err) {
+			auditFugu(r, orch, "delete_fugu_rule", "settings", "fugu", "Fugu", map[string]any{"rule": id})
+			respondFuguChange(w, r, orch, handleListFuguRules(orch))
+		}
+	}
+}
+
+// savedInFugu answers when a change of the rules did not work.
+func savedInFugu(w http.ResponseWriter, found bool, err error) bool {
+	why := orchestrator.ErrFuguBan("")
+	switch {
+	case errors.As(err, &why):
+		RespondError(w, http.StatusBadRequest, why.Error())
+	case err != nil:
+		RespondError(w, http.StatusInternalServerError, err.Error())
+	case !found:
+		RespondError(w, http.StatusNotFound, "this entry is gone already")
+	default:
+		return true
+	}
+	return false
+}
+
+// respondFuguChange answers a change, which the nodes get in the background.
+func respondFuguChange(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, list http.HandlerFunc) {
+	if err := orch.SyncAllFugu(r.Context()); err != nil {
+		RespondError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	list(w, r)
+}
+
 func handleListServiceFuguEvents(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if srv, ok := fuguService(w, r, orch); ok {

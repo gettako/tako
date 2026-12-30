@@ -13,9 +13,12 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 - **A bell with what is wrong now.** It sits beside your avatar and lists the alerts that are firing: a node that is offline, a backup that failed, a certificate that is not renewed. Each one leads to the place to fix it, and disappears when it is over. (#601)
 - **A message when a domain stops pointing at its node.** Tako looks up the domains of your services every 5 minutes and tells you what the DNS says now, since when, and what to check, before the certificate fails to renew. It is a new rule under **Settings → Notifications**. (#587)
+- **Rules of your own in Fugu WAF.** Allow or deny requests by source IP, network, path, host, user agent and method, for one service or all, with AND, OR and "does not". The first rule that matches decides, before CrowdSec is asked. A rule can end by itself after 1 hour to 30 days, and Tako refuses one that would lock out you or a node. (#586)
 
 ### Changed
 
+- **Ban This Address** in **Inspect** now adds a rule for all services. Earlier bans stay with their service until they end. (#586)
+- **The addresses that a service never checked are a rule now.** Tako turns each list into a rule that allows it. (#586)
 - **Buttons and icons follow one rule in the whole console.** The main action of a page, a dialog or a form is a full-size button, and the same action has the same icon everywhere. Corners are less round, and the border of a card under the pointer fits both themes.
 - **Menus look and work the same everywhere.** Every header has the same **⋯** menu, with an icon for each action and what deletes something last and in red. It no longer repeats the buttons beside it. Tables show up to three actions as icons in the row.
 - **Edit Node** changes the name and the place on the map in one dialog, from the list and from the page of a node. A new name leaves a place that was found automatically alone.

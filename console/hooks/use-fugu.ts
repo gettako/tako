@@ -14,19 +14,22 @@ import {
 import { withoutRules } from "@/lib/fugu"
 import {
   FUGU_EVENTS_PAGE,
-  banFuguAddress,
   forgetFuguAddress,
   getFugu,
   getFuguAddress,
   getFuguCountries,
+  deleteFuguRule,
   getFuguEvents,
   getFuguHours,
   getFuguReputation,
+  getFuguRules,
   getNodeFugu,
   getNodeFuguUsage,
   getServiceFugu,
   installNodeFugu,
   liftFuguBan,
+  saveFuguRule,
+  type FuguOwnRule,
   removeNodeFugu,
   saveServiceFugu,
   setCtiKey,
@@ -41,6 +44,7 @@ const fuguKeys = {
   all: ["fugu"] as const,
   overview: () => [...fuguKeys.all, "inUse"] as const,
   node: (id: string) => [...fuguKeys.all, "node", id] as const,
+  rules: () => [...fuguKeys.all, "rules"] as const,
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
   events: (filters: FuguEventFilters) =>
     [...fuguKeys.all, "events", filters] as const,
@@ -179,15 +183,28 @@ export function useSaveServiceFugu(serviceId: string) {
   })
 }
 
-export function useBanFuguAddress(serviceId: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (ban: { address: string; minutes: number }) =>
-      banFuguAddress(serviceId, ban),
-    onSuccess: (saved) =>
-      queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+export function useFuguRules() {
+  return useQuery({
+    queryKey: fuguKeys.rules(),
+    queryFn: getFuguRules,
+    refetchInterval: 30_000,
   })
 }
+
+/** Every change answers with all rules. */
+function useRuleChange<V>(change: (v: V) => Promise<FuguOwnRule[]>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: change,
+    onSuccess: (rules) => queryClient.setQueryData(fuguKeys.rules(), rules),
+    // Someone else may have deleted it.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: fuguKeys.rules() }),
+  })
+}
+
+export const useSaveFuguRule = () => useRuleChange(saveFuguRule)
+export const useDeleteFuguRule = () => useRuleChange(deleteFuguRule)
 
 export function useLiftFuguBan(serviceId: string) {
   const queryClient = useQueryClient()

@@ -52,7 +52,6 @@ type FuguSettings struct {
 	FailClosed bool `json:"failClosed"`
 	// Ban is how long an address stays out after repeated attacks, such as 30m or 4h. Empty: never.
 	Ban        string          `json:"ban"`
-	Allow      []string        `json:"allow"`
 	Exclusions []FuguExclusion `json:"exclusions"`
 }
 
@@ -89,15 +88,6 @@ func (s *FuguSettings) Check() error {
 			return errors.New("ban is too long")
 		}
 	}
-	allow := []string{}
-	for _, text := range s.Allow {
-		network, err := fuguNetwork(strings.TrimSpace(text))
-		if err != nil {
-			return err
-		}
-		allow = append(allow, network)
-	}
-	s.Allow = allow
 	if s.Exclusions == nil {
 		s.Exclusions = []FuguExclusion{}
 	}
@@ -121,7 +111,7 @@ func (s *FuguSettings) Check() error {
 
 // FuguSettings returns the settings of a service, and false when it never had any.
 func (o *Orchestrator) FuguSettings(ctx context.Context, serviceID string) (FuguSettings, bool, error) {
-	s := FuguSettings{Mode: "off", Profile: "standard", Allow: []string{}, Exclusions: []FuguExclusion{}}
+	s := FuguSettings{Mode: "off", Profile: "standard", Exclusions: []FuguExclusion{}}
 	var raw string
 	err := o.db.QueryRowContext(ctx, "SELECT settings FROM service_fugu WHERE service_id = ?", serviceID).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -424,14 +414,15 @@ type fuguPolicy struct {
 	// TrustedProxies stand in front of Traefik, such as a CDN.
 	TrustedProxies []string `json:"trusted_proxies,omitempty"`
 	// Branding is only sent when it is off, so that a Fugu from before it keeps accepting the policy.
-	Branding *bool                  `json:"branding,omitempty"`
+	Branding *bool `json:"branding,omitempty"`
+	// Rules are only sent when there are any, for the same reason.
+	Rules    []fuguPolicyRule       `json:"rules,omitempty"`
 	Services map[string]fuguService `json:"services"`
 }
 
 type fuguService struct {
 	Mode       string          `json:"mode"`
 	Profile    string          `json:"profile"`
-	Allow      []string        `json:"allow,omitempty"`
 	Exclusions []FuguExclusion `json:"exclusions,omitempty"`
 	Ban        string          `json:"ban,omitempty"`
 	FailClosed bool            `json:"fail_closed,omitempty"`
@@ -527,8 +518,9 @@ func (s *fuguSync) waits() bool {
 	return s.queued && s.busy.Load()
 }
 
-// SyncFuguBranding brings every node with Fugu in line with the setting, in the background.
-func (o *Orchestrator) SyncFuguBranding(ctx context.Context) error {
+// SyncAllFugu brings every node with Fugu in line with what is stored for all of them, in the
+// background.
+func (o *Orchestrator) SyncAllFugu(ctx context.Context) error {
 	rows, err := o.db.QueryContext(ctx, "SELECT node_id FROM node_fugu")
 	if err != nil {
 		return err
@@ -539,11 +531,7 @@ func (o *Orchestrator) SyncFuguBranding(ctx context.Context) error {
 		if err := rows.Scan(&nodeID); err != nil {
 			return err
 		}
-		go func() {
-			if err := o.syncFugu(context.Background(), nodeID, false); err != nil {
-				log.Printf("[orchestrator] could not bring Fugu on %s up to date: %v", nodeID, err)
-			}
-		}()
+		o.RequestFuguChange(nodeID)
 	}
 	return rows.Err()
 }
@@ -578,11 +566,14 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 	}
 	req.Protection = map[string]bool{}
 	for slug, s := range services {
-		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Allow: s.Allow, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
+		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
 		if s.Mode != "off" {
 			req.Protection[slug] = s.FailClosed
 			req.Strict = req.Strict || s.Profile == "strict"
 		}
+	}
+	if err := o.addFuguRules(ctx, nodeID, &policy); err != nil {
+		return err
 	}
 	if err := o.addFuguBans(ctx, services, policy); err != nil {
 		return err
@@ -675,11 +666,14 @@ func (o *Orchestrator) fuguBeforeDeploy(ctx context.Context, srv db.Service) err
 	return o.syncFugu(ctx, srv.NodeID, true)
 }
 
+// fuguOnNode finds the services s of node ?1.
+const fuguOnNode = `(s.node_id = ?1 OR s.id IN (
+	SELECT service_id FROM deployments WHERE move_to = ?1 AND status IN ('queued', 'building', 'deploying')))`
+
 // fuguServices returns the settings of the services on a node, and of those that move there.
 func (o *Orchestrator) fuguServices(ctx context.Context, nodeID string) (map[string]FuguSettings, error) {
 	rows, err := o.db.QueryContext(ctx, `SELECT s.slug, f.settings FROM services s JOIN service_fugu f ON f.service_id = s.id
-		WHERE s.node_id = ?1 OR s.id IN (
-			SELECT service_id FROM deployments WHERE move_to = ?1 AND status IN ('queued', 'building', 'deploying'))`, nodeID)
+		WHERE `+fuguOnNode, nodeID)
 	if err != nil {
 		return nil, err
 	}
@@ -1345,7 +1339,11 @@ func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
 		return err
 	}
 	// The Live page still finds the requests of the last day that a ban refused.
-	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_bans WHERE until < ?", now.AddDate(0, 0, -1).UnixMilli())
+	dayAgo := now.AddDate(0, 0, -1).UnixMilli()
+	if _, err = c.db.ExecContext(ctx, "DELETE FROM fugu_bans WHERE until < ?", dayAgo); err != nil {
+		return err
+	}
+	_, err = c.db.ExecContext(ctx, "DELETE FROM fugu_rules WHERE until != 0 AND until < ?", dayAgo)
 	return err
 }
 

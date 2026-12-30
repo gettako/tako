@@ -7,9 +7,9 @@ import {
   FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
-import { Field, FieldLabel } from "@/components/ui/field"
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
+import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { Segmented } from "@/components/ui/segmented"
-import { Textarea } from "@/components/ui/textarea"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useFuguEvents,
@@ -36,7 +35,7 @@ import {
   describeRule,
   fuguSettings,
   FUGU_PROFILES,
-  parseAllowList,
+  isOwnRule,
 } from "@/lib/fugu"
 import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
@@ -102,6 +101,7 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
         saved={query.data}
         canEdit={canEdit}
       />
+      <FuguRulesPanel serviceId={service.id} />
       {query.data.bans.length > 0 && (
         <BansPanel
           serviceId={service.id}
@@ -169,17 +169,11 @@ function SettingsPanel({
 }: Omit<PanelProps, "serviceId"> & { service: ProjectService }) {
   // Only what was touched. The rest follows the server.
   const [edits, setEdits] = React.useState<
-    Partial<Omit<FuguSettings, "allow" | "exclusions">> & { allow?: string }
+    Partial<Omit<FuguSettings, "exclusions">>
   >({})
   const save = useSaveServiceFugu(service.id)
-  const allowId = React.useId()
 
-  const { allow: allowEdit, ...choices } = edits
-  const next: FuguSettings = {
-    ...fuguSettings(saved),
-    ...choices,
-    ...(allowEdit === undefined ? {} : { allow: parseAllowList(allowEdit) }),
-  }
+  const next: FuguSettings = { ...fuguSettings(saved), ...edits }
   const dirty = JSON.stringify(next) !== JSON.stringify(fuguSettings(saved))
   const locked = !canEdit || save.isPending
 
@@ -255,7 +249,7 @@ function SettingsPanel({
           hint={MODES.find((m) => m.id === next.mode)?.hint}
         />
         <Choice
-          label="Rules"
+          label="Detection"
           options={PROFILES}
           value={next.profile}
           onChange={(profile) => edit({ profile })}
@@ -282,22 +276,6 @@ function SettingsPanel({
               : undefined
           }
         />
-        <Field className="lg:col-span-2">
-          <FieldLabel htmlFor={allowId} className="text-xs">
-            Addresses that are never checked
-          </FieldLabel>
-          <Textarea
-            id={allowId}
-            value={allowEdit ?? saved.allow.join("\n")}
-            onChange={(e) => edit({ allow: e.target.value })}
-            readOnly={!canEdit}
-            disabled={save.isPending}
-            rows={3}
-            spellCheck={false}
-            placeholder={"For example:\n203.0.113.7\n198.51.100.0/24"}
-            className="font-mono text-base sm:text-xs"
-          />
-        </Field>
       </div>
     </form>
   )
@@ -496,7 +474,7 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
           pages={pages}
           action={(event) =>
             canEdit &&
-            event.rules.length > 0 &&
+            event.rules.some((rule) => !isOwnRule(rule.name)) &&
             (activeRules(event, saved.exclusions).length > 0 ? (
               <Button
                 type="button"

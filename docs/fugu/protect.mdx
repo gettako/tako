@@ -1,6 +1,6 @@
 ---
 title: "Protect a service"
-description: "Modes, rules, outages, bans and addresses that are never checked."
+description: "Modes, detection, outages, bans and your own rules."
 ---
 
 import FuguExperimental from "/snippets/fugu-experimental.mdx";
@@ -29,9 +29,9 @@ and for the web services of a Compose stack.
   <Step title="Choose Block">Once only attacks are left in the list.</Step>
 </Steps>
 
-## Rules
+## Detection
 
-| Rules        | Stops                                                                                                                                          |
+| Detection    | Stops                                                                                                                                          |
 | :----------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Standard** | Attacks on known holes in popular software. It makes few mistakes, but does **not** stop ordinary SQL injection or cross-site scripting        |
 | **Strict**   | Also those, with the [OWASP Core Rule Set](https://coreruleset.org/). It uses more memory and time, and takes more honest requests for attacks |
@@ -60,14 +60,50 @@ out from the service for a time you choose. This is off at first.
 - Bans hold when Fugu restarts. A new one is safe from that after about a
   minute.
 
-You can also ban an address yourself: open **Inspect** on one of its requests,
-then **Ban This Address**, for 1 hour to 30 days. The service has to be in Block
-mode, and the address must not be one that is never checked.
-
 The **Fugu** tab of the service lists the banned addresses and the time each
 has left. **Lift** ends a ban early. A banned visitor gets `403` for every page, with the title "Your
 address is blocked for now". The page of a single blocked request says "This
 request was blocked" instead.
+
+## Your own rules
+
+**Fugu WAF → Rules** decides what comes in before bans and CrowdSec do. The first
+rule that matches a request counts, so the order matters. The **Fugu** tab of a
+service shows the rules that count for it.
+
+Choose **Add Rule**, then:
+
+1. **Allow** or **Deny**. An allowed request is not checked, unless you turn on
+   **Keep checking, and log attacks**.
+2. The position, the service, and how long the rule lasts.
+3. The conditions. All conditions in one box have to hold (AND). With **Add OR
+   Condition**, one of the boxes is enough.
+
+| Match      | Operators                     | Example            |
+| :--------- | :---------------------------- | :----------------- |
+| Source IP  | Equals, in CIDR               | `203.0.113.0/24`   |
+| Path       | Equals, at or below, contains | `/wp-admin`        |
+| Host       | Equals, contains              | `shop.example.com` |
+| User agent | Contains, equals              | `sqlmap`           |
+| Method     | Equals                        | `TRACE`            |
+
+Each operator also has its opposite, such as **Not in CIDR**. For example, to keep
+`/admin` for your office: **Deny**, **Path** at or below `/admin`, AND **Source
+IP** not in CIDR `203.0.113.0/24`.
+
+- **Put your own address first**, in a rule that allows it, so that no ban locks
+  you out. Tako does not save a rule that would refuse everything from your
+  own address, or from a node on all services.
+- **Disguises do not help.** A rule that denies `/wp-admin` also denies
+  `/WP-Admin` and `/x/../wp-admin`.
+- **Do not allow by user agent alone.** Anyone can send the same one.
+- Rules deny in Block mode only. In Monitor mode the request passes and is
+  listed as one that would be blocked.
+- A rule with nothing but **Source IP** is a ban. Its requests are not listed
+  under **Requests**, or a banned address could fill the list.
+
+To ban the sender of a request, open **Inspect** on it, then **Ban This
+Address**. That adds a rule for all services.
 
 ## While a change is applied
 
@@ -75,9 +111,3 @@ Between Standard and Strict, another CrowdSec container takes over. The old one
 checks requests until the new one is ready, which can take a minute or two. Both
 use memory during that time. Changes you save meanwhile wait and are applied
 together.
-
-## Addresses that are never checked
-
-List single addresses or networks, such as `203.0.113.7` or
-`198.51.100.0/24`. Their requests always pass, attacks included. Use it for
-your own systems, not for visitors.

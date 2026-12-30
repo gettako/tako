@@ -84,8 +84,12 @@ const ATTACKS: Record<string, string> = {
   "944": "Java attack",
 }
 
+/** Whether a rule is one of the operator. It is no rule of CrowdSec. */
+export const isOwnRule = (name: string): boolean => name.startsWith("fugu:")
+
 /** What a rule looks for, when its name says so. */
 export function describeRule(name: string): string | undefined {
+  if (isOwnRule(name)) return "Your rule"
   const id = /^native_rule:(\d{3})\d{3}$/.exec(name)?.[1]
   if (id) return ATTACKS[id]
   if (!name.startsWith("crowdsecurity/vpatch-")) return undefined
@@ -356,17 +360,19 @@ export function describeChecks({
   return `${count.toLocaleString("en")} ${count === 1 ? "check" : "checks"} in the last hour: half took ${upTo(p50Ms)}, 95% ${upTo(p95Ms)}.`
 }
 
-/** How long an operator can ban an address, in minutes. */
+/** How long a rule can last, in minutes. */
 export const MANUAL_BANS: { value: string; label: string }[] = [
   { value: "60", label: "1 hour" },
   { value: "1440", label: "1 day" },
   { value: "10080", label: "7 days" },
   { value: "43200", label: "30 days" },
+  { value: "0", label: "Permanent" },
 ]
 
-/** One address or network per line; commas and spaces also separate them. */
-export function parseAllowList(text: string): string[] {
-  return [...new Set(text.split(/[\s,]+/).filter(Boolean))]
+/** One entry per line, as they may have spaces. */
+export function parseLines(text: string): string[] {
+  const lines = text.split("\n").map((line) => line.trim())
+  return [...new Set(lines.filter(Boolean))]
 }
 
 /** The fields a rule can be skipped in: all that it matched, or none when it matched more than fields. */
@@ -414,8 +420,8 @@ export function activeRules(
 
 /** The settings alone, as the server wants them back. */
 export function fuguSettings(from: FuguSettings): FuguSettings {
-  const { mode, profile, failClosed, ban, allow, exclusions } = from
-  return { mode, profile, failClosed, ban, allow, exclusions }
+  const { mode, profile, failClosed, ban, exclusions } = from
+  return { mode, profile, failClosed, ban, exclusions }
 }
 
 /** The settings with these rules off for a path, or null when they are already. */

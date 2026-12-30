@@ -66,7 +66,6 @@ test("an app with Fugu keeps its domain routes and Fugu tab", async ({
         profile: "standard",
         failClosed: false,
         ban: "",
-        allow: [],
         exclusions: [],
         bans: [],
         node: {

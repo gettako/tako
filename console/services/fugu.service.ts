@@ -54,7 +54,6 @@ export interface FuguSettings {
   failClosed: boolean
   /** Such as 30m or 4h. Empty: never. */
   ban: string
-  allow: string[]
   exclusions: FuguExclusion[]
 }
 
@@ -232,10 +231,50 @@ export const getServiceFugu = (id: string) =>
 export const saveServiceFugu = (id: string, settings: FuguSettings) =>
   apiPut<ServiceFugu>(servicePath(id), settings)
 
-export const banFuguAddress = (
-  serviceId: string,
-  ban: { address: string; minutes: number }
-) => apiPost<ServiceFugu>(`${servicePath(serviceId)}/bans`, ban)
+export type FuguField = "ip" | "path" | "host" | "user_agent" | "method"
+
+export interface FuguCondition {
+  field: FuguField
+  is: "equal" | "contains" | "below" | "in"
+  not?: boolean
+  value: string
+}
+
+/** A rule of the operator. The first one that matches a request decides. */
+export interface FuguOwnRule {
+  id: string
+  name: string
+  /** A watched request is let in too, but its attacks are logged. */
+  action: "allow" | "watch" | "deny"
+  enabled: boolean
+  /** Missing for all services. */
+  serviceId?: string
+  /** All conditions of one group have to hold. */
+  any: FuguCondition[][]
+  since: string
+  /** Missing without an end. */
+  until?: string
+}
+
+export type FuguRuleChange = Omit<FuguOwnRule, "id" | "since" | "until"> & {
+  /** Missing for a new rule. */
+  id?: string
+  /** 0 for good. Without it, the end stays. */
+  minutes?: number
+  /** From 0. Without it, a new rule comes last and another one stays where it is. */
+  position?: number
+}
+
+export const getFuguRules = () => apiGet<FuguOwnRule[]>("/fugu/rules")
+
+/** Adds a rule without an id, and replaces the one that has it. */
+export const saveFuguRule = ({ id, ...rule }: FuguRuleChange) =>
+  id
+    ? apiPut<FuguOwnRule[]>(`/fugu/rules/${encodeURIComponent(id)}`, rule)
+    : apiPost<FuguOwnRule[]>("/fugu/rules", rule)
+
+export const deleteFuguRule = (id: string) =>
+  apiDelete<FuguOwnRule[]>(`/fugu/rules/${encodeURIComponent(id)}`)
 
 export const liftFuguBan = (serviceId: string, banId: string) =>
   apiDelete<ServiceFugu>(

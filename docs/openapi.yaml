@@ -2863,6 +2863,116 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/rules:
+    get:
+      summary: List the rules of Fugu
+      description: Experimental. In the order Fugu reads them, without those that ended.
+      operationId: listFuguRules
+      tags:
+        - Services
+      responses:
+        "200":
+          description: The rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguRule"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    post:
+      summary: Add a rule to Fugu
+      description: Experimental. The first rule that matches a request decides, before bans and CrowdSec do. A `deny` rule that would refuse everything from your own address, or from a node on all services, is not saved. Addresses are in the body, so that no log keeps them. Admin only.
+      operationId: addFuguRule
+      tags:
+        - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FuguRuleChange"
+      responses:
+        "200":
+          description: The new list. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguRule"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/rules/{rule}:
+    put:
+      summary: Change a rule of Fugu
+      description: Experimental. Replaces the whole rule, but keeps its end without `minutes` and its place without `position`. Admin only.
+      operationId: updateFuguRule
+      tags:
+        - Services
+      parameters:
+        - name: rule
+          in: path
+          required: true
+          description: The id of the rule.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FuguRuleChange"
+      responses:
+        "200":
+          description: The new list. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguRule"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    delete:
+      summary: Delete a rule of Fugu
+      description: Experimental. Admin only.
+      operationId: deleteFuguRule
+      tags:
+        - Services
+      parameters:
+        - name: rule
+          in: path
+          required: true
+          description: The id of the rule.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The new list. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguRule"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   /api/v1/fugu/events/forget:
     post:
       summary: Delete what is known about an address
@@ -8968,6 +9078,103 @@ components:
           minimum: 0
           maximum: 1048576
           description: Available memory and free swap together. 0 is no limit.
+    FuguRule:
+      type: object
+      required:
+        - id
+        - name
+        - action
+        - enabled
+        - any
+        - since
+      properties:
+        id:
+          type: string
+          description: The page of a visitor that the rule bans shows it, and events name it `fugu:<id>`.
+        name:
+          type: string
+          maxLength: 100
+        action:
+          type: string
+          enum: [allow, watch, deny]
+          description: "`allow` lets the request in without a check. `watch` lets it in too, but logs its attacks. `deny` refuses it in `block` mode."
+        enabled:
+          type: boolean
+        serviceId:
+          type: string
+          description: The only service it is for. Missing for all services.
+        any:
+          type: array
+          description: Groups of conditions. The rule matches when all conditions of one group hold.
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/FuguCondition"
+        since:
+          type: string
+          format: date-time
+          description: The last change.
+        until:
+          type: string
+          format: date-time
+          description: Missing without an end.
+    FuguRuleChange:
+      type: object
+      required:
+        - name
+        - action
+        - any
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        action:
+          type: string
+          enum: [allow, watch, deny]
+          description: "`allow` lets the request in without a check. `watch` lets it in too, but logs its attacks. `deny` refuses it in `block` mode."
+        enabled:
+          type: boolean
+          default: true
+        serviceId:
+          type: string
+          description: The only service it is for. Missing for all services.
+        any:
+          type: array
+          description: Groups of conditions. The rule matches when all conditions of one group hold.
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/FuguCondition"
+        minutes:
+          type: integer
+          minimum: 0
+          maximum: 43200
+          description: Ends it after this time, 0 for never.
+        position:
+          type: integer
+          minimum: 0
+          description: Its place in the list, 0 for the first. A new rule comes last without it.
+    FuguCondition:
+      type: object
+      required:
+        - field
+        - is
+        - value
+      properties:
+        field:
+          type: string
+          enum: [ip, path, host, user_agent, method]
+        is:
+          type: string
+          enum: [equal, contains, below, in]
+          description: "`ip` takes `equal`, and `in` for networks. `path` takes `equal`, `contains`, and `below` for a path with all below it. `host` and `user_agent` take `equal` and `contains`, and `method` only `equal`."
+        not:
+          type: boolean
+          description: The condition holds when the value does not fit.
+        value:
+          type: string
+          maxLength: 500
+          example: 203.0.113.0/24
     FuguForgotten:
       type: object
       required:
@@ -9213,11 +9420,6 @@ components:
           type: string
           description: How long an address stays out after repeated attacks. Empty means never.
           example: 30m
-        allow:
-          type: array
-          description: Addresses and networks that are not checked.
-          items:
-            type: string
         exclusions:
           type: array
           items:
@@ -9246,7 +9448,6 @@ components:
         - profile
         - failClosed
         - ban
-        - allow
         - exclusions
         - node
         - bans
@@ -9264,11 +9465,6 @@ components:
           type: string
           description: How long an address stays out after repeated attacks. Empty means never.
           example: 30m
-        allow:
-          type: array
-          description: Addresses and networks that are not checked.
-          items:
-            type: string
         exclusions:
           type: array
           items:

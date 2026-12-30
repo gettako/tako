@@ -198,7 +198,7 @@ func matchBans(entries []TraefikAccessLogEntry, bans []orchestrator.FuguBan) {
 		for i, e := range entries {
 			began, err := time.Parse(time.RFC3339Nano, e.Timestamp)
 			if err != nil || !throughFugu(e) || began.Before(ban.Since) || !began.Before(ban.Until) ||
-				!slices.ContainsFunc(clientAddrs(e), ban.From.Contains) ||
+				!slices.ContainsFunc(clientAddrs(e), ban.Covers) ||
 				!slices.ContainsFunc(ban.Hosts, func(h string) bool { return hostname(h) == hostname(e.Host) }) {
 				continue
 			}

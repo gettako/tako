@@ -20,7 +20,6 @@ test("shows the address Fugu recorded before an automatic ban is saved", async (
         profile: "standard",
         failClosed: false,
         ban: "",
-        allow: [],
         exclusions: [],
         bans: [],
         node: {
