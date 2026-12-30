@@ -17,6 +17,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 import QRCode from "qrcode"
+import { CountBadge } from "@/components/ui/count-badge"
 import { formatDate } from "@/lib/adapters"
 import { z } from "zod"
 
@@ -727,11 +728,7 @@ export function ProfileSecurityTab() {
               <h2 className="text-sm font-semibold text-foreground">
                 Passkeys (WebAuthn)
               </h2>
-              {passkeysQuery.data && (
-                <span className="inline-flex items-center gap-1 border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-primary">
-                  <span>{passkeys.length} Registered</span>
-                </span>
-              )}
+              {passkeysQuery.data && <CountBadge>{passkeys.length}</CountBadge>}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Phishing-resistant sign-in with a password manager, this device, a

@@ -7,6 +7,7 @@ import {
   FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
+import { Field, FieldLabel } from "@/components/ui/field"
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
@@ -15,7 +16,6 @@ import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Label } from "@/components/ui/label"
 import { LoadError } from "@/components/ui/load-error"
 import { Segmented } from "@/components/ui/segmented"
 import { Textarea } from "@/components/ui/textarea"
@@ -282,8 +282,10 @@ function SettingsPanel({
               : undefined
           }
         />
-        <div className="space-y-2 lg:col-span-2">
-          <Label htmlFor={allowId}>Addresses that are never checked</Label>
+        <Field className="lg:col-span-2">
+          <FieldLabel htmlFor={allowId} className="text-xs">
+            Addresses that are never checked
+          </FieldLabel>
           <Textarea
             id={allowId}
             value={allowEdit ?? saved.allow.join("\n")}
@@ -295,7 +297,7 @@ function SettingsPanel({
             placeholder={"For example:\n203.0.113.7\n198.51.100.0/24"}
             className="font-mono text-base sm:text-xs"
           />
-        </div>
+        </Field>
       </div>
     </form>
   )

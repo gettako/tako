@@ -1,5 +1,6 @@
 "use client"
 
+import { Field, FieldLabel } from "@/components/ui/field"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useFugu, useSetFuguEventDays } from "@/hooks/use-fugu"
 import { confirmAction } from "@/lib/confirm"
@@ -27,23 +28,22 @@ export function FuguRetention() {
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3 text-xs text-foreground">
-        <span aria-hidden="true">Keep requests for</span>
-        <SearchableSelect
-          aria-label="Keep requests for"
-          value={String(data.eventDays)}
-          onChange={(value) => void handleChange(value)}
-          options={retentionOptions(data.eventDays)}
-          disabled={save.isPending}
-          className="w-28"
-        />
-      </div>
+    <Field>
+      <FieldLabel htmlFor="fugu-retention" className="text-xs">
+        Keep requests for
+      </FieldLabel>
+      <SearchableSelect
+        id="fugu-retention"
+        value={String(data.eventDays)}
+        onChange={(value) => void handleChange(value)}
+        options={retentionOptions(data.eventDays)}
+        disabled={save.isPending}
+      />
       {save.error && (
         <p role="alert" className="text-xs text-destructive">
           {failureMessage("save it", save.error)}
         </p>
       )}
-    </div>
+    </Field>
   )
 }

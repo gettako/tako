@@ -281,12 +281,10 @@ export function CodeEditor({
 
       {/* Footer Hints */}
       <div className="flex items-center justify-between border-t border-border/60 bg-muted/15 px-3 py-1.5 font-mono text-xs text-muted-foreground">
-        <span>
-          {language === "dotenv"
-            ? "KEY=VALUE format (supports # comments)"
-            : `${language} syntax highlighted`}
-        </span>
-        <div className="flex items-center gap-3">
+        {language === "dotenv" && (
+          <span>KEY=VALUE format (supports # comments)</span>
+        )}
+        <div className="ml-auto flex items-center gap-3">
           <span>{lines.length} lines</span>
           <span>Tab to indent</span>
           {showSave && <span>Cmd/Ctrl+S to save</span>}

@@ -14,8 +14,8 @@ import {
   GlobeIcon,
   HardDrivesIcon,
   KeyIcon,
+  LightningIcon,
   PencilSimpleIcon,
-  PlayIcon,
   PlusIcon,
   ShieldCheckIcon,
   ShieldSlashIcon,
@@ -2365,8 +2365,10 @@ export function ServiceSettingsView({
                                 <div className="flex items-center justify-end gap-1.5">
                                   <Button
                                     type="button"
-                                    variant="outline"
-                                    size="sm"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className="text-muted-foreground"
+                                    aria-label="Run backup now"
                                     disabled={triggeringBackupId === plan.id}
                                     onClick={() =>
                                       handleTriggerBackupNow(plan.id)
@@ -2376,13 +2378,8 @@ export function ServiceSettingsView({
                                     {triggeringBackupId === plan.id ? (
                                       <CircleNotchIcon className="animate-spin" />
                                     ) : (
-                                      <PlayIcon weight="fill" />
+                                      <LightningIcon />
                                     )}
-                                    <span>
-                                      {triggeringBackupId === plan.id
-                                        ? "Dumping..."
-                                        : "Run"}
-                                    </span>
                                   </Button>
 
                                   <Button
@@ -2406,7 +2403,7 @@ export function ServiceSettingsView({
                                       handleRemoveBackupPlan(plan.id)
                                     }
                                     title="Delete plan"
-                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                   >
                                     <TrashIcon />
                                   </Button>

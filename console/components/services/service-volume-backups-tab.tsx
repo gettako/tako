@@ -18,6 +18,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react"
 
+import { CountBadge } from "@/components/ui/count-badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -522,9 +523,7 @@ export function ServiceVolumeBackupsTab({
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <ArchiveIcon className="size-4 text-primary" />
             <span>Volume backup history</span>
-            <span className="border border-border bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground">
-              {backups.length}
-            </span>
+            <CountBadge>{backups.length}</CountBadge>
           </h2>
         </div>
 
@@ -637,21 +636,24 @@ export function ServiceVolumeBackupsTab({
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           type="button"
-                          variant="outline"
-                          size="sm"
+                          variant="ghost"
+                          size="icon-sm"
+                          title="Restore"
+                          aria-label="Restore"
+                          className="text-muted-foreground"
                           disabled={b.status !== "completed"}
                           onClick={() => setRestoreTarget(b)}
                         >
                           <ArrowCounterClockwiseIcon />
-                          <span>Restore</span>
                         </Button>
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="ghost"
                           size="icon-sm"
+                          title="Delete backup"
                           onClick={() => setDeleteTarget(b)}
                           aria-label={`Delete backup ${b.filename}`}
-                          className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         >
                           <TrashIcon />
                         </Button>

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { ArrowRightIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -145,17 +146,17 @@ export function DeleteProjectDialog({
                 </div>
               </div>
 
-              <div className="space-y-1.5 pt-1">
-                <label
+              <Field className="pt-1">
+                <FieldLabel
                   htmlFor="project-confirmation-input"
-                  className="block text-xs text-foreground"
+                  className="inline text-xs"
                 >
                   Please type{" "}
                   <span className="font-mono font-semibold text-destructive">
                     {project.name}
                   </span>{" "}
                   to confirm:
-                </label>
+                </FieldLabel>
                 <Input
                   id="project-confirmation-input"
                   value={confirmationName}
@@ -165,7 +166,7 @@ export function DeleteProjectDialog({
                   autoComplete="off"
                   className="font-mono"
                 />
-              </div>
+              </Field>
 
               {error && (
                 <div className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">

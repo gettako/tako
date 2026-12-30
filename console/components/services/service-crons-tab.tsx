@@ -2,8 +2,11 @@
 
 import * as React from "react"
 import {
+  ArrowsClockwiseIcon,
   CheckCircleIcon,
+  CircleNotchIcon,
   ClockIcon,
+  LightningIcon,
   PauseIcon,
   PlayIcon,
   PlusIcon,
@@ -11,10 +14,9 @@ import {
   TerminalIcon,
   TrashIcon,
   XCircleIcon,
-  CircleNotchIcon,
-  ArrowsClockwiseIcon,
 } from "@phosphor-icons/react"
 
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -25,7 +27,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import {
@@ -310,17 +311,18 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                         <div className="flex items-center justify-end sm:gap-1.5">
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
                             onClick={() => handleRunNow(cron)}
                             disabled={isRunning}
-                            className="text-primary hover:text-primary"
+                            className="text-muted-foreground hover:text-foreground"
                             title="Run now"
                             aria-label="Run cron job now"
                           >
-                            <PlayIcon
-                              className={cn(isRunning && "animate-spin")}
-                            />
-                            <span className="ml-1 hidden sm:inline">Run</span>
+                            {isRunning ? (
+                              <CircleNotchIcon className="animate-spin" />
+                            ) : (
+                              <LightningIcon />
+                            )}
                           </Button>
 
                           <Button
@@ -388,10 +390,10 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           </DialogHeader>
 
           <form onSubmit={handleCreate} className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="cron-name" className="text-xs">
+            <Field>
+              <FieldLabel htmlFor="cron-name" className="text-xs">
                 Job name
-              </Label>
+              </FieldLabel>
               <Input
                 id="cron-name"
                 value={createName}
@@ -399,13 +401,13 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 placeholder="e.g. Daily Cache Purge"
                 required
               />
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
+            <Field>
               <div className="flex items-center justify-between">
-                <Label htmlFor="cron-schedule" className="text-xs">
+                <FieldLabel htmlFor="cron-schedule" className="text-xs">
                   Cron expression
-                </Label>
+                </FieldLabel>
                 <div className="flex gap-1">
                   {CRON_PRESETS.map((p) => (
                     <Button
@@ -432,12 +434,12 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 <QuestionIcon className="size-3" />
                 Format: minute hour day month day-of-week (UTC)
               </span>
-            </div>
+            </Field>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="cron-command" className="text-xs">
+            <Field>
+              <FieldLabel htmlFor="cron-command" className="text-xs">
                 Command / script
-              </Label>
+              </FieldLabel>
               <Input
                 id="cron-command"
                 value={createCommand}
@@ -446,7 +448,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                 className="font-mono"
                 required
               />
-            </div>
+            </Field>
 
             {createError && (
               <p role="alert" className="text-xs text-destructive">

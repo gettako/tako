@@ -10,6 +10,7 @@ import {
   FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
+import { Field, FieldLabel } from "@/components/ui/field"
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import {
@@ -306,16 +307,18 @@ function Settings({ status }: { status: TakoProStatus }) {
           })
         }}
       >
-        <div className={row}>
-          <label htmlFor={`${id}-name`}>Your name on reports</label>
+        <Field className="py-4">
+          <FieldLabel htmlFor={`${id}-name`} className="text-xs">
+            Your name on reports
+          </FieldLabel>
           <Input
             id={`${id}-name`}
-            className="sm:w-64"
+            className="sm:max-w-sm"
             value={name}
             maxLength={80}
             onChange={(e) => setName(e.target.value)}
           />
-        </div>
+        </Field>
 
         <label className={cn(row, "cursor-pointer flex-nowrap")}>
           Send a summary every Monday to the notification channels

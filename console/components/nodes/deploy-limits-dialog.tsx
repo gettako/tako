@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { GaugeIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
@@ -75,16 +76,18 @@ export function DeployLimitsDialog({
             no limit.
           </p>
           {FIELDS.map(({ key, label }) => (
-            <label key={key} className="block text-xs">
-              <span className="font-medium text-foreground">{label}</span>
+            <Field key={key}>
+              <FieldLabel htmlFor={`limit-${key}`} className="text-xs">
+                {label}
+              </FieldLabel>
               <Input
+                id={`limit-${key}`}
                 inputMode="numeric"
                 value={value(key)}
                 onChange={(e) => setEdits({ ...edits, [key]: e.target.value })}
                 disabled={!saved.data || save.isPending}
-                className="mt-1"
               />
-            </label>
+            </Field>
           ))}
           {error && (
             <p role="alert" className="text-xs text-destructive">

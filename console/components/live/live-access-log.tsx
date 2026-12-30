@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { CountBadge } from "@/components/ui/count-badge"
 import { Popover } from "@base-ui/react/popover"
 import {
   DownloadSimpleIcon,
@@ -213,9 +214,7 @@ export function LiveAccessLog({
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
         <h2 className="text-sm font-medium whitespace-nowrap text-foreground">
           Traefik access log{" "}
-          <span className="font-normal text-muted-foreground tabular-nums">
-            {filteredHttpLogs.length}
-          </span>
+          <CountBadge className="ml-1">{filteredHttpLogs.length}</CountBadge>
         </h2>
 
         {onMobileViewChange && mobileView === "log" && (

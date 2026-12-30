@@ -18,6 +18,8 @@ import {
   ArrowClockwiseIcon,
 } from "@phosphor-icons/react"
 
+import { CountBadge } from "@/components/ui/count-badge"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Button } from "@/components/ui/button"
 import { CodeEditor } from "@/components/ui/code-editor"
 import {
@@ -381,9 +383,9 @@ export function NodeTraefikConfigView({
                   <FolderIcon className="size-3.5 text-amber-500" />
                 )}
                 <span className="font-semibold">dynamic/</span>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  ({dynamicFiles.length})
-                </span>
+                <CountBadge className="ml-auto">
+                  {dynamicFiles.length}
+                </CountBadge>
               </button>
 
               {isDynamicOpen && (
@@ -577,13 +579,13 @@ export function NodeTraefikConfigView({
             </DialogHeader>
 
             <div className="space-y-3 py-4">
-              <div className="space-y-1.5">
-                <label
+              <Field>
+                <FieldLabel
                   htmlFor="dynamic-config-filename"
-                  className="font-mono text-xs font-medium text-foreground"
+                  className="text-xs"
                 >
                   File name
-                </label>
+                </FieldLabel>
                 <div className="flex items-center gap-1 font-mono text-xs">
                   <span className="text-muted-foreground">./dynamic/</span>
                   <Input
@@ -603,7 +605,7 @@ export function NodeTraefikConfigView({
                     &lt;project&gt;-&lt;service&gt;.yml
                   </code>
                 </p>
-              </div>
+              </Field>
 
               {createError && (
                 <div className="flex items-center gap-1.5 text-xs text-destructive">

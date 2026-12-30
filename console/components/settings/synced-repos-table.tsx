@@ -8,6 +8,7 @@ import {
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react"
 
+import { CountBadge } from "@/components/ui/count-badge"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Input } from "@/components/ui/input"
 import {
@@ -64,7 +65,8 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader
-        title={`Synced repositories (${filteredRepos.length})`}
+        title="Synced repositories"
+        badge={<CountBadge>{filteredRepos.length}</CountBadge>}
         description="Repositories synchronized from connected Git integrations. Auto deploy is set per service, not per repository."
         action={
           <div className="flex items-center gap-2">

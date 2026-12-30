@@ -9,6 +9,7 @@ import {
   ListChecksIcon,
 } from "@phosphor-icons/react"
 
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -18,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type {
   useActivateTakoPro,
@@ -109,8 +109,10 @@ export function TakoProLicenceDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor={id}>Paste your licence</Label>
+          <Field>
+            <FieldLabel htmlFor={id} className="text-xs">
+              Paste your licence
+            </FieldLabel>
             <Textarea
               id={id}
               value={text}
@@ -135,7 +137,7 @@ export function TakoProLicenceDialog({
               </p>
             )}
             {working && <Working>{working}</Working>}
-          </div>
+          </Field>
 
           <DialogFooter>
             <Button
@@ -191,8 +193,10 @@ export function LicenceListDialog({
               For a server without internet.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor={id}>Content of license.json</Label>
+          <Field>
+            <FieldLabel htmlFor={id} className="text-xs">
+              Content of license.json
+            </FieldLabel>
             <Textarea
               id={id}
               value={text}
@@ -213,7 +217,7 @@ export function LicenceListDialog({
                 {list.error.message}
               </p>
             )}
-          </div>
+          </Field>
           <DialogFooter>
             <Button
               type="button"

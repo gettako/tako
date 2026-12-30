@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
@@ -13,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { LoadError } from "@/components/ui/load-error"
 import { Segmented } from "@/components/ui/segmented"
 import {
@@ -119,8 +119,10 @@ export function RestoreBackupDialog({
           )}
 
           {target && same && (
-            <div className="space-y-2">
-              <Label htmlFor={typedId}>Type the service name to confirm</Label>
+            <Field>
+              <FieldLabel htmlFor={typedId} className="text-xs">
+                Type the service name to confirm
+              </FieldLabel>
               <Input
                 id={typedId}
                 value={typed}
@@ -130,7 +132,7 @@ export function RestoreBackupDialog({
                 disabled={restore.isPending}
                 className="font-mono"
               />
-            </div>
+            </Field>
           )}
 
           {restore.error && (

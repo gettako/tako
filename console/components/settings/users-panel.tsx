@@ -6,6 +6,7 @@ import {
   CheckIcon,
   CopyIcon,
   EnvelopeIcon,
+  ProhibitIcon,
   ShieldIcon,
   ShieldWarningIcon,
   TrashIcon,
@@ -437,8 +438,9 @@ export function UsersPanel() {
                         <div className="flex items-center justify-end gap-2">
                           <Button
                             type="button"
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground"
                             onClick={() => handleCopyLink(inv.id, inv.token)}
 
                             title={
@@ -453,25 +455,21 @@ export function UsersPanel() {
                             }
                           >
                             {copiedTokenId === inv.id ? (
-                              <>
-                                <CheckIcon className="text-emerald-500" />
-                                <span>Copied</span>
-                              </>
+                              <CheckIcon className="text-emerald-500" />
                             ) : (
-                              <>
-                                <CopyIcon />
-                                <span>Copy link</span>
-                              </>
+                              <CopyIcon />
                             )}
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
+                            title="Revoke"
+                            aria-label="Revoke"
                             onClick={() => void revokeInvite(inv)}
                             className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
-                            Revoke
+                            <ProhibitIcon />
                           </Button>
                         </div>
                       </td>
