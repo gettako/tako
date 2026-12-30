@@ -238,7 +238,7 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
     }
   }
 
-  const fullscreenLabel = isFullscreen ? "Exit full screen" : "Full screen"
+  const fullscreenLabel = isFullscreen ? "Exit Full Screen" : "Full Screen"
   const copyLabel = copied ? "Copied" : "Copy selection or all output"
 
   return (

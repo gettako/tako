@@ -12,21 +12,21 @@ test.describe("Live layout", () => {
 
     const log = page.getByText("Traefik access log")
     await expect(log).toBeVisible()
-    const map = page.getByRole("button", { name: "Zoom in" })
+    const map = page.getByRole("button", { name: "Zoom In" })
     const logBox = (await log.boundingBox())!
     const mapBox = (await map.boundingBox())!
     expect(logBox.y).toBeGreaterThan(mapBox.y)
 
-    await page.getByRole("button", { name: "Hide the access log" }).click()
+    await page.getByRole("button", { name: "Hide the Access Log" }).click()
     await expect(log).toBeHidden()
 
     await page.reload()
     await expect(
-      page.getByRole("button", { name: "Show the access log" })
+      page.getByRole("button", { name: "Show the Access Log" })
     ).toBeVisible()
     await expect(page.getByText("Traefik access log")).toBeHidden()
 
-    await page.getByRole("button", { name: "Show the access log" }).click()
+    await page.getByRole("button", { name: "Show the Access Log" }).click()
     await expect(page.getByText("Traefik access log")).toBeVisible()
   })
 
@@ -41,7 +41,7 @@ test.describe("Live layout", () => {
       return route.fallback()
     })
     await page.goto("/live")
-    await page.getByRole("button", { name: "Hide the access log" }).click()
+    await page.getByRole("button", { name: "Hide the Access Log" }).click()
     await expect(page.getByText("Traefik access log")).toBeHidden()
     // The mocked stream ends at once, so one that is still read opens again.
     const before = streams
@@ -173,7 +173,7 @@ test.describe("Access log", () => {
     await expect(items).toHaveCount(1)
     await log.getByRole("textbox", { name: "Search requests" }).click()
     await expect(items).toHaveCount(1)
-    await log.getByRole("button", { name: /Show all nodes/ }).click()
+    await log.getByRole("button", { name: /Show All Nodes/ }).click()
     await expect(items).toHaveCount(30)
   })
 

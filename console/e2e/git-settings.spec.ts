@@ -142,15 +142,15 @@ test("a failed sync shows the error, keeps the list and never says Synced", asyn
   github.syncStatus = 502
   await page.goto("/settings#git")
   await expect(page.getByText("acme/web").first()).toBeVisible()
-  await page.getByRole("button", { name: "Sync repos" }).click()
+  await page.getByRole("button", { name: "Sync Repos" }).click()
 
   const alert = page.getByRole("alert").filter({ hasText: "GitHub sync" })
   await expect(alert).toHaveText("GitHub sync failed: GitHub returned 503")
-  await expect(page.getByRole("button", { name: "Sync repos" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sync Repos" })).toBeVisible()
   await expect(page.getByText("acme/web").first()).toBeVisible()
 
   github.syncStatus = 200
-  await page.getByRole("button", { name: "Sync repos" }).click()
+  await page.getByRole("button", { name: "Sync Repos" }).click()
   await expect(page.getByRole("button", { name: "Synced" })).toBeVisible()
   await expect(alert).toHaveCount(0)
 })
@@ -192,7 +192,7 @@ test("accepts the state it sent to GitHub, once", async ({ page }) => {
   })
   await page.goto("/settings#git")
   await page.getByRole("button", { name: "More actions for Git" }).click()
-  await page.getByRole("menuitem", { name: "Connect provider" }).click()
+  await page.getByRole("menuitem", { name: "Connect Provider" }).click()
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Personal account" })
@@ -295,7 +295,7 @@ test("a new GitHub App is created, installed and changed without a manual step",
   }
 
   await page.goto("/settings#git")
-  await page.getByRole("button", { name: "Connect provider" }).click()
+  await page.getByRole("button", { name: "Connect Provider" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("button", { name: "Personal account" }).click()
   await dialog.locator("button[type=submit]").click()
@@ -324,7 +324,7 @@ test("an app that may strand the operator on GitHub says what to change, once", 
   await expect(page.getByText("select Redirect on update")).toBeVisible()
   await expect(page.getByText(/^http.*\/settings$/)).toBeVisible()
   await expect(
-    page.getByRole("link", { name: "Open app settings" })
+    page.getByRole("link", { name: "Open App Settings" })
   ).toHaveAttribute("href", appSettingsUrl)
   await page.getByRole("button", { name: "Dismiss" }).click()
   await expect(page.getByText("select Redirect on update")).toHaveCount(0)
@@ -353,7 +353,7 @@ test("the note shows up right after an upgrade, without a click", async ({
   })
   await page.goto("/settings?tab=git")
   await expect(
-    page.getByRole("link", { name: "Open app settings" })
+    page.getByRole("link", { name: "Open App Settings" })
   ).toBeVisible()
 })
 

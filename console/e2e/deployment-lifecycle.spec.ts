@@ -242,21 +242,21 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
 
     // 1. Create project
     await page.goto("/projects")
-    await page.getByRole("button", { name: "Create project" }).click()
+    await page.getByRole("button", { name: "Create Project" }).click()
     await page.getByPlaceholder("e.g. Identity Services").fill("Demo Verify")
     await page
       .getByPlaceholder("What this project is for")
       .fill("E2E lifecycle test project")
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Create project" })
+      .getByRole("button", { name: "Create Project" })
       .click()
 
     await expect(page.getByText("Demo Verify").first()).toBeVisible()
 
     // 2. Navigate into Project and Create Git Service
     await page.goto("/projects/project-e2e")
-    await page.getByRole("button", { name: "Create service" }).click()
+    await page.getByRole("button", { name: "Create Service" }).click()
     await page.getByRole("button", { name: "Public URL" }).click()
     await page
       .getByPlaceholder("https://github.com/owner/repository")
@@ -275,14 +275,14 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
 
     // 3. Open Service Detail -> Deploy twice so first becomes superseded
     await page.goto("/projects/project-e2e/services/service-e2e")
-    await page.getByRole("button", { name: "Deploy now" }).click()
+    await page.getByRole("button", { name: "Deploy Now" }).click()
 
     // Open Deployments tab and wait for first deployment
     await page.getByRole("button", { name: /Deployments/i }).click()
     await expect(page.getByText("Initial release v1.0.0").first()).toBeVisible()
 
     // Trigger second deploy -> old release transitions to superseded
-    await page.getByRole("button", { name: "Deploy now" }).click()
+    await page.getByRole("button", { name: "Deploy Now" }).click()
     await page.getByRole("button", { name: /Refresh/i }).click()
 
     await expect(page.getByText("Release v1.1.0").first()).toBeVisible()
@@ -296,9 +296,9 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     await expect(page.getByText("Initial release v1.0.0").first()).toBeVisible()
 
     await page
-      .getByRole("button", { name: /Inspect deployment commit 9c7028d/i })
+      .getByRole("button", { name: /Inspect Deployment Commit 9c7028d/i })
       .click()
-    await page.getByRole("button", { name: /View output/i }).click()
+    await page.getByRole("button", { name: /View Output/i }).click()
     await expect(
       page.getByText("commit 9c7028d", { exact: true })
     ).toBeVisible()
@@ -310,7 +310,7 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     const rollbackBtn = page.getByRole("button", { name: "Rollback" }).first()
     await expect(rollbackBtn).toBeEnabled()
     await rollbackBtn.click()
-    await page.getByRole("button", { name: "Execute rollback" }).click()
+    await page.getByRole("button", { name: "Execute Rollback" }).click()
 
     await expect.poll(() => rollbackCalledId).toBe("dep-e2e-1")
     await page
@@ -418,13 +418,13 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
       hasText: "Previous superseded release",
     })
     await supersededRow.getByRole("button", { name: "Rollback" }).click()
-    await page.getByRole("button", { name: "Execute rollback" }).click()
+    await page.getByRole("button", { name: "Execute Rollback" }).click()
     await expect(page.getByRole("alert")).toContainText(
       "cannot rollback while locked"
     )
 
     // Second attempt -> 404 error shown cleanly without crash
-    await page.getByRole("button", { name: "Execute rollback" }).click()
+    await page.getByRole("button", { name: "Execute Rollback" }).click()
     await expect(page.getByRole("alert")).toContainText(/not found/i)
   })
 })

@@ -31,14 +31,14 @@ test("shows the offline node and gates retirement until it reconnects", async ({
   })
 
   await page.goto("/nodes")
-  await expect(page.getByRole("button", { name: "CA rotation" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "CA Rotation" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Live traffic" })).toBeVisible()
   await page.getByRole("button", { name: "More actions" }).click()
-  await page.getByRole("menuitem", { name: "CA rotation" }).click()
+  await page.getByRole("menuitem", { name: "CA Rotation" }).click()
   const dialog = page.getByRole("dialog", { name: "Rotate the agent CA" })
-  await dialog.getByRole("button", { name: "Start rotation" }).click()
+  await dialog.getByRole("button", { name: "Start Rotation" }).click()
   await expect(dialog.getByText("worker-offline")).toBeVisible()
-  const retire = dialog.getByRole("button", { name: "Retire old CA" })
+  const retire = dialog.getByRole("button", { name: "Retire Old CA" })
   await expect(retire).toBeDisabled()
 
   state = { ...state, remainingNodes: [] }
@@ -54,12 +54,12 @@ test("the menu of the page header does not repeat its buttons", async ({
   await page.goto("/nodes")
   const menu = page.getByRole("button", { name: "More actions" })
   await menu.click()
-  await expect(page.getByRole("menuitem")).toHaveText(["CA rotation"])
+  await expect(page.getByRole("menuitem")).toHaveText(["CA Rotation"])
   await page.keyboard.press("Escape")
   await page.setViewportSize({ width: 390, height: 844 })
   await menu.click()
   await expect(page.getByRole("menuitem")).toHaveText([
-    "CA rotation",
-    "Live traffic",
+    "CA Rotation",
+    "Live Traffic",
   ])
 })

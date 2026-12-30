@@ -48,7 +48,7 @@ test("a member saves a handle of their own and nothing else changes", async ({
   await expect(page.getByText(/time ?zone/i)).toHaveCount(0)
 
   await handle.fill("robin")
-  await page.getByRole("button", { name: "Save profile changes" }).click()
+  await page.getByRole("button", { name: "Save Profile Changes" }).click()
   await expect(page.getByText("Changes saved")).toBeVisible()
   await expect(page.getByText("@robin")).toBeVisible()
   expect(saved).toEqual([expect.objectContaining({ handle: "robin" })])
@@ -71,7 +71,7 @@ test("a new email asks for the password, a new name does not", async ({
     return route.fulfill({ json: { ...profile, ...body } })
   })
   await page.goto("/profile")
-  const save = page.getByRole("button", { name: "Save profile changes" })
+  const save = page.getByRole("button", { name: "Save Profile Changes" })
   const password = page.getByLabel("Current password")
 
   await expect(page.getByLabel("Username")).toHaveValue("sam")
@@ -129,7 +129,7 @@ test("the notification test names each channel that failed", async ({
   await page
     .getByRole("button", { name: "Notifications Discord, Slack" })
     .click()
-  await page.getByRole("button", { name: "Send test alert" }).click()
+  await page.getByRole("button", { name: "Send Test Alert" }).click()
   await expect(
     page
       .getByRole("alert")
@@ -137,7 +137,7 @@ test("the notification test names each channel that failed", async ({
         "Delivered to Discord Webhook. Not delivered to Slack Webhook: HTTP status 404"
       )
   ).toBeVisible()
-  await expect(page.getByText("Test alert sent")).toHaveCount(0)
+  await expect(page.getByText("Test Alert Sent")).toHaveCount(0)
 })
 
 // #334: only the server writes the audit log.
@@ -163,7 +163,7 @@ test("actions leave the audit log to the server", async ({ page }) => {
   await expect.poll(() => calls.length).toBe(1)
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   await page.getByRole("button", { name: "More actions" }).click()
-  await page.getByRole("menuitem", { name: "Prune Docker cache" }).click()
+  await page.getByRole("menuitem", { name: "Prune Docker Cache" }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Prune" }).click()
   await expect(page.getByText("Freed 1")).toBeVisible()
   expect(calls).toEqual([
@@ -245,12 +245,12 @@ test("a redeploy that did not start is not shown as saved variables", async ({
     })
   )
   await serviceSettings(page, /Environment & volumes/)
-  await page.getByRole("button", { name: "Add variable" }).click()
+  await page.getByRole("button", { name: "Add Variable" }).click()
   await page.getByPlaceholder("KEY").last().fill("APP_ENV")
   await page.getByPlaceholder("VALUE").last().fill("production")
-  await page.getByRole("button", { name: "Save variables" }).click()
+  await page.getByRole("button", { name: "Save Variables" }).click()
   await expect(page.getByRole("alert").getByText(reason)).toBeVisible()
-  await expect(page.getByText("Variables saved")).toHaveCount(0)
+  await expect(page.getByText("Variables Saved")).toHaveCount(0)
 })
 
 test("replicas that did not change show the reason", async ({ page }) => {
@@ -263,9 +263,9 @@ test("replicas that did not change show the reason", async ({ page }) => {
     warning,
   })
   await serviceSettings(page, /CPU & memory/)
-  await page.getByRole("button", { name: "Save limits" }).click()
+  await page.getByRole("button", { name: "Save Limits" }).click()
   await expect(page.getByRole("alert").getByText(warning)).toBeVisible()
-  await expect(page.getByText("Specs saved")).toHaveCount(0)
+  await expect(page.getByText("Specs Saved")).toHaveCount(0)
 })
 
 // #245, #277: none of these ever had an effect on a Compose service.
@@ -336,7 +336,7 @@ test("a service backup kept on the server is not shown as a failure", async ({
     s3Synced: false,
   })
   await serviceSettings(page, /Backups & S3 storage/)
-  await page.getByTitle("Run backup now").click()
+  await page.getByTitle("Run Backup Now").click()
   await expect(page.getByRole("status").getByText(message)).toBeVisible()
   await expect(page.getByRole("alert").getByText(message)).toHaveCount(0)
 })
@@ -398,7 +398,7 @@ test("a bucket test shows what the server found and stores nothing", async ({
   })
   await page.goto("/settings#storage")
   await expect(page.getByText("Not tested", { exact: true })).toBeVisible()
-  await page.getByRole("button", { name: "Test connection" }).click()
+  await page.getByRole("button", { name: "Test Connection" }).click()
   await expect(page.getByRole("alert").getByText(reason)).toBeVisible()
   await expect(page.getByText("Test failed", { exact: true })).toBeVisible()
   await expect(page.getByText("Not tested", { exact: true })).toHaveCount(0)
@@ -409,7 +409,7 @@ test("a bucket test shows what the server found and stores nothing", async ({
     ok: true,
     message: found,
   })
-  await page.getByRole("button", { name: "Test connection" }).click()
+  await page.getByRole("button", { name: "Test Connection" }).click()
   await expect(page.getByText(found)).toBeVisible()
   await expect(page.getByText("1 reachable")).toBeVisible()
   await expect(page.getByText(/\(200\)/)).toHaveCount(0)

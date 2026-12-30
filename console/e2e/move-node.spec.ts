@@ -65,7 +65,7 @@ test("explains what blocks a move and what a move changes", async ({
     .getByRole("button", { name: /Danger zone/i })
     .first()
     .click()
-  await page.getByRole("button", { name: "Move to node" }).click()
+  await page.getByRole("button", { name: "Move to Node" }).click()
 
   const dialog = page.getByRole("dialog")
   const move = dialog.getByRole("button", { name: "Move", exact: true })

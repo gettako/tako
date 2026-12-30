@@ -53,11 +53,11 @@ test.describe("Service environment variables", () => {
     ).toBeVisible()
 
     // Add a variable and save
-    await page.getByRole("button", { name: "Add variable" }).click()
+    await page.getByRole("button", { name: "Add Variable" }).click()
     await page.getByPlaceholder("KEY").last().fill("APP_ENV")
     await page.getByPlaceholder("VALUE").last().fill("production")
 
-    const saveBtn = page.getByRole("button", { name: /Save variables/i })
+    const saveBtn = page.getByRole("button", { name: /Save Variables/i })
     await saveBtn.click()
 
     // Button disables immediately while request is in flight
@@ -66,7 +66,7 @@ test.describe("Service environment variables", () => {
     ).toBeDisabled()
 
     await expect(
-      page.getByRole("button", { name: /Variables saved/i })
+      page.getByRole("button", { name: /Variables Saved/i })
     ).toBeVisible()
 
     expect(putCalls).toBe(1)
@@ -92,7 +92,7 @@ test.describe("Service environment variables", () => {
       ["PORT", "80"],
       ["OLD_FLAG", "1"],
     ]) {
-      await page.getByRole("button", { name: "Add variable" }).click()
+      await page.getByRole("button", { name: "Add Variable" }).click()
       await keys.last().fill(key)
       await page.getByPlaceholder("VALUE").last().fill(value)
     }

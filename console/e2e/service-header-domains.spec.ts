@@ -18,7 +18,7 @@ test("the head of a service opens and copies its domains", async ({
   await expect(
     page.getByRole("link", { name: "shop.example.com" })
   ).toHaveAttribute("href", "https://shop.example.com")
-  await page.getByRole("button", { name: "Copy address" }).click()
+  await page.getByRole("button", { name: "Copy Address" }).click()
   await expect.poll(clipboard).toBe("https://shop.example.com")
 
   await page.getByRole("button", { name: "2 more domains" }).click()

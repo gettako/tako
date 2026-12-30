@@ -80,7 +80,7 @@ test("verifying another domain does not save it", async ({ page }) => {
   await expect(page.getByPlaceholder("e.g. tako.example.com")).toHaveValue(
     "console.example.com"
   )
-  await expect(page.getByText("Domain settings saved")).toHaveCount(0)
+  await expect(page.getByText("Domain Settings Saved")).toHaveCount(0)
   expect(state.saves).toBe(0)
 
   await page.goto("/settings")
@@ -93,9 +93,9 @@ test("verifying another domain does not save it", async ({ page }) => {
 test("a failed domain save shows the reason", async ({ page }) => {
   const state = await mockDomain(page)
   state.saveStatus = 500
-  await page.getByRole("button", { name: "Save domain settings" }).click()
+  await page.getByRole("button", { name: "Save Domain Settings" }).click()
   await expect(page.getByText("database is locked")).toBeVisible()
-  await expect(page.getByText("Domain settings saved")).toHaveCount(0)
+  await expect(page.getByText("Domain Settings Saved")).toHaveCount(0)
 })
 
 // #359: the server checks a saved domain on its own, some seconds later.
@@ -106,8 +106,8 @@ test("the check of a saved domain appears without a reload", async ({
   const state = await mockDomain(page)
   await page.getByRole("button", { name: "Verify DNS & SSL" }).click()
   await expect(page.getByText(/No DNS A record found/)).toBeVisible()
-  await page.getByRole("button", { name: "Save domain settings" }).click()
-  await expect(page.getByText("Domain settings saved")).toBeVisible()
+  await page.getByRole("button", { name: "Save Domain Settings" }).click()
+  await expect(page.getByText("Domain Settings Saved")).toBeVisible()
   const verified = page.getByText(/verified successfully for/)
   await expect(verified).toHaveCount(0)
   await expect(page.locator(".text-destructive")).toHaveCount(0)

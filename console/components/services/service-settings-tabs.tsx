@@ -148,8 +148,8 @@ export function ServiceSettingsTabs({
                 "flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                 isCollapsed && "mx-auto"
               )}
-              title={isCollapsed ? "Expand Sidebar" : "Collapse sidebar"}
-              aria-label={isCollapsed ? "Expand Sidebar" : "Collapse sidebar"}
+              title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              aria-label={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
             >
               {isCollapsed ? (
                 <SidebarSimpleIcon className="size-3.5" />

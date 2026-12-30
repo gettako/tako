@@ -68,7 +68,7 @@ export function ProfileHeader() {
             type="button"
             disabled={avatarBusy}
             onClick={() => fileRef.current?.click()}
-            aria-label="Change profile image"
+            aria-label="Change Profile Image"
             className="group relative size-16 border border-border outline-none focus-visible:border-ring"
           >
             <UserAvatar

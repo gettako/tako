@@ -221,7 +221,7 @@ export function SearchableSelect({
                           handleOpenChange(false)
                         }}
                         className={cn(
-                          "flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs transition-colors max-sm:min-h-11",
+                          "flex w-full items-center justify-between px-2.5 py-1.5 text-left text-sm transition-colors max-sm:min-h-11",
                           isSelected
                             ? "bg-primary font-medium text-primary-foreground"
                             : "text-foreground hover:bg-muted"

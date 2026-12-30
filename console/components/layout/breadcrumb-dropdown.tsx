@@ -125,7 +125,7 @@ export function BreadcrumbDropdown({
                   onClick={() => setIsOpen(false)}
                   role="menuitem"
                   className={cn(
-                    "flex items-center justify-between gap-2.5 px-2.5 py-1.5 text-xs transition-colors",
+                    "flex items-center justify-between gap-2.5 px-2.5 py-1.5 text-sm transition-colors",
                     active
                       ? "bg-muted font-semibold text-foreground"
                       : "text-foreground hover:bg-muted"

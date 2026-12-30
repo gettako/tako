@@ -967,8 +967,8 @@ export function LiveTopologyMap({
                             setHoveredNodeId(null)
                           }}
                           className="text-muted-foreground hover:bg-muted hover:text-foreground"
-                          title="Close details (Esc)"
-                          aria-label="Close card"
+                          title="Close Details (Esc)"
+                          aria-label="Close Card"
                         >
                           <XIcon />
                         </Button>
@@ -1059,8 +1059,8 @@ export function LiveTopologyMap({
             setZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))
           }
           className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
-          title="Zoom in (+)"
-          aria-label="Zoom in"
+          title="Zoom In (+)"
+          aria-label="Zoom In"
         >
           <PlusIcon className="size-3.5" />
         </button>
@@ -1072,8 +1072,8 @@ export function LiveTopologyMap({
             setZoom((z) => Math.max(0.8, Number((z - 0.25).toFixed(2))))
           }
           className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
-          title="Zoom out (-)"
-          aria-label="Zoom out"
+          title="Zoom Out (-)"
+          aria-label="Zoom Out"
         >
           <MinusIcon className="size-3.5" />
         </button>
@@ -1091,8 +1091,8 @@ export function LiveTopologyMap({
             )
           }
           className="flex size-9 items-center justify-center rounded-lg text-foreground transition-transform hover:bg-muted active:scale-95 sm:size-8"
-          title="Focus & Center on cluster nodes"
-          aria-label="Center on cluster nodes"
+          title="Focus & Center on Cluster Nodes"
+          aria-label="Center on Cluster Nodes"
         >
           <CrosshairIcon className="size-3.5 text-primary" />
         </button>
@@ -1283,7 +1283,7 @@ export function LiveTopologyMap({
                   variant="ghost"
                   onClick={() => onSelectNode(null)}
                   className="text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Close modal"
+                  aria-label="Close Modal"
                 >
                   <XIcon />
                 </Button>

@@ -86,14 +86,14 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
 
     // Enter wrong code -> error shown
     await page.getByLabel("Verify 6-digit authenticator code").fill("000000")
-    await page.getByRole("button", { name: "Verify & activate" }).click()
+    await page.getByRole("button", { name: "Verify & Activate" }).click()
     await expect(
       page.getByRole("alert").filter({ hasText: /Invalid TOTP/i })
     ).toBeVisible()
 
     // Enter valid code -> enabled
     await page.getByLabel("Verify 6-digit authenticator code").fill("123456")
-    await page.getByRole("button", { name: "Verify & activate" }).click()
+    await page.getByRole("button", { name: "Verify & Activate" }).click()
     await expect(page.getByText("2FA is on")).toBeVisible()
 
     // Wait for modal to close, then disable with TOTP code
@@ -135,7 +135,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     })
     await page.goto("/profile")
     await page.getByRole("button", { name: /Security & credentials/i }).click()
-    await page.getByRole("button", { name: "Register passkey" }).click()
+    await page.getByRole("button", { name: "Register Passkey" }).click()
     const dialog = page.getByRole("dialog")
     const go = dialog.getByRole("button", { name: "Continue" })
     await dialog.getByLabel("Name").fill("Laptop")
@@ -218,14 +218,14 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
 
     // Invalid code -> 401 error displayed cleanly
     await page.getByLabel("Authenticator code").fill("111111")
-    await page.getByRole("button", { name: "Verify and sign in" }).click()
+    await page.getByRole("button", { name: "Verify and Sign In" }).click()
     await expect(
       page.getByRole("alert").filter({ hasText: /Invalid two-factor code/i })
     ).toBeVisible()
 
     // Valid code -> completes login and navigates to /dashboard
     await page.getByLabel("Authenticator code").fill("654321")
-    await page.getByRole("button", { name: "Verify and sign in" }).click()
+    await page.getByRole("button", { name: "Verify and Sign In" }).click()
     await expect(page).toHaveURL(/\/dashboard$/)
   })
 })

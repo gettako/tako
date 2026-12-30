@@ -19,11 +19,9 @@ import {
   CopyIcon,
   FileTextIcon,
   GaugeIcon,
-  HardDriveIcon,
   HardDrivesIcon,
   PencilSimpleIcon,
   PlugsIcon,
-  ShieldIcon,
   SignOutIcon,
   StackIcon,
   TrashIcon,
@@ -47,6 +45,7 @@ import {
   TimeRangePicker,
   type TimeRange,
 } from "@/components/nodes/node-metrics-charts"
+import { NodeSystemCard } from "@/components/nodes/node-system-card"
 import { NodeFuguTab } from "@/components/nodes/node-fugu-tab"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
 import { ActionsMenu, type Action } from "@/components/ui/actions-menu"
@@ -65,7 +64,6 @@ import { failureMessage } from "@/lib/failure"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
 import { confirmAction, type ConfirmOptions } from "@/lib/confirm"
 import { cn } from "@/lib/utils"
-import { AgentBuildBadge } from "@/components/nodes/agent-build-badge"
 import { OsIcon } from "@/components/ui/os-icon"
 import {
   NODE_ROLE,
@@ -591,7 +589,6 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Disk allocation</span>
-            <HardDriveIcon className="size-4 text-muted-foreground" />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -615,54 +612,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           )}
         </div>
 
-        {/* gRPC & Docker Engine */}
-        <div className="bg-card p-4">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Agent & engine</span>
-            <ShieldIcon className="size-4 text-primary" />
-          </div>
-          <div className="mt-2 space-y-1.5 font-mono text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Docker engine:</span>
-              <span className="font-semibold text-foreground">
-                {node.dockerVersion}
-              </span>
-            </div>
-            {node.agentVersion && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Agent:</span>
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate font-semibold text-foreground">
-                    {node.agentVersion}
-                  </span>
-                  <AgentBuildBadge build={node.agentBuild} />
-                </span>
-              </div>
-            )}
-            {node.kernelVersion && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">Kernel:</span>
-                <span className="truncate text-foreground">
-                  {node.kernelVersion}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Last heartbeat:</span>
-              <span className="text-foreground">{node.lastHeartbeat}</span>
-            </div>
-            {node.networkRxKbps !== undefined &&
-              node.networkTxKbps !== undefined && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Network:</span>
-                  <span className="text-foreground tabular-nums">
-                    rx {node.networkRxKbps.toFixed(1)} · tx{" "}
-                    {node.networkTxKbps.toFixed(1)} kB/s
-                  </span>
-                </div>
-              )}
-          </div>
-        </div>
+        <NodeSystemCard node={node} />
       </div>
 
       {/* Tabs Toolbar */}

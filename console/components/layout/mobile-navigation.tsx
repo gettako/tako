@@ -38,7 +38,7 @@ export function MobileNavigation({
     <div className="fixed inset-0 z-50 lg:hidden">
       <button
         type="button"
-        aria-label="Close navigation"
+        aria-label="Close Navigation"
         className="fixed inset-0 h-full w-full cursor-default border-none bg-black/60 p-0"
         onClick={onClose}
       />
@@ -56,7 +56,7 @@ export function MobileNavigation({
             size="icon-sm"
             variant="ghost"
             onClick={onClose}
-            aria-label="Close navigation"
+            aria-label="Close Navigation"
           >
             <XIcon />
           </Button>

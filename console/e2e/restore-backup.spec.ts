@@ -65,13 +65,13 @@ test("names what a restore overwrites and shows how it ends (#546)", async ({
   await expect(dialog).toContainText(
     "This overwrites the database shop of store."
   )
-  const go = dialog.getByRole("button", { name: "Overwrite and restore" })
+  const go = dialog.getByRole("button", { name: "Overwrite and Restore" })
   await expect(go).toBeDisabled()
 
-  await dialog.getByRole("button", { name: "New service" }).click()
+  await dialog.getByRole("button", { name: "New Service" }).click()
   await expect(dialog).toContainText("store is not touched")
   await expect(
-    dialog.getByRole("button", { name: "Create and restore" })
+    dialog.getByRole("button", { name: "Create and Restore" })
   ).toBeEnabled()
 
   await dialog.getByRole("button", { name: "This service" }).click()
@@ -129,6 +129,6 @@ test("a backup that does not fit cannot be restored (#546)", async ({
     "the service runs mysql"
   )
   await expect(
-    dialog.getByRole("button", { name: "Overwrite and restore" })
+    dialog.getByRole("button", { name: "Overwrite and Restore" })
   ).toBeDisabled()
 })

@@ -349,7 +349,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             size="icon-sm"
                             onClick={() => viewHistory(cron)}
                             className="text-muted-foreground hover:text-foreground"
-                            title="Execution logs"
+                            title="Execution Logs"
                             aria-label="View Execution History"
                           >
                             <TerminalIcon />

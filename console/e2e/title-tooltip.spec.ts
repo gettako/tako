@@ -7,21 +7,21 @@ test("a title shows as a tooltip of the console, and is put back after", async (
 }) => {
   await mockApi(page, { authenticated: true })
   await page.goto("/dashboard")
-  const button = page.getByRole("button", { name: "Collapse sidebar" })
+  const button = page.getByRole("button", { name: "Collapse Sidebar" })
   const tooltip = page.locator("[data-slot=tooltip-content]")
-  await expect(button).toHaveAttribute("title", "Collapse sidebar")
+  await expect(button).toHaveAttribute("title", "Collapse Sidebar")
 
   await button.hover()
-  await expect(tooltip).toHaveText("Collapse sidebar")
+  await expect(tooltip).toHaveText("Collapse Sidebar")
   await expect(button).not.toHaveAttribute("title")
 
   await page.mouse.move(700, 500)
   await expect(tooltip).toHaveCount(0)
-  await expect(button).toHaveAttribute("title", "Collapse sidebar")
+  await expect(button).toHaveAttribute("title", "Collapse Sidebar")
 
   // The title follows the state of the button.
   await button.click()
   await page.mouse.move(700, 500)
-  await page.getByRole("button", { name: "Expand sidebar" }).hover()
-  await expect(tooltip).toHaveText("Expand sidebar")
+  await page.getByRole("button", { name: "Expand Sidebar" }).hover()
+  await expect(tooltip).toHaveText("Expand Sidebar")
 })

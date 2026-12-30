@@ -366,7 +366,7 @@ export function UsersPanel() {
                               size="icon-sm"
                               onClick={() => setUserToDelete(user)}
                               className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                              title="Deactivate user"
+                              title="Deactivate User"
                             >
                               <TrashIcon />
                             </Button>

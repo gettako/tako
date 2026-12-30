@@ -19,7 +19,7 @@ test.describe("Visitor countries on /live", () => {
       page.getByText("Not on the map").or(page.getByText("LIVE")).first()
     ).toBeVisible()
     await expect(
-      page.getByRole("button", { name: /Visitor countries/ })
+      page.getByRole("button", { name: /Visitor Countries/ })
     ).toHaveCount(0)
   })
 
@@ -52,7 +52,7 @@ test.describe("Visitor countries on /live", () => {
     })
 
     await page.goto("/live")
-    const toggle = page.getByRole("button", { name: /Visitor countries/ })
+    const toggle = page.getByRole("button", { name: /Visitor Countries/ })
     await expect(toggle).toHaveAttribute("aria-pressed", "false")
     await expect(page.getByText(/DB-IP\.com/)).toHaveCount(0)
 

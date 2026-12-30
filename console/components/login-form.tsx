@@ -383,8 +383,8 @@ export function LoginForm({
                 variant="secondary"
                 onClick={handleCopyCommand}
                 className="shrink-0"
-                title={isCopied ? "Command copied" : "Copy Command"}
-                aria-label={isCopied ? "Command copied" : "Copy Command"}
+                title={isCopied ? "Command Copied" : "Copy Command"}
+                aria-label={isCopied ? "Command Copied" : "Copy Command"}
               >
                 {isCopied ? (
                   <>

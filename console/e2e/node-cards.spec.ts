@@ -54,12 +54,12 @@ test("a node card keeps rare actions in its menu and needed ones in sight", asyn
   await expect(page.getByText(/^Agent offline, /)).toHaveCount(1)
 
   await page.getByRole("button", { name: "Actions for tako-master" }).click()
-  await expect(page.getByRole("menuitem")).toHaveText(["Edit node"])
+  await expect(page.getByRole("menuitem")).toHaveText(["Edit Node"])
   await page.keyboard.press("Escape")
   await expect(page.getByRole("menu")).toHaveCount(0)
 
   await page.getByRole("button", { name: "Actions for worker-offline" }).click()
-  await page.getByRole("menuitem", { name: "Remove node" }).click()
+  await page.getByRole("menuitem", { name: "Remove Node" }).click()
   await expect(page.getByRole("dialog")).toContainText("worker-offline")
   await expect(page).toHaveURL(/\/nodes$/)
 })
@@ -85,10 +85,10 @@ test("a node card offers every action in its menu", async ({ page }) => {
   await page.goto("/nodes")
   await page.getByRole("button", { name: "Actions for worker-behind" }).click()
   await expect(page.getByRole("menuitem")).toHaveText([
-    "Edit node",
-    "Remove node",
+    "Edit Node",
+    "Remove Node",
   ])
-  await page.getByRole("menuitem", { name: "Edit node" }).click()
+  await page.getByRole("menuitem", { name: "Edit Node" }).click()
   await expect(page.getByRole("dialog").getByLabel("Place")).toBeVisible()
 })
 
@@ -128,7 +128,7 @@ for (const mode of ["grid", "table"]) {
     await expect(page.getByText("behind master")).toBeVisible()
     await expect(
       page.getByRole("button", {
-        name: /^(Actions for|Edit node|Remove node) /,
+        name: /^(Actions for|Edit Node|Remove Node) /,
       })
     ).toHaveCount(0)
     await expect(
@@ -188,7 +188,7 @@ for (const view of ["grid", "table"]) {
     // Nothing is pushed out of the page or the table at the usual width of a laptop.
     await expect(
       page.getByRole("button", {
-        name: /^(Actions for|Edit node) node-0$/,
+        name: /^(Actions for|Edit Node) node-0$/,
       })
     ).toBeInViewport({ ratio: 1 })
     // A card that still moves into place takes the pointer off the shield.

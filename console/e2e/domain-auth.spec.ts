@@ -57,7 +57,7 @@ test("protects a domain with a password and opens it again", async ({
   const open = page.getByRole("button", {
     name: "Password protection for storefront.gettako.dev",
   })
-  await expect(open).toHaveText("Set password")
+  await expect(open).toHaveText("Set Password")
   await open.click()
 
   const dialog = page.getByRole("dialog")
@@ -67,13 +67,13 @@ test("protects a domain with a password and opens it again", async ({
   await expect(dialog.getByRole("alert")).toHaveText(/update the node first/)
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
-  await expect(open).toHaveText("Edit password")
+  await expect(open).toHaveText("Edit Password")
 
   // A stored user keeps the password when the field stays empty.
   await open.click()
   await expect(dialog.getByLabel("Username 1")).toHaveValue("ana")
   await expect(dialog.getByLabel("Password 1")).toHaveValue("")
-  await dialog.getByRole("button", { name: "Add user" }).click()
+  await dialog.getByRole("button", { name: "Add User" }).click()
   await dialog.getByLabel("Username 2").fill("bob")
   await dialog.getByLabel("Password 2").fill("another one")
   await page.screenshot({ path: "test-results/domain-auth.png" })
@@ -83,8 +83,8 @@ test("protects a domain with a password and opens it again", async ({
   await open.click()
   await dialog.getByRole("button", { name: "Remove user 1" }).click()
   await dialog.getByRole("button", { name: "Remove user 1" }).click()
-  await dialog.getByRole("button", { name: "Remove protection" }).click()
-  await expect(open).toHaveText("Set password")
+  await dialog.getByRole("button", { name: "Remove Protection" }).click()
+  await expect(open).toHaveText("Set Password")
 
   expect(sent).toEqual([
     [{ username: "ana", password: "correct horse" }],

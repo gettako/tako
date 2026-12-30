@@ -27,7 +27,7 @@ test("a failed health probe reads as an error, not as a success", async ({
   await page
     .getByRole("button", { name: "Toggle periodic health checks" })
     .click()
-  await page.getByRole("button", { name: "Test health probe now" }).click()
+  await page.getByRole("button", { name: "Test Health Probe Now" }).click()
   await expect(
     page.getByRole("alert").filter({ hasText: message })
   ).toBeVisible()

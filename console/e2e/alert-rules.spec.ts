@@ -58,9 +58,9 @@ test("changes alert rules and shows what fired and what was not delivered", asyn
     .getByRole("spinbutton", { name: "Node disk is full: threshold" })
     .fill("70")
   await page.getByRole("checkbox", { name: /Backup failed/ }).uncheck()
-  await page.getByRole("button", { name: "Save alert rules" }).click()
+  await page.getByRole("button", { name: "Save Alert Rules" }).click()
   await expect(
-    page.getByRole("button", { name: "Alert rules saved" })
+    page.getByRole("button", { name: "Alert Rules Saved" })
   ).toBeVisible()
   expect(sent).toEqual({
     rules: [

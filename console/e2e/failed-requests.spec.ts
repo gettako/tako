@@ -191,7 +191,7 @@ test("backup plans that cannot be loaded cannot be overwritten", async ({
   ).toBeVisible()
   await expect(page.getByText("No backup plans configured")).toHaveCount(0)
   await expect(
-    page.getByRole("button", { name: "Add backup plan" })
+    page.getByRole("button", { name: "Add Backup Plan" })
   ).toBeDisabled()
 })
 
@@ -200,19 +200,19 @@ for (const form of [
   {
     path: "/settings#notifications",
     url: "**/api/v1/settings/platform_settings",
-    save: "Save notification settings",
-    saved: "Notification settings saved",
+    save: "Save Notification Settings",
+    saved: "Notification Settings Saved",
   },
   {
     path: "/settings#backups",
     url: "**/api/v1/settings/backup_schedule",
-    save: "Save snapshot schedule",
-    saved: "Schedule saved",
+    save: "Save Snapshot Schedule",
+    saved: "Schedule Saved",
   },
   {
     path: "/profile",
     url: "**/api/v1/auth/profile",
-    save: "Save profile changes",
+    save: "Save Profile Changes",
     saved: "Changes saved",
   },
 ]) {
@@ -244,12 +244,12 @@ for (const form of [
 test("a registry that was not added keeps its form", async ({ page }) => {
   await failOn(page, "POST", "**/api/v1/registries")
   await page.goto("/settings#registries")
-  await page.getByRole("button", { name: "Connect registry" }).click()
+  await page.getByRole("button", { name: "Connect Registry" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("button", { name: "ghcr.io (GitHub)" }).click()
   await dialog.getByPlaceholder("e.g. octocat or deployer").fill("deployer")
   await dialog.getByPlaceholder("••••••••••••••••").fill("example")
-  await dialog.getByRole("button", { name: "Connect registry" }).click()
+  await dialog.getByRole("button", { name: "Connect Registry" }).click()
   await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
   await expect(dialog.getByPlaceholder("e.g. octocat or deployer")).toHaveValue(
     "deployer"
@@ -260,14 +260,14 @@ test("a registry that was not deleted keeps its dialog", async ({ page }) => {
   await answer(page, "**/api/v1/registries", [registry])
   await failOn(page, "DELETE", "**/api/v1/registries/*")
   await page.goto("/settings#registries")
-  await page.getByTitle("Delete registry").click()
+  await page.getByTitle("Delete Registry").click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: "Confirm delete" }).click()
+  await dialog.getByRole("button", { name: "Confirm Delete" }).click()
   await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
   await dialog.getByRole("button", { name: "Cancel" }).click()
 
   // The next dialog must not start with the old error.
-  await page.getByTitle("Delete registry").click()
+  await page.getByTitle("Delete Registry").click()
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText(REASON)).toHaveCount(0)
 })
@@ -276,9 +276,9 @@ test("a user that was not removed keeps the dialog", async ({ page }) => {
   await answer(page, "**/api/v1/auth/users", [MOCK_USER, member])
   await failOn(page, "DELETE", "**/api/v1/auth/users/*")
   await page.goto("/settings#users")
-  await page.getByTitle("Deactivate user").click()
+  await page.getByTitle("Deactivate User").click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: "Confirm deactivation" }).click()
+  await dialog.getByRole("button", { name: "Confirm Deactivation" }).click()
   await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
 })
 
@@ -303,7 +303,7 @@ test("a passkey that was not removed keeps the dialog", async ({ page }) => {
     .click()
   await page.getByRole("button", { name: "Remove passkey Laptop" }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: "Remove passkey" }).click()
+  await dialog.getByRole("button", { name: "Remove Passkey" }).click()
   await expect(dialog.getByRole("alert").getByText(REASON)).toBeVisible()
 })
 
@@ -320,12 +320,12 @@ test("invites are not rewritten when they cannot be read", async ({ page }) => {
   await failOn(page, "GET", "**/api/v1/settings")
 
   await page.getByRole("button", { name: "Revoke" }).click()
-  await page.getByRole("button", { name: "Revoke invite" }).click()
+  await page.getByRole("button", { name: "Revoke Invite" }).click()
   await expect(
     alert(page, `Could not revoke the invite: ${REASON}`)
   ).toBeVisible()
 
-  await page.getByRole("button", { name: "Invite member" }).click()
+  await page.getByRole("button", { name: "Invite Member" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("textbox").first().fill("kim@example.com")
   await dialog.getByRole("button", { name: /Generate/ }).click()
@@ -339,7 +339,7 @@ test("a deploy that did not start says so", async ({ page }) => {
   const message = `Could not deploy ${MOCK_SERVICE.name}: ${REASON}`
 
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Deploy now" }).click()
+  await page.getByRole("button", { name: "Deploy Now" }).click()
   await expect(alert(page, message)).toBeVisible()
 
   for (const view of ["grid", "table"]) {
@@ -367,8 +367,8 @@ test("node actions that failed say so", async ({ page }) => {
   })
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   for (const [item, message] of [
-    ["Update agent", "Could not update the agent"],
-    ["Prune Docker cache", "Could not prune the Docker cache"],
+    ["Update Agent", "Could not update the agent"],
+    ["Prune Docker Cache", "Could not prune the Docker cache"],
   ]) {
     await page.getByRole("button", { name: "More actions" }).click()
     await page.getByRole("menuitem", { name: item }).click()
@@ -384,7 +384,7 @@ test("a snapshot or restore that failed says so", async ({ page }) => {
   await answer(page, "**/api/v1/backups/snapshots", [snapshot])
   await failOn(page, "POST", "**/api/v1/backups/*")
   await page.goto("/settings#backups")
-  await page.getByRole("button", { name: "Create snapshot now" }).click()
+  await page.getByRole("button", { name: "Create Snapshot Now" }).click()
   await expect(
     alert(page, `Could not create a snapshot: ${REASON}`)
   ).toBeVisible()
@@ -443,8 +443,8 @@ test("the last backup plan can be removed", async ({ page }) => {
   await page.goto(servicePage)
   await page.getByRole("button", { name: "Service settings" }).click()
   await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
-  await page.getByTitle("Delete plan").click()
-  await page.getByRole("button", { name: "Delete plan", exact: true }).click()
+  await page.getByTitle("Delete Plan").click()
+  await page.getByRole("button", { name: "Delete Plan", exact: true }).click()
   await expect(page.getByText("No backup plans configured")).toBeVisible()
   expect(plans).toEqual([])
 })
@@ -479,11 +479,11 @@ test("a backup plan shows its schedule and can change it", async ({ page }) => {
   await expect(row).toContainText("0 2 * * * UTC, keep 14 days")
   await expect(row).toContainText("Failed, 2h ago")
 
-  await page.getByTitle("Edit configuration").click()
+  await page.getByTitle("Edit Configuration").click()
   await page.getByLabel("Cron schedule (UTC)").fill("30 4 * * *")
   await page.getByLabel("Keep backups (days)").fill("3")
   await page.getByLabel("Run on this schedule").uncheck()
-  await page.getByRole("button", { name: "Save backup plan" }).click()
+  await page.getByRole("button", { name: "Save Backup Plan" }).click()
   await expect(row).toContainText("Off")
   expect(plans[0]).toMatchObject({
     enabled: false,
@@ -539,8 +539,8 @@ test("a backup plan that was not removed stays in the list", async ({
   await page.goto(servicePage)
   await page.getByRole("button", { name: "Service settings" }).click()
   await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
-  await page.getByTitle("Delete plan").click()
-  await page.getByRole("button", { name: "Delete plan", exact: true }).click()
+  await page.getByTitle("Delete Plan").click()
+  await page.getByRole("button", { name: "Delete Plan", exact: true }).click()
   await expect(
     alert(page, `Could not remove the backup plan: ${REASON}`)
   ).toBeVisible()
@@ -553,8 +553,8 @@ test("a backup plan that was not saved keeps its form", async ({ page }) => {
   await page.goto(servicePage)
   await page.getByRole("button", { name: "Service settings" }).click()
   await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
-  await page.getByRole("button", { name: "Add backup plan" }).click()
-  await page.getByRole("button", { name: "Save backup plan" }).click()
+  await page.getByRole("button", { name: "Add Backup Plan" }).click()
+  await page.getByRole("button", { name: "Save Backup Plan" }).click()
   const dialog = page.getByRole("dialog")
   await expect(
     dialog.getByText(`Could not save the backup plan: ${REASON}`)
@@ -577,27 +577,27 @@ test("storage buckets that were not saved do not change the list", async ({
   const failed = `Could not save the storage buckets: ${REASON}`
   const names = page.getByRole("heading", { level: 3 })
 
-  await page.getByRole("button", { name: "Set as default" }).click()
+  await page.getByRole("button", { name: "Set as Default" }).click()
   await expect(alert(page, failed)).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "Set as default" })
+    page.getByRole("button", { name: "Set as Default" })
   ).toHaveCount(1)
 
-  await page.getByTitle("Remove bucket").first().click()
+  await page.getByTitle("Remove Bucket").first().click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: "Remove bucket" }).click()
+  await dialog.getByRole("button", { name: "Remove Bucket" }).click()
   await expect(dialog.getByText(failed)).toBeVisible()
   await dialog.getByRole("button", { name: "Cancel" }).click()
   await expect(names.filter({ hasText: "First bucket" })).toBeVisible()
   await expect(names.filter({ hasText: "Second bucket" })).toBeVisible()
   // The bucket that would have become the default did not become it either.
   await expect(
-    page.getByRole("button", { name: "Set as default" })
+    page.getByRole("button", { name: "Set as Default" })
   ).toHaveCount(1)
 
   await page.getByRole("button", { name: "Edit" }).first().click()
   await dialog.getByRole("textbox").first().fill("Renamed bucket")
-  await dialog.getByRole("button", { name: "Save bucket changes" }).click()
+  await dialog.getByRole("button", { name: "Save Bucket Changes" }).click()
   await expect(dialog.getByText(failed)).toBeVisible()
   await dialog.getByRole("button", { name: "Close" }).click()
   await expect(page.getByText("Renamed bucket")).toHaveCount(0)
@@ -623,7 +623,7 @@ test("a failed update check does not keep the up to date badge", async ({
   await failOn(page, "POST", "**/api/v1/system/version/check")
   await page.goto("/settings")
   await expect(page.getByText("Up to date", { exact: true })).toBeVisible()
-  await page.getByRole("button", { name: "Check updates" }).click()
+  await page.getByRole("button", { name: "Check Updates" }).click()
   await expect(
     alert(page, `Could not check for updates: ${REASON}`)
   ).toBeVisible()
@@ -640,7 +640,7 @@ test("visitor countries that were not turned on say so", async ({ page }) => {
   })
   await failOn(page, "PUT", "**/api/v1/settings/live_map_settings")
   await page.goto("/live")
-  const toggle = page.getByRole("button", { name: /Visitor countries/ })
+  const toggle = page.getByRole("button", { name: /Visitor Countries/ })
   await toggle.click()
   await expect(
     alert(page, `Could not change visitor countries: ${REASON}`)

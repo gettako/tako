@@ -73,7 +73,7 @@ test("tabs and sections change the address, and Back and Forward follow it", asy
     .getByRole("button", { name: /^Danger zone/ })
     .click()
   await expect.poll(() => params(page)).toBe("?tab=settings&section=danger")
-  const danger = page.getByRole("button", { name: "Delete service" })
+  const danger = page.getByRole("button", { name: "Delete Service" })
   await expect(danger).toBeVisible()
 
   await page.goBack()

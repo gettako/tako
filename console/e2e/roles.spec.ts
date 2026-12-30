@@ -21,14 +21,14 @@ test("a token that cannot be made is asked for once, then on request", async ({
       : route.fulfill({ json: { token: "tk_1", ca_fingerprint: "ab" } })
   })
   await page.goto("/nodes")
-  await page.getByRole("button", { name: "Connect node" }).click()
+  await page.getByRole("button", { name: "Connect Node" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toContainText("no token today")
   await page.waitForTimeout(700)
   expect(requests).toBe(1)
   await expect(dialog).not.toContainText("Issuing enrollment token")
 
-  await dialog.getByRole("button", { name: "New token" }).click()
+  await dialog.getByRole("button", { name: "New Token" }).click()
   await expect(dialog).toContainText("--token 'tk_1'")
   await expect(dialog).not.toContainText("no token today")
   expect(requests).toBe(2)
@@ -43,7 +43,7 @@ for (const { role, count } of [
     await signInAs(page, role)
     for (const { path, ready } of [
       { path: "/nodes", ready: "Live traffic" },
-      { path: "/dashboard", ready: "Create project" },
+      { path: "/dashboard", ready: "Create Project" },
     ]) {
       await page.goto(path)
       await expect(page.getByRole("button", { name: ready })).toBeVisible()
@@ -99,7 +99,7 @@ test("the only admin has no role to change, and giving it up asks first", async 
   const row = page.getByRole("row").filter({ hasText: admin.email })
   await expect(row.getByText("Admin", { exact: true })).toBeVisible()
   await expect(row.getByLabel("Assigned role")).toHaveCount(0)
-  await expect(row.getByTitle("Deactivate user")).toHaveCount(0)
+  await expect(row.getByTitle("Deactivate User")).toHaveCount(0)
   await expect(page.getByLabel("Assigned role")).toHaveCount(1)
 
   users = [admin, other]
@@ -114,7 +114,7 @@ test("the only admin has no role to change, and giving it up asks first", async 
   await expect(dialog).toHaveCount(0)
   expect(roles).toEqual([])
   await demote()
-  await dialog.getByRole("button", { name: "Become a member" }).click()
+  await dialog.getByRole("button", { name: "Become a Member" }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
   expect(roles).toEqual([{ role: "member" }])
 })

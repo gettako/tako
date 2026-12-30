@@ -76,7 +76,7 @@ test.describe("Node detail page", () => {
       restarts++
       return route.fulfill({ json: MOCK_SERVICE })
     })
-    await page.getByRole("button", { name: "Restart service" }).click()
+    await page.getByRole("button", { name: "Restart Service" }).click()
     const restart = page.getByRole("dialog")
     await expect(
       restart.getByText(`Restart ${MOCK_SERVICE.name}?`)
@@ -84,7 +84,7 @@ test.describe("Node detail page", () => {
     await restart.getByRole("button", { name: "Cancel" }).click()
     await expect(restart).toHaveCount(0)
     expect(restarts).toBe(0)
-    await page.getByRole("button", { name: "Restart service" }).click()
+    await page.getByRole("button", { name: "Restart Service" }).click()
     await restart.getByRole("button", { name: "Restart" }).click()
     await expect.poll(() => restarts).toBe(1)
 
@@ -118,14 +118,14 @@ test.describe("Node detail page", () => {
     await page.goto(`/nodes/${MOCK_NODE.id}`)
     await page.getByRole("button", { name: "More actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
-      "Deploy limits",
+      "Deploy Limits",
       "Diagnostics",
-      "Prune Docker cache",
+      "Prune Docker Cache",
       "Restart Traefik",
-      "Drain node",
-      "Update agent",
+      "Drain Node",
+      "Update Agent",
     ])
-    await page.getByRole("menuitem", { name: "Prune Docker cache" }).click()
+    await page.getByRole("menuitem", { name: "Prune Docker Cache" }).click()
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Cancel" })
@@ -136,13 +136,13 @@ test.describe("Node detail page", () => {
     await page.goto("/nodes/node-2")
     await page.getByRole("button", { name: "More actions" }).click()
     await expect(page.getByRole("menuitem")).toHaveText([
-      "Deploy limits",
+      "Deploy Limits",
       "Diagnostics",
-      "Prune Docker cache",
+      "Prune Docker Cache",
       "Restart Traefik",
-      "Drain node",
-      "Update agent",
-      "Remove node",
+      "Drain Node",
+      "Update Agent",
+      "Remove Node",
     ])
   })
 
@@ -219,7 +219,7 @@ test.describe("Node detail page", () => {
       )
       await page.goto(`/nodes/${MOCK_NODE.id}`)
       await page.getByRole("button", { name: "More actions" }).click()
-      const item = page.getByRole("menuitem", { name: "Update agent" })
+      const item = page.getByRole("menuitem", { name: "Update Agent" })
       if (!enabled) return expect(item).toBeDisabled()
       await item.click()
       await expect(

@@ -104,7 +104,7 @@ test.describe("Deployment cancellation & global queue (#31)", () => {
           res.url().includes("/api/v1/deployments/dep-queue-2/cancel") &&
           res.request().method() === "POST"
       ),
-      page.getByRole("button", { name: /^Cancel queue$/i }).click(),
+      page.getByRole("button", { name: /^Cancel Queue$/i }).click(),
     ])
 
     expect(cancelledDepId).toBe("dep-queue-2")

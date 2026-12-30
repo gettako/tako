@@ -67,7 +67,7 @@ export function AlertBell() {
           </DropdownMenuItem>
         ))}
         {firing.length === 0 && (
-          <p className="px-2.5 py-2 text-xs text-muted-foreground">
+          <p className="px-2.5 py-2 text-sm text-muted-foreground">
             {data
               ? "Nothing is wrong."
               : isError

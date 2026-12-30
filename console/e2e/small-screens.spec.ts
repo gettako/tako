@@ -101,16 +101,16 @@ test("a phone keeps the rarer service actions in a menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mock(page)
   await page.goto(SERVICE)
-  await expect(page.getByRole("button", { name: "Deploy now" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Deploy Now" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Restart" })).toBeVisible()
   await page.getByRole("button", { name: "More actions" }).click()
   const menu = page.getByRole("menu")
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Start maintenance",
-    "Stop service",
+    "Start Maintenance",
+    "Stop Service",
   ])
   await expect(
-    menu.getByRole("menuitem", { name: "Stop service" })
+    menu.getByRole("menuitem", { name: "Stop Service" })
   ).toHaveClass(/text-destructive/)
 })
 
@@ -128,7 +128,7 @@ test("a form closes with its X alone, a deletion still offers Cancel", async ({
 }) => {
   await mock(page)
   await page.goto("/projects")
-  await page.getByRole("button", { name: "Create project" }).click()
+  await page.getByRole("button", { name: "Create Project" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByRole("button", { name: "Cancel" })).toHaveCount(0)
   await dialog.getByRole("button", { name: "Close" }).click()
@@ -139,7 +139,7 @@ test("a form closes with its X alone, a deletion still offers Cancel", async ({
     .getByRole("button", { name: /^Actions for/ })
     .first()
     .click()
-  await page.getByRole("menuitem", { name: "Delete service" }).click()
+  await page.getByRole("menuitem", { name: "Delete Service" }).click()
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible()
 })
 
@@ -163,7 +163,7 @@ test("a phone reads the deployment log under its stages", async ({ page }) => {
     route.fulfill({ json: deployment })
   )
   await page.goto(`${SERVICE}?tab=deployments`)
-  await page.getByRole("button", { name: "View output" }).click()
+  await page.getByRole("button", { name: "View Output" }).click()
   const line = page.getByText(layer)
   await expect(line).toBeVisible()
   // The whole width is for the message; stage and time stand above it once.

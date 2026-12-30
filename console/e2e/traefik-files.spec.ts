@@ -69,7 +69,7 @@ test("a node that cannot be read shows the reason instead of an empty list", asy
   ).toBeVisible()
   await expect(page.getByText("No dynamic files yet")).toHaveCount(0)
   await expect(
-    page.getByRole("button", { name: "New dynamic file" })
+    page.getByRole("button", { name: "New Dynamic File" })
   ).toBeDisabled()
 })
 
@@ -123,20 +123,20 @@ test("edits are not lost or saved over a newer version without asking", async ({
   await expect(editor).toHaveValue("# mine")
 
   onNode = "# version 3"
-  await page.getByRole("button", { name: "Save file" }).click()
+  await page.getByRole("button", { name: "Save File" }).click()
   await expect(dialog).toContainText("web.yml changed on the node")
   await press("Cancel")
   await expect(editor).toHaveValue("# mine")
   expect(saved).toEqual([])
 
-  await page.getByRole("button", { name: "Save file" }).click()
-  await press("Replace it")
+  await page.getByRole("button", { name: "Save File" }).click()
+  await press("Replace It")
   await expect(page.getByText("Unsaved", { exact: true })).toHaveCount(0)
   expect(saved).toEqual(["# mine"])
 
   await editor.fill("# thrown away")
   await page.getByRole("button", { name: "tako.yml" }).click()
-  await press("Discard changes")
+  await press("Discard Changes")
   await expect(editor).toHaveValue("# tako.yml body")
 })
 

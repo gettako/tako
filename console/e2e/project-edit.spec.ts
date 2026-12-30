@@ -33,7 +33,7 @@ test("a project can be edited and a slug conflict shows the server message", asy
   await page
     .getByRole("button", { name: `Actions for ${MOCK_PROJECT.name}` })
     .click()
-  await page.getByRole("menuitem", { name: "Edit project" }).click()
+  await page.getByRole("menuitem", { name: "Edit Project" }).click()
 
   const dialog = page.getByRole("dialog")
   const nameInput = dialog.locator("input").first()
@@ -67,10 +67,10 @@ for (const mode of ["grid", "table"]) {
         .getByRole("button", { name: `Actions for ${MOCK_PROJECT.name}` })
         .click()
       await expect(page.getByRole("menuitem")).toHaveText([
-        "Edit project",
-        "Delete project",
+        "Edit Project",
+        "Delete Project",
       ])
-      await page.getByRole("menuitem", { name: "Delete project" }).click()
+      await page.getByRole("menuitem", { name: "Delete Project" }).click()
     } else {
       await expect(
         page.getByRole("button", { name: `Edit project ${MOCK_PROJECT.name}` })
@@ -138,15 +138,15 @@ for (const width of [1440, 375]) {
     const menu = page.getByRole("button", { name: "More actions" })
     await menu.click()
     await expect(page.getByRole("menuitem")).toHaveText([
-      "Edit project",
-      "Delete project",
+      "Edit Project",
+      "Delete Project",
     ])
-    await page.getByRole("menuitem", { name: "Edit project" }).click()
+    await page.getByRole("menuitem", { name: "Edit Project" }).click()
     await expect(page.getByRole("dialog")).toBeVisible()
     await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await menu.click()
-    await page.getByRole("menuitem", { name: "Delete project" }).click()
+    await page.getByRole("menuitem", { name: "Delete Project" }).click()
     await expect(page.getByRole("dialog")).toContainText(
       "Cannot delete project"
     )

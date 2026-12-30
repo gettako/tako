@@ -90,7 +90,7 @@ test.describe("Create Service dialog", () => {
       await expect(dialog.getByText(gone)).toHaveCount(0)
     }
     await expect(dialog.getByRole("button", { name: /Deploy/ })).toHaveCount(0)
-    await dialog.getByRole("button", { name: "Create service" }).click()
+    await dialog.getByRole("button", { name: "Create Service" }).click()
     await expect(
       dialog.getByText("Container image reference is required.")
     ).toBeVisible()
@@ -104,7 +104,7 @@ test.describe("Create Service dialog", () => {
       .getByPlaceholder("vaultwarden/server:latest")
       .fill("nginx:alpine")
     await dialog.getByRole("button", { name: /tako-worker/ }).click()
-    await dialog.getByRole("button", { name: "Create service" }).click()
+    await dialog.getByRole("button", { name: "Create Service" }).click()
 
     await page.waitForURL(
       `**/projects/${MOCK_PROJECT.id}/services/${FRESH.id}**`
@@ -112,7 +112,7 @@ test.describe("Create Service dialog", () => {
     await expect(
       page.getByText("not deployed", { exact: true }).first()
     ).toBeVisible()
-    for (const name of ["Start service", "Stop service", "Restart"]) {
+    for (const name of ["Start Service", "Stop Service", "Restart"]) {
       await expect(page.getByRole("button", { name })).toHaveCount(0)
     }
     expect(sent).toEqual([
@@ -133,7 +133,7 @@ test.describe("Create Service dialog", () => {
       },
     ])
 
-    await page.getByRole("button", { name: "Deploy now" }).click()
+    await page.getByRole("button", { name: "Deploy Now" }).click()
     await expect.poll(() => sent.length).toBe(2)
     expect(sent[1].path).toBe(`/api/v1/services/${FRESH.id}/deploy`)
   })
@@ -148,7 +148,7 @@ test.describe("Create Service dialog", () => {
     )
     await page.getByRole("combobox", { name: "Target node" }).click()
     await page.getByRole("option", { name: /tako-worker/ }).click()
-    await page.getByRole("button", { name: "Save changes" }).click()
+    await page.getByRole("button", { name: "Save Changes" }).click()
     await expect.poll(() => sent.length).toBe(1)
     expect(sent[0].body).toMatchObject({ nodeId: "node-2" })
 

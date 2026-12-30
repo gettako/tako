@@ -358,7 +358,7 @@ export function ErrorView({
                     className="text-muted-foreground hover:text-foreground"
                     aria-label={
                       stackExpanded
-                        ? "Collapse stack trace"
+                        ? "Collapse Stack Trace"
                         : "Expand Stack Trace"
                     }
                   >
@@ -472,9 +472,9 @@ export function ErrorView({
               variant="ghost"
               onClick={handleCopyDiagnostic}
               className="text-muted-foreground hover:text-foreground sm:ml-auto"
-              title={copiedReport ? "Report copied" : "Copy Incident Report"}
+              title={copiedReport ? "Report Copied" : "Copy Incident Report"}
               aria-label={
-                copiedReport ? "Report copied" : "Copy Incident Report"
+                copiedReport ? "Report Copied" : "Copy Incident Report"
               }
             >
               {copiedReport ? (

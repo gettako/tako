@@ -112,7 +112,7 @@ export function CreateServiceDropdown({
             </div>
             <div className="flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-foreground">
+                <span className="text-sm font-semibold text-foreground">
                   Application
                 </span>
                 <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
@@ -138,7 +138,7 @@ export function CreateServiceDropdown({
             </div>
             <div className="flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-foreground">
+                <span className="text-sm font-semibold text-foreground">
                   Container image
                 </span>
                 <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
@@ -165,7 +165,7 @@ export function CreateServiceDropdown({
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-foreground">
+                  <span className="text-sm font-semibold text-foreground">
                     Docker Compose
                   </span>
                   <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">

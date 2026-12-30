@@ -279,8 +279,8 @@ export function LiveTrafficView() {
             variant="ghost"
             onClick={toggleFullscreen}
             className="hidden sm:inline-flex"
-            title={isFullscreen ? "Exit full screen" : "Full screen"}
-            aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+            title={isFullscreen ? "Exit Full Screen" : "Full Screen"}
+            aria-label={isFullscreen ? "Exit Full Screen" : "Full Screen"}
           >
             {isFullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
           </Button>
