@@ -15,6 +15,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **A message when a domain stops pointing at its node.** Tako looks up the domains of your services every 5 minutes and tells you what the DNS says now, since when, and what to check, before the certificate fails to renew. It is a new rule under **Settings → Notifications**. (#587)
 - **Rules of your own in Fugu WAF.** Allow or deny requests by source IP, network, path, host, user agent and method, for one service or all, with AND, OR and "does not". The first rule that matches decides, before CrowdSec is asked. A rule can end by itself after 1 hour to 30 days, and Tako refuses one that would lock out you or a node. (#586)
 - **External services.** Send a domain to something that Tako does not run, such as a hosting panel or a machine in your network, with a certificate, passwords, rate limits and Fugu like any other service. Tako tells you when it stops answering. Only an admin can connect one. Nodes need the agent of this release, and Fugu the new version for an `https://` address. (#550)
+- **What fills the disk of a node.** Its page splits the disk into images, containers, volumes and build cache, and offers a prune when that would free a quarter of the disk or more. Nodes need the agent of this release. (#616)
 
 ### Changed
 

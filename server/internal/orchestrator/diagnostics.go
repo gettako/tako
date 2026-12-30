@@ -40,13 +40,13 @@ type nodeContainer struct {
 
 func (o *Orchestrator) askDiagnostics(ctx context.Context, nodeID string) (nodeDiagnostics, error) {
 	var d nodeDiagnostics
-	err := o.askNode(ctx, nodeID, "diagnostics", &d)
+	err := o.askNode(ctx, nodeID, "diagnostics", 30*time.Second, &d)
 	return d, err
 }
 
 // askNode has the agent read something about its node, and puts the JSON answer into out.
-func (o *Orchestrator) askNode(ctx context.Context, nodeID, action string, out any) error {
-	msg, err := o.DispatchContainerActionWithResult(ctx, nodeID, "", action, 30*time.Second)
+func (o *Orchestrator) askNode(ctx context.Context, nodeID, action string, timeout time.Duration, out any) error {
+	msg, err := o.DispatchContainerActionWithResult(ctx, nodeID, "", action, timeout)
 	if err != nil {
 		if strings.HasPrefix(err.Error(), "unsupported action") {
 			return errors.New("the agent is too old for this, update the node first")
@@ -69,8 +69,23 @@ type PortOwner struct {
 // IngressPorts names what holds the ports that Traefik needs on a node.
 func (o *Orchestrator) IngressPorts(ctx context.Context, nodeID string) ([]PortOwner, error) {
 	owners := []PortOwner{}
-	err := o.askNode(ctx, nodeID, "ingress-ports", &owners)
+	err := o.askNode(ctx, nodeID, "ingress-ports", 30*time.Second, &owners)
 	return owners, err
+}
+
+// DiskUsage is how many bytes Docker keeps on the disk of a node.
+type DiskUsage struct {
+	Images     int64 `json:"images"`
+	Containers int64 `json:"containers"`
+	Volumes    int64 `json:"volumes"`
+	BuildCache int64 `json:"buildCache"`
+	Prunable   int64 `json:"prunable"` // of the build cache
+}
+
+// DiskUsage has a node measure its Docker data, which takes a while with large volumes.
+func (o *Orchestrator) DiskUsage(ctx context.Context, nodeID string) (usage DiskUsage, err error) {
+	err = o.askNode(ctx, nodeID, "disk-usage", 2*time.Minute, &usage)
+	return usage, err
 }
 
 // NodeReport describes the state of a node as Markdown, for an issue. It holds nothing that the

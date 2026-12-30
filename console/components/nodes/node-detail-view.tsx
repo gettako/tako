@@ -46,6 +46,7 @@ import {
   TimeRangePicker,
   type TimeRange,
 } from "@/components/nodes/node-metrics-charts"
+import { NodeDiskSplit } from "@/components/nodes/node-disk-split"
 import { NodeSystemCard } from "@/components/nodes/node-system-card"
 import { NodeFuguTab } from "@/components/nodes/node-fugu-tab"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
@@ -55,12 +56,14 @@ import { undrainNode } from "@/services/nodes.service"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   nodeKeys,
+  useDiskUsage,
   useNode,
   useRestartNodeAgent,
   usePruneNodeDisk,
 } from "@/hooks/use-nodes"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { copyToClipboard } from "@/lib/clipboard"
+import { buildCacheIsLarge } from "@/lib/disk"
 import { failureMessage } from "@/lib/failure"
 import { nodeRouting } from "@/lib/ingress"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
@@ -132,6 +135,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const { nodes, services, currentUser, updateService, deleteNode, refresh } =
     usePlatformData()
   const node = nodeQuery || nodes.find((n) => n.id === nodeId)
+  const diskUsage = useDiskUsage(nodeId, Boolean(node?.agentConnected))
 
   const [activeTab, setActiveTab] = useUrlParam("tab", TAB_IDS)
   const [copiedIp, setCopiedIp] = React.useState(false)
@@ -323,6 +327,15 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     }
   }
 
+  const askPrune = () =>
+    ask({
+      title: `Prune the Docker cache on ${node.name}?`,
+      description:
+        "Removes untagged images and the build cache, so the next build takes longer. Containers, volumes and tagged images stay.",
+      label: "Prune",
+      run: handlePruneDisk,
+    })
+
   const done =
     pruneSuccess ??
     (traefikRestarted
@@ -346,14 +359,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       icon: BroomIcon,
       separatorBefore: true,
       disabled: isPruning || !node.agentConnected,
-      onClick: () =>
-        void ask({
-          title: `Prune the Docker cache on ${node.name}?`,
-          description:
-            "Removes untagged images, and the build cache if the cleanup settings include it. Containers, volumes and tagged images stay.",
-          label: "Prune",
-          run: handlePruneDisk,
-        }),
+      onClick: () => void askPrune(),
     },
     ...(noIngress
       ? []
@@ -567,6 +573,28 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         </div>
       )}
 
+      {diskUsage.data &&
+        buildCacheIsLarge(diskUsage.data.prunable, node.diskTotalGb) && (
+          <section
+            aria-label="Build cache"
+            className="flex flex-col gap-3 border border-border bg-card px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p className="text-foreground">
+              Pruning the Docker build cache would free{" "}
+              {formatBytes(diskUsage.data.prunable)} of this disk.
+            </p>
+            {isAdmin && (
+              <Button
+                size="sm"
+                disabled={isPruning || !node.agentConnected}
+                onClick={() => void askPrune()}
+              >
+                Prune Docker Cache
+              </Button>
+            )}
+          </section>
+        )}
+
       {noIngress && <NoIngressBanner node={node} isAdmin={isAdmin} />}
 
       {/* Metrics & Gauges Cards Grid */}
@@ -629,15 +657,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           <div className="mt-3">
             <Meter percent={node.diskPercent} />
           </div>
-          {node.diskPercent > 0 && (
-            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-              <span>Available free</span>
-              <span className="font-medium text-foreground">
-                {(node.diskTotalGb * (1 - node.diskPercent / 100)).toFixed(1)}{" "}
-                GB
-              </span>
-            </div>
-          )}
+          <NodeDiskSplit node={node} usage={diskUsage} />
         </div>
 
         <NodeSystemCard node={node} />

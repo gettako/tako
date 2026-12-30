@@ -1219,6 +1219,42 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /api/v1/nodes/{id}/disk-usage:
+    get:
+      summary: Measure what Docker keeps on the disk of a node
+      description: Asks the agent for the bytes of images, containers, volumes and build cache, counted as `docker system df` does. It is measured on each request, which takes a while with large volumes.
+      operationId: getNodeDiskUsage
+      tags:
+        - Nodes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bytes on the disk
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiskUsage"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: The node is offline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The agent could not tell, or is too old
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/nodes/{id}/ingress-ports:
     get:
       summary: Get what holds ports 80 and 443 of a node
@@ -9107,6 +9143,32 @@ components:
         report:
           type: string
           description: Markdown.
+    DiskUsage:
+      type: object
+      required:
+        - images
+        - containers
+        - volumes
+        - buildCache
+        - prunable
+      properties:
+        images:
+          type: integer
+          format: int64
+        containers:
+          type: integer
+          format: int64
+          description: What the containers wrote outside their volumes.
+        volumes:
+          type: integer
+          format: int64
+        buildCache:
+          type: integer
+          format: int64
+        prunable:
+          type: integer
+          format: int64
+          description: The part of the build cache that a prune can remove. Images and running builds need the rest.
     PortOwner:
       type: object
       required:
