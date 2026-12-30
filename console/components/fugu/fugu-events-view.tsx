@@ -208,7 +208,7 @@ export function FuguEventsView({ tabs }: { tabs?: React.ReactNode }) {
           icon={MagnifyingGlassIcon}
           title="No matching requests"
           description="No caught request matches these filters."
-          actionLabel="Clear filters"
+          actionLabel="Clear Filters"
           onAction={reset}
         />
       ) : (

@@ -69,7 +69,7 @@ export function NodesView() {
         primary={
           isAdmin
             ? {
-                label: "Connect node",
+                label: "Connect Node",
                 icon: PlusIcon,
                 onClick: () => setAddNodeOpen(true),
               }
@@ -79,7 +79,7 @@ export function NodesView() {
           ...(isAdmin
             ? [
                 {
-                  label: "CA rotation",
+                  label: "CA Rotation",
                   icon: KeyIcon,
                   menuOnly: true,
                   onClick: () => setCARotationOpen(true),
@@ -87,7 +87,7 @@ export function NodesView() {
               ]
             : []),
           {
-            label: "Live traffic",
+            label: "Live Traffic",
             icon: BroadcastIcon,
             iconClassName: "animate-pulse text-emerald-500",
             href: "/live",
@@ -159,7 +159,7 @@ export function NodesView() {
           icon={HardDrivesIcon}
           title="No nodes connected"
           description="No agent is connected yet. Run the installation script on a server to add one."
-          actionLabel={isAdmin ? "Connect node" : undefined}
+          actionLabel={isAdmin ? "Connect Node" : undefined}
           actionIcon={PlusIcon}
           onAction={() => setAddNodeOpen(true)}
         />
@@ -168,7 +168,7 @@ export function NodesView() {
           icon={MagnifyingGlassIcon}
           title="No matching nodes found"
           description={`No nodes matched "${searchQuery}". Check the spelling or clear the filter.`}
-          actionLabel="Clear filter"
+          actionLabel="Clear Filter"
           onAction={() => setSearchQuery("")}
         />
       ) : nodesViewMode === "topology" ? (

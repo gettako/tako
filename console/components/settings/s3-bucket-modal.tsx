@@ -442,7 +442,7 @@ function S3BucketFormContent({
                   type="button"
                   onClick={() => setShowSecretKey((p) => !p)}
                   className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                  title={showSecretKey ? "Hide key" : "Show key"}
+                  title={showSecretKey ? "Hide Key" : "Show Key"}
                 >
                   {showSecretKey ? (
                     <EyeSlashIcon className="size-3.5" />
@@ -515,7 +515,7 @@ function S3BucketFormContent({
                 ) : (
                   <>
                     <CheckCircleIcon />
-                    <span>Test connection</span>
+                    <span>Test Connection</span>
                   </>
                 )}
               </Button>
@@ -548,7 +548,7 @@ function S3BucketFormContent({
         <DialogFooter className="gap-2 pt-2">
           <Button type="submit" disabled={isSaving}>
             <span>
-              {isEditing ? "Save bucket changes" : "Add storage bucket"}
+              {isEditing ? "Save Bucket Changes" : "Add Storage Bucket"}
             </span>
           </Button>
         </DialogFooter>

@@ -43,7 +43,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     >
       <SunIcon className="scale-100 rotate-0 transition-all duration-240 dark:scale-0 dark:-rotate-90" />
       <MoonIcon className="absolute scale-0 rotate-90 transition-all duration-240 dark:scale-100 dark:rotate-0" />
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">Toggle Theme</span>
     </Button>
   )
 }

@@ -165,7 +165,7 @@ export function S3StorageSection({
               onClick={handleOpenAdd}
             >
               <PlusIcon />
-              <span>Add S3 bucket</span>
+              <span>Add S3 Bucket</span>
             </Button>
           }
         />
@@ -233,7 +233,7 @@ export function S3StorageSection({
           icon={HardDriveIcon}
           title="No S3 storage buckets configured"
           description="Add an S3-compatible bucket to store cluster snapshots and volume backups in it."
-          actionLabel="Add first S3 bucket"
+          actionLabel="Add First S3 Bucket"
           actionIcon={PlusIcon}
           onAction={handleOpenAdd}
         />
@@ -361,13 +361,13 @@ export function S3StorageSection({
                             className="shrink-0 text-muted-foreground hover:text-foreground"
                             title={
                               copiedId === b.id
-                                ? "Copied bucket URL"
-                                : "Copy full bucket URL"
+                                ? "Copied Bucket URL"
+                                : "Copy Full Bucket URL"
                             }
                             aria-label={
                               copiedId === b.id
-                                ? "Copied bucket URL"
-                                : "Copy full bucket URL"
+                                ? "Copied Bucket URL"
+                                : "Copy Full Bucket URL"
                             }
                           >
                             {copiedId === b.id ? (
@@ -434,7 +434,7 @@ export function S3StorageSection({
                         ) : (
                           <>
                             <CheckCircleIcon />
-                            <span>Test connection</span>
+                            <span>Test Connection</span>
                           </>
                         )}
                       </Button>
@@ -448,7 +448,7 @@ export function S3StorageSection({
                           onClick={() => handleSetDefault(b.id)}
                           className="text-muted-foreground hover:text-foreground"
                         >
-                          Set as default
+                          Set as Default
                         </Button>
                       )}
                     </div>
@@ -470,7 +470,7 @@ export function S3StorageSection({
                         size="sm"
                         onClick={() => openDelete(b)}
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        title="Remove bucket"
+                        title="Remove Bucket"
                       >
                         <TrashIcon />
                         <span className="hidden sm:inline">Delete</span>
@@ -551,7 +551,7 @@ export function S3StorageSection({
               disabled={isSaving}
               onClick={handleConfirmDelete}
             >
-              <span>Remove bucket</span>
+              <span>Remove Bucket</span>
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -142,7 +142,7 @@ export function TakoProPanel() {
                 className={BUTTON}
                 onClick={openLicence}
               >
-                Replace licence
+                Replace Licence
               </Button>
               {uninstall}
             </div>
@@ -184,7 +184,7 @@ export function TakoProPanel() {
                   className={BUTTON}
                   onClick={() => setDialog("trial")}
                 >
-                  Get a licence
+                  Get a Licence
                 </Button>
                 <Button
                   type="button"
@@ -193,7 +193,7 @@ export function TakoProPanel() {
                   className={BUTTON}
                   onClick={openLicence}
                 >
-                  I have a licence
+                  I Have a Licence
                 </Button>
                 {uninstall}
               </>
@@ -353,7 +353,7 @@ function Settings({ status }: { status: TakoProStatus }) {
                 disabled={list.isPending}
                 onClick={() => list.mutate("")}
               >
-                {list.isPending ? "Checking..." : "Check now"}
+                {list.isPending ? "Checking..." : "Check Now"}
               </Button>
               <Button
                 type="button"
@@ -365,7 +365,7 @@ function Settings({ status }: { status: TakoProStatus }) {
                   setPasting(true)
                 }}
               >
-                Paste a list
+                Paste a List
               </Button>
             </div>
           </div>

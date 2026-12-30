@@ -163,8 +163,8 @@ export function SettingsNav({
                 "flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                 isCollapsed && "mx-auto"
               )}
-              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={isCollapsed ? "Expand Sidebar" : "Collapse sidebar"}
+              aria-label={isCollapsed ? "Expand Sidebar" : "Collapse sidebar"}
             >
               {isCollapsed ? (
                 <SidebarSimpleIcon className="size-3.5" />

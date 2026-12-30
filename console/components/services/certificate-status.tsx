@@ -88,7 +88,7 @@ export function CertificateStatus({
           disabled={retry.isPending || asked}
           onClick={() => void handleRetry()}
         >
-          {retry.isPending || asked ? "Trying..." : "Try again"}
+          {retry.isPending || asked ? "Trying..." : "Try Again"}
         </Button>
       )}
       {retry.error && (

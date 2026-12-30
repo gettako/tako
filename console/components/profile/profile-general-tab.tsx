@@ -217,12 +217,12 @@ export function ProfileGeneralTab() {
                 {saved ? (
                   <>
                     <CheckIcon />
-                    <span>Profile saved</span>
+                    <span>Profile Saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save profile changes</span>
+                    <span>Save Profile Changes</span>
                   </>
                 )}
               </Button>

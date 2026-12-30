@@ -65,7 +65,7 @@ export function TakoProTrialDialog({
             href={trialRequestUrl(installationId)}
             className={cn(buttonVariants({ size: "sm" }), "max-sm:min-h-11")}
           >
-            Request a trial by email
+            Request a Trial by Email
           </a>
         </DialogFooter>
       </DialogContent>

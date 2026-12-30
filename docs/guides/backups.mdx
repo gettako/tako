@@ -36,7 +36,7 @@ storage works, such as Amazon S3, Cloudflare R2, Backblaze B2, Wasabi or MinIO.
 
 1. Create a **private** bucket at your provider, and a key that can read, write
    and delete in it.
-2. Open **Settings → S3 object storage → Add S3 bucket**.
+2. Open **Settings → S3 object storage → Add S3 Bucket**.
 3. Enter the details:
 
    | Field                            | Example                                                                                    |
@@ -47,11 +47,11 @@ storage works, such as Amazon S3, Cloudflare R2, Backblaze B2, Wasabi or MinIO.
    | Access Key ID, Secret Access Key | From your provider                                                                         |
 
 4. Turn on **Use as the default bucket**. Snapshots go there.
-5. Choose **Test connection**, then save.
+5. Choose **Test Connection**, then save.
 
 ## Cluster snapshots
 
-Open **Settings → Backups & snapshots**. **Create snapshot now** takes one at
+Open **Settings → Backups & snapshots**. **Create Snapshot Now** takes one at
 once. For regular ones, turn on **Automated cluster state snapshots** and choose
 hourly, daily or weekly (on Sundays) and a time in UTC.
 
@@ -82,7 +82,7 @@ is off. These always stay:
 
 ### Encrypt them
 
-<Nightly /> Under **Snapshot encryption**, choose **Generate private key**, save the key **outside
+<Nightly /> Under **Snapshot encryption**, choose **Generate Private Key**, save the key **outside
 the cluster**, confirm that you did, and turn it on. New snapshots then end in `.tar.gz.age`. Tako
 keeps only the public half of the key, so it can write snapshots but not read them.
 

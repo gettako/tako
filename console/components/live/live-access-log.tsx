@@ -250,7 +250,7 @@ export function LiveAccessLog({
               variant="outline"
               size="sm"
               onClick={() => onSelectNode(null)}
-              aria-label={`Show all nodes, not only ${selectedNode.name}`}
+              aria-label={`Show All Nodes, Not Only ${selectedNode.name}`}
               className="min-w-0 shrink"
             >
               <span className="truncate">{selectedNode.name}</span>
@@ -325,7 +325,7 @@ export function LiveAccessLog({
               disabled: filteredHttpLogs.length === 0,
             },
             {
-              label: "Clear log",
+              label: "Clear Log",
               icon: BroomIcon,
               onClick: clearLogs,
               disabled: httpLogs.length === 0,
@@ -392,7 +392,7 @@ export function LiveAccessLog({
                 <button
                   type="button"
                   onClick={() => onSelectNode(entry.nodeId)}
-                  title={`Show only ${entry.nodeName || entry.nodeId}`}
+                  title={`Show Only ${entry.nodeName || entry.nodeId}`}
                   className="truncate text-left text-muted-foreground hover:text-foreground hover:underline max-md:col-start-5 max-md:row-start-2"
                 >
                   {entry.nodeName || entry.nodeId}

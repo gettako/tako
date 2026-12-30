@@ -133,7 +133,7 @@ export function AddNodeDialog({
                 ) : (
                   <ArrowsClockwiseIcon />
                 )}
-                <span>New token</span>
+                <span>New Token</span>
               </Button>
             </div>
             {(token || !error) && (

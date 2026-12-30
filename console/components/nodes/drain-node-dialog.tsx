@@ -184,9 +184,9 @@ export function DrainNodeDialog({
               {drain.isPending
                 ? "Starting..."
                 : node.draining
-                  ? "Move services"
+                  ? "Move Services"
                   : moving.length > 0
-                    ? "Drain and move services"
+                    ? "Drain and Move Services"
                     : "Drain"}
             </Button>
           )}

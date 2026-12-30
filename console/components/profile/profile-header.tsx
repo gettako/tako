@@ -42,7 +42,7 @@ export function ProfileHeader() {
     const confirmed = await confirmAction({
       title: "Remove your profile image?",
       description: "Your initials are shown instead.",
-      label: "Remove image",
+      label: "Remove Image",
       destructive: true,
     })
     if (!confirmed) return

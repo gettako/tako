@@ -379,7 +379,7 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
     const confirmed = await confirmAction({
       title: "Use this rule again?",
       description: `${exclusion.rule} applies to ${exclusion.field ? `${exclusion.field} on ` : ""}${exclusion.path} again.`,
-      label: "Use rule",
+      label: "Use Rule",
     })
     if (!confirmed) return
     save.mutate({
@@ -435,9 +435,9 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
                 className="shrink-0 max-sm:min-h-11"
                 disabled={save.isPending}
                 onClick={() => void handleRestore(exclusion)}
-                aria-label={`Use again: ${exclusion.rule} on ${exclusion.path}${exclusion.field ? ` in ${exclusion.field}` : ""}`}
+                aria-label={`Use Again: ${exclusion.rule} on ${exclusion.path}${exclusion.field ? ` in ${exclusion.field}` : ""}`}
               >
-                Use again
+                Use Again
               </Button>
             )}
           </li>
@@ -505,7 +505,7 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
                 className="max-md:min-h-11"
                 onClick={() => setSkipping(event)}
               >
-                Not an attack
+                Not an Attack
               </Button>
             ) : (
               <span className="whitespace-nowrap text-muted-foreground">

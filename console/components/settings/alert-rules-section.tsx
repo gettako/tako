@@ -174,7 +174,7 @@ export function AlertRulesSection({
               ) : (
                 <FloppyDiskIcon />
               )}
-              {save.isSuccess ? "Alert rules saved" : "Save alert rules"}
+              {save.isSuccess ? "Alert Rules Saved" : "Save Alert Rules"}
             </Button>
           </div>
         </form>

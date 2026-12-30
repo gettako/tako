@@ -395,7 +395,7 @@ function TopologyCanvas({
             setView(null)
           }}
         >
-          Reset layout
+          Reset Layout
         </Button>
         <Button
           variant="ghost"

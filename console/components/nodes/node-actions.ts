@@ -15,7 +15,7 @@ export function nodeActions(
   { onEdit, onDelete }: NodeActions
 ): Action[] {
   const edit = {
-    label: "Edit node",
+    label: "Edit Node",
     icon: PencilSimpleIcon,
     onClick: () => onEdit(node),
   }
@@ -24,7 +24,7 @@ export function nodeActions(
   return [
     edit,
     {
-      label: "Remove node",
+      label: "Remove Node",
       icon: TrashIcon,
       onClick: () => onDelete(node),
       destructive: true,

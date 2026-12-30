@@ -75,10 +75,10 @@ export function NodeReportDialog({
             disabled={isFetching}
             onClick={() => void refetch()}
           >
-            Check again
+            Check Again
           </Button>
           <Button disabled={isFetching || !report} onClick={() => void copy()}>
-            {copied ? "Copied" : "Copy report"}
+            {copied ? "Copied" : "Copy Report"}
           </Button>
         </DialogFooter>
       </DialogContent>

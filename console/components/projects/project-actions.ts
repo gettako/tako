@@ -7,9 +7,9 @@ export function projectActions(
   onDelete: () => void
 ): Action[] {
   return [
-    { label: "Edit project", icon: PencilSimpleIcon, onClick: onEdit },
+    { label: "Edit Project", icon: PencilSimpleIcon, onClick: onEdit },
     {
-      label: "Delete project",
+      label: "Delete Project",
       icon: TrashIcon,
       onClick: onDelete,
       destructive: true,

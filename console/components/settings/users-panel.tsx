@@ -143,7 +143,7 @@ export function UsersPanel() {
         title: "Give up your admin role?",
         description:
           "You lose access to the settings and to all admin actions at once. Only another admin can make you an admin again.",
-        label: "Become a member",
+        label: "Become a Member",
         destructive: true,
       }))
     ) {
@@ -165,7 +165,7 @@ export function UsersPanel() {
     const confirmed = await confirmAction({
       title: "Revoke this invite?",
       description: `The link for ${invite.email} stops working.`,
-      label: "Revoke invite",
+      label: "Revoke Invite",
       destructive: true,
     })
     if (confirmed) revokeUserInviteMutation.mutate(invite.id)
@@ -238,7 +238,7 @@ export function UsersPanel() {
               onClick={handleOpenInvite}
             >
               <UserPlusIcon />
-              <span>Invite member</span>
+              <span>Invite Member</span>
             </Button>
           }
         />
@@ -445,13 +445,13 @@ export function UsersPanel() {
 
                             title={
                               copiedTokenId === inv.id
-                                ? "Copied invite link"
-                                : "Copy invite link"
+                                ? "Copied Invite Link"
+                                : "Copy Invite Link"
                             }
                             aria-label={
                               copiedTokenId === inv.id
-                                ? "Copied invite link"
-                                : "Copy invite link"
+                                ? "Copied Invite Link"
+                                : "Copy Invite Link"
                             }
                           >
                             {copiedTokenId === inv.id ? (
@@ -522,13 +522,13 @@ export function UsersPanel() {
                     className="shrink-0"
                     title={
                       copiedTokenId === "gen"
-                        ? "Copied invite link"
-                        : "Copy invite link"
+                        ? "Copied Invite Link"
+                        : "Copy Invite Link"
                     }
                     aria-label={
                       copiedTokenId === "gen"
-                        ? "Copied invite link"
-                        : "Copy invite link"
+                        ? "Copied Invite Link"
+                        : "Copy Invite Link"
                     }
                   >
                     {copiedTokenId === "gen" ? (
@@ -629,7 +629,7 @@ export function UsersPanel() {
 
                   disabled={addUserInviteMutation.isPending}
                 >
-                  <span>Generate invite link</span>
+                  <span>Generate Invite Link</span>
                 </Button>
               </DialogFooter>
             </form>
@@ -682,7 +682,7 @@ export function UsersPanel() {
                 })
               }
             >
-              <span>Confirm deactivation</span>
+              <span>Confirm Deactivation</span>
             </Button>
           </DialogFooter>
         </DialogContent>

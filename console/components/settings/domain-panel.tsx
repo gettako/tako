@@ -286,9 +286,9 @@ function DomainForm({
                       type="button"
                       onClick={handleCopyIp}
                       className="tk-hit text-muted-foreground hover:text-foreground"
-                      title={copiedIp ? "Copied IP address" : "Copy IP"}
+                      title={copiedIp ? "Copied IP Address" : "Copy IP"}
                       aria-label={
-                        copiedIp ? "Copied IP address" : "Copy IP address"
+                        copiedIp ? "Copied IP Address" : "Copy IP Address"
                       }
                     >
                       {copiedIp ? (
@@ -377,12 +377,12 @@ function DomainForm({
                 {saved ? (
                   <>
                     <CheckIcon className="text-emerald-500" />
-                    <span>Domain settings saved</span>
+                    <span>Domain Settings Saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save domain settings</span>
+                    <span>Save Domain Settings</span>
                   </>
                 )}
               </Button>

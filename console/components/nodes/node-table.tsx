@@ -180,13 +180,13 @@ export function NodeTable({
                       className="-my-2 text-muted-foreground hover:text-foreground"
                       title={
                         copiedId === node.id
-                          ? "Copied IP address"
-                          : "Copy IP address"
+                          ? "Copied IP Address"
+                          : "Copy IP Address"
                       }
                       aria-label={
                         copiedId === node.id
-                          ? "Copied IP address"
-                          : "Copy IP address"
+                          ? "Copied IP Address"
+                          : "Copy IP Address"
                       }
                     >
                       {copiedId === node.id ? (

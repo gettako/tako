@@ -248,7 +248,7 @@ export function ServiceVolumeBackupsTab({
     const confirmed = await confirmAction({
       title: `Delete the backup plan for ${cfg.volumeSource}?`,
       description: "No new backups are made. Existing backups stay.",
-      label: "Delete plan",
+      label: "Delete Plan",
       destructive: true,
     })
     if (!confirmed) return
@@ -356,7 +356,7 @@ export function ServiceVolumeBackupsTab({
               onClick={onNavigateSettings}
               className="shrink-0"
             >
-              Open service settings
+              Open Service Settings
             </Button>
           )}
         </div>
@@ -425,7 +425,7 @@ export function ServiceVolumeBackupsTab({
             </Button>
             <Button type="button" size="sm" onClick={openCreateModal}>
               <PlusIcon />
-              <span>Add backup plan</span>
+              <span>Add Backup Plan</span>
             </Button>
           </div>
         </div>
@@ -489,14 +489,14 @@ export function ServiceVolumeBackupsTab({
                     ) : (
                       <PlayIcon />
                     )}
-                    <span>Backup now</span>
+                    <span>Backup Now</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="icon-sm"
                     onClick={() => openEditModal(cfg)}
-                    aria-label={`Edit backup plan for ${cfg.volumeSource}`}
+                    aria-label={`Edit Backup Plan for ${cfg.volumeSource}`}
                   >
                     <PencilSimpleIcon />
                   </Button>
@@ -505,7 +505,7 @@ export function ServiceVolumeBackupsTab({
                     variant="outline"
                     size="icon-sm"
                     onClick={() => void handleDeleteConfig(cfg)}
-                    aria-label={`Delete backup plan for ${cfg.volumeSource}`}
+                    aria-label={`Delete Backup Plan for ${cfg.volumeSource}`}
                     className="text-rose-500 hover:border-rose-500/50 hover:bg-rose-500/10"
                   >
                     <TrashIcon />
@@ -601,7 +601,7 @@ export function ServiceVolumeBackupsTab({
                           <button
                             type="button"
                             onClick={() => void handleCopyChecksum(b)}
-                            aria-label={`Copy SHA-256 checksum for ${b.filename}`}
+                            aria-label={`Copy SHA-256 Checksum for ${b.filename}`}
                             className="tk-hit text-muted-foreground hover:text-foreground"
                           >
                             {copiedChecksumId === b.id ? (
@@ -650,9 +650,9 @@ export function ServiceVolumeBackupsTab({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          title="Delete backup"
+                          title="Delete Backup"
                           onClick={() => setDeleteTarget(b)}
-                          aria-label={`Delete backup ${b.filename}`}
+                          aria-label={`Delete Backup ${b.filename}`}
                           className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         >
                           <TrashIcon />
@@ -864,7 +864,7 @@ export function ServiceVolumeBackupsTab({
                   updateConfigMutation.isPending
                 }
               >
-                {editingConfig ? "Save changes" : "Create plan"}
+                {editingConfig ? "Save Changes" : "Create Plan"}
               </Button>
             </DialogFooter>
           </form>
@@ -927,7 +927,7 @@ export function ServiceVolumeBackupsTab({
               {restoreMutation.isPending && (
                 <CircleNotchIcon className="animate-spin" />
               )}
-              <span>Confirm restore</span>
+              <span>Confirm Restore</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -974,7 +974,7 @@ export function ServiceVolumeBackupsTab({
               disabled={deleteBackupMutation.isPending}
               onClick={() => void handleConfirmDeleteBackup()}
             >
-              Delete backup
+              Delete Backup
             </Button>
           </DialogFooter>
         </DialogContent>

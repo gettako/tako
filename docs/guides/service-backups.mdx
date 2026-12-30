@@ -16,7 +16,7 @@ bucket](/guides/backups#add-an-s3-bucket) first.
 ## Databases
 
 1. Open the database service and choose **Service settings → Backups & S3
-   Storage → Add backup plan**.
+   Storage → Add Backup Plan**.
 2. Leave **Database dump type** on **Auto-detect**, or choose the type.
 3. Choose the bucket, the schedule and how many days to keep backups. The
    default is 14 days.
@@ -40,10 +40,10 @@ A dump that fails or is empty counts as a failed backup and sends an
 
 ## Volumes
 
-1. Open the service and choose **Volume backups → Add backup plan**.
+1. Open the service and choose **Volume backups → Add Backup Plan**.
 2. Pick a volume of the service.
 3. Choose the schedule, the bucket and how many backups to keep.
-4. Save, then choose **Backup now** to try it.
+4. Save, then choose **Backup Now** to try it.
 
 Without a bucket, the files stay on the node, in
 `/opt/tako/data/agent/volume-backups`. That does not help when you lose the

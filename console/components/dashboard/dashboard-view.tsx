@@ -164,7 +164,7 @@ function ServiceProblems({
               href={`/projects/${service.projectId}/services/${service.id}`}
               className="shrink-0 py-1 text-sm font-medium text-foreground underline underline-offset-4"
             >
-              Inspect logs
+              Inspect Logs
             </Link>
           </li>
         ))}
@@ -384,7 +384,7 @@ export function DashboardView() {
               onClick={() => setAddNodeOpen(true)}
             >
               <PlusIcon />
-              <span>Connect node</span>
+              <span>Connect Node</span>
             </Button>
           )}
           <Button
@@ -393,7 +393,7 @@ export function DashboardView() {
             className="only:col-span-2"
           >
             <PlusIcon />
-            <span>Create project</span>
+            <span>Create Project</span>
           </Button>
         </div>
       </header>

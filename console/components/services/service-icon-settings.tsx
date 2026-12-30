@@ -44,7 +44,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
     const confirmed = await confirmAction({
       title: "Remove the uploaded logo?",
       description: "The favicon of the primary domain is used instead.",
-      label: "Remove logo",
+      label: "Remove Logo",
       destructive: true,
     })
     if (confirmed) change.mutate(() => resetServiceIcon(service.id))
@@ -91,7 +91,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
             disabled={change.isPending}
             onClick={() => void removeLogo()}
           >
-            Use favicon
+            Use Favicon
           </Button>
         ) : (
           (service.domains?.length ?? 0) > 0 && (
@@ -106,7 +106,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
               }
             >
               <ArrowsClockwiseIcon />
-              Refresh favicon
+              Refresh Favicon
             </Button>
           )
         )}
@@ -119,7 +119,7 @@ export function ServiceIconSettings({ service }: { service: ProjectService }) {
           onClick={() => fileRef.current?.click()}
         >
           <UploadSimpleIcon />
-          Upload logo
+          Upload Logo
         </Button>
       </div>
     </div>

@@ -132,7 +132,7 @@ export function UninstallDialog({
 
               className="max-sm:min-h-11"
             >
-              {choice === "purge" ? "Uninstall and delete" : "Uninstall"}
+              {choice === "purge" ? "Uninstall and Delete" : "Uninstall"}
             </Button>
           </DialogFooter>
         </form>

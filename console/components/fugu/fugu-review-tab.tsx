@@ -90,7 +90,7 @@ export function FuguReviewTab() {
                   className="max-sm:min-h-11"
                   onClick={() => setSkipping(f)}
                 >
-                  {f.rules.length > 1 ? "Skip rules" : "Skip rule"}
+                  {f.rules.length > 1 ? "Skip Rules" : "Skip Rule"}
                 </Button>
                 <Button
                   type="button"
@@ -100,7 +100,7 @@ export function FuguReviewTab() {
                   disabled={dismiss.isPending}
                   onClick={() => dismiss.mutate(f)}
                 >
-                  Not a false alarm
+                  Not a False Alarm
                 </Button>
               </div>
             )}

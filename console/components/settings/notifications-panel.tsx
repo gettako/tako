@@ -205,16 +205,16 @@ export function NotificationsPanel() {
               disabled={testStatus === "testing" || !notificationsEnabled}
             >
               {testStatus === "testing" ? (
-                <span>Sending alert...</span>
+                <span>Sending Alert...</span>
               ) : testStatus === "success" ? (
                 <>
                   <CheckIcon className="text-emerald-500" />
-                  <span>Test alert sent</span>
+                  <span>Test Alert Sent</span>
                 </>
               ) : (
                 <>
                   <PaperPlaneTiltIcon />
-                  <span>Send test alert</span>
+                  <span>Send Test Alert</span>
                 </>
               )}
             </Button>
@@ -471,12 +471,12 @@ export function NotificationsPanel() {
                 {saved ? (
                   <>
                     <CheckIcon className="text-emerald-500" />
-                    <span>Notification settings saved</span>
+                    <span>Notification Settings Saved</span>
                   </>
                 ) : (
                   <>
                     <FloppyDiskIcon />
-                    <span>Save notification settings</span>
+                    <span>Save Notification Settings</span>
                   </>
                 )}
               </Button>

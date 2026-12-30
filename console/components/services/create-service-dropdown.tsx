@@ -68,7 +68,7 @@ export function CreateServiceDropdown({
         className="rounded-r-none"
       >
         <PlusIcon />
-        <span>New service</span>
+        <span>New Service</span>
       </Button>
 
       {/* Dropdown Chevron Toggle */}

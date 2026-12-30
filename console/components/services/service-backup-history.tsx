@@ -115,7 +115,7 @@ export function ServiceBackupHistory({ service }: { service: ProjectService }) {
                 size="sm"
                 onClick={() => setShowAll(true)}
               >
-                Show all {backups.length}
+                Show All {backups.length}
               </Button>
             </div>
           )}

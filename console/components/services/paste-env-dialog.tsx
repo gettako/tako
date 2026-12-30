@@ -175,7 +175,7 @@ function PasteEnvForm({
             onApply(applyEnvPaste(current, preview, deleteMissing))
           }
         >
-          {changes === 1 ? "Apply 1 change" : `Apply ${changes} changes`}
+          {changes === 1 ? "Apply 1 Change" : `Apply ${changes} Changes`}
         </Button>
       </DialogFooter>
     </>

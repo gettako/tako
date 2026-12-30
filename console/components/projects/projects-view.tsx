@@ -49,7 +49,7 @@ export function ProjectsView() {
         title="Projects"
         description="Projects group services, environments and deployments."
         primary={{
-          label: "Create project",
+          label: "Create Project",
           icon: PlusIcon,
           onClick: () => setCreateProjectOpen(true),
         }}
@@ -91,7 +91,7 @@ export function ProjectsView() {
           icon={FolderIcon}
           title="No projects configured"
           description="Projects group services and their environment variables, and deploy them to your nodes."
-          actionLabel="Create first project"
+          actionLabel="Create First Project"
           actionIcon={PlusIcon}
           onAction={() => setCreateProjectOpen(true)}
         />
@@ -100,7 +100,7 @@ export function ProjectsView() {
           icon={MagnifyingGlassIcon}
           title="No matching projects found"
           description={`No projects matched "${searchQuery}". Try a different keyword.`}
-          actionLabel="Clear filter"
+          actionLabel="Clear Filter"
           onAction={() => setSearchQuery("")}
         />
       ) : projectsViewMode === "grid" ? (

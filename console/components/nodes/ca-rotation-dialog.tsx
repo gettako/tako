@@ -137,7 +137,7 @@ export function CARotationDialog({
             }
             onClick={() => action.mutate(pending)}
           >
-            {pending ? "Retire old CA" : "Start rotation"}
+            {pending ? "Retire Old CA" : "Start Rotation"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -131,7 +131,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
     const confirmed = await confirmAction({
       title: `Delete ${cron.name}?`,
       description: "It stops running, and its run history is deleted.",
-      label: "Delete cron job",
+      label: "Delete Cron Job",
       destructive: true,
     })
     if (!confirmed) return
@@ -188,7 +188,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
           <Button size="sm" onClick={() => setIsCreateOpen(true)}>
             <PlusIcon />
-            <span>New cron job</span>
+            <span>New Cron Job</span>
           </Button>
         </div>
       </div>
@@ -214,7 +214,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           icon={ClockIcon}
           title="No cron jobs configured"
           description="Run a command in this service on a schedule."
-          actionLabel="Create first cron job"
+          actionLabel="Create First Cron Job"
           actionIcon={PlusIcon}
           onAction={() => setIsCreateOpen(true)}
         />
@@ -315,8 +315,8 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             onClick={() => handleRunNow(cron)}
                             disabled={isRunning}
                             className="text-muted-foreground hover:text-foreground"
-                            title="Run now"
-                            aria-label="Run cron job now"
+                            title="Run Now"
+                            aria-label="Run Cron Job Now"
                           >
                             {isRunning ? (
                               <CircleNotchIcon className="animate-spin" />
@@ -331,10 +331,10 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             onClick={() => handleToggleStatus(cron)}
                             className="text-muted-foreground hover:text-foreground"
                             title={
-                              isActive ? "Pause schedule" : "Resume schedule"
+                              isActive ? "Pause Schedule" : "Resume Schedule"
                             }
                             aria-label={
-                              isActive ? "Pause schedule" : "Resume schedule"
+                              isActive ? "Pause Schedule" : "Resume Schedule"
                             }
                           >
                             {isActive ? (
@@ -350,7 +350,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             onClick={() => viewHistory(cron)}
                             className="text-muted-foreground hover:text-foreground"
                             title="Execution logs"
-                            aria-label="View execution history"
+                            aria-label="View Execution History"
                           >
                             <TerminalIcon />
                           </Button>
@@ -361,7 +361,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
                             onClick={() => handleDelete(cron)}
                             className="text-muted-foreground hover:text-destructive"
                             title="Delete"
-                            aria-label="Delete cron job"
+                            aria-label="Delete Cron Job"
                           >
                             <TrashIcon />
                           </Button>
@@ -458,7 +458,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
 
             <DialogFooter className="pt-2">
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creating..." : "Create cron job"}
+                {isSubmitting ? "Creating..." : "Create Cron Job"}
               </Button>
             </DialogFooter>
           </form>

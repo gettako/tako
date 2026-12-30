@@ -28,7 +28,7 @@ test("the audit log has pages and finds older entries", async ({ page }) => {
     })
   })
   await page.goto("/audit-logs")
-  const rows = page.getByRole("button", { name: /^Inspect audit record/ })
+  const rows = page.getByRole("button", { name: /^Inspect Audit Record/ })
   await expect(rows).toHaveCount(50)
   const older = page.getByRole("button", { name: "Older" })
   await older.click()

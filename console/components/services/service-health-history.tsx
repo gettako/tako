@@ -152,7 +152,7 @@ export function ServiceHealthHistory({ serviceId }: { serviceId: string }) {
 
                 onClick={() => setAll((v) => !v)}
               >
-                {all ? "Show fewer" : `Show all ${changes.length} changes`}
+                {all ? "Show Fewer" : `Show All ${changes.length} Changes`}
               </Button>
             </div>
           )}

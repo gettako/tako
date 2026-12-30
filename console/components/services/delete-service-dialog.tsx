@@ -109,7 +109,7 @@ export function DeleteServiceDialog({
 
               disabled={typed !== service?.name || isDeleting}
             >
-              {isDeleting ? "Deleting..." : "Delete service"}
+              {isDeleting ? "Deleting..." : "Delete Service"}
             </Button>
           </DialogFooter>
         </form>

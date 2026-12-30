@@ -394,13 +394,13 @@ export function ServiceOverviewTab({
                         onClick={() => handleCopy(url, dom.id)}
                         title={
                           copiedDomain === dom.id
-                            ? "Copied full URL"
-                            : "Copy full URL"
+                            ? "Copied Full URL"
+                            : "Copy Full URL"
                         }
                         aria-label={
                           copiedDomain === dom.id
-                            ? "Copied full URL"
-                            : "Copy full URL"
+                            ? "Copied Full URL"
+                            : "Copy Full URL"
                         }
                       >
                         {copiedDomain === dom.id ? (
@@ -415,8 +415,8 @@ export function ServiceOverviewTab({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex size-8 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
-                          title="Open endpoint in new tab"
-                          aria-label="Open endpoint in new tab"
+                          title="Open Endpoint in New Tab"
+                          aria-label="Open Endpoint in New Tab"
                         >
                           <ArrowSquareOutIcon className="size-3.5" />
                         </a>

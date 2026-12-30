@@ -34,8 +34,8 @@ export function AppHeader({
           variant="ghost"
           className="hidden text-muted-foreground hover:text-foreground lg:flex"
           onClick={onToggleSidebar}
-          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={isCollapsed ? "Expand Sidebar" : "Collapse sidebar"}
+          aria-label={isCollapsed ? "Expand Sidebar" : "Collapse sidebar"}
         >
           {isCollapsed ? <SidebarSimpleIcon /> : <SidebarSimpleIcon />}
         </Button>

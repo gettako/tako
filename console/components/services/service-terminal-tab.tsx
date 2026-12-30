@@ -300,8 +300,8 @@ export function ServiceTerminalTab({ service }: { service: ProjectService }) {
             size="icon-sm"
             onClick={reconnect}
             className="text-muted-foreground hover:text-foreground"
-            title="Start a new session"
-            aria-label="Start a new session"
+            title="Start a New Session"
+            aria-label="Start a New Session"
           >
             <ArrowsClockwiseIcon />
           </Button>

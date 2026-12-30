@@ -138,7 +138,7 @@ export function RegistriesPanel() {
                 onClick={handleOpenAdd}
               >
                 <PlusIcon />
-                <span>Connect registry</span>
+                <span>Connect Registry</span>
               </Button>
             )
           }
@@ -156,7 +156,7 @@ export function RegistriesPanel() {
             icon={CubeIcon}
             title="No private registries configured"
             description="Connect private container registries (GHCR, Docker Hub, Quay) to deploy proprietary containers directly."
-            actionLabel={isAdmin ? "Connect your first registry" : undefined}
+            actionLabel={isAdmin ? "Connect Your First Registry" : undefined}
             actionIcon={PlusIcon}
             onAction={handleOpenAdd}
           />
@@ -180,7 +180,7 @@ export function RegistriesPanel() {
                         size="icon-sm"
                         onClick={() => setRegistryToDelete(reg)}
                         className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        title="Delete registry"
+                        title="Delete Registry"
                       >
                         <TrashIcon />
                       </Button>
@@ -367,7 +367,7 @@ export function RegistriesPanel() {
 
                 disabled={addRegistryMutation.isPending}
               >
-                <span>Connect registry</span>
+                <span>Connect Registry</span>
               </Button>
             </DialogFooter>
           </form>
@@ -418,7 +418,7 @@ export function RegistriesPanel() {
                 })
               }
             >
-              <span>Confirm delete</span>
+              <span>Confirm Delete</span>
             </Button>
           </DialogFooter>
         </DialogContent>

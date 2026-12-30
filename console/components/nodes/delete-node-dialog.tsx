@@ -323,8 +323,8 @@ export function DeleteNodeDialog({
                 {isDeleting
                   ? "Removing..."
                   : activeMode === "uninstall"
-                    ? "Remove and clean up"
-                    : "Detach node"}
+                    ? "Remove and Clean Up"
+                    : "Detach Node"}
               </Button>
             </DialogFooter>
           </>

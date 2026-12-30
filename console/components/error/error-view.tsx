@@ -328,13 +328,13 @@ export function ErrorView({
                     className="text-muted-foreground hover:text-foreground"
                     title={
                       copiedStack
-                        ? "Copied stack trace"
-                        : "Copy raw stack trace to clipboard"
+                        ? "Copied Stack Trace"
+                        : "Copy Raw Stack Trace to Clipboard"
                     }
                     aria-label={
                       copiedStack
-                        ? "Copied stack trace"
-                        : "Copy raw stack trace to clipboard"
+                        ? "Copied Stack Trace"
+                        : "Copy Raw Stack Trace to Clipboard"
                     }
                   >
                     {copiedStack ? (
@@ -347,7 +347,7 @@ export function ErrorView({
                     ) : (
                       <>
                         <CopyIcon />
-                        <span>Copy stack</span>
+                        <span>Copy Stack</span>
                       </>
                     )}
                   </Button>
@@ -359,7 +359,7 @@ export function ErrorView({
                     aria-label={
                       stackExpanded
                         ? "Collapse stack trace"
-                        : "Expand stack trace"
+                        : "Expand Stack Trace"
                     }
                   >
                     {stackExpanded ? (
@@ -416,17 +416,17 @@ export function ErrorView({
                 className={cn(buttonVariants({ variant: "default" }), "gap-2")}
               >
                 <SignInIcon />
-                Sign in
+                Sign In
               </Link>
             ) : onReset ? (
               <Button onClick={onReset}>
                 <ArrowsClockwiseIcon />
-                Try again
+                Try Again
               </Button>
             ) : is500 || is503 ? (
               <Button onClick={() => window.location.reload()}>
                 <ArrowsClockwiseIcon />
-                Reload page
+                Reload Page
               </Button>
             ) : (
               <Link
@@ -434,7 +434,7 @@ export function ErrorView({
                 className={cn(buttonVariants({ variant: "default" }), "gap-2")}
               >
                 <HouseIcon />
-                Return to dashboard
+                Return to Dashboard
               </Link>
             )}
 
@@ -456,14 +456,14 @@ export function ErrorView({
                 className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
               >
                 <SignInIcon />
-                Switch account
+                Switch Account
               </Link>
             )}
 
             {/* Previous Page Button */}
             <Button variant="outline" onClick={handleBack}>
               <ArrowLeftIcon />
-              Previous page
+              Previous Page
             </Button>
 
             {/* Copy Incident Telemetry Report */}
@@ -472,22 +472,22 @@ export function ErrorView({
               variant="ghost"
               onClick={handleCopyDiagnostic}
               className="text-muted-foreground hover:text-foreground sm:ml-auto"
-              title={copiedReport ? "Report copied" : "Copy incident report"}
+              title={copiedReport ? "Report copied" : "Copy Incident Report"}
               aria-label={
-                copiedReport ? "Report copied" : "Copy incident report"
+                copiedReport ? "Report copied" : "Copy Incident Report"
               }
             >
               {copiedReport ? (
                 <>
                   <CheckIcon className="text-emerald-500" />
                   <span className="font-medium text-emerald-500">
-                    Report copied
+                    Report Copied
                   </span>
                 </>
               ) : (
                 <>
                   <CopyIcon />
-                  <span>Copy report</span>
+                  <span>Copy Report</span>
                 </>
               )}
             </Button>

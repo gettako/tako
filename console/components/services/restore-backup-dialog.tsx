@@ -165,8 +165,8 @@ export function RestoreBackupDialog({
               {restore.isPending
                 ? "Starting..."
                 : same
-                  ? "Overwrite and restore"
-                  : "Create and restore"}
+                  ? "Overwrite and Restore"
+                  : "Create and Restore"}
             </Button>
           </DialogFooter>
         </form>

@@ -263,7 +263,7 @@ export function CreateProjectDialog({
 
             disabled={createProjectMutation.isPending}
           >
-            {createProjectMutation.isPending ? "Creating..." : "Create project"}
+            {createProjectMutation.isPending ? "Creating..." : "Create Project"}
           </Button>
         </DialogFooter>
       </DialogContent>

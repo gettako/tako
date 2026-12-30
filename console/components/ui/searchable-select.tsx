@@ -193,7 +193,7 @@ export function SearchableSelect({
                       inputRef.current?.focus()
                     }}
                     className="text-muted-foreground hover:text-foreground"
-                    aria-label="Clear search"
+                    aria-label="Clear Search"
                   >
                     <XIcon />
                   </Button>

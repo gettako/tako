@@ -141,7 +141,7 @@ export function GitConnectModal({
                   }
                   className="font-mono text-xs text-primary hover:underline"
                 >
-                  generate random
+                  Generate Random
                 </button>
               </div>
               <Input
@@ -267,7 +267,7 @@ export function GitConnectModal({
                 </>
               ) : (
                 <>
-                  <span>Save & connect GitHub</span>
+                  <span>Save & Connect GitHub</span>
                 </>
               )}
             </Button>

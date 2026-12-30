@@ -156,14 +156,14 @@ export function ServiceDetailView({
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon className="size-3.5" />
-            <span>Back to project services</span>
+            <span>Back to Project Services</span>
           </Link>
         </div>
         <EmptyState
           icon={StackIcon}
           title="Service not found"
           description="The requested service could not be located or may have been removed."
-          actionLabel="Return to projects"
+          actionLabel="Return to Projects"
           onAction={() => window.location.assign(`/projects/${projectId}`)}
         />
       </div>
@@ -227,7 +227,7 @@ export function ServiceDetailView({
         title: `Put ${service.name} into maintenance?`,
         description:
           "Visitors get a 503 error until you end maintenance. The containers keep running.",
-        label: "Start maintenance",
+        label: "Start Maintenance",
       }))
     )
       return
@@ -312,14 +312,14 @@ export function ServiceDetailView({
   const actions: Action[] = []
   if (hasContainers && canManageMaintenanceLinks) {
     actions.push({
-      label: "Maintenance links",
+      label: "Maintenance Links",
       icon: LinkSimpleIcon,
       onClick: () => setShowMaintenanceLinks(true),
     })
   }
   if (hasContainers && (!service.databaseType || service.maintenanceMode)) {
     actions.push({
-      label: service.maintenanceMode ? "End maintenance" : "Start maintenance",
+      label: service.maintenanceMode ? "End Maintenance" : "Start Maintenance",
       icon: WrenchIcon,
       disabled: isSwitchingMaintenance,
       onClick: () => void handleToggleMaintenance(),
@@ -327,7 +327,7 @@ export function ServiceDetailView({
   }
   if (hasContainers && isRunning) {
     actions.push({
-      label: "Stop service",
+      label: "Stop Service",
       icon: StopIcon,
       onClick: () => void handleToggleState(),
       destructive: true,
@@ -444,8 +444,8 @@ export function ServiceDetailView({
                   type="button"
                   onClick={handleCopyNodeIp}
                   className="tk-hit inline-flex items-center gap-1.5 py-1 font-mono text-xs hover:text-foreground"
-                  title={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
-                  aria-label={copiedNodeIp ? "Copied node IP" : "Copy node IP"}
+                  title={copiedNodeIp ? "Copied Node IP" : "Copy Node IP"}
+                  aria-label={copiedNodeIp ? "Copied Node IP" : "Copy Node IP"}
                 >
                   <span>{nodeIp}</span>
                   {copiedNodeIp ? (
@@ -492,7 +492,7 @@ export function ServiceDetailView({
                   : restartSuccess
                     ? "Restarted"
                     : "Restart"
-                : "Start service"}
+                : "Start Service"}
             </Button>
           )}
 
@@ -511,7 +511,7 @@ export function ServiceDetailView({
               ? "Deploying..."
               : isStartingDeploy
                 ? "Starting..."
-                : "Deploy now"}
+                : "Deploy Now"}
           </Button>
 
           {actions.length > 0 && <ActionsMenu inHeader actions={actions} />}

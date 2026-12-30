@@ -196,14 +196,14 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon className="size-3.5" />
-            <span>Back to nodes</span>
+            <span>Back to Nodes</span>
           </Link>
         </div>
         <EmptyState
           icon={HardDrivesIcon}
           title="Node not found"
           description="That node is not in this cluster."
-          actionLabel="Return to nodes"
+          actionLabel="Return to Nodes"
           onAction={() => window.location.assign("/nodes")}
         />
       </div>
@@ -309,7 +309,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         : null)
   const actions: Action[] = [
     {
-      label: "Deploy limits",
+      label: "Deploy Limits",
       icon: GaugeIcon,
       onClick: () => setLimitsDialogOpen(true),
     },
@@ -319,7 +319,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       onClick: () => setReportDialogOpen(true),
     },
     {
-      label: "Prune Docker cache",
+      label: "Prune Docker Cache",
       icon: BroomIcon,
       separatorBefore: true,
       disabled: isPruning || !node.agentConnected,
@@ -345,13 +345,13 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       ? []
       : [
           {
-            label: "Drain node",
+            label: "Drain Node",
             icon: SignOutIcon,
             onClick: () => setDrainDialogOpen(true),
           },
         ]),
     {
-      label: "Update agent",
+      label: "Update Agent",
       icon: ArrowCircleUpIcon,
       disabled:
         !hasUpdate ||
@@ -369,7 +369,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     ...(!isMaster && !isOnline
       ? [
           {
-            label: "Enroll again",
+            label: "Enroll Again",
             icon: PlugsIcon,
             onClick: () => setEnrollDialogOpen(true),
           },
@@ -379,7 +379,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
       ? []
       : [
           {
-            label: "Remove node",
+            label: "Remove Node",
             icon: TrashIcon,
             onClick: () => setDeleteDialogOpen(true),
             destructive: true,
@@ -443,9 +443,9 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                   variant="ghost"
                   onClick={handleCopyIp}
                   className="-my-2 text-muted-foreground hover:text-foreground"
-                  title={copiedIp ? "Copied IP address" : "Copy IP address"}
+                  title={copiedIp ? "Copied IP Address" : "Copy IP Address"}
                   aria-label={
-                    copiedIp ? "Copied IP address" : "Copy IP address"
+                    copiedIp ? "Copied IP Address" : "Copy IP Address"
                   }
                 >
                   {copiedIp ? (
@@ -521,7 +521,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
 
                   onClick={() => setDrainDialogOpen(true)}
                 >
-                  Move services
+                  Move Services
                 </Button>
               )}
               <Button
@@ -531,7 +531,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 disabled={undrain.isPending}
                 onClick={() => undrain.mutate(node.id)}
               >
-                Stop draining
+                Stop Draining
               </Button>
             </div>
           )}
@@ -728,7 +728,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                     nativeButton={false}
                     render={<Link href="/projects" />}
                   >
-                    Go to projects
+                    Go to Projects
                   </Button>
                 </div>
               </div>
@@ -820,8 +820,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                   nativeButton={false}
                                   render={<Link href={detailHref} />}
                                   className="text-muted-foreground hover:text-foreground"
-                                  title="View service details"
-                                  aria-label="View service details"
+                                  title="View Service Details"
+                                  aria-label="View Service Details"
                                 >
                                   <ArrowSquareOutIcon />
                                 </Button>
@@ -841,8 +841,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                                 }
                                 disabled={isRestarting}
                                 className="text-muted-foreground hover:text-foreground"
-                                title="Restart service"
-                                aria-label="Restart service"
+                                title="Restart Service"
+                                aria-label="Restart Service"
                               >
                                 <ArrowClockwiseIcon
                                   className={cn(

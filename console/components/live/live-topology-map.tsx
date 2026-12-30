@@ -1038,7 +1038,7 @@ export function LiveTopologyMap({
                           className="w-full text-foreground hover:bg-muted"
                         >
                           <ArrowSquareOutIcon className="text-muted-foreground" />
-                          <span>View node details</span>
+                          <span>View Node Details</span>
                         </Button>
                       </Link>
                     </div>
@@ -1105,8 +1105,8 @@ export function LiveTopologyMap({
             setPan({ x: 0, y: 0 })
           }}
           className="flex size-9 items-center justify-center rounded-lg font-mono text-xs text-muted-foreground transition-transform hover:text-foreground active:scale-95 sm:size-8"
-          title="Reset to 1x view"
-          aria-label="Reset to 1x view"
+          title="Reset to 1x View"
+          aria-label="Reset to 1x View"
         >
           1x
         </button>
@@ -1343,7 +1343,7 @@ export function LiveTopologyMap({
               <Link href={`/nodes/${selectedNode.id}`} className="flex-1">
                 <Button className="w-full">
                   <ArrowSquareOutIcon />
-                  <span>Manage node & details</span>
+                  <span>Manage Node & Details</span>
                 </Button>
               </Link>
             </div>

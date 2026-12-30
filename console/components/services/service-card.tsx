@@ -244,7 +244,7 @@ export function ServiceCard({ service, onDelete }: ServiceCardProps) {
               label={`Actions for ${service.name}`}
               actions={[
                 {
-                  label: "Delete service",
+                  label: "Delete Service",
                   icon: TrashIcon,
                   onClick: () => onDelete(service.id),
                   destructive: true,
