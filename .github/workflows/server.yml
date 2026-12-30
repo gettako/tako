@@ -11,6 +11,7 @@ on:
       - ".github/workflows/server.yml"
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "server/**"
       - "api/**"
@@ -21,6 +22,7 @@ on:
 jobs:
   test-server:
     name: Test & Build Server
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
 
     steps:

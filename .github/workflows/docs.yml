@@ -5,18 +5,24 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "CHANGELOG.md"
+      - "README.md"
       - "api/openapi.yaml"
       - ".github/workflows/docs.yml"
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "docs/**"
+      - "CHANGELOG.md"
+      - "README.md"
       - "api/openapi.yaml"
       - ".github/workflows/docs.yml"
 
 jobs:
   validate-docs:
     name: Validate Mintlify Docs & OpenAPI
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
 
     steps:
@@ -29,6 +35,10 @@ jobs:
           node-version: 26.15.1
           cache: "npm"
           cache-dependency-path: "**/package.json"
+
+      - name: Check formatting
+        # The same version as in console/bun.lock.
+        run: npx --yes oxfmt@0.84.0 --check docs CHANGELOG.md README.md
 
       - name: Install Mintlify CLI
         run: npm install -g mintlify

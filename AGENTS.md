@@ -38,6 +38,10 @@ All code contributions must adhere to the following principles:
 
 - No AI co-author or attribution trailers in commits or PRs.
 
+### Pull requests
+
+- When the work takes many commits, open the PR as a draft. CI skips drafts. Mark it ready when all of it is done and the tests pass locally.
+
 ## Agent skills
 
 Read the matching skill file before starting that kind of work:

@@ -8,6 +8,7 @@ on:
       - ".github/workflows/console.yml"
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "console/**"
       - ".github/workflows/console.yml"
@@ -15,6 +16,7 @@ on:
 jobs:
   test-console:
     name: Test & Build Console
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
 
     steps:
@@ -52,6 +54,7 @@ jobs:
 
   e2e-console:
     name: E2E Console ${{ matrix.shard }}/2
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
