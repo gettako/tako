@@ -120,7 +120,7 @@ test("a caught request can be inspected, with its repeats", async ({
   await expect(
     dialog.getByRole("link", { name: "CVE-2025-55182" })
   ).toHaveAttribute("href", "https://www.cve.org/CVERecord?id=CVE-2025-55182")
-  await dialog.getByText("Virtual patch", { exact: true }).focus()
+  await dialog.getByRole("button", { name: "Virtual patch" }).hover()
   await expect(page.getByRole("tooltip")).toHaveText(
     "A rule for a known vulnerability in a specific application."
   )

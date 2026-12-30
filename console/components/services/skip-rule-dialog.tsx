@@ -123,12 +123,13 @@ export function SkipRuleDialog({
             <legend className="mb-1 text-sm font-medium text-foreground">
               {rules.length > 1 ? "Rules" : "Rule"}
             </legend>
-            {rules.map((rule) => (
-              <label
+            {rules.map((rule, index) => (
+              <div
                 key={rule.name}
-                className="flex min-h-11 cursor-pointer items-center gap-2 text-xs wrap-anywhere text-foreground sm:min-h-7"
+                className="flex min-h-11 items-center gap-2 text-xs wrap-anywhere text-foreground sm:min-h-7"
               >
                 <Checkbox
+                  id={`${pathId}-rule-${index}`}
                   checked={chosen.includes(rule.name)}
                   onChange={(e) =>
                     setChosen(toggle(chosen, rule.name, e.target.checked))
@@ -136,18 +137,23 @@ export function SkipRuleDialog({
                 />
                 <span className="min-w-0">
                   <AttackLabel label={describeRule(rule.name)} />{" "}
-                  <span className="font-mono text-muted-foreground">
-                    {rule.name}
-                  </span>
-                  {hasFields && (
-                    <span className="block text-foreground">
-                      {fieldsOf(rule).length > 0
-                        ? `in ${fieldsOf(rule).join(", ")}`
-                        : "on the whole path"}
+                  <label
+                    htmlFor={`${pathId}-rule-${index}`}
+                    className="cursor-pointer"
+                  >
+                    <span className="font-mono text-muted-foreground">
+                      {rule.name}
                     </span>
-                  )}
+                    {hasFields && (
+                      <span className="block text-foreground">
+                        {fieldsOf(rule).length > 0
+                          ? `in ${fieldsOf(rule).join(", ")}`
+                          : "on the whole path"}
+                      </span>
+                    )}
+                  </label>
                 </span>
-              </label>
+              </div>
             ))}
           </fieldset>
 

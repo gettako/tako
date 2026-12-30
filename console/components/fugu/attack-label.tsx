@@ -31,7 +31,10 @@ export function AttackLabel({
   if (label === "Virtual patch") {
     return (
       <Tooltip>
-        <TooltipTrigger render={<span tabIndex={0} />} className={className}>
+        <TooltipTrigger
+          type="button"
+          className={cn("cursor-help text-left", className)}
+        >
           {label}
         </TooltipTrigger>
         <TooltipContent>
