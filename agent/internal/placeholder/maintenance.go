@@ -34,7 +34,8 @@ const maintenanceExchange = `(() => {
   });
 })();`
 
-var maintenanceCredential = regexp.MustCompile(`^[a-f0-9]{32}\.[A-Za-z0-9_-]{43}$`)
+// The token of a link, or the signed value of the cookie and of older links.
+var maintenanceCredential = regexp.MustCompile(`^([A-Za-z0-9_-]{22}|[a-f0-9]{32}\.[A-Za-z0-9_-]{43})$`)
 var maintenanceSlug = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
 
 type CheckMaintenanceAccess func(ctx context.Context, service, host, credential string, redeem bool) (cookie string, expires time.Time, err error)

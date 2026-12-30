@@ -10,7 +10,7 @@ import (
 )
 
 func TestMaintenanceAccessExchangesLinkAndKeepsOtherCookies(t *testing.T) {
-	token := strings.Repeat("a", 32) + "." + strings.Repeat("b", 43)
+	token := strings.Repeat("b", 22)
 	cookieValue := strings.Repeat("a", 32) + "." + strings.Repeat("c", 43)
 	expires := time.Now().Add(5 * time.Hour)
 	calls, revoked := 0, false

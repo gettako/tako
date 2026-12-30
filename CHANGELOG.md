@@ -12,7 +12,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Changed
 
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)
-- **Shorter maintenance links.** They end in `/.tako/bypass#` and the token. Links made before the update keep working until they expire. Nodes need the agent of this release for new links. (#597)
+- **Shorter maintenance links.** They end in `/.tako/bypass#` and a token of 22 characters, of which Tako keeps only the hash. Links made before the update keep working until they expire. Nodes need the agent of this release for new links. (#597)
 
 ### Fixed
 
