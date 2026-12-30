@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net/netip"
 	"os"
 	"regexp"
@@ -1002,6 +1003,13 @@ type FuguHour struct {
 	Passed int `json:"passed"`
 }
 
+// FuguCountry counts the events from the addresses of a country.
+type FuguCountry struct {
+	Country   string `json:"country"`
+	Events    int    `json:"events"`
+	Addresses int    `json:"addresses"`
+}
+
 type FuguMatch struct {
 	Name      string   `json:"name"`
 	Variables []string `json:"variables"`
@@ -1014,6 +1022,10 @@ type FuguFilter struct {
 	Result string
 	// Search is part of an address, a host with its path and query, a user agent or a rule.
 	Search string
+	// Country is the ISO code of where the address is.
+	Country string
+	// addresses are those of the country as a JSON list, or empty for all.
+	addresses string
 	// Before is the seq of the oldest event the caller has.
 	Before int64
 	// ID takes only this event.
@@ -1024,13 +1036,18 @@ type FuguFilter struct {
 	Grouped bool
 }
 
-// Check refuses a result that does not exist.
+// Check refuses a result or a country that cannot exist.
 func (f FuguFilter) Check() error {
 	if _, ok := fuguResults[f.Result]; !ok {
 		return errors.New("result must be blocked, banned or passed")
 	}
+	if f.Country != "" && !countryCode.MatchString(f.Country) {
+		return errors.New("country must be a code of two capital letters")
+	}
 	return nil
 }
+
+var countryCode = regexp.MustCompile(`^[A-Z]{2}$`)
 
 const fuguBlocked = "'blocked', 'engine_timeout_blocked', 'engine_unavailable_blocked', 'memory_full_blocked', 'body_too_large_blocked'"
 
@@ -1046,9 +1063,9 @@ const selectFuguEvents = `SELECT e.seq, e.id, s.id, s.name, s.project_id, e.at, 
 
 // where is the condition for all of the filter but Before.
 func (f FuguFilter) where() (string, []any) {
-	return `(?1 = '' OR e.service_id = ?1) AND (?2 = '' OR e.group_id = ?2) AND (?4 = '' OR e.id = ?4)
+	return `(?5 = 'null' OR e.client_ip IN (SELECT value FROM json_each(?5))) AND (?1 = '' OR e.service_id = ?1) AND (?2 = '' OR e.group_id = ?2) AND (?4 = '' OR e.id = ?4)
 		AND (?3 = '' OR instr(lower(e.client_ip || char(10) || e.host || e.path || iif(e.query = '', '', '?' || e.query) || char(10) || e.user_agent || char(10) || e.rules), lower(?3)) > 0)
-		AND ` + fuguResults[f.Result], []any{f.ServiceID, f.GroupID, f.Search, f.ID}
+		AND ` + fuguResults[f.Result], []any{f.ServiceID, f.GroupID, f.Search, f.ID, cmp.Or(f.addresses, "null")}
 }
 
 // FuguEvents returns the newest events that match.
@@ -1056,10 +1073,13 @@ func (o *Orchestrator) FuguEvents(ctx context.Context, f FuguFilter, limit int) 
 	if err := f.Check(); err != nil {
 		return nil, err
 	}
+	if err := o.findFuguCountry(ctx, &f); err != nil {
+		return nil, err
+	}
 	where, args := f.where()
 	args = append(args, f.Before, limit)
 	if !f.Grouped {
-		rows, err := o.db.QueryContext(ctx, selectFuguEvents+" WHERE "+where+" AND (?5 = 0 OR e.seq < ?5) ORDER BY e.seq DESC LIMIT ?6", args...)
+		rows, err := o.db.QueryContext(ctx, selectFuguEvents+" WHERE "+where+" AND (?6 = 0 OR e.seq < ?6) ORDER BY e.seq DESC LIMIT ?7", args...)
 		if err != nil {
 			return nil, err
 		}
@@ -1075,7 +1095,7 @@ func (o *Orchestrator) fuguGroups(ctx context.Context, where string, args []any)
 	}
 	groups := map[int64]group{}
 	newest := `SELECT MAX(e.seq) AS seq, COUNT(*) AS n, MIN(e.at) AS since FROM fugu_events e WHERE ` + where + `
-		GROUP BY e.group_id HAVING ?5 = 0 OR MAX(e.seq) < ?5 ORDER BY 1 DESC LIMIT ?6`
+		GROUP BY e.group_id HAVING ?6 = 0 OR MAX(e.seq) < ?6 ORDER BY 1 DESC LIMIT ?7`
 	rows, err := o.db.QueryContext(ctx, newest, args...)
 	if err != nil {
 		return nil, err
@@ -1111,15 +1131,86 @@ func (o *Orchestrator) fuguGroups(ctx context.Context, where string, args []any)
 	return out, err
 }
 
+// findFuguCountry looks up which addresses are in the country of the filter. No event holds its country.
+func (o *Orchestrator) findFuguCountry(ctx context.Context, f *FuguFilter) error {
+	if f.Country == "" {
+		return nil
+	}
+	rows, err := o.db.QueryContext(ctx, "SELECT DISTINCT client_ip FROM fugu_events")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	found := []string{}
+	for rows.Next() {
+		var address string
+		if err := rows.Scan(&address); err != nil {
+			return err
+		}
+		if o.countryOfAddress(address) == f.Country {
+			found = append(found, address)
+		}
+	}
+	list, err := json.Marshal(found)
+	f.addresses = string(list)
+	return errors.Join(err, rows.Err())
+}
+
+func (o *Orchestrator) countryOfAddress(address string) string {
+	if fn := o.countryOf.Load(); fn != nil {
+		return (*fn)(address)
+	}
+	return ""
+}
+
+// FuguCountries counts the events that match since a time by the country of their address, most
+// first. Addresses without a known country are left out.
+func (o *Orchestrator) FuguCountries(ctx context.Context, f FuguFilter, since time.Time, limit int) ([]FuguCountry, error) {
+	if err := f.Check(); err != nil {
+		return nil, err
+	}
+	if err := o.findFuguCountry(ctx, &f); err != nil {
+		return nil, err
+	}
+	where, args := f.where()
+	rows, err := o.db.QueryContext(ctx, "SELECT e.client_ip, COUNT(*) FROM fugu_events e WHERE "+where+" AND e.at >= ?6 GROUP BY 1", append(args, since.UnixMilli())...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	counts := map[string]FuguCountry{}
+	for rows.Next() {
+		var address string
+		var events int
+		if err := rows.Scan(&address, &events); err != nil {
+			return nil, err
+		}
+		if code := o.countryOfAddress(address); code != "" {
+			c := counts[code]
+			counts[code] = FuguCountry{Country: code, Events: c.Events + events, Addresses: c.Addresses + 1}
+		}
+	}
+	out := slices.SortedFunc(maps.Values(counts), func(a, b FuguCountry) int {
+		return cmp.Or(b.Events-a.Events, b.Addresses-a.Addresses, strings.Compare(a.Country, b.Country))
+	})
+	if out == nil {
+		out = []FuguCountry{}
+	}
+	return out[:min(limit, len(out))], rows.Err()
+}
+
 // FuguHours counts the events that match in each hour since a time. An hour without any is left out.
 func (o *Orchestrator) FuguHours(ctx context.Context, f FuguFilter, since time.Time) ([]FuguHour, error) {
 	if err := f.Check(); err != nil {
 		return nil, err
 	}
+	if err := o.findFuguCountry(ctx, &f); err != nil {
+		return nil, err
+	}
 	const hour = int64(time.Hour / time.Millisecond)
 	where, args := f.where()
-	rows, err := o.db.QueryContext(ctx, `SELECT e.at / ?5, COUNT(*), COALESCE(SUM(`+fuguResults["passed"]+`), 0), COALESCE(SUM(`+fuguResults["banned"]+`), 0) FROM fugu_events e
-		WHERE `+where+` AND e.at >= ?6 GROUP BY 1 ORDER BY 1`, append(args, hour, since.UnixMilli())...)
+	rows, err := o.db.QueryContext(ctx, `SELECT e.at / ?6, COUNT(*), COALESCE(SUM(`+fuguResults["passed"]+`), 0), COALESCE(SUM(`+fuguResults["banned"]+`), 0) FROM fugu_events e
+		WHERE `+where+` AND e.at >= ?7 GROUP BY 1 ORDER BY 1`, append(args, hour, since.UnixMilli())...)
 	if err != nil {
 		return nil, err
 	}

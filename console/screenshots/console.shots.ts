@@ -6,6 +6,7 @@ import {
   CLUSTER_METRICS,
   JAKARTA_METRICS,
   FUGU_EVENTS,
+  FUGU_COUNTRIES,
   fuguHours,
   NODES,
   PROJECTS,
@@ -105,6 +106,7 @@ async function sampleCluster(page: Page) {
       },
     ],
     ["fugu/hours*", fuguHours(1)],
+    ["fugu/countries*", FUGU_COUNTRIES],
     ["fugu/events*", FUGU_EVENTS],
   ] as [string, unknown][]) {
     await page.route(`**/api/v1/${url}`, (route) =>

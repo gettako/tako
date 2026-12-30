@@ -10,7 +10,7 @@ import type {
   ApiProject,
   ApiService,
 } from "@/lib/api"
-import type { FuguEvent, FuguHour } from "@/services/fugu.service"
+import type { FuguCountry, FuguEvent, FuguHour } from "@/services/fugu.service"
 
 const VERSION = "nightly+7706a53"
 const NOW = Date.now()
@@ -483,6 +483,14 @@ export function fuguHours(days: number): FuguHour[] {
     }
   })
 }
+
+export const FUGU_COUNTRIES: FuguCountry[] = [
+  { country: "NL", events: 64, addresses: 9 },
+  { country: "US", events: 41, addresses: 17 },
+  { country: "SG", events: 22, addresses: 6 },
+  { country: "DE", events: 13, addresses: 4 },
+  { country: "ID", events: 5, addresses: 2 },
+]
 
 const caught = (
   seq: number,

@@ -2876,6 +2876,12 @@ paths:
           description: Part of a client address, of a host with its path, or of a rule
           schema:
             type: string
+        - name: country
+          in: query
+          description: The ISO 3166-1 code of the country of the client address
+          schema:
+            type: string
+            example: ID
         - name: grouped
           in: query
           description: With `true`, only the newest event of each group, with `count` and `since`. A group is one attack that repeats, from one address on one service with one result, without a pause of 30 minutes.
@@ -2936,6 +2942,12 @@ paths:
           description: Part of a client address, of a host with its path, or of a rule
           schema:
             type: string
+        - name: country
+          in: query
+          description: The ISO 3166-1 code of the country of the client address
+          schema:
+            type: string
+            example: ID
       responses:
         "200":
           description: The hours
@@ -2945,6 +2957,57 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/FuguHour"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /api/v1/fugu/countries:
+    get:
+      summary: Count what Fugu found by source country
+      description: Experimental. The five countries with the most events. The country is that of the client address, which can be a VPN or a rented server. Addresses without a known country are left out.
+      operationId: listFuguCountries
+      tags:
+        - Services
+      parameters:
+        - name: days
+          in: query
+          description: How many days back, up to and with the current hour
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 14
+            default: 1
+        - name: service
+          in: query
+          description: The ID of one service
+          schema:
+            type: string
+        - name: result
+          in: query
+          description: Which requests to count. Without it, all.
+          schema:
+            type: string
+            enum: [blocked, banned, passed]
+        - name: search
+          in: query
+          description: Part of a client address, of a host with its path, or of a rule
+          schema:
+            type: string
+        - name: country
+          in: query
+          description: The ISO 3166-1 code of the country of the client address
+          schema:
+            type: string
+            example: ID
+      responses:
+        "200":
+          description: The countries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguCountry"
         "400":
           $ref: "#/components/responses/BadRequestError"
         "401":
@@ -3327,6 +3390,12 @@ paths:
           description: Part of a client address, of a host with its path, or of a rule
           schema:
             type: string
+        - name: country
+          in: query
+          description: The ISO 3166-1 code of the country of the client address
+          schema:
+            type: string
+            example: ID
         - name: grouped
           in: query
           description: With `true`, only the newest event of each group, with `count` and `since`. A group is one attack that repeats, from one address on one service with one result, without a pause of 30 minutes.
@@ -9059,6 +9128,22 @@ components:
         passed:
           type: integer
           description: Requests that reached the service
+    FuguCountry:
+      type: object
+      required:
+        - country
+        - events
+        - addresses
+      properties:
+        country:
+          type: string
+          description: ISO 3166-1 code
+          example: ID
+        events:
+          type: integer
+        addresses:
+          type: integer
+          description: How many different addresses they came from
     FuguEvent:
       type: object
       required:

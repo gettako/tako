@@ -15,6 +15,7 @@ import {
   banFuguAddress,
   forgetFuguAddress,
   getFugu,
+  getFuguCountries,
   getFuguEvents,
   getFuguHours,
   getNodeFugu,
@@ -40,6 +41,8 @@ const fuguKeys = {
     [...fuguKeys.all, "events", filters] as const,
   hours: (filters: FuguEventFilters, days: number) =>
     [...fuguKeys.all, "hours", filters, days] as const,
+  countries: (filters: FuguEventFilters, days: number) =>
+    [...fuguKeys.all, "countries", filters, days] as const,
 }
 
 /** Fast while something is about to change: also until a Fugu that just started has its first figures. */
@@ -202,6 +205,15 @@ export function useFuguHours(filters: FuguEventFilters, days: number) {
   return useQuery({
     queryKey: fuguKeys.hours(filters, days),
     queryFn: () => getFuguHours(filters, days),
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useFuguCountries(filters: FuguEventFilters, days: number) {
+  return useQuery({
+    queryKey: fuguKeys.countries(filters, days),
+    queryFn: () => getFuguCountries(filters, days),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   })

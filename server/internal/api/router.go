@@ -106,6 +106,7 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 				r.With(RequireAdmin).Post("/fugu/events/forget", handleForgetFuguAddress(orch))
 				r.Get("/fugu/events", handleListFuguEvents(orch))
 				r.Get("/fugu/hours", handleListFuguHours(orch))
+				r.Get("/fugu/countries", handleListFuguCountries(orch))
 				registerTakoProRoutes(r, orch)
 			})
 		}

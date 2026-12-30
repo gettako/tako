@@ -123,9 +123,15 @@ func TestServiceFuguAPI(t *testing.T) {
 	if rec := rig.request("GET", "/fugu/hours?days=7&service=s", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"stopped":1,"banned":0,"passed":0`) {
 		t.Errorf("hours = %d %s", rec.Code, rec.Body)
 	}
-	for _, query := range []string{"days=0", "days=15", "days=x", "result=x"} {
-		if rec := rig.request("GET", "/fugu/hours?"+query, ""); rec.Code != 400 {
-			t.Errorf("hours of %s = %d", query, rec.Code)
+	rig.orch.SetCountryResolver(places.Country)
+	if rec := rig.request("GET", "/fugu/countries", ""); strings.TrimSpace(rec.Body.String()) != `[{"country":"ID","events":1,"addresses":1}]` {
+		t.Errorf("countries = %d %s", rec.Code, rec.Body)
+	}
+	for _, query := range []string{"days=0", "days=15", "days=x", "result=x", "country=id"} {
+		for _, path := range []string{"hours", "countries"} {
+			if rec := rig.request("GET", "/fugu/"+path+"?"+query, ""); rec.Code != 400 {
+				t.Errorf("%s of %s = %d", path, query, rec.Code)
+			}
 		}
 	}
 	if rec := rig.request("GET", "/fugu/events?result=x", ""); rec.Code != 400 {
