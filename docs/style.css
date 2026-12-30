@@ -29,7 +29,6 @@ html {
   --tk-arch: 20px 20px 8px 8px;
   --tk-mono: "Iosevka", ui-monospace, SFMono-Regular, Menlo, monospace;
   --sidebar-width: 16rem;
-  --content-width: 48rem;
 }
 
 html.dark {
@@ -452,16 +451,12 @@ pre code,
   padding-right: 2rem !important;
 }
 
-/* The text and its table of contents sit together, centered in the space beside the sidebar. */
-#content-container {
-  justify-content: center;
-}
-
+/* The text fills the space between the menu at the left edge and the table of contents at the right. */
 #content-area {
   margin-left: 0 !important;
   margin-right: 0 !important;
   min-width: 0 !important;
-  max-width: var(--content-width) !important;
+  max-width: none !important;
   width: 100% !important;
 }
 
