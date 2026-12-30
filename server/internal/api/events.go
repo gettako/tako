@@ -35,8 +35,9 @@ func registerEventsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 				return "snapshot", items, nil
 			}, map[events.EventType]string{
-				events.EventNodeStatusChanged: string(events.EventNodeStatusChanged),
-				events.EventNodeMetrics:       string(events.EventNodeMetrics),
+				events.EventNodeStatusChanged:  string(events.EventNodeStatusChanged),
+				events.EventNodeIngressChanged: string(events.EventNodeIngressChanged),
+				events.EventNodeMetrics:        string(events.EventNodeMetrics),
 				// So that a console tab needs one stream: over HTTP/1.1 a browser opens six
 				// connections to a host, for all tabs together.
 				events.EventServiceUpdated: "services",

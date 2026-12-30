@@ -797,7 +797,10 @@ export function PlatformDataProvider({
           scheduleServiceRefresh()
           return
         }
-        if (event === "node.status_changed") {
+        if (
+          event === "node.status_changed" ||
+          event === "node.ingress_changed"
+        ) {
           scheduleNodeRefresh()
           return
         }

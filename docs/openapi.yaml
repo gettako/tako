@@ -1390,6 +1390,14 @@ paths:
             status:
               type: string
           description: A node came online or went offline, was drained or deleted.
+        node.ingress_changed:
+          type: object
+          required:
+            - node_id
+          properties:
+            node_id:
+              type: string
+          description: Traefik on a node began or finished restarting to apply the access log setting.
         node.metrics:
           type: object
           description: A heartbeat of a node.
@@ -7346,7 +7354,7 @@ components:
           format: date-time
         ingressStatus:
           type: string
-          description: "`disabled` is a worker without Traefik, `degraded` means that Traefik is down."
+          description: "`disabled` is a worker without Traefik, `degraded` means Traefik is down, and `restarting` means Traefik is applying an access log change."
         draining:
           type: boolean
           description: Takes no new deployments.

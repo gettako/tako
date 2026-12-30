@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { mockApi } from "./fixtures/mock-api"
+import { mockApi, MOCK_NODE } from "./fixtures/mock-api"
 
 // #393: the access log of Traefik can be turned off, and the Live page says so.
 test("turning the access log off warns of the restart and shows what each node did", async ({
@@ -64,4 +64,42 @@ test("the live page says the access log is off and links to the setting", async 
   await expect(
     page.getByRole("link", { name: "Turn it on in Settings" })
   ).toHaveAttribute("href", "/settings")
+})
+
+test("the node shows Traefik restarting and recovers after an ingress event", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  let node = { ...MOCK_NODE, ingressStatus: "restarting" }
+  const recovery = Promise.withResolvers<void>()
+  let connected = false
+  await page.route("**/api/v1/nodes", (route) =>
+    route.fulfill({ json: [node] })
+  )
+  await page.route(`**/api/v1/nodes/${node.id}`, (route) =>
+    route.fulfill({ json: node })
+  )
+  await page.route("**/api/v1/events/nodes", async (route) => {
+    let body = `event: snapshot\ndata: ${JSON.stringify([node])}\n\n`
+    if (connected) {
+      await recovery.promise
+      body = `event: node.ingress_changed\ndata: ${JSON.stringify({ node_id: node.id })}\n\n`
+    }
+    connected = true
+    await route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body,
+    })
+  })
+  try {
+    await page.goto(`/nodes/${node.id}`)
+    await expect(page.getByText("Traefik restarting")).toBeVisible()
+    await expect(page.getByText("Ingress down")).toHaveCount(0)
+    node = { ...node, ingressStatus: "active" }
+  } finally {
+    recovery.resolve()
+  }
+  await expect(page.getByText("Traefik restarting")).toHaveCount(0)
+  await expect(page.getByText("Ingress down")).toHaveCount(0)
 })
