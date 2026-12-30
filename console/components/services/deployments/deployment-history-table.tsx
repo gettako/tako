@@ -11,6 +11,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ShowOlder } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import {
   DeploymentDot,
@@ -305,18 +306,8 @@ export function DeploymentHistoryTable({
         </table>
       </div>
 
-      {hasOlder && (
-        <div className="flex justify-center border-t border-border p-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={isLoadingOlder}
-            onClick={onShowOlder}
-          >
-            {isLoadingOlder ? "Loading..." : "Show older deployments"}
-          </Button>
-        </div>
+      {hasOlder && onShowOlder && (
+        <ShowOlder isLoading={isLoadingOlder} onClick={onShowOlder} />
       )}
     </div>
   )

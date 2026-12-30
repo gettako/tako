@@ -25,13 +25,13 @@ async function openActivity(page: Page, reply: unknown[] | null) {
 }
 
 // #310
-test("the server is asked for the entries of the signed-in user, page by page", async ({
+test("the server is asked for the entries of the signed-in user, and older ones are added", async ({
   page,
 }) => {
   const mine = Array.from({ length: 60 }, (_, i) =>
     log(i, MOCK_USER.id, `mine-${i}`)
   )
-  await openActivity(page, mine)
+  await openActivity(page, mine.slice(0, 20))
   await page.unroute("**/api/v1/audit-logs**")
   const actors: (string | null)[] = []
   await page.route("**/api/v1/audit-logs**", (route) => {
@@ -42,9 +42,10 @@ test("the server is asked for the entries of the signed-in user, page by page", 
       json: mine.slice(offset, offset + Number(query.get("limit"))),
     })
   })
-  await page.getByRole("button", { name: "Older" }).click()
-  await expect(page.getByText("mine-59", { exact: true })).toBeVisible()
-  await expect(page.getByText("mine-0", { exact: true })).toHaveCount(0)
+  await page.getByRole("button", { name: "Show older" }).click()
+  await expect(page.getByText("mine-39", { exact: true })).toBeVisible()
+  await expect(page.getByText("mine-0", { exact: true })).toBeVisible()
+  await expect(page.getByText("mine-40", { exact: true })).toHaveCount(0)
   expect(new Set(actors)).toEqual(new Set([MOCK_USER.id]))
 })
 

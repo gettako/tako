@@ -8,18 +8,14 @@ import { Button } from "@/components/ui/button"
 import { Timeline, TimelineItem } from "@/components/ui/timeline"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatDateTime } from "@/lib/adapters"
-import { useAuditLogPage } from "@/hooks/use-audit"
-import { usePageNumber } from "@/hooks/use-pages"
-import { Pager } from "@/components/ui/pager"
+import { useUserActivity } from "@/hooks/use-audit"
+import { ShowOlder } from "@/components/ui/pager"
 
 export function ProfileActivityTab() {
   const { currentUser } = usePlatformData()
-  const [page, setPage] = usePageNumber()
-  const { data, isPending, isPlaceholderData, error } = useAuditLogPage(
-    { actorId: currentUser.id },
-    page
-  )
-  const logs = data?.items ?? []
+  const activity = useUserActivity(currentUser.id)
+  const { isPending, error } = activity
+  const logs = activity.data ?? []
 
   return (
     <div className="space-y-6">
@@ -43,7 +39,7 @@ export function ProfileActivityTab() {
         </div>
 
         {/* Activity Stream */}
-        {error ? (
+        {error && logs.length === 0 ? (
           <p role="alert" className="text-xs text-destructive">
             The audit log could not be read: {error.message}
           </p>
@@ -75,12 +71,12 @@ export function ProfileActivityTab() {
             ))}
           </Timeline>
         )}
-        <Pager
-          page={page}
-          isLoading={isPlaceholderData}
-          onNewer={page > 1 ? () => setPage(page - 1) : undefined}
-          onOlder={data?.hasOlder ? () => setPage(page + 1) : undefined}
-        />
+        {activity.hasNextPage && (
+          <ShowOlder
+            isLoading={activity.isFetchingNextPage}
+            onClick={() => void activity.fetchNextPage()}
+          />
+        )}
       </div>
     </div>
   )

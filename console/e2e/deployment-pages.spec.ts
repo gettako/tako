@@ -49,7 +49,7 @@ test("deployments load in pages and the logs with one deployment", async ({
   ).toBeVisible()
   await expect(page.getByText("release 21")).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Show older deployments" }).click()
+  await page.getByRole("button", { name: "Show older" }).click()
   await expect(
     page.getByRole("heading", { name: "All Deployments 25" })
   ).toBeVisible()

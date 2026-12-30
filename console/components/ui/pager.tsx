@@ -10,7 +10,10 @@ export interface Pages {
   isLoading?: boolean
 }
 
-/** Turns the pages of a list that is newest first. Nothing is shown for a single page. */
+/**
+ * Turns the pages of a table that is newest first. Nothing is shown for a single page. A timeline, or
+ * a list that belongs to what is shown above it, grows with ShowOlder instead.
+ */
 export function Pager({
   page,
   onOlder,
@@ -49,5 +52,29 @@ export function Pager({
         Older
       </Button>
     </nav>
+  )
+}
+
+/** Adds older entries below the ones that are there. */
+export function ShowOlder({
+  isLoading,
+  onClick,
+}: {
+  isLoading: boolean
+  onClick: () => void
+}) {
+  return (
+    <div className="flex justify-center border-t border-border p-2">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="max-sm:min-h-11"
+        disabled={isLoading}
+        onClick={onClick}
+      >
+        {isLoading ? "Loading..." : "Show older"}
+      </Button>
+    </div>
   )
 }

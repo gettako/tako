@@ -22,7 +22,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Prune Docker cache and Restart Traefik are in the menu of a node.** **Upgrade Traefik** is gone from there: **Update Tako → Traefik** in the settings does it for all nodes, one after the other.
 - **A Compose service from Git has no Docker Compose tab** as long as its file is in the repository. **Service Settings** has a link to write one in the console instead.
 - **The only admin has no role to choose**, and an admin who becomes a member is asked first.
-- **The audit log and the recent deployments have pages of 50.** **Your activity** in the profile shows all your entries, not only those among the latest 200 of everybody. The details of an entry are easier to read.
+- **The audit log and the recent deployments have pages of 50.** **Your activity** in the profile can show all your entries, not only those among the latest 200 of everybody. The details of an entry are easier to read.
 - **Attack labels on the Fugu pages are shorter.** They say XSS, SQLi and RCE, and a CVE number links to its public record. (#582)
 - **Inspect is easier to read.** A stamp says whether a request was banned, blocked or allowed, and the request, with the matched parts marked, is apart from the reason. It names the country and network of the address, looked up in databases inside Tako. The list and the chart use the same colors. (#584)
 - **The Fugu WAF page shows the top source countries**, with their events and addresses. Choose one to list only its requests. (#585)
