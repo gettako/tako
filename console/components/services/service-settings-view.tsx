@@ -2410,7 +2410,7 @@ export function ServiceSettingsView({
 
           {/* Panel 7: Danger Zone */}
           {activeSection === "danger" && (
-            <div className="tk-enter space-y-6 border border-destructive/40 bg-card p-5 sm:p-6">
+            <div className="tk-enter space-y-6 overflow-clip rounded-[var(--tk-arch)] border border-destructive/40 bg-card p-5 sm:p-6">
               <SettingsSectionHeader
                 title="Danger Zone"
                 description="Irreversible operations. Proceed with extreme caution."
