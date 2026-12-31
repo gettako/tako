@@ -375,6 +375,7 @@ func registerNodeRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Get("/{id}/fugu", handleGetNodeFugu(orch))
 		r.Get("/{id}/fugu/usage", handleGetNodeFuguUsage(orch))
 		r.With(RequireAdmin).Post("/{id}/fugu", handleInstallNodeFugu(orch))
+		r.With(RequireAdmin).Post("/{id}/fugu/update", handleUpdateNodeFugu(orch))
 		r.With(RequireAdmin).Delete("/{id}/fugu", handleRemoveNodeFugu(orch))
 
 		r.Get("/{id}/retention", handleGetNodeRetention(orch))

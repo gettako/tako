@@ -1044,6 +1044,34 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /api/v1/nodes/{id}/fugu/update:
+    post:
+      summary: Install the newest Fugu on a node
+      description: Experimental. For the nightly channel, where the image of Fugu changes without a new Tako. Downloads it in the background and then starts Fugu again; `update.updating` is true until that is done. If the download fails, the old version keeps running and `update.error` says why. Answers 409 when the node is offline, or when the version belongs to the installed Tako. Requires admin.
+      operationId: updateNodeFugu
+      tags:
+        - Nodes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguNode"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
   /api/v1/nodes/{id}/fugu:
     get:
       summary: Get how Fugu does on a node
@@ -3343,6 +3371,28 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/pro/update:
+    post:
+      summary: Install the newest Tako Pro
+      description: Experimental. For administrators, on the nightly channel. Works like the update of Fugu on a node.
+      operationId: updateTakoPro
+      tags:
+        - Services
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TakoPro"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
   /api/v1/fugu/pro/api/pages:
     get:
       summary: List the status pages of Tako Pro
@@ -9563,6 +9613,8 @@ components:
           type: object
           additionalProperties: true
           description: Its own report, with the license. Missing until the first one.
+        update:
+          $ref: "#/components/schemas/AddonUpdate"
     FuguUsage:
       type: object
       required:
@@ -9693,6 +9745,32 @@ components:
             error:
               type: string
               description: Why the last try failed.
+        update:
+          $ref: "#/components/schemas/AddonUpdate"
+    AddonUpdate:
+      type: object
+      description: Whether the registry has a newer build of Fugu or Tako Pro. Missing while it is not installed, and when its version belongs to the installed Tako, as on the stable channel. Reading it starts a new check when the last one is 10 minutes old.
+      required:
+        - available
+        - checking
+        - updating
+      properties:
+        build:
+          type: string
+          description: The commit that the running build was made from. Missing until the first check.
+        available:
+          type: boolean
+        checking:
+          type: boolean
+        updating:
+          type: boolean
+        error:
+          type: string
+          description: Why the last check or update failed.
+        checkedAt:
+          type: string
+          format: date-time
+          description: The end of the last check or update, also of one that failed.
     FuguExclusion:
       type: object
       required:

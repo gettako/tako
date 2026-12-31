@@ -15,9 +15,15 @@ func TestTakoProAPI(t *testing.T) {
 			t.Errorf("%s = %d %s", method, rec.Code, rec.Body)
 		}
 	}
+	if rec := rig.request("POST", "/fugu/pro/update", ""); rec.Code != 404 {
+		t.Errorf("updating what is not there = %d %s", rec.Code, rec.Body)
+	}
 	// The agent is not connected, which the state tells.
 	if rec := rig.request("POST", "/fugu/pro", ""); rec.Code != 202 || !strings.Contains(rec.Body.String(), `"installed":true`) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+	if rec := rig.request("POST", "/fugu/pro/update", ""); rec.Code != 409 {
+		t.Errorf("updating on an offline node = %d %s", rec.Code, rec.Body)
 	}
 	if rec := rig.request("DELETE", "/fugu/pro", ""); rec.Code != 502 {
 		t.Errorf("%d %s", rec.Code, rec.Body)

@@ -20,6 +20,7 @@ import {
   saveStatusPage,
   saveTakoProSettings,
   testMailServer,
+  updateTakoPro,
 } from "@/services/tako-pro.service"
 
 const proKeys = {
@@ -33,7 +34,10 @@ export function useTakoPro() {
     queryKey: proKeys.state,
     queryFn: getTakoPro,
     refetchInterval: ({ state: { data } }) =>
-      data?.applying || (data?.installed && !data.status && !data.error)
+      data?.applying ||
+      data?.update?.checking ||
+      data?.update?.updating ||
+      (data?.installed && !data.status && !data.error)
         ? 2_000
         : 30_000,
   })
@@ -49,6 +53,7 @@ function useProChange<T>(mutationFn: (value: T) => Promise<unknown>) {
 }
 
 export const useActivateTakoPro = () => useProChange(activateTakoPro)
+export const useUpdateTakoPro = () => useProChange<void>(updateTakoPro)
 export const useRemoveTakoPro = () => useProChange(removeTakoPro)
 export const useSaveTakoProSettings = () => useProChange(saveTakoProSettings)
 export const useCheckTakoPro = () => useProChange<void>(checkTakoPro)

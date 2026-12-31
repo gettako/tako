@@ -24,6 +24,7 @@ func registerTakoProRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Get("/fugu/pro/api/pages", handleAskTakoPro(orch)) // names the mail account
 		r.Put("/fugu/pro/api/page", handleSaveStatusPage(orch))
 		r.Post("/fugu/pro", handleInstallTakoPro(orch))
+		r.Post("/fugu/pro/update", handleUpdateTakoPro(orch))
 		r.Delete("/fugu/pro", handleRemoveTakoPro(orch))
 		r.Post("/fugu/pro/api/{path}", handleAskTakoPro(orch))
 		r.Put("/fugu/pro/api/{path}", handleAskTakoPro(orch))
@@ -40,7 +41,10 @@ func respondTakoPro(w http.ResponseWriter, r *http.Request, orch *orchestrator.O
 }
 
 func handleGetTakoPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) { respondTakoPro(w, r, orch, http.StatusOK) }
+	return func(w http.ResponseWriter, r *http.Request) {
+		orch.CheckTakoProUpdate(r.Context())
+		respondTakoPro(w, r, orch, http.StatusOK)
+	}
 }
 
 func handleInstallTakoPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
@@ -50,6 +54,17 @@ func handleInstallTakoPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 		auditFugu(r, orch, "install_tako_pro", "cluster", "tako-pro", "Tako Pro", nil)
+		respondTakoPro(w, r, orch, http.StatusAccepted)
+	}
+}
+
+func handleUpdateTakoPro(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := orch.UpdateTakoPro(r.Context()); err != nil {
+			respondAddonError(w, err)
+			return
+		}
+		auditFugu(r, orch, "upgrade_tako_pro", "cluster", "tako-pro", "Tako Pro", nil)
 		respondTakoPro(w, r, orch, http.StatusAccepted)
 	}
 }

@@ -63,6 +63,7 @@ Canonical five-role triage labels (`needs-triage`, `needs-info`, `ready-for-agen
 
 - Every release, minor ones too: `Tako vX.Y.Z`, nothing else.
 - Write "Tako", not "TAKO". Details go in the body.
+- The body names the versions of Fugu and Tako Pro that the release installs. (#639)
 
 ### Domain docs
 

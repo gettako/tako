@@ -57,6 +57,8 @@ type TakoPro struct {
 	InstallationID string `json:"installationId"`
 	// Status is its own report, missing until the first one.
 	Status map[string]any `json:"status,omitempty"`
+	// Update is missing while it is not installed, and when the image cannot change without Tako.
+	Update *AddonUpdate `json:"update,omitempty"`
 }
 
 type takoPro struct {
@@ -65,6 +67,7 @@ type takoPro struct {
 	mu     sync.Mutex // one exchange at a time
 	busy   atomic.Int32
 	report atomic.Pointer[takoProReport]
+	addon  addon
 
 	// These need mu.
 	sent   time.Time // the last try to start it
@@ -104,6 +107,9 @@ func (o *Orchestrator) setting(ctx context.Context, key string) (string, error) 
 func (o *Orchestrator) TakoPro(ctx context.Context) (TakoPro, error) {
 	raw, err := o.setting(ctx, takoProKey)
 	p := TakoPro{Available: takoProPublished || os.Getenv("TAKO_PRO_IMAGE") != "", Installed: raw != "", Applying: o.takoPro.busy.Load() > 0, InstallationID: o.FuguInstallationID()}
+	if p.Installed {
+		p.Update = o.takoPro.addon.update(takoProImage())
+	}
 	if last := o.takoPro.report.Load(); last != nil && p.Installed {
 		p.Error, p.Status = last.err, last.status
 	}
@@ -115,6 +121,7 @@ func (o *Orchestrator) InstallTakoPro(ctx context.Context) error {
 	if _, err := o.takoProToken(ctx, true); err != nil {
 		return err
 	}
+	o.takoPro.addon.forget()
 	o.takoPro.busy.Add(1)
 	go func() {
 		defer o.takoPro.busy.Add(-1)

@@ -162,6 +162,9 @@ func TestNodeFuguAPI(t *testing.T) {
 	if rec := rig.request("POST", "/nodes/n1/fugu", ""); rec.Code != 409 {
 		t.Errorf("an offline node = %d", rec.Code)
 	}
+	if rec := rig.request("POST", "/nodes/n1/fugu/update", ""); rec.Code != 404 {
+		t.Errorf("updating what is not there = %d", rec.Code)
+	}
 	rig.exec(`UPDATE nodes SET ingress_status = 'disabled'`)
 	if rec := rig.request("POST", "/nodes/n1/fugu", ""); rec.Code != 400 {
 		t.Errorf("a node without Traefik = %d", rec.Code)

@@ -63,11 +63,11 @@ The agent looks after both containers and starts them again when they stop.
 
 ## What leaves your server
 
-| Goes to                                                                                 | When                                           | What they learn                                                              |
-| :-------------------------------------------------------------------------------------- | :--------------------------------------------- | :--------------------------------------------------------------------------- |
-| CrowdSec, at `cdn-hub.crowdsec.net`, `hub-data.crowdsec.net` and `version.crowdsec.net` | At the first start, then once a day            | The address of your server, the version of CrowdSec and which rules it loads |
-| Docker Hub                                                                              | When an image is downloaded                    | The address of your server                                                   |
-| GitHub and `crates.io`, for the source of Fugu                                          | At the installation and with an update of Tako | The address of your server                                                   |
+| Goes to                                                                                 | When                                                                              | What they learn                                                              |
+| :-------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| CrowdSec, at `cdn-hub.crowdsec.net`, `hub-data.crowdsec.net` and `version.crowdsec.net` | At the first start, then once a day                                               | The address of your server, the version of CrowdSec and which rules it loads |
+| Docker Hub                                                                              | When an image is downloaded                                                       | The address of your server                                                   |
+| GitHub, at `ghcr.io`, for the image of Fugu                                             | At the installation, with an update of Tako, and on nightly to look for an update | The address of your server                                                   |
 
 **Nothing about your visitors is sent.** CrowdSec has an online service that
 receives the addresses of attackers from its users. Tako switches it off,

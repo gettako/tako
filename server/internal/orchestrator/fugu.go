@@ -163,6 +163,8 @@ type FuguNode struct {
 	// missing.
 	Usage map[string]FuguUsage `json:"usage"`
 	Rules FuguRules            `json:"rules"`
+	// Update is missing on a node without Fugu, and when the image cannot change without Tako.
+	Update *AddonUpdate `json:"update,omitempty"`
 	// Pending means that the first try to bring the last change to the node is not over.
 	Pending bool `json:"-"`
 }
@@ -226,6 +228,7 @@ func (o *Orchestrator) FuguNode(ctx context.Context, nodeID string) (FuguNode, e
 	if engine != "" {
 		engine = "Fugu cannot reach CrowdSec. Requests pass without a check, or are refused where you chose that."
 	}
+	n.Update = s.addon.update(newFuguRequest().Image)
 	n.Error, n.Pending = cmp.Or(applied, status, engine), applied == fuguPending && n.Applying
 	if rules := s.rules.Load(); rules != nil {
 		n.Rules = *rules
@@ -292,6 +295,7 @@ func (o *Orchestrator) InstallFugu(ctx context.Context, nodeID string) error {
 	}
 	s := o.fuguSync(nodeID)
 	s.failed.Store(nil)
+	s.addon.forget()
 	s.running.Add(1)
 	go func() {
 		defer s.running.Add(-1)
@@ -449,6 +453,7 @@ type fuguSync struct {
 	checks  fuguCheckHistory
 	rules   atomic.Pointer[FuguRules]
 	failed  atomic.Pointer[string] // why the installation was taken back
+	addon   addon
 }
 
 func (o *Orchestrator) fuguSync(nodeID string) *fuguSync {

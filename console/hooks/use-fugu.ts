@@ -4,8 +4,10 @@ import * as React from "react"
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -35,12 +37,14 @@ import {
   saveServiceFugu,
   setCtiKey,
   setFuguEventDays,
+  updateNodeFugu,
   type FuguEventFilters,
   type FuguMode,
   type FuguNode,
   type FuguSettings,
   type SkippedRule,
 } from "@/services/fugu.service"
+import type { ClusterNode } from "@/types/platform"
 
 const fuguKeys = {
   all: ["fugu"] as const,
@@ -75,7 +79,9 @@ export function refreshCaughtRequests(queryClient: QueryClient) {
 
 /** Fast while something is about to change: also until a Fugu that just started has its first figures. */
 const pollInterval = (node?: FuguNode) => {
-  if (node?.applying) return 2_000
+  if (node?.applying || node?.update?.checking || node?.update?.updating) {
+    return 2_000
+  }
   return node?.installed && !node.error && !node.usage.fugu ? 5_000 : 30_000
 }
 
@@ -133,12 +139,19 @@ export function useForgetFuguAddress() {
   })
 }
 
-export function useNodeFugu(nodeId: string) {
-  return useQuery({
+const nodeFugu = (nodeId: string) =>
+  queryOptions({
     queryKey: fuguKeys.node(nodeId),
     queryFn: () => getNodeFugu(nodeId),
     refetchInterval: ({ state }) => pollInterval(state.data),
   })
+
+export const useNodeFugu = (nodeId: string) => useQuery(nodeFugu(nodeId))
+
+/** Those of the nodes that run an older Fugu than the registry has. */
+export function useNodesWithOldFugu(nodes: ClusterNode[]) {
+  const states = useQueries({ queries: nodes.map(({ id }) => nodeFugu(id)) })
+  return nodes.filter((_, i) => states[i].data?.update?.available)
 }
 
 export function useNodeFuguUsage(nodeId: string) {
@@ -146,6 +159,15 @@ export function useNodeFuguUsage(nodeId: string) {
     queryKey: [...fuguKeys.node(nodeId), "usage"],
     queryFn: () => getNodeFuguUsage(nodeId),
     refetchInterval: 60_000,
+  })
+}
+
+export function useUpdateNodeFugu(nodeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => updateNodeFugu(nodeId),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: fuguKeys.node(nodeId) }),
   })
 }
 
