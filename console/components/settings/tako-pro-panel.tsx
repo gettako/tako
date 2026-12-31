@@ -33,11 +33,7 @@ import {
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
-import {
-  describeLicence,
-  prettyJson,
-  type LicenceFacts,
-} from "@/lib/tako-pro"
+import { describeLicence, prettyJson, type LicenceFacts } from "@/lib/tako-pro"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import type { TakoProStatus } from "@/services/tako-pro.service"
