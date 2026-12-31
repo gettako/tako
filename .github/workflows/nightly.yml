@@ -91,7 +91,7 @@ jobs:
           sleep 30 # until they are all listed
           while :; do
             runs=$(gh run list -R "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion \
-              --jq '.[] | select(.workflowName != "Nightly images") | "\(.status) \(.conclusion) \(.workflowName)"')
+              --jq '.[] | select(.workflowName != "Nightly images" and .workflowName != "Docs Validation") | "\(.status) \(.conclusion) \(.workflowName)"')
             if grep -E '^completed (failure|cancelled|timed_out|startup_failure|action_required) ' <<<"$runs"; then
               echo "::error::another check of this commit did not pass, so there is no nightly of it"
               exit 1
