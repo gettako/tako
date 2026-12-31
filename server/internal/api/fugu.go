@@ -324,6 +324,29 @@ func handleSaveFuguRule(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func handleOrderFuguRules(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			From []string `json:"from"`
+			To   []string `json:"to"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		err := orch.OrderFuguRules(r.Context(), in.From, in.To, extractRequestIP(r))
+		if errors.Is(err, orchestrator.ErrFuguRulesChanged) {
+			RespondError(w, http.StatusConflict, err.Error())
+			return
+		}
+		if !savedInFugu(w, true, err) {
+			return
+		}
+		auditFugu(r, orch, "order_fugu_rules", "settings", "fugu", "Fugu", map[string]any{"rules": in.To})
+		respondFuguChange(w, r, orch, handleListFuguRules(orch))
+	}
+}
+
 func handleRemoveFuguRule(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "rule")

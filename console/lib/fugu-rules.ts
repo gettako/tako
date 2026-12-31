@@ -1,11 +1,7 @@
 import { countryFlag, countryName } from "@/lib/adapters"
 import { COUNTRY_CENTROIDS } from "@/lib/country-centroids"
 import type { SelectOption } from "@/lib/select-option"
-import type {
-  FuguCondition,
-  FuguField,
-  FuguOwnRule,
-} from "@/services/fugu.service"
+import type { FuguCondition, FuguField } from "@/services/fugu.service"
 
 /** What a condition can look at, and an example of it. */
 export const RULE_FIELDS: Record<
@@ -127,21 +123,6 @@ function describeValue({
   if (is === "country") return listOf(value).map(countryName).join(", ")
   if (is === "asn") return listOf(value).join(", ")
   return field === "ip" ? shortNetwork(value) : value
-}
-
-/** Where a rule can go: first, or after one of the others. The values count from 0. */
-export function positionOptions(
-  rules: FuguOwnRule[],
-  id: string | undefined
-): SelectOption[] {
-  const others = rules.filter((rule) => rule.id !== id)
-  return [
-    { value: "0", label: "First" },
-    ...others.map(({ name }, i) => ({
-      value: String(i + 1),
-      label: i === others.length - 1 ? "Last" : `After ${name}`,
-    })),
-  ]
 }
 
 /** What to ban for a visitor. One with IPv6 usually has a whole /64. */

@@ -62,7 +62,8 @@ type Orchestrator struct {
 	placeholderSyncs  sync.Map // nodeID -> *placeholderSyncState
 	traefikRestarts   sync.Map
 	reconciler        deployReconciler
-	fuguSyncs         sync.Map // nodeID -> *fuguSync
+	fuguSyncs         sync.Map   // nodeID -> *fuguSync
+	fuguRulesMu       sync.Mutex // held from reading the order of the rules to writing it
 	takoPro           takoPro
 	mailRoots         *x509.CertPool // for tests, nil for those of the system
 }

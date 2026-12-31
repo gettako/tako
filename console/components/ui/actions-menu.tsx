@@ -100,7 +100,10 @@ export function ActionsMenu({
   )
 }
 
-/** The actions of a table row: up to three as icons in sight, more in the "..." menu. */
+/** The three main actions of a table row, as icons. */
+const IN_SIGHT = 3
+
+/** The actions of a table row: the first three as icons, the rest in the "..." menu. */
 export function RowActions({
   name,
   actions,
@@ -108,27 +111,32 @@ export function RowActions({
   name: string
   actions: Action[]
 }) {
-  if (actions.length > 3) {
-    return <ActionsMenu label={`Actions for ${name}`} actions={actions} />
-  }
-  return actions.map(
-    ({ label, icon: Icon, onClick, disabled, destructive }) => (
-      <Button
-        key={label}
-        type="button"
-        size="icon-sm"
-        variant="ghost"
-        title={label}
-        aria-label={`${label} ${name}`}
-        disabled={disabled}
-        onClick={onClick}
-        className={cn(
-          "text-muted-foreground",
-          destructive && "hover:bg-destructive/10 hover:text-destructive"
-        )}
-      >
-        <Icon />
-      </Button>
-    )
+  const more = actions.slice(IN_SIGHT)
+  return (
+    <>
+      {actions
+        .slice(0, IN_SIGHT)
+        .map(({ label, icon: Icon, onClick, disabled, destructive }) => (
+          <Button
+            key={label}
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            title={label}
+            aria-label={`${label} ${name}`}
+            disabled={disabled}
+            onClick={onClick}
+            className={cn(
+              "text-muted-foreground",
+              destructive && "hover:bg-destructive/10 hover:text-destructive"
+            )}
+          >
+            <Icon />
+          </Button>
+        ))}
+      {more.length > 0 && (
+        <ActionsMenu label={`More actions for ${name}`} actions={more} />
+      )}
+    </>
   )
 }

@@ -32,6 +32,7 @@ import {
   getServiceFugu,
   installNodeFugu,
   liftFuguBan,
+  orderFuguRules,
   saveFuguRule,
   type FuguOwnRule,
   removeNodeFugu,
@@ -281,13 +282,14 @@ function useRuleChange<V>(change: (v: V) => Promise<FuguOwnRule[]>) {
   return useMutation({
     mutationFn: change,
     onSuccess: (rules) => queryClient.setQueryData(fuguKeys.rules(), rules),
-    // Someone else may have deleted it.
+    // Someone else may have changed them.
     onError: () =>
       queryClient.invalidateQueries({ queryKey: fuguKeys.rules() }),
   })
 }
 
 export const useSaveFuguRule = () => useRuleChange(saveFuguRule)
+export const useOrderFuguRules = () => useRuleChange(orderFuguRules)
 export const useDeleteFuguRule = () => useRuleChange(deleteFuguRule)
 
 export function useLiftFuguBan(serviceId: string) {

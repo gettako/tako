@@ -313,6 +313,10 @@ export const saveFuguRule = ({ id, ...rule }: FuguRuleChange) =>
     ? apiPut<FuguOwnRule[]>(`/fugu/rules/${encodeURIComponent(id)}`, rule)
     : apiPost<FuguOwnRule[]>("/fugu/rules", rule)
 
+/** Saves nothing when the rules are no longer in the order `from`. */
+export const orderFuguRules = (order: { from: string[]; to: string[] }) =>
+  apiPut<FuguOwnRule[]>("/fugu/rules/order", order)
+
 export const deleteFuguRule = (id: string) =>
   apiDelete<FuguOwnRule[]>(`/fugu/rules/${encodeURIComponent(id)}`)
 

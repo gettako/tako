@@ -2,14 +2,9 @@ import {
   describeCondition,
   operatorOf,
   operatorOptions,
-  positionOptions,
   readOperator,
 } from "@/lib/fugu-rules"
-import type {
-  FuguCondition,
-  FuguField,
-  FuguOwnRule,
-} from "@/services/fugu.service"
+import type { FuguCondition, FuguField } from "@/services/fugu.service"
 import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import { actionMessage } from "@/lib/action-messages"
@@ -454,14 +449,5 @@ describe("a rule of the operator", () => {
     expect(disabled("ip", { ...pro, isPro: false })).toBe(6)
     expect(disabled("ip", { ...pro, denies: false })).toBe(6)
     expect(disabled("path", { isPro: false, denies: false })).toBe(0)
-  })
-
-  it("can go before or after each other rule", () => {
-    const rule = (id: string) => ({ id, name: id }) as FuguOwnRule
-    const labels = (id?: string) =>
-      positionOptions([rule("a"), rule("b"), rule("c")], id).map((o) => o.label)
-    expect(labels()).toEqual(["First", "After a", "After b", "Last"])
-    expect(labels("b")).toEqual(["First", "After a", "Last"])
-    expect(positionOptions([], undefined)).toHaveLength(1)
   })
 })
