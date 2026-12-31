@@ -284,6 +284,10 @@ export interface FuguServiceMode {
   mode: FuguMode
   /** Whether the node of the service has Fugu. */
   installed: boolean
+  /** In the last 24 hours, blocked or not. */
+  attacks: number
+  /** Missing when none is kept. */
+  lastAttack?: string
 }
 
 /** Without databases. */

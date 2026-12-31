@@ -2929,7 +2929,7 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
   /api/v1/fugu/services:
     get:
-      summary: List the mode of Fugu for each service
+      summary: List the mode of Fugu and the attacks for each service
       description: Experimental. Without databases, which have no web requests.
       operationId: listFuguServices
       tags:
@@ -9430,6 +9430,7 @@ components:
         - serviceId
         - mode
         - installed
+        - attacks
       properties:
         serviceId:
           type: string
@@ -9439,6 +9440,13 @@ components:
         installed:
           type: boolean
           description: Whether the node of the service has Fugu. Without it, the mode has no effect.
+        attacks:
+          type: integer
+          description: Requests of the last 24 hours that matched a detection rule, blocked or not. At most 20,000 are kept.
+        lastAttack:
+          type: string
+          format: date-time
+          description: The newest one that is still kept. Missing without any.
     FuguRule:
       type: object
       required:
