@@ -299,14 +299,22 @@ test("a status page is added with its services, and email is set up", async ({
     state = { ...state, pages: [] }
     return route.fulfill({ json: state })
   })
-  await page.route("**/api/v1/fugu/pro/api/mail", (route) => {
-    calls.mail = route.request().postDataJSON()
-    return route.fulfill({ json: state })
+  await page.route("**/api/v1/settings/mail-server", (route) => {
+    if (route.request().method() === "PUT") {
+      calls.mail = route.request().postDataJSON()
+    }
+    const { password, ...mail } = (calls.mail ?? {
+      host: "",
+      port: 0,
+      user: "",
+      from: "",
+    }) as Record<string, unknown>
+    return route.fulfill({ json: { ...mail, hasPassword: Boolean(password) } })
   })
-  await page.route("**/api/v1/fugu/pro/api/mail-test", (route) =>
+  await page.route("**/api/v1/settings/notifications/test", (route) =>
     route.fulfill({
       status: 502,
-      json: { error: "The mail server did not take the mail." },
+      json: { error: "Email (connection refused)." },
     })
   )
   await page.reload()
@@ -334,15 +342,18 @@ test("a status page is added with its services, and email is set up", async ({
   expect(calls.page).not.toHaveProperty("logo")
   expect(calls.page).toMatchObject({ groups: [] })
 
+  const hint = page.getByText("once a mail server is set")
+  await expect(hint).toBeVisible()
   await page.getByRole("button", { name: "Mail Server" }).click()
   await dialog.getByLabel("Server").fill("smtp.example.com")
   await dialog.getByLabel("Sender").fill("status@example.com")
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog.getByRole("alert")).toContainText(
-    "did not take the mail. The settings are saved."
+    "connection refused). The settings are saved."
   )
   expect(calls.mail).toMatchObject({ host: "smtp.example.com", port: 587 })
   await dialog.getByRole("button", { name: "Close" }).first().click()
+  await expect(hint).toHaveCount(0)
 
   await page.getByRole("button", { name: "Delete Studio North" }).click()
   await expect(dialog).toContainText("2 subscribers will be deleted too")
