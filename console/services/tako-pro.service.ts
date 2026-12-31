@@ -222,6 +222,27 @@ export const dismissFuguFinding = (finding: FuguFinding) =>
     path: finding.path,
   })
 
+/** Who gets which report by email. */
+export interface ReportMailing {
+  /** Empty for all of them. */
+  project: string
+  every: "week" | "month"
+  to: string[]
+}
+
+export interface ReportMailings {
+  /** With why the last one did not go, empty when it did. */
+  mailings: (ReportMailing & { error: string })[]
+  hasMailServer: boolean
+}
+
+export const getReportMailings = () =>
+  apiGet<ReportMailings>(`${PATH}/api/mailings`)
+
+/** Replaces all of them. */
+export const saveReportMailings = (mailings: ReportMailing[]) =>
+  apiPut<ReportMailings>(`${PATH}/api/mailings`, { mailings })
+
 export const getFuguReports = () => apiGet<FuguReports>(`${PATH}/api/reports`)
 
 const reportQuery = (period: string, project: string) =>
