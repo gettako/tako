@@ -56,6 +56,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Fixed
 
+- **A banned address could get through for a few seconds after a node restarted.** Traefik can answer before Fugu runs, and then sent requests straight to the service. It now waits for Fugu, for a minute at most, and answers `502` until then. (#547)
 - **A maintenance link could answer "no available server".** Traefik's health check followed a redirect of the application to its public address, met the maintenance page there and took the service for down. (#597)
 - **A password was enough when the two-factor setting could not be read.** The sign-in now stops with an error instead of skipping the code. (#608)
 

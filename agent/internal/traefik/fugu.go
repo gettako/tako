@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 const (
@@ -19,6 +20,10 @@ const (
 	protectionFile = "fugu.json"
 	fuguMarker     = "# Fugu: "
 )
+
+// fuguWait is how long after a start of Traefik a request waits for Fugu before it may go around it.
+// A variable for tests.
+var fuguWait = time.Minute
 
 // Protection maps the services of a node that Fugu protects to whether they fail closed.
 type Protection map[string]bool
@@ -92,7 +97,7 @@ func (p Protection) marker(service string) string {
 	case closed:
 		return fuguMarker + "fail closed"
 	default:
-		return fuguMarker + "fail open"
+		return fuguMarker + "fail open after a wait" // another text than before the wait, so those are stale
 	}
 }
 
@@ -172,9 +177,30 @@ func (f fuguRoute) writeMiddleware(b *strings.Builder, name, backends string) {
 	}
 }
 
+// writeService lets requests go around a Fugu that is down. After a reboot Traefik can run before
+// Fugu does, and then they would pass unchecked. So the way around leads to an address where nothing
+// answers, until Traefik checks that address for the first time. It does so once after each start,
+// and after each change of any route.
 func (f fuguRoute) writeService(b *strings.Builder, name string) {
 	if f.on && !f.closed {
-		fmt.Fprintf(b, "    %s_fugu:\n      failover:\n        service: tako_fugu\n        fallback: %s\n", name, name)
+		// The single quotes keep it from being taken for a container, see serverURLLine.
+		fmt.Fprintf(b, `    %[1]s_fugu:
+      failover:
+        service: tako_fugu
+        fallback: %[1]s_fugu_down
+    %[1]s_fugu_down:
+      failover:
+        service: %[1]s_fugu_wait
+        fallback: %[1]s
+    %[1]s_fugu_wait:
+      loadBalancer:
+        servers:
+          - url: 'http://127.0.0.1:1'
+        healthCheck:
+          path: /
+          interval: %[2]s
+          unhealthyInterval: 24h
+`, name, fuguWait)
 	}
 }
 

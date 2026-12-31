@@ -1,0 +1,103 @@
+package traefik
+
+import (
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"testing"
+	"time"
+)
+
+// After a reboot Traefik can answer before Fugu does. Nothing may pass unchecked in between, but a
+// Fugu that never comes must not keep the service down. (#547)
+func TestTraefikWaitsForFuguAfterAStart(t *testing.T) {
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "unchecked")
+	}))
+	t.Cleanup(app.Close)
+	backend, err := url.Parse(app.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(backend.Port())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// start returns what the service answers, "" for an error of Traefik.
+	start := func(t *testing.T, wait time.Duration) (answer func() string, fugu string) {
+		t.Helper()
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		fugu = listener.Addr().String()
+		if err := listener.Close(); err != nil {
+			t.Fatal(err)
+		}
+		before := fuguWait
+		fuguWait = wait
+		t.Cleanup(func() { fuguWait = before })
+		dir := t.TempDir()
+		protect(t, dir, Protection{"shop": false})
+		if err := WriteFuguConfig(dir, "http://"+fugu); err != nil {
+			t.Fatal(err)
+		}
+		if err := WriteDynamicConfig(dir, RouteConfig{
+			ServiceName: "shop", ContainerName: backend.Hostname(), TargetPort: port,
+			Domains: []string{"shop.example.com"}, EnableTLS: true,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		request := startTraefik(t, dir, "shop")
+		return func() string {
+			resp, err := request(http.MethodGet, "", nil, "", false)
+			if err != nil {
+				return ""
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				return ""
+			}
+			body, _ := io.ReadAll(resp.Body)
+			return string(body)
+		}, fugu
+	}
+
+	t.Run("Fugu comes late", func(t *testing.T) {
+		answer, address := start(t, time.Minute)
+		for end := time.Now().Add(4 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+			if got := answer(); got != "" {
+				t.Fatalf("before Fugu ran: %s", got)
+			}
+		}
+		listener, err := net.Listen("tcp", address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fugu := &httptest.Server{Listener: listener, Config: &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, "checked")
+		})}}
+		fugu.Start()
+		t.Cleanup(fugu.Close)
+		for end := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+			got := answer()
+			if got == "checked" {
+				return
+			}
+			if got != "" || time.Now().After(end) {
+				t.Fatalf("after Fugu started: %q", got)
+			}
+		}
+	})
+	t.Run("Fugu never comes", func(t *testing.T) {
+		answer, _ := start(t, 3*time.Second)
+		for end := time.Now().Add(15 * time.Second); answer() != "unchecked"; time.Sleep(50 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatal("the service stays down without Fugu")
+			}
+		}
+	})
+}

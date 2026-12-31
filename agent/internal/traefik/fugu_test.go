@@ -23,7 +23,10 @@ type fuguRoutes struct {
 		}
 		Services map[string]struct {
 			Failover     struct{ Service, Fallback string }
-			LoadBalancer struct{ Servers []struct{ URL string } } `yaml:"loadBalancer"`
+			LoadBalancer struct {
+				Servers     []struct{ URL string }
+				HealthCheck struct{ Interval string } `yaml:"healthCheck"`
+			} `yaml:"loadBalancer"`
 		}
 	}
 }
@@ -74,8 +77,13 @@ func TestEveryWayInGoesThroughFugu(t *testing.T) {
 		}
 		last := r.Middlewares[len(r.Middlewares)-1]
 		headers := f.HTTP.Middlewares[last].Headers.CustomRequestHeaders
+		// The way around Fugu opens only after the wait. (#547)
+		around := f.HTTP.Services[s.Failover.Fallback].Failover
+		if wait := f.HTTP.Services[around.Service].LoadBalancer; len(wait.Servers) != 1 || wait.HealthCheck.Interval != "1m0s" {
+			t.Errorf("router %s does not wait for Fugu:\n%s", name, text)
+		}
 		var want []string
-		for _, server := range f.HTTP.Services[s.Failover.Fallback].LoadBalancer.Servers {
+		for _, server := range f.HTTP.Services[around.Fallback].LoadBalancer.Servers {
 			want = append(want, server.URL)
 		}
 		if headers["X-Fugu-Service"] != "shop" || headers["X-Fugu-Backend"] != strings.Join(want, " ") || len(want) != 2 {
@@ -182,6 +190,18 @@ func TestStaleRoutesFollowTheProtection(t *testing.T) {
 		if strings.Contains(text, "X-Fugu-Service") != (p != nil) {
 			t.Errorf("preview with %v:\n%s", p, text)
 		}
+	}
+}
+
+// Routes from before the wait have to be written again after an update of the agent. (#547)
+func TestARouteWithoutTheWaitIsStale(t *testing.T) {
+	dir := t.TempDir()
+	protect(t, dir, Protection{"shop": false})
+	if err := os.WriteFile(filepath.Join(dir, "shop.yml"), []byte(generatedFor+"shop\n# Fugu: fail open\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := StaleRoutes(dir); err != nil || !slices.Equal(got, []string{"shop"}) {
+		t.Errorf("%v %v", got, err)
 	}
 }
 
