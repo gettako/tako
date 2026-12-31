@@ -19,6 +19,11 @@ What that testing covers, in practice:
 - The Fugu WAF addon in its Standard and Strict profiles: blocking attacks,
   bans that survive restarts, allowlists, and what each profile does and
   does not stop.
+- The status pages of Tako Pro, so far on one computer with Traefik and a mail
+  server for tests: the page on its own domain, services that are not chosen
+  stay hidden, and subscribers get an email when a service goes down and when it
+  is up again. A certificate from Let's Encrypt and a real cluster are still to
+  be proven.
 - Failure cases on purpose: nodes going offline, containers stopping,
   certificates that cannot be issued, hosts under load.
 
