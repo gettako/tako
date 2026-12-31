@@ -58,6 +58,7 @@ type TakoPro struct {
 
 type takoPro struct {
 	url    string     // for tests
+	routes string     // for tests: where the routes of the status pages are
 	mu     sync.Mutex // one exchange at a time
 	busy   atomic.Int32
 	report atomic.Pointer[takoProReport]
@@ -184,6 +185,9 @@ func (o *Orchestrator) RemoveTakoPro(ctx context.Context, purge bool) error {
 			return err
 		}
 	}
+	if err := o.syncStatusPages(ctx, nil); err != nil {
+		return err
+	}
 	p.report.Store(nil)
 	p.sent, p.cursor, p.took, p.told = time.Time{}, 0, nil, nil
 	return nil
@@ -209,6 +213,7 @@ type takoProService struct {
 	ID         string          `json:"id"`
 	Name       string          `json:"name"`
 	Project    string          `json:"project"`
+	Health     string          `json:"health,omitempty"`
 	Exclusions []FuguExclusion `json:"exclusions"`
 }
 
@@ -230,9 +235,11 @@ type takoProTick struct {
 
 type takoProAnswer struct {
 	// Cursor is the seq of the last event it took. It is -1 when it wants none.
-	Cursor   int64           `json:"cursor"`
-	State    json.RawMessage `json:"state"`
-	Status   map[string]any  `json:"status"`
+	Cursor int64           `json:"cursor"`
+	State  json.RawMessage `json:"state"`
+	Status map[string]any  `json:"status"`
+	// Domains are those of the status pages, none without a licence.
+	Domains  []string `json:"domains"`
 	Messages []struct {
 		ID    string `json:"id"`
 		Title string `json:"title"`
@@ -334,6 +341,9 @@ func (o *Orchestrator) exchangeTakoPro(ctx context.Context, token string) error 
 		p.cursor, p.told = a.Cursor, nil
 		p.report.Store(&takoProReport{status: a.Status})
 		var alertErr error
+		if err := o.syncStatusPages(ctx, a.Domains); err != nil {
+			alertErr = fmt.Errorf("the status pages have no route: %w", err)
+		}
 		for _, m := range a.Messages {
 			took, missed, err := o.SendAlert(ctx, time.Now(), m.Title, m.Body, func(channel string) bool { return !slices.Contains(p.took[m.ID], channel) })
 			if err != nil {
@@ -411,7 +421,14 @@ func (o *Orchestrator) takoProServices(ctx context.Context) ([]takoProService, e
 		}
 		out = append(out, s)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	_ = rows.Close() // whoever records the health may wait for this connection
+	for i := range out {
+		out[i].Health = o.serviceState(out[i].ID)
+	}
+	return out, nil
 }
 
 var takoProClient = &http.Client{Timeout: 40 * time.Second}

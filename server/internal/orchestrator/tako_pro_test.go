@@ -30,6 +30,7 @@ type proRig struct {
 	messages []string
 	seen     []string // the IDs of the events
 	state    string
+	domains  []string
 }
 
 func newProRig(t *testing.T) *proRig {
@@ -83,7 +84,7 @@ func newProRig(t *testing.T) *proRig {
 			t.Error(err)
 		}
 		r.ticks = append(r.ticks, tick)
-		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants}, "state": json.RawMessage(`{"licence":"` + r.state + `"}`), "messages": []any{}}
+		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants}, "state": json.RawMessage(`{"licence":"` + r.state + `"}`), "messages": []any{}, "domains": r.domains}
 		if r.wants {
 			r.cursor = min(r.cursor, tick.LastSeq)
 			for i, e := range tick.Events {
@@ -102,7 +103,7 @@ func newProRig(t *testing.T) *proRig {
 		_ = json.NewEncoder(w).Encode(a)
 	}))
 	t.Cleanup(srv.Close)
-	r.orch.takoPro.url = srv.URL
+	r.orch.takoPro.url, r.orch.takoPro.routes = srv.URL, t.TempDir()
 	return r
 }
 

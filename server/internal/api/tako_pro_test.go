@@ -23,3 +23,22 @@ func TestTakoProAPI(t *testing.T) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestStatusPageDomain(t *testing.T) {
+	rig := newAlertRig(t)
+	service := rig.snapshotRig.service("none")
+	rig.exec(`INSERT INTO service_domains (id, service_id, domain, port) VALUES ('d1', ?, 'shop.example.com', 80)`, service.ID)
+	for domain, want := range map[string]int{
+		"Shop.example.com":   409,
+		"*.example.com":      400,
+		"status.localhost":   400,
+		"status.example.com": 404, // it gets as far as Tako Pro, which is not installed
+	} {
+		if rec := rig.request("PUT", "/fugu/pro/api/page", `{"domain":"`+domain+`"}`); rec.Code != want {
+			t.Errorf("%s = %d %s", domain, rec.Code, rec.Body)
+		}
+	}
+	if code, body := rig.as("member")("GET", "/fugu/pro/api/pages", ""); code != 403 {
+		t.Errorf("a member reads the mail account: %d %s", code, body)
+	}
+}
