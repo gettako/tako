@@ -214,6 +214,7 @@ type takoProService struct {
 	Name       string          `json:"name"`
 	Project    string          `json:"project"`
 	Health     string          `json:"health,omitempty"`
+	Address    string          `json:"address,omitempty"` // where visitors reach it
 	Exclusions []FuguExclusion `json:"exclusions"`
 }
 
@@ -402,8 +403,10 @@ func imageTag(image string) string {
 }
 
 func (o *Orchestrator) takoProServices(ctx context.Context) ([]takoProService, error) {
-	rows, err := o.db.QueryContext(ctx, `SELECT s.id, s.name, p.name, COALESCE(json_extract(f.settings, '$.exclusions'), '[]')
+	rows, err := o.db.QueryContext(ctx, `SELECT s.id, s.name, p.name, COALESCE(json_extract(f.settings, '$.exclusions'), '[]'),
+		COALESCE(d.domain, ''), COALESCE(d.path, ''), COALESCE(d.ssl, 0)
 		FROM services s JOIN projects p ON p.id = s.project_id LEFT JOIN service_fugu f ON f.service_id = s.id
+		LEFT JOIN service_domains d ON d.id = (SELECT id FROM service_domains WHERE service_id = s.id ORDER BY is_primary DESC, domain LIMIT 1)
 		WHERE s.type != 'database' ORDER BY s.name`)
 	if err != nil {
 		return nil, err
@@ -412,9 +415,17 @@ func (o *Orchestrator) takoProServices(ctx context.Context) ([]takoProService, e
 	out := []takoProService{}
 	for rows.Next() {
 		var s takoProService
-		var raw string
-		if err := rows.Scan(&s.ID, &s.Name, &s.Project, &raw); err != nil {
+		var raw, domain, path string
+		var ssl bool
+		if err := rows.Scan(&s.ID, &s.Name, &s.Project, &raw, &domain, &path, &ssl); err != nil {
 			return nil, err
+		}
+		if domain != "" {
+			scheme := "http://"
+			if ssl && !IsWildcardDNSHost(domain) && WhyNoCertificate(domain) == "" {
+				scheme = "https://"
+			}
+			s.Address = scheme + domain + path
 		}
 		if err := json.Unmarshal([]byte(raw), &s.Exclusions); err != nil {
 			return nil, err

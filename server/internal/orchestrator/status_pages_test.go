@@ -88,3 +88,30 @@ func TestTakoProHearsTheHealth(t *testing.T) {
 	}
 	t.Fatal("it does not know that the service is down")
 }
+
+func TestTakoProHearsTheAddress(t *testing.T) {
+	r := newProRig(t)
+	r.install()
+	address := func() string {
+		r.orch.tickTakoPro(context.Background())
+		for _, s := range r.ticks[len(r.ticks)-1].Services {
+			if s.ID == "s" {
+				return s.Address
+			}
+		}
+		t.Fatal("there is no service")
+		return ""
+	}
+	r.exec(`DELETE FROM service_domains`)
+	if got := address(); got != "" {
+		t.Fatalf("address = %q without a domain", got)
+	}
+	r.exec(`INSERT INTO service_domains (id, service_id, domain, port, ssl, path) VALUES ('d1', 's', 'a.sslip.io', 80, 1, '/')`)
+	if got := address(); got != "http://a.sslip.io/" {
+		t.Fatalf("address = %q", got)
+	}
+	r.exec(`INSERT INTO service_domains (id, service_id, domain, port, ssl, is_primary, path) VALUES ('d2', 's', 'shop.example.com', 80, 1, 1, '/shop')`)
+	if got := address(); got != "https://shop.example.com/shop" {
+		t.Fatalf("address = %q", got)
+	}
+}

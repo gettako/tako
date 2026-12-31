@@ -11,7 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
-- **Public status pages with Tako Pro.** Show your clients whether their site is up, on your own domain with your name and logo, with 90 days of history. Visitors can subscribe to an email when a service goes down or recovers. The status in the console stays free.
+- **Public status pages with Tako Pro.** Show your clients whether their site is up, on your own domain with your name and logo, with 90 days of history and how fast each service answers. Visitors can subscribe to an email when a service goes down or recovers. The status in the console stays free.
 - **A bell with what is wrong now.** It sits beside your avatar and lists the alerts that are firing: a node that is offline, a backup that failed, a certificate that is not renewed. Each one leads to the place to fix it, and disappears when it is over. (#601)
 - **A message when a domain stops pointing at its node.** Tako looks up the domains of your services every 5 minutes and tells you what the DNS says now, since when, and what to check, before the certificate fails to renew. It is a new rule under **Settings → Notifications**. (#587)
 - **Rules of your own in Fugu WAF.** Allow or deny requests by source IP, network, path, host, user agent and method, for one service or all, with AND, OR and "does not". The first rule that matches decides, before CrowdSec is asked. A rule can end by itself after 1 hour to 30 days, and Tako refuses one that would lock out you or a node. A rule that denies nothing, because the service is not in Block mode for example, says so. (#586)

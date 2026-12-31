@@ -120,7 +120,8 @@ own. An admin adds one under **Settings → Tako Pro → Status pages**:
    itself.
 
 Everybody can open the page. It shows the name of each chosen service, whether it
-is up, down or in maintenance, and its last 90 days. It never shows a node, an
+is up, down or in maintenance, and its last 90 days. A service with a domain also
+shows how fast it answers. It never shows a node, an
 address or an error. The history begins on the day Tako Pro is activated.
 
 | The service in Tako                                                   | On the page |
@@ -132,6 +133,10 @@ address or an error. The history begins on the day Tako Pro is activated.
 - **Set a [health check](/guides/health-checks).** Without one, a service counts
   as up as soon as its container runs.
 - **Maintenance does not count** against the uptime. A stopped service does.
+- **Response times are measured on the master**, not where your visitors are. Tako
+  Pro opens the primary domain of the service every five minutes, and the page
+  shows the last time and a line of 24 hours. These requests also show up in the
+  traffic of the service.
 - **The page runs on the master.** When that server is down, so is the page.
 
 ### Emails to subscribers
