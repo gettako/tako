@@ -31,7 +31,7 @@ type proRig struct {
 	seen     []string // the IDs of the events
 	state    string
 	domains  []string
-	until    string // the end of the licence
+	until    string // the end of the license
 }
 
 func newProRig(t *testing.T) *proRig {
@@ -85,7 +85,7 @@ func newProRig(t *testing.T) *proRig {
 			t.Error(err)
 		}
 		r.ticks = append(r.ticks, tick)
-		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants, "until": r.until}, "state": json.RawMessage(`{"licence":"` + r.state + `"}`), "messages": []any{}, "domains": r.domains}
+		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants, "until": r.until}, "state": json.RawMessage(`{"license":"` + r.state + `"}`), "messages": []any{}, "domains": r.domains}
 		if r.wants {
 			r.cursor = min(r.cursor, tick.LastSeq)
 			for i, e := range tick.Events {
@@ -174,8 +174,8 @@ func TestImageTag(t *testing.T) {
 	}
 }
 
-// Without a licence it takes no events, and they are not sent either.
-func TestTakoProWithoutALicenceGetsNoEvents(t *testing.T) {
+// Without a license it takes no events, and they are not sent either.
+func TestTakoProWithoutALicenseGetsNoEvents(t *testing.T) {
 	r := newProRig(t)
 	r.wants = false
 	r.event(1)
@@ -205,10 +205,10 @@ func TestTakoProStateSurvives(t *testing.T) {
 	if string(body) != `{"path":"/api/licence?x=1"}` {
 		t.Errorf("%s", body)
 	}
-	if got, _ := r.orch.setting(ctx, takoProStateKey); got != `{"licence":"L1"}` {
+	if got, _ := r.orch.setting(ctx, takoProStateKey); got != `{"license":"L1"}` {
 		t.Errorf("stored %s", got)
 	}
-	// Removed and installed again, and restored with another key: the licence is still there.
+	// Removed and installed again, and restored with another key: the license is still there.
 	if err := r.orch.RemoveTakoPro(ctx, false); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestTakoProStateSurvives(t *testing.T) {
 	}
 	r.exec(`INSERT INTO cluster_settings (key, value) VALUES ('tako_pro', '{"token":"enc:v1:b2YgYW5vdGhlciBrZXkgYW5kIGxvbmcgZW5vdWdo"}')`)
 	r.orch.tickTakoPro(ctx)
-	if last := r.ticks[len(r.ticks)-1]; string(last.State) != `{"licence":"L1"}` || len(r.token) < 32 || strings.HasPrefix(r.token, "enc:") {
+	if last := r.ticks[len(r.ticks)-1]; string(last.State) != `{"license":"L1"}` || len(r.token) < 32 || strings.HasPrefix(r.token, "enc:") {
 		t.Errorf("state %s", last.State)
 	}
 	if err := r.orch.RemoveTakoPro(ctx, true); err != nil {

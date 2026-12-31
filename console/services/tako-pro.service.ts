@@ -23,11 +23,11 @@ export interface TakoProStatus extends TakoProSettings {
   plan?: string
   maxNodes?: number
   nodesInUse: number
-  /** The last day of the licence. */
+  /** The last day of the license. */
   expiresAt?: string
   /** The first moment without Pro. */
   until?: string
-  /** Why the stored licence does not count. */
+  /** Why the stored license does not count. */
   error?: string
   /** The last check-in or look at the list, and why it failed. */
   checkedAt?: string
@@ -94,20 +94,20 @@ const PATH = "/fugu/pro"
 export const getTakoPro = () => apiGet<TakoPro>(PATH)
 export const installTakoPro = () => apiPost<TakoPro>(PATH)
 
-/** `purge` also deletes the licence and the statistics. */
+/** `purge` also deletes the license and the statistics. */
 export const removeTakoPro = (purge: boolean) =>
   apiDelete<TakoPro>(`${PATH}?purge=${purge}`)
 
-const saveLicence = (text: string) =>
+const saveLicense = (text: string) =>
   apiPut<TakoProStatus>(`${PATH}/api/licence`, { text })
 
 /**
- * Only the program can check a licence, so this installs it first. When the licence is refused, a
+ * Only the program can check a license, so this installs it first. When the license is refused, a
  * program that was not there before is removed again. What it stored earlier stays.
  */
 export async function activateTakoPro(text: string) {
   let pro = await getTakoPro()
-  if (pro.installed && pro.status) return saveLicence(text)
+  if (pro.installed && pro.status) return saveLicense(text)
 
   const isNew = !pro.installed
   if (isNew) pro = await installTakoPro()
@@ -118,7 +118,7 @@ export async function activateTakoPro(text: string) {
       pro = await getTakoPro()
       if (!pro.installed) throw new Error("Tako Pro was uninstalled meanwhile.")
     }
-    return await saveLicence(text)
+    return await saveLicense(text)
   } catch (error) {
     // Why it failed matters more than a failed removal. The page shows what is still installed.
     if (isNew) await removeTakoPro(false).catch(() => {})
@@ -133,7 +133,7 @@ export const saveTakoProSettings = (settings: TakoProSettings) =>
 export const checkTakoPro = () =>
   apiPost<TakoProStatus>(`${PATH}/api/check`, {})
 
-export const pasteLicenceList = (file: string) =>
+export const pasteLicenseList = (file: string) =>
   apiPut<TakoProStatus>(`${PATH}/api/file`, { file })
 
 export interface StatusPage {

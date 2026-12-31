@@ -11,7 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
-- **Activate a Tako Pro licence.** Paste it under **Settings → Tako Pro**. Tako then downloads Tako Pro and runs it beside the master. Everything that is free today stays free.
+- **Activate a Tako Pro license.** Paste it under **Settings → Tako Pro**. Tako then downloads Tako Pro and runs it beside the master. Everything that is free today stays free.
 - **Public status pages with Tako Pro.** Show your clients whether their site is up, on your own domain with your name and logo, with 90 days of history and how fast each service answers. Visitors can subscribe to an email when a service goes down or recovers. The status in the console stays free.
 - **Deny countries and networks with Tako Pro.** A rule of Fugu WAF can refuse visitors by country or ASN, or let in only those you name, for one service. An address without a known country is never refused. Tako looks them up in its own databases, so nothing leaves your server. It needs the new version of Fugu.
 - **A bell with what is wrong now.** It sits beside your avatar and lists the alerts that are firing: a node that is offline, a backup that failed, a certificate that is not renewed. Each one leads to the place to fix it, and disappears when it is over. (#601)
@@ -21,7 +21,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **External services.** Send a domain to something that Tako does not run, such as a hosting panel or a machine in your network, with a certificate, passwords, rate limits and Fugu like any other service. Tako tells you when it stops answering. Only an admin can connect one. Nodes need the agent of this release, and Fugu the new version for an `https://` address. (#550)
 - **What fills the disk of a node.** Its page splits the disk into images, containers, volumes and build cache, and offers a prune when that would free a quarter of the disk or more. Nodes need the agent of this release. (#616)
 
-- **Choose what Tako Pro tells gettako.dev.** With a licence it checks in once a day: it reports the nodes in use and the versions, and a renewal arrives without pasting. An admin can limit that to a look at the list of revoked licences or turn it off, and can read what was sent. Tako without Tako Pro sends nothing.
+- **Choose what Tako Pro tells gettako.dev.** With a license it checks in once a day: it reports the nodes in use and the versions, and a renewal arrives without pasting, or at once with **Refresh License**. An admin can limit that to a look at the list of revoked licenses or turn it off, and can read what was sent. Tako without Tako Pro sends nothing.
 
 ### Changed
 
@@ -119,7 +119,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 - **A rate limit for each service.** Set how many requests per second one address may send, and how many at once, under **Service Settings → Domains & Routing**. What goes over it gets a 429 page, or JSON. It is off at first, applies without a redeploy and needs the new agent on the node.
 - **Fugu, an optional web application firewall, as an experiment.** Install it on a node in its new **Fugu** tab, then turn it on for each service: Monitor lists what it would stop, Block stops it. The rules come from CrowdSec, which is installed with it. The **Fugu WAF** page has a chart of the caught requests per hour and lists those of all services with the kind of attack, repeats as one row, without passwords and tokens, **Inspect** shows the full address, the rules, what was tried and how long the check took, a rule that is wrong can be skipped for one path, the node shows what Fugu and CrowdSec used in the last 24 hours, a shield in the list of nodes shows where Fugu runs, the **Live** page marks attacks in the log and in red on the map, and an alert says when a node is not protected. For now it can only be installed on the nightly channel, where each node builds it from its [source](https://github.com/gettako/fugu) and again with every update of Tako. Nodes need the new agent. See the [documentation](https://docs.gettako.dev/fugu) and its limitations.
-- **Tako Pro**, an extra licence that today gives the advanced features of Fugu: reports, a review of false alarms and messages about attacks. Tako stays completely free, and protection does not depend on the licence. Its place is **Settings**, **Tako Pro**. It cannot be bought yet, but an admin can ask for a 14-day trial by email there.
+- **Tako Pro**, an extra license that today gives the advanced features of Fugu: reports, a review of false alarms and messages about attacks. Tako stays completely free, and protection does not depend on the license. Its place is **Settings**, **Tako Pro**. It cannot be bought yet, but an admin can ask for a 14-day trial by email there.
 
 ### Changed
 

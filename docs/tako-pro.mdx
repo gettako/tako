@@ -1,13 +1,13 @@
 ---
 title: "Tako Pro"
-description: "An extra licence for features that save work, and for support."
+description: "An extra license for features that save work, and for support."
 ---
 
 <Warning>
   Tako Pro cannot be bought yet. This page describes what is planned, and details can change.
 </Warning>
 
-Tako stays completely free. Tako Pro is an extra licence. Today it adds advanced
+Tako stays completely free. Tako Pro is an extra license. Today it adds advanced
 features of [Fugu](/fugu) and public [status pages](#status-pages), and its Business plan adds support for Tako and Fugu.
 
 It is not a fuller version of Tako. It is for people who want to save work or
@@ -31,11 +31,11 @@ get support, and it helps to pay for the development.
 | Public status pages, with emails to subscribers            |      | Yes |   Yes    |
 | Support by a person, for Tako and Fugu                     |      |     |   Yes    |
 
-## What the licence covers
+## What the license covers
 
 <Note>
-  The Tako Pro licence covers Tako and Fugu only. CrowdSec is a third-party product with its own
-  account, terms and services. The Tako Pro licence does not cover CrowdSec, its blocklists, its
+  The Tako Pro license covers Tako and Fugu only. CrowdSec is a third-party product with its own
+  account, terms and services. The Tako Pro license does not cover CrowdSec, its blocklists, its
   Premium services or official CrowdSec support.
 </Note>
 
@@ -60,7 +60,7 @@ may not be enough.
 
 ## What Business support covers
 
-The use of Tako and Fugu on the installation and nodes your licence covers.
+The use of Tako and Fugu on the installation your license is for.
 
 | The problem comes from                          | Support                                                       |
 | :---------------------------------------------- | :------------------------------------------------------------ |
@@ -88,18 +88,21 @@ Business also gives you support for Tako itself.
 - Logs and the current state of your services.
 - Getting your own data out in a basic form.
 
-A licence does not limit how many nodes, services and domains you use for
+A license does not limit how many nodes, services and domains you use for
 free. What you need to run, protect and restore an application is free.
 
 ## Which nodes count
 
-Only the nodes you choose to cover. A master that runs no services does not
-count; one that does counts like any other node. Nodes that are not covered go
-on using Tako and Fugu for free.
+A node counts when Fugu monitors or protects a service on it. The master counts
+only if that is so there too. You assign nothing: the license is for your whole
+Tako, and you can add, remove or swap nodes at any time.
 
-## The licence
+With more nodes in use than licensed, Tako shows a notice and nothing stops. Add
+them at your next renewal.
 
-- **It is for one Tako installation.** An admin pastes it under **Settings → Tako Pro → I Have a Licence**, where the ID of the installation is too.
+## The license
+
+- **It is for one Tako installation.** An admin pastes it under **Settings → Tako Pro → I Have a License**, where the ID of the installation is too.
 - **It is checked on your server.** It works without internet until its last day, and an outage on our side changes
   nothing.
 - **Once a day Tako Pro checks in** with gettako.dev. This is on at first, and an
@@ -155,17 +158,20 @@ master.
 
 ## The daily check-in
 
+A renewal or more nodes arrive with the next check-in. **Refresh License** gets
+them at once.
+
 An admin chooses under **Settings → Tako Pro → Contact with gettako.dev**:
 
 | Choice                                 | What leaves your server                                 | What you do yourself                                  |
 | :------------------------------------- | :------------------------------------------------------ | :---------------------------------------------------- |
 | Check in once a day                    | The values below                                        | Nothing. A renewal or more nodes arrive by themselves |
-| Only load the list of revoked licences | A plain request once a week, without a licence or an ID | Paste a renewed licence                               |
-| No contact                             | Nothing                                                 | Paste a renewed licence and, if you like, the list    |
+| Only load the list of revoked licenses | A plain request once a week, without a license or an ID | Paste a renewed license                               |
+| No contact                             | Nothing                                                 | Paste a renewed license and, if you like, the list    |
 
 A check-in sends exactly this:
 
-- the ID of the licence and which issue of it you have
+- the ID of the license and which issue of it you have
 - the ID of the installation
 - the number of nodes in use
 - the versions of Tako, Fugu and Tako Pro
@@ -180,8 +186,8 @@ If you use more nodes than you bought, you and we see that. Nothing stops.
 
 ## Trial
 
-Until Tako Pro can be bought, you can ask for a trial licence. An admin opens
-**Settings → Tako Pro → Get a Licence**, which prepares an email to
+Until Tako Pro can be bought, you can ask for a trial license. An admin opens
+**Settings → Tako Pro → Get a License**, which prepares an email to
 [license@octopy.dev](mailto:license@octopy.dev). Tako itself sends nothing.
 
 - It has all Pro features for 14 days, without support.
@@ -197,7 +203,7 @@ Each request is answered by hand, and not every one can be granted.
 ## How it runs
 
 Tako Pro is one container beside the Tako master, and unlike Tako it is not
-open source. Tako downloads it when you activate a licence. It works on the caught requests the master already has, and never
+open source. Tako downloads it when you activate a license. It works on the caught requests the master already has, and never
 sees a request to your services. Fugu does not depend on it. While it is down,
 rules on countries and networks go on until the last day it reported.
 

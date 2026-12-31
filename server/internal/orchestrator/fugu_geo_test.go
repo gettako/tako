@@ -78,15 +78,15 @@ func (r *proRig) rules() (p fuguPolicy) {
 	return p
 }
 
-func TestRulesOnCountriesNeedALicence(t *testing.T) {
+func TestRulesOnCountriesNeedALicense(t *testing.T) {
 	r := newGeoRig(t)
 	ctx := context.Background()
 	save := func(rule FuguRuleChange, own string) (string, error) {
 		id, _, err := r.orch.SaveFuguRule(ctx, rule, own)
 		return id, err
 	}
-	if _, err := save(geoRule("country", false, "US"), ""); err == nil || !strings.Contains(err.Error(), "licence") {
-		t.Fatal("without a licence:", err)
+	if _, err := save(geoRule("country", false, "US"), ""); err == nil || !strings.Contains(err.Error(), "license") {
+		t.Fatal("without a license:", err)
 	}
 	r.install()
 
@@ -137,11 +137,11 @@ func TestRulesOnCountriesNeedALicence(t *testing.T) {
 	if p := r.rules(); len(p.Rules[0].Any) != 2 {
 		t.Errorf("a rule went with Tako Pro: %+v", p.Rules)
 	}
-	// The licence ends while it is down. What is free goes on.
+	// The license ends while it is down. What is free goes on.
 	r.exec(`UPDATE cluster_settings SET value = '1' WHERE key = 'tako_pro_until'`)
 	r.orch.tickTakoPro(ctx)
 	if p := r.rules(); len(p.Rules) != 1 || len(p.Rules[0].Any) != 1 || p.Rules[0].Any[0][0].Field != "path" || p.Lists != nil {
-		t.Errorf("after the licence: %+v, %+v", p.Rules, p.Lists)
+		t.Errorf("after the license: %+v, %+v", p.Rules, p.Lists)
 	}
 	if got := idle(); got != "" {
 		t.Error("one group still counts:", got)
@@ -153,10 +153,10 @@ func TestRulesOnCountriesNeedALicence(t *testing.T) {
 	}
 	rule.Enabled = true
 	if _, err := save(rule, ""); err == nil {
-		t.Error("switched on without a licence")
+		t.Error("switched on without a license")
 	}
 	r.exec(`UPDATE fugu_rules SET enabled = 1`)
-	if got := idle(); !strings.Contains(got, "licence") {
+	if got := idle(); !strings.Contains(got, "license") {
 		t.Error(got)
 	}
 	r.exec(`DELETE FROM service_fugu`)

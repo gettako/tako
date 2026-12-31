@@ -132,7 +132,7 @@ func (r *FuguRule) check() error {
 			if err := group[i].check(); err != nil {
 				return err
 			}
-			// Such a rule ends with the licence. One that lets visitors in would shut them out then.
+			// Such a rule ends with the license. One that lets visitors in would shut them out then.
 			if group[i].geo() && r.Action != "deny" {
 				return errors.New("only a deny rule can look at countries and networks")
 			}
@@ -238,7 +238,7 @@ func (o *Orchestrator) DescribeFuguRules(ctx context.Context, rules []FuguRule) 
 			continue
 		}
 		if !slices.ContainsFunc(r.Any, r.geo.has) {
-			rules[i].Idle = "countries and networks need an active licence of Tako Pro."
+			rules[i].Idle = "countries and networks need an active license of Tako Pro."
 			if r.geo != nil {
 				rules[i].Idle = geoip.ErrNoDatabase.Error() + "."
 			}

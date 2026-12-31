@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { LICENCE_EMAIL, trialRequestUrl } from "@/lib/tako-pro"
+import { LICENSE_EMAIL, trialRequestUrl } from "@/lib/tako-pro"
 import { cn } from "@/lib/utils"
 
 /** Tako sends nothing itself: the person reads and sends the email. */
@@ -32,7 +32,7 @@ export function TakoProTrialDialog({
           </DialogTitle>
           <DialogDescription>
             Prices are to be announced. Until then you can ask for a trial
-            licence: all Pro features for 14 days, without support.
+            license: all Pro features for 14 days, without support.
           </DialogDescription>
         </DialogHeader>
 
@@ -40,7 +40,7 @@ export function TakoProTrialDialog({
           <div className="space-y-1">
             <dt className="text-muted-foreground">Write to</dt>
             <dd className="wrap-anywhere text-foreground select-all">
-              {LICENCE_EMAIL}
+              {LICENSE_EMAIL}
             </dd>
           </div>
           <div className="space-y-1">

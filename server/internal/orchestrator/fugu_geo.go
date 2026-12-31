@@ -13,7 +13,7 @@ import (
 )
 
 // Fugu knows nothing of countries: Tako sends the addresses of each one that a rule names. These rules
-// are a part of Tako Pro. Without a licence they stay here and count for nothing.
+// are a part of Tako Pro. Without a license they stay here and count for nothing.
 
 // fuguGeo has the database for each of the two conditions. A nil Reader is a missing database.
 type fuguGeo struct {
@@ -28,7 +28,7 @@ func (o *Orchestrator) SetFuguGeo(countries, networks *geoip.Reader) {
 	o.geo.Store(&fuguGeo{country: countries, asn: networks})
 }
 
-// fuguGeo returns nil without a licence.
+// fuguGeo returns nil without a license.
 func (o *Orchestrator) fuguGeo(ctx context.Context) (*fuguGeo, error) {
 	has, err := o.hasTakoPro(ctx)
 	if err != nil || !has {
@@ -122,7 +122,7 @@ func (r FuguRule) mayLookUp(others []FuguRule) error {
 			}
 			if r.geo == nil {
 				if other.ID == r.ID {
-					return ErrFuguBan("a rule on countries or networks needs an active licence of Tako Pro")
+					return ErrFuguBan("a rule on countries or networks needs an active license of Tako Pro")
 				}
 				continue
 			}

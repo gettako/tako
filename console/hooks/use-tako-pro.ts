@@ -12,7 +12,7 @@ import {
   getFuguReports,
   getFuguReview,
   getStatusPages,
-  pasteLicenceList,
+  pasteLicenseList,
   removeTakoPro,
   saveMailServer,
   saveStatusPage,
@@ -50,7 +50,7 @@ export const useActivateTakoPro = () => useProChange(activateTakoPro)
 export const useRemoveTakoPro = () => useProChange(removeTakoPro)
 export const useSaveTakoProSettings = () => useProChange(saveTakoProSettings)
 export const useCheckTakoPro = () => useProChange<void>(checkTakoPro)
-export const usePasteLicenceList = () => useProChange(pasteLicenceList)
+export const usePasteLicenseList = () => useProChange(pasteLicenseList)
 export const useDismissFuguFinding = () => useProChange(dismissFuguFinding)
 
 export const useSaveStatusPage = () => useProChange(saveStatusPage)

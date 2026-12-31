@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test"
 
 import { withoutRules } from "@/lib/fugu"
 import {
-  describeLicence,
+  describeLicense,
   describePeriod,
   trialRequestUrl,
 } from "@/lib/tako-pro"
@@ -32,9 +32,9 @@ describe("a trial request", () => {
   })
 })
 
-describe("a licence", () => {
+describe("a license", () => {
   const at = (day: string, change: Partial<TakoProStatus> = {}) =>
-    describeLicence({ ...status, ...change }, new Date(day))
+    describeLicense({ ...status, ...change }, new Date(day))
 
   it("says what holds today", () => {
     expect(at("2027-06-01")).toEqual({

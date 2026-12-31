@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import {
+  ArrowsClockwiseIcon,
   BellIcon,
   BroadcastIcon,
   ChartBarIcon,
@@ -15,10 +16,10 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import {
-  LicenceListDialog,
-  TakoProLicenceDialog,
+  LicenseListDialog,
+  TakoProLicenseDialog,
   Working,
-} from "@/components/settings/tako-pro-licence-dialog"
+} from "@/components/settings/tako-pro-license-dialog"
 import { StatusPages } from "@/components/settings/status-pages"
 import { TakoProTrialDialog } from "@/components/settings/tako-pro-trial-dialog"
 import { Button } from "@/components/ui/button"
@@ -28,14 +29,14 @@ import { LoadError } from "@/components/ui/load-error"
 import {
   useActivateTakoPro,
   useCheckTakoPro,
-  usePasteLicenceList,
+  usePasteLicenseList,
   useTakoPro,
   useRemoveTakoPro,
   useSaveTakoProSettings,
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
-import { describeLicence, prettyJson, type LicenceFacts } from "@/lib/tako-pro"
+import { describeLicense, prettyJson, type LicenseFacts } from "@/lib/tako-pro"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import type { TakoProStatus } from "@/services/tako-pro.service"
@@ -63,8 +64,8 @@ const ONLINE = [
   },
   {
     id: "file",
-    label: "Only load the list of revoked licences, once a week",
-    hint: "The request carries no licence and no ID.",
+    label: "Only load the list of revoked licenses, once a week",
+    hint: "The request carries no license and no ID.",
   },
   {
     id: "off",
@@ -79,9 +80,10 @@ export function TakoProPanel() {
   const query = useTakoPro()
   const activate = useActivateTakoPro()
   const remove = useRemoveTakoPro()
+  const check = useCheckTakoPro()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const [dialog, setDialog] = React.useState<
-    "trial" | "licence" | "uninstall" | null
+    "trial" | "license" | "uninstall" | null
   >(null)
   const pro = query.data
 
@@ -94,11 +96,11 @@ export function TakoProPanel() {
   }
 
   const { status } = pro
-  const licence = isAdmin && status ? describeLicence(status) : undefined
+  const license = isAdmin && status ? describeLicense(status) : undefined
   const working =
     activate.isPending || (pro.installed && !status && !pro.error)
       ? status
-        ? "Checking the licence..."
+        ? "Checking the license..."
         : "Installing Tako Pro..."
       : ""
   // The dialog shows its own error while it is open.
@@ -106,14 +108,14 @@ export function TakoProPanel() {
     remove.error?.message ??
     (activate.isPending
       ? ""
-      : (dialog === "licence" ? "" : activate.error?.message) ||
+      : (dialog === "license" ? "" : activate.error?.message) ||
         pro.error ||
-        (isAdmin && !licence ? status?.error : "") ||
-        (status?.phase === "revoked" ? "The licence was revoked." : ""))
+        (isAdmin && !license ? status?.error : "") ||
+        (status?.phase === "revoked" ? "The license was revoked." : ""))
 
-  const openLicence = () => {
+  const openLicense = () => {
     if (!activate.isPending) activate.reset()
-    setDialog("licence")
+    setDialog("license")
   }
   const uninstall = isAdmin && pro.installed && (
     <Button
@@ -129,7 +131,7 @@ export function TakoProPanel() {
   )
   const scope = (
     <p className="text-xs text-muted-foreground">
-      The licence covers Tako and Fugu, not CrowdSec or its blocklists.
+      The license covers Tako and Fugu, not CrowdSec or its blocklists.
     </p>
   )
   const messages = (
@@ -139,19 +141,19 @@ export function TakoProPanel() {
           {error}
         </p>
       )}
-      {working && dialog !== "licence" && <Working>{working}</Working>}
+      {working && dialog !== "license" && <Working>{working}</Working>}
     </>
   )
 
   return (
     <div className="space-y-6">
-      {licence ? (
+      {license ? (
         <section className="border border-border bg-card">
           <h2 className="sr-only">Tako Pro</h2>
-          <Figures licence={licence} />
+          <Figures license={license} />
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-border p-5 sm:px-6">
             <div className="min-w-0 space-y-1.5">
-              {licence.notes.map((note) => (
+              {license.notes.map((note) => (
                 <p key={note} className="text-sm text-foreground">
                   {note}
                 </p>
@@ -160,14 +162,27 @@ export function TakoProPanel() {
               {messages}
             </div>
             <div className="flex flex-wrap gap-2">
+              {status?.online === "check-in" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={BUTTON}
+                  disabled={check.isPending}
+                  onClick={() => check.mutate()}
+                >
+                  <ArrowsClockwiseIcon />
+                  {check.isPending ? "Refreshing..." : "Refresh License"}
+                </Button>
+              )}
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 className={BUTTON}
-                onClick={openLicence}
+                onClick={openLicense}
               >
-                Replace Licence
+                Replace License
               </Button>
               {uninstall}
             </div>
@@ -208,16 +223,16 @@ export function TakoProPanel() {
                   className={BUTTON}
                   onClick={() => setDialog("trial")}
                 >
-                  Get a Licence
+                  Get a License
                 </Button>
                 <Button
                   type="button"
 
                   variant="outline"
                   className={BUTTON}
-                  onClick={openLicence}
+                  onClick={openLicense}
                 >
-                  I Have a Licence
+                  I Have a License
                 </Button>
                 {uninstall}
               </>
@@ -225,7 +240,7 @@ export function TakoProPanel() {
               <p className="text-sm text-foreground">
                 {status?.pro
                   ? "Tako Pro is active here."
-                  : "An admin can add a licence here."}
+                  : "An admin can add a license here."}
               </p>
             )}
             {messages}
@@ -245,6 +260,8 @@ export function TakoProPanel() {
             status.online,
           ])}
           status={status}
+          check={check}
+          hasRefresh={Boolean(license) && status.online === "check-in"}
         />
       )}
 
@@ -254,22 +271,22 @@ export function TakoProPanel() {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog === "licence" && (
-        <TakoProLicenceDialog
+      {dialog === "license" && (
+        <TakoProLicenseDialog
           pro={pro}
           activate={activate}
           working={working}
-          replace={!!licence}
+          replace={!!license}
           // It can succeed after another dialog took its place.
-          onClose={() => setDialog((now) => (now === "licence" ? null : now))}
+          onClose={() => setDialog((now) => (now === "license" ? null : now))}
         />
       )}
       {dialog === "uninstall" && (
         <UninstallDialog
           title="Uninstall Tako Pro?"
           description="Reports, the review, alerts and status pages end. Fugu keeps using your current rules and settings."
-          keep="The reports, the statistics and the status pages stay. They are back when you activate a licence again."
-          purge="Also deletes the licence, the reports, the statistics, the status pages with their subscribers, and the image. This cannot be undone."
+          keep="The reports, the statistics and the status pages stay. They are back when you activate a license again."
+          purge="Also deletes the license, the reports, the statistics, the status pages with their subscribers, and the image. This cannot be undone."
           onConfirm={(choice) => remove.mutate(choice === "purge")}
           onClose={() => setDialog(null)}
         />
@@ -278,13 +295,13 @@ export function TakoProPanel() {
   )
 }
 
-function Figures({ licence }: { licence: LicenceFacts }) {
+function Figures({ license }: { license: LicenseFacts }) {
   return (
     <dl className="tk-metrics grid sm:grid-cols-3">
       {[
-        { label: "Plan", value: licence.plan },
-        { label: licence.dateLabel, value: licence.date, warn: licence.warn },
-        { label: "Nodes in use", value: licence.nodes },
+        { label: "Plan", value: license.plan },
+        { label: license.dateLabel, value: license.date, warn: license.warn },
+        { label: "Nodes in use", value: license.nodes },
       ].map(({ label, value, warn }) => (
         <div key={label} className="space-y-2 p-5 sm:px-6">
           <dt className="text-xs font-medium text-foreground">{label}</dt>
@@ -302,10 +319,18 @@ function Figures({ licence }: { licence: LicenceFacts }) {
   )
 }
 
-function Settings({ status }: { status: TakoProStatus }) {
+function Settings({
+  status,
+  check,
+  hasRefresh,
+}: {
+  status: TakoProStatus
+  check: ReturnType<typeof useCheckTakoPro>
+  /** The button that checks in is already beside the license. */
+  hasRefresh: boolean
+}) {
   const save = useSaveTakoProSettings()
-  const check = useCheckTakoPro()
-  const list = usePasteLicenceList()
+  const list = usePasteLicenseList()
   const [name, setName] = React.useState(status.reportName)
   const [weekly, setWeekly] = React.useState(!status.weeklyOff)
   const [online, setOnline] = React.useState(status.online)
@@ -388,7 +413,7 @@ function Settings({ status }: { status: TakoProStatus }) {
                 : "No contact so far"}
             </p>
             <div className="flex flex-wrap gap-2">
-              {status.online !== "off" && (
+              {status.online !== "off" && !hasRefresh && (
                 <Button
                   type="button"
                   size="sm"
@@ -450,7 +475,7 @@ function Settings({ status }: { status: TakoProStatus }) {
       </form>
 
       {pasting && (
-        <LicenceListDialog list={list} onClose={() => setPasting(false)} />
+        <LicenseListDialog list={list} onClose={() => setPasting(false)} />
       )}
     </section>
   )

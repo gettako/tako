@@ -28,7 +28,7 @@ import (
 )
 
 // Tako Pro is a closed program in a container beside the master. It gets the events that are here
-// anyway and gives reports, a review and alerts. Its licence is its own business: nothing in Tako
+// anyway and gives reports, a review and alerts. Its license is its own business: nothing in Tako
 // depends on it, and neither does the protection.
 
 const (
@@ -37,7 +37,7 @@ const (
 	takoProPublished    = true             // whether that image can be downloaded
 	takoProKey          = "tako_pro"       // that it is installed, and the token
 	takoProStateKey     = "tako_pro_state" // what it asked to keep
-	takoProUntilKey     = "tako_pro_until" // when the licence ends, in Unix seconds
+	takoProUntilKey     = "tako_pro_until" // when the license ends, in Unix seconds
 	takoProBatch        = 2000
 )
 
@@ -52,7 +52,7 @@ type TakoPro struct {
 	// Applying is true while it is installed or updated.
 	Applying bool   `json:"applying"`
 	Error    string `json:"error"`
-	// InstallationID is what a licence is made out to.
+	// InstallationID is what a license is made out to.
 	InstallationID string `json:"installationId"`
 	// Status is its own report, missing until the first one.
 	Status map[string]any `json:"status,omitempty"`
@@ -70,7 +70,7 @@ type takoPro struct {
 	cursor int64
 	took   map[string][]string // which channels took a message that others refused
 	told   []string
-	ruled  *bool // whether the nodes have the rules that need a licence
+	ruled  *bool // whether the nodes have the rules that need a license
 }
 
 type takoProReport struct {
@@ -168,7 +168,7 @@ func (o *Orchestrator) sendTakoPro(ctx context.Context, req takoProRequest) erro
 	return err
 }
 
-// RemoveTakoPro removes the program. Unless purged, its statistics stay on the node and the licence
+// RemoveTakoPro removes the program. Unless purged, its statistics stay on the node and the license
 // stays here.
 func (o *Orchestrator) RemoveTakoPro(ctx context.Context, purge bool) error {
 	p := &o.takoPro
@@ -243,7 +243,7 @@ type takoProAnswer struct {
 	Cursor int64           `json:"cursor"`
 	State  json.RawMessage `json:"state"`
 	Status map[string]any  `json:"status"`
-	// Domains are those of the status pages, none without a licence.
+	// Domains are those of the status pages, none without a license.
 	Domains  []string `json:"domains"`
 	Messages []struct {
 		ID    string `json:"id"`
@@ -295,7 +295,7 @@ func (o *Orchestrator) tickTakoPro(ctx context.Context) {
 	log.Printf("[orchestrator] Tako Pro: %v", err)
 }
 
-// keepTakoProEnd stores until when there is a licence. Tako Pro may be down, or Tako just started, and
+// keepTakoProEnd stores until when there is a license. Tako Pro may be down, or Tako just started, and
 // the rules that need it have to go on.
 func (o *Orchestrator) keepTakoProEnd(ctx context.Context, status map[string]any) error {
 	end := ""
@@ -303,7 +303,7 @@ func (o *Orchestrator) keepTakoProEnd(ctx context.Context, status map[string]any
 		text, _ := status["until"].(string)
 		until, err := time.Parse(time.RFC3339, text)
 		if err != nil {
-			return fmt.Errorf("Tako Pro does not say when the licence ends: %w", err)
+			return fmt.Errorf("Tako Pro does not say when the license ends: %w", err)
 		}
 		end = strconv.FormatInt(until.Unix(), 10)
 	}
@@ -318,14 +318,14 @@ func (o *Orchestrator) keepTakoProEnd(ctx context.Context, status map[string]any
 	return err
 }
 
-// hasTakoPro says whether there is a licence now.
+// hasTakoPro says whether there is a license now.
 func (o *Orchestrator) hasTakoPro(ctx context.Context) (bool, error) {
 	raw, err := o.setting(ctx, takoProUntilKey)
 	end, _ := strconv.ParseInt(raw, 10, 64)
 	return time.Now().Unix() < end, err
 }
 
-// syncTakoProRules sends the policies again once a licence begins or ends.
+// syncTakoProRules sends the policies again once a license begins or ends.
 func (o *Orchestrator) syncTakoProRules(ctx context.Context) error {
 	has, err := o.hasTakoPro(ctx)
 	if err != nil {

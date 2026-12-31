@@ -22,7 +22,7 @@ export function describePeriod({ first, end }: FuguPeriod): string {
   return `${from.slice(0, same).join(" ")} to ${to.join(" ")}`
 }
 
-export const LICENCE_EMAIL = "license@octopy.dev"
+export const LICENSE_EMAIL = "license@octopy.dev"
 
 /** Opens an email that the person completes and sends. */
 export function trialRequestUrl(installationId: string): string {
@@ -36,12 +36,12 @@ export function trialRequestUrl(installationId: string): string {
     "Number of nodes:",
     "What I would like to try:",
   ].join("\r\n")
-  return `mailto:${LICENCE_EMAIL}?subject=${encodeURIComponent("Tako Pro trial request")}&body=${encodeURIComponent(body)}`
+  return `mailto:${LICENSE_EMAIL}?subject=${encodeURIComponent("Tako Pro trial request")}&body=${encodeURIComponent(body)}`
 }
 
 const PLANS: Record<string, string> = { pro: "Pro", business: "Business" }
 
-export interface LicenceFacts {
+export interface LicenseFacts {
   plan: string
   dateLabel: string
   date: string
@@ -52,11 +52,11 @@ export interface LicenceFacts {
   notes: string[]
 }
 
-/** The figures of a licence that counts or did, none for one that never counted or was revoked. */
-export function describeLicence(
+/** The figures of a license that counts or did, none for one that never counted or was revoked. */
+export function describeLicense(
   status: TakoProStatus,
   now = new Date()
-): LicenceFacts | undefined {
+): LicenseFacts | undefined {
   const { phase, expiresAt, nodesInUse: used, maxNodes: max = 0 } = status
   if (!expiresAt || !["active", "grace", "ended"].includes(phase)) return
   const over = phase !== "active"

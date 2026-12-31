@@ -18,7 +18,7 @@ describe("the toast after a write", () => {
     )
   })
 
-  // A refused licence also removes Tako Pro, and a success notice would hide the reason.
+  // A refused license also removes Tako Pro, and a success notice would hide the reason.
   test("the removal of Tako Pro stays silent", () => {
     expect(actionMessage("DELETE", "/fugu/pro?purge=false")).toBeUndefined()
   })

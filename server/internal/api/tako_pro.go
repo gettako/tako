@@ -13,7 +13,7 @@ import (
 	"gettako.dev/tako/internal/orchestrator"
 )
 
-// A pasted licence or list is far smaller.
+// A pasted license or list is far smaller.
 const maxTakoProBody = 4 << 20
 
 func registerTakoProRoutes(r chi.Router, orch *orchestrator.Orchestrator) {

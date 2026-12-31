@@ -22,7 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import type {
   useActivateTakoPro,
-  usePasteLicenceList,
+  usePasteLicenseList,
 } from "@/hooks/use-tako-pro"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { TakoPro } from "@/services/tako-pro.service"
@@ -40,7 +40,7 @@ export function Working({ children }: { children: React.ReactNode }) {
 }
 
 /** Activating goes on when the dialog is closed. */
-export function TakoProLicenceDialog({
+export function TakoProLicenseDialog({
   pro,
   activate,
   working,
@@ -77,14 +77,14 @@ export function TakoProLicenceDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <KeyIcon className="size-4 shrink-0" />
-              {replace ? "Replace the licence" : "Activate a licence"}
+              {replace ? "Replace the license" : "Activate a license"}
             </DialogTitle>
             <DialogDescription>
               {!canActivate
-                ? "This version of Tako cannot activate a licence yet, because Tako Pro has no public download."
+                ? "This version of Tako cannot activate a license yet, because Tako Pro has no public download."
                 : pro.installed
                   ? "It is checked on this server."
-                  : "Activating downloads one container, which runs beside the Tako master and checks the licence there. Once a day it reports the nodes in use to gettako.dev, until you turn that off."}
+                  : "Activating downloads one container, which runs beside the Tako master and checks the license there. Once a day it reports the nodes in use to gettako.dev, until you turn that off."}
             </DialogDescription>
           </DialogHeader>
 
@@ -111,7 +111,7 @@ export function TakoProLicenceDialog({
 
           <Field>
             <FieldLabel htmlFor={id} className="text-xs">
-              Paste your licence
+              Paste your license
             </FieldLabel>
             <Textarea
               id={id}
@@ -155,7 +155,7 @@ export function TakoProLicenceDialog({
               className="max-sm:min-h-11"
               disabled={!canActivate || !text.trim() || activate.isPending}
             >
-              {replace ? "Replace Licence" : "Activate"}
+              {replace ? "Replace License" : "Activate"}
             </Button>
           </DialogFooter>
         </form>
@@ -164,11 +164,11 @@ export function TakoProLicenceDialog({
   )
 }
 
-export function LicenceListDialog({
+export function LicenseListDialog({
   list,
   onClose,
 }: {
-  list: ReturnType<typeof usePasteLicenceList>
+  list: ReturnType<typeof usePasteLicenseList>
   onClose: () => void
 }) {
   const [text, setText] = React.useState("")
@@ -187,7 +187,7 @@ export function LicenceListDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ListChecksIcon className="size-4 shrink-0" />
-              Paste a list of revoked licences
+              Paste a list of revoked licenses
             </DialogTitle>
             <DialogDescription>
               For a server without internet.

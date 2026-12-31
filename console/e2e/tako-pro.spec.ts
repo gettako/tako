@@ -11,7 +11,7 @@ const STATUS = {
   online: "check-in",
 }
 
-/** A master whose Tako Pro accepts the licence "good". */
+/** A master whose Tako Pro accepts the license "good". */
 async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
   await mockApi(page, { authenticated: true })
   await page.route("**/api/v1/auth/me", (route) =>
@@ -61,7 +61,7 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
     if (text !== "good") {
       return route.fulfill({
         status: 400,
-        json: { error: "This licence cannot be used: it is cut short" },
+        json: { error: "This license cannot be used: it is cut short" },
       })
     }
     licensed = true
@@ -75,11 +75,11 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
   return calls
 }
 
-test("a licence installs Tako Pro and is then checked", async ({ page }) => {
+test("a license installs Tako Pro and is then checked", async ({ page }) => {
   const calls = await mockPro(page)
-  await page.getByRole("button", { name: "I Have a Licence" }).click()
+  await page.getByRole("button", { name: "I Have a License" }).click()
   await expect(page.getByText("0123456789abcdef0123456789abcdef")).toBeVisible()
-  await page.getByLabel("Paste your licence").fill(" good\n")
+  await page.getByLabel("Paste your license").fill(" good\n")
   await page.getByRole("button", { name: "Activate" }).click()
 
   await expect(page.getByText("15 Jan 2099")).toBeVisible()
@@ -89,14 +89,14 @@ test("a licence installs Tako Pro and is then checked", async ({ page }) => {
   expect(calls).toEqual(["POST ", "PUT good"])
 })
 
-test("a refused licence leaves nothing installed", async ({ page }) => {
+test("a refused license leaves nothing installed", async ({ page }) => {
   const calls = await mockPro(page)
-  await page.getByRole("button", { name: "I Have a Licence" }).click()
-  await page.getByLabel("Paste your licence").fill("bad")
+  await page.getByRole("button", { name: "I Have a License" }).click()
+  await page.getByLabel("Paste your license").fill("bad")
   await page.getByRole("button", { name: "Activate" }).click()
 
   await expect(page.getByText("it is cut short")).toBeVisible()
-  await expect(page.getByLabel("Paste your licence")).toHaveValue("bad")
+  await expect(page.getByLabel("Paste your license")).toHaveValue("bad")
   await expect(
     page.getByRole("button", { name: "Uninstall Tako Pro" })
   ).toHaveCount(0)
@@ -106,33 +106,56 @@ test("a refused licence leaves nothing installed", async ({ page }) => {
   expect(calls).toEqual(["POST ", "PUT bad", "DELETE ?purge=false"])
 })
 
-test("a refused licence keeps a Tako Pro that was there", async ({ page }) => {
+test("a refused license keeps a Tako Pro that was there", async ({ page }) => {
   const calls = await mockPro(page)
-  await page.getByRole("button", { name: "I Have a Licence" }).click()
-  await page.getByLabel("Paste your licence").fill("good")
+  await page.getByRole("button", { name: "I Have a License" }).click()
+  await page.getByLabel("Paste your license").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
-  await page.getByRole("button", { name: "Replace Licence" }).click()
+  await page.getByRole("button", { name: "Replace License" }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByLabel("Paste your licence").fill("bad")
-  await dialog.getByRole("button", { name: "Replace Licence" }).click()
+  await dialog.getByLabel("Paste your license").fill("bad")
+  await dialog.getByRole("button", { name: "Replace License" }).click()
 
   await expect(page.getByText("it is cut short")).toBeVisible()
   await expect(page.getByText("15 Jan 2099")).toBeVisible()
   expect(calls).toEqual(["POST ", "PUT good", "PUT bad"])
 })
 
-test("a member cannot ask for or add a licence", async ({ page }) => {
+test("a license is refreshed beside its figures", async ({ page }) => {
+  await mockPro(page)
+  await page.getByRole("button", { name: "I Have a License" }).click()
+  await page.getByLabel("Paste your license").fill("good")
+  await page.getByRole("button", { name: "Activate" }).click()
+  let checks = 0
+  await page.route("**/api/v1/fugu/pro/api/check", (route) =>
+    ++checks === 1
+      ? route.fulfill({
+          status: 502,
+          json: { error: "The license server cannot be reached." },
+        })
+      : route.fulfill({ json: {} })
+  )
+  await page.getByRole("button", { name: "Refresh License" }).click()
+  await expect(page.getByText("cannot be reached")).toHaveCount(1)
+  await page.getByRole("button", { name: "Refresh License" }).click()
+  await expect(page.getByText("License refreshed")).toBeVisible()
+  await expect(page.getByText("cannot be reached")).toHaveCount(0)
+  // One button for one thing.
+  await expect(page.getByRole("button", { name: "Check Now" })).toHaveCount(0)
+})
+
+test("a member cannot ask for or add a license", async ({ page }) => {
   await mockPro(page, { role: "member" })
-  await expect(page.getByText("An admin can add a licence here")).toBeVisible()
+  await expect(page.getByText("An admin can add a license here")).toBeVisible()
   await expect(
-    page.getByRole("button", { name: /a licence|Uninstall/ })
+    page.getByRole("button", { name: /a license|Uninstall/ })
   ).toHaveCount(0)
 })
 
 test("the settings are saved together", async ({ page }) => {
   await mockPro(page)
-  await page.getByRole("button", { name: "I Have a Licence" }).click()
-  await page.getByLabel("Paste your licence").fill("good")
+  await page.getByRole("button", { name: "I Have a License" }).click()
+  await page.getByLabel("Paste your license").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
   let saved: unknown
   await page.route("**/api/v1/fugu/pro/api/settings", (route) => {
@@ -163,15 +186,15 @@ test("the settings are saved together", async ({ page }) => {
 
 test("a failed check-in says so and shows what was sent", async ({ page }) => {
   await mockPro(page)
-  await page.getByRole("button", { name: "I Have a Licence" }).click()
-  await page.getByLabel("Paste your licence").fill("good")
+  await page.getByRole("button", { name: "I Have a License" }).click()
+  await page.getByLabel("Paste your license").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
   await expect(page.getByLabel("Check in once a day")).toBeChecked()
   await expect(page.getByText("What was sent last")).toHaveCount(0)
   await page.route("**/api/v1/fugu/pro/api/check", (route) =>
     route.fulfill({
       status: 502,
-      json: { error: "The licence server cannot be reached." },
+      json: { error: "The license server cannot be reached." },
     })
   )
   await page.route("**/api/v1/fugu/pro", (route) =>
@@ -195,7 +218,7 @@ test("a failed check-in says so and shows what was sent", async ({ page }) => {
       },
     })
   )
-  await page.getByRole("button", { name: "Check Now" }).click()
+  await page.getByRole("button", { name: "Refresh License" }).click()
   await expect(
     page.getByText("cannot be reached. Tako Pro keeps working.")
   ).toBeVisible()
@@ -207,9 +230,9 @@ test("without an image the form says why it cannot activate", async ({
   page,
 }) => {
   const calls = await mockPro(page, { available: false })
-  await page.getByRole("button", { name: "I Have a Licence" }).click()
-  await page.getByLabel("Paste your licence").fill("good")
-  await expect(page.getByText("cannot activate a licence yet")).toBeVisible()
+  await page.getByRole("button", { name: "I Have a License" }).click()
+  await page.getByLabel("Paste your license").fill("good")
+  await expect(page.getByText("cannot activate a license yet")).toBeVisible()
   await expect(page.getByRole("button", { name: "Activate" })).toBeDisabled()
   expect(calls).toEqual([])
 })
@@ -218,7 +241,7 @@ test("an admin can ask for a trial while there is nothing to buy", async ({
   page,
 }) => {
   const calls = await mockPro(page, { available: false })
-  await page.getByRole("button", { name: "Get a Licence" }).click()
+  await page.getByRole("button", { name: "Get a License" }).click()
 
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByText("not available to everyone yet")).toBeVisible()
@@ -271,8 +294,8 @@ test("a status page is added with its services, and email is set up", async ({
       json: { error: "The mail server did not take the mail." },
     })
   )
-  await page.getByRole("button", { name: "I Have a Licence" }).click()
-  await page.getByLabel("Paste your licence").fill("good")
+  await page.getByRole("button", { name: "I Have a License" }).click()
+  await page.getByLabel("Paste your license").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
 
   await page.getByRole("button", { name: "Add Page" }).click()

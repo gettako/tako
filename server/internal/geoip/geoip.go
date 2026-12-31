@@ -12,7 +12,7 @@ import (
 	"github.com/oschwald/maxminddb-golang/v2"
 )
 
-// Attribution is the credit the DB-IP Lite licence (CC BY 4.0) requires.
+// Attribution is the credit the DB-IP Lite license (CC BY 4.0) requires.
 const Attribution = "IP geolocation by DB-IP.com (CC BY 4.0)"
 
 // Reader resolves addresses to ISO 3166-1 alpha-2 country codes.

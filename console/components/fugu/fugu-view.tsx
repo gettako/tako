@@ -31,7 +31,7 @@ export function FuguView() {
     { id: "services", label: "Services" },
     { id: "rules", label: "Rules" },
     ...(status?.pro ? [{ id: "review" as const, label: "Review" }] : []),
-    // The old reports stay after the end of a licence.
+    // The old reports stay after the end of a license.
     ...(status?.licenseId
       ? [{ id: "reports" as const, label: "Reports" }]
       : []),

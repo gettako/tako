@@ -56,7 +56,7 @@ func TestStatusPagesFollowTakoPro(t *testing.T) {
 		t.Fatal(got)
 	}
 
-	// The licence ends.
+	// The license ends.
 	r.domains = nil
 	r.orch.tickTakoPro(ctx)
 	if r.routes() != "" {

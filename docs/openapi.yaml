@@ -3323,7 +3323,7 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
     delete:
       summary: Remove Tako Pro
-      description: Experimental. For administrators. The licence and the statistics stay, unless `purge` is true.
+      description: Experimental. For administrators. The license and the statistics stay, unless `purge` is true.
       operationId: removeTakoPro
       tags:
         - Services
@@ -9469,11 +9469,11 @@ components:
           description: What is wrong now, empty while everything works
         installationId:
           type: string
-          description: What a licence is made out to. It stays the same after a restore from a snapshot.
+          description: What a license is made out to. It stays the same after a restore from a snapshot.
         status:
           type: object
           additionalProperties: true
-          description: Its own report, with the licence. Missing until the first one.
+          description: Its own report, with the license. Missing until the first one.
     FuguUsage:
       type: object
       required:
