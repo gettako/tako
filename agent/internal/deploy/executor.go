@@ -618,6 +618,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 		for _, rName := range replicaNames {
 			healthy := false
 			var lastInspectErr, lastProbeErr error
+			restarts := 0
 
 			for i := 0; i < maxAttempts; i++ {
 				if i > 0 {
@@ -639,6 +640,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 				}
 
 				if inspect.State != nil {
+					restarts = inspect.RestartCount
 					if !inspect.State.Running && inspect.State.ExitCode != 0 {
 						e.sendLastOutput(ctx, rName, sendLog)
 						cleanupReplicas(startedReplicas)
@@ -673,8 +675,12 @@ func (e *Executor) ExecuteDeployWithCallback(
 							}
 						}
 					} else if agentProbe != nil && inspect.State.Running {
-						lastProbeErr = agentProbe.check(ctx, inspect)
-						healthy = lastProbeErr == nil
+						// Docker calls a container running while it waits for its next restart.
+						lastProbeErr = nil
+						if !inspect.State.Restarting {
+							lastProbeErr = agentProbe.check(ctx, inspect)
+							healthy = lastProbeErr == nil
+						}
 					} else if !hasHealthProbe && inspect.State.Running {
 						// Verify container stability on startup
 						if i > 0 {
@@ -692,8 +698,13 @@ func (e *Executor) ExecuteDeployWithCallback(
 				e.sendLastOutput(ctx, rName, sendLog)
 				cleanupReplicas(startedReplicas)
 				errMsg := fmt.Sprintf("Health check FAILED: container %s did not become healthy within timeout", rName)
+				separator := ": "
+				if restarts > 0 {
+					errMsg = fmt.Sprintf("Health check FAILED: container %s exited during the health check (restart count %d), see its last output in the log", rName, restarts)
+					separator = ". Last check: "
+				}
 				if lastProbeErr != nil {
-					errMsg += fmt.Sprintf(": %v", lastProbeErr)
+					errMsg += separator + lastProbeErr.Error()
 				}
 				if lastInspectErr != nil {
 					errMsg = fmt.Sprintf("Health check FAILED: %v", lastInspectErr)

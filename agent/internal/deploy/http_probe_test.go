@@ -85,3 +85,41 @@ func TestImageWithoutProbeToolsIsCheckedByTheAgent(t *testing.T) {
 		})
 	}
 }
+
+// #624: Docker reports a container that waits for its next restart as running, without an address.
+func TestAgentCheckNamesTheCrashAndNotTheNetwork(t *testing.T) {
+	const noAddress = "no address on tako-network"
+	for _, tc := range []struct {
+		name     string
+		inspect  func(call int) (restarts int, state types.ContainerState)
+		want     string
+		dontWant string
+	}{
+		{"keeps crashing", func(call int) (int, types.ContainerState) {
+			return call + 1, types.ContainerState{Running: true, Restarting: true, ExitCode: 1}
+		}, "exited during the health check (restart count 35)", noAddress},
+		{"crashed once and then did not answer", func(call int) (int, types.ContainerState) {
+			return 1, types.ContainerState{Running: true, Restarting: call == 0}
+		}, "exited during the health check (restart count 1), see its last output in the log. Last check: the container has " + noAddress, ""},
+		{"stays up without an address", func(int) (int, types.ContainerState) {
+			return 0, types.ContainerState{Running: true}
+		}, "within timeout: the container has " + noAddress, "exited"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+			eng := newFakeDockerEngine()
+			eng.missingPaths = func(string) bool { return true }
+			eng.inspectFn = func(id string, call int) (types.ContainerJSON, error) {
+				restarts, state := tc.inspect(call)
+				return types.ContainerJSON{ContainerJSONBase: &types.ContainerJSONBase{ID: id, RestartCount: restarts, State: &state}}, nil
+			}
+			err := newTestExecutor(eng).ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+				DeploymentId: "dep-1", ServiceId: "srv-1", ServiceName: "web", CommitHash: "11223344",
+				Image: "traefik/whoami", Ports: []int32{80}, EnvVars: map[string]string{"TAKO_HEALTHCHECK_PATH": "/up", "TAKO_HEALTHCHECK_INTERVAL": "1", "TAKO_HEALTHCHECK_RETRIES": "1"},
+			}, nil)
+			if err == nil || !strings.Contains(err.Error(), tc.want) || tc.dontWant != "" && strings.Contains(err.Error(), tc.dontWant) {
+				t.Fatalf("err = %v, want %q and not %q", err, tc.want, tc.dontWant)
+			}
+		})
+	}
+}
