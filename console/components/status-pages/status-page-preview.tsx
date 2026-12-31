@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { CaretDownIcon } from "@phosphor-icons/react"
 
 import type { LayoutItem } from "@/lib/status-page-layout"
@@ -9,11 +10,14 @@ export function StatusPagePreview({
   logo,
   layout,
   labelOf,
+  children,
 }: {
   name: string
   logo: string
   layout: LayoutItem[]
   labelOf: (service: string) => StatusPageLabel
+  /** What stands above the services. */
+  children?: ReactNode
 }) {
   const sections: { group?: LayoutItem; services: string[] }[] = [
     { services: [] },
@@ -43,6 +47,7 @@ export function StatusPagePreview({
         ) : (
           name.trim() && <p className="font-medium">{name}</p>
         )}
+        {children}
         {shown.length === 0 && (
           <p className="text-muted-foreground">No services yet</p>
         )}
