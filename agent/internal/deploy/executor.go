@@ -608,7 +608,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 
 		// Step 4: Health Check & Live (verify ALL replicas)
 		sendLog("Health check", "Verifying service container status...", false)
-		maxAttempts := 15
+		maxAttempts := composeSettleProbes
 		if healthConfig != nil {
 			maxAttempts = max(35, int(healthBudget(healthConfig)/time.Second))
 		} else if agentProbe != nil {
@@ -618,7 +618,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 		for _, rName := range replicaNames {
 			healthy := false
 			var lastInspectErr, lastProbeErr error
-			restarts := 0
+			restarts, stable := 0, 0
 
 			for i := 0; i < maxAttempts; i++ {
 				if i > 0 {
@@ -640,7 +640,13 @@ func (e *Executor) ExecuteDeployWithCallback(
 				}
 
 				if inspect.State != nil {
+					stable++
+					if inspect.State.Restarting || inspect.RestartCount > restarts {
+						stable = 0
+					}
 					restarts = inspect.RestartCount
+					// Two looks are enough, unless it crashed before.
+					settled := stable >= composeStableProbes || restarts == 0 && stable > 1
 					if !inspect.State.Running && inspect.State.ExitCode != 0 {
 						e.sendLastOutput(ctx, rName, sendLog)
 						cleanupReplicas(startedReplicas)
@@ -668,11 +674,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 						case "starting":
 							// Container healthcheck is still warming up; wait for next probe
 						default:
-							if !hasHealthProbe && inspect.State.Running {
-								if i > 0 {
-									healthy = true
-								}
-							}
+							healthy = !hasHealthProbe && inspect.State.Running && settled
 						}
 					} else if agentProbe != nil && inspect.State.Running {
 						// Docker calls a container running while it waits for its next restart.
@@ -682,10 +684,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 							healthy = lastProbeErr == nil
 						}
 					} else if !hasHealthProbe && inspect.State.Running {
-						// Verify container stability on startup
-						if i > 0 {
-							healthy = true
-						}
+						healthy = settled
 					}
 
 					if healthy {

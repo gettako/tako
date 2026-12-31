@@ -123,3 +123,48 @@ func TestAgentCheckNamesTheCrashAndNotTheNetwork(t *testing.T) {
 		})
 	}
 }
+
+// #632: without a health check path, a container that crashed at once was live after a second.
+func TestDeployWithoutAPathFailsWhenTheContainerKeepsRestarting(t *testing.T) {
+	up, waiting := types.ContainerState{Running: true}, types.ContainerState{Running: true, Restarting: true, ExitCode: 1}
+	for _, tc := range []struct {
+		name    string
+		inspect func(call int) (restarts int, state types.ContainerState)
+		looks   int // how often a deploy that passes looks at the container
+	}{
+		{"waits for its next restart", func(call int) (int, types.ContainerState) { return call + 1, waiting }, 0},
+		{"is only ever seen running between restarts", func(call int) (int, types.ContainerState) { return 1 + call/4, up }, 0},
+		{"restarts at every look", func(call int) (int, types.ContainerState) { return call, up }, 0},
+		{"restarts until its database answers", func(call int) (int, types.ContainerState) {
+			if call < 20 {
+				return call + 1, waiting
+			}
+			return 20, up
+		}, 20 + composeStableProbes},
+		{"never restarts", func(int) (int, types.ContainerState) { return 0, up }, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+			eng := newFakeDockerEngine()
+			looks := 0
+			eng.inspectFn = func(id string, call int) (types.ContainerJSON, error) {
+				looks = call + 1
+				restarts, state := tc.inspect(call)
+				return types.ContainerJSON{ContainerJSONBase: &types.ContainerJSONBase{ID: id, RestartCount: restarts, State: &state}}, nil
+			}
+			err := newTestExecutor(eng).ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+				DeploymentId: "dep-1", ServiceId: "srv-1", ServiceName: "web", CommitHash: "11223344",
+				Image: "traefik/whoami", Ports: []int32{80},
+			}, nil)
+			if tc.looks == 0 {
+				if err == nil || !strings.Contains(err.Error(), "exited during the health check (restart count") {
+					t.Fatalf("err = %v, want the restarts as the reason", err)
+				}
+				return
+			}
+			if err != nil || looks != tc.looks {
+				t.Fatalf("err = %v after %d looks, want none after %d", err, looks, tc.looks)
+			}
+		})
+	}
+}
