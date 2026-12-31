@@ -24,6 +24,8 @@ What that testing covers, in practice:
   stay hidden, and subscribers get an email when a service goes down and when it
   is up again. A certificate from Let's Encrypt and a real cluster are still to
   be proven.
+- Alerts by email, so far only against a mail server for tests. An account of a
+  real mail provider is still to be proven.
 - Where a rare `503` comes from when the CPU is full, so far on one computer
   slowed down to the speed of a small server, on 1 January 2027 with Fugu
   `5350215` and Strict in Block mode. The logs of Traefik and Fugu named Fugu for

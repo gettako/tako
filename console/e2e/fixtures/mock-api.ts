@@ -204,6 +204,11 @@ export async function mockApi(
     route.fulfill({ status: 201, json: { ticket: "one-time" } })
   )
 
+  await page.route("**/api/v1/settings/mail-server", (route) =>
+    route.fulfill({
+      json: { host: "", port: 0, user: "", from: "", hasPassword: false },
+    })
+  )
   await page.route("**/api/v1/settings", (route) =>
     route.fulfill({
       status: 200,

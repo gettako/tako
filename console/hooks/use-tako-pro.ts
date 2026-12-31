@@ -17,11 +17,9 @@ import {
   getStatusPages,
   pasteLicenseList,
   removeTakoPro,
-  saveMailServer,
   saveReportMailings,
   saveStatusPage,
   saveTakoProSettings,
-  testMailServer,
   updateTakoPro,
 } from "@/services/tako-pro.service"
 
@@ -64,8 +62,6 @@ export const useDismissFuguFinding = () => useProChange(dismissFuguFinding)
 
 export const useSaveStatusPage = () => useProChange(saveStatusPage)
 export const useDeleteStatusPage = () => useProChange(deleteStatusPage)
-export const useSaveMailServer = () => useProChange(saveMailServer)
-export const useTestMailServer = () => useProChange(testMailServer)
 
 /** False until the server says otherwise. The pages stay in reach after the end of a license. */
 export function useHasStatusPages(): boolean {

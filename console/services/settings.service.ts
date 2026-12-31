@@ -327,6 +327,23 @@ export async function saveAlertRules(
   return apiPut<ApiAlerts>("/alerts/rules", { rules })
 }
 
+export interface MailServer {
+  /** Empty when email is off. */
+  host: string
+  port: number
+  user: string
+  from: string
+}
+
+export type ShownMailServer = MailServer & { hasPassword: boolean }
+
+export const getMailServer = () =>
+  apiGet<ShownMailServer>("/settings/mail-server")
+
+/** An empty password keeps the stored one. An empty host turns email off. */
+export const saveMailServer = (mail: MailServer & { password: string }) =>
+  apiPut<ShownMailServer>("/settings/mail-server", mail)
+
 /** ok only when every configured channel took the test alert. */
 export async function testNotifications(
   config?: Record<string, unknown>

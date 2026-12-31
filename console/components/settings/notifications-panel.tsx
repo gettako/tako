@@ -5,12 +5,14 @@ import {
   BellIcon,
   ChatTextIcon,
   CheckIcon,
+  EnvelopeSimpleIcon,
   FloppyDiskIcon,
   PaperPlaneTiltIcon,
 } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { AlertRulesSection } from "@/components/settings/alert-rules-section"
+import { MailServerDialog } from "@/components/settings/mail-server-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
@@ -22,8 +24,10 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useMailServer } from "@/hooks/use-mail-server"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { failureMessage } from "@/lib/failure"
+import { isAdminRole } from "@/lib/roles"
 import { isHttpUrl } from "@/lib/validation"
 
 const notificationsSchema = z
@@ -52,6 +56,17 @@ const notificationsSchema = z
       .refine(
         (value) => !value || isHttpUrl(value),
         "Enter a valid webhook URL."
+      ),
+    emailRecipients: z
+      .string()
+      .trim()
+      .refine(
+        (value) =>
+          value
+            .split(/[,;\s]+/)
+            .filter(Boolean)
+            .every((address) => z.email().safeParse(address).success),
+        "Enter email addresses, separated by commas."
       ),
     heartbeatUrl: z
       .string()
@@ -83,7 +98,10 @@ const notificationsSchema = z
   })
 
 export function NotificationsPanel() {
-  const { settings, updateSettings, testNotifications } = usePlatformData()
+  const { currentUser, settings, updateSettings, testNotifications } =
+    usePlatformData()
+  const mail = useMailServer(isAdminRole(currentUser.role)).data
+  const [isMailOpen, setMailOpen] = React.useState(false)
 
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(
     settings.notificationsEnabled ?? true
@@ -111,6 +129,9 @@ export function NotificationsPanel() {
   const [alertWebhookSecret, setAlertWebhookSecret] = React.useState(
     settings.alertWebhookSecret || ""
   )
+  const [emailRecipients, setEmailRecipients] = React.useState(
+    settings.emailRecipients || ""
+  )
   const [heartbeatUrl, setHeartbeatUrl] = React.useState(
     settings.heartbeatUrl || ""
   )
@@ -131,6 +152,7 @@ export function NotificationsPanel() {
         slackWebhookUrl: slackWebhook.trim(),
         alertWebhookUrl: alertWebhookUrl.trim(),
         alertWebhookSecret: alertWebhookSecret.trim(),
+        emailRecipients: emailRecipients.trim(),
         ...(telegramEnabled
           ? {
               telegramBotToken: telegramBotToken.trim(),
@@ -162,6 +184,7 @@ export function NotificationsPanel() {
       telegramBotToken,
       telegramChatId,
       alertWebhookUrl,
+      emailRecipients,
       heartbeatUrl,
     })
     if (!valid) return
@@ -178,6 +201,7 @@ export function NotificationsPanel() {
         telegramChatId: telegramChatId.trim(),
         alertWebhookUrl: alertWebhookUrl.trim(),
         alertWebhookSecret: alertWebhookSecret.trim(),
+        emailRecipients: emailRecipients.trim(),
         heartbeatUrl: heartbeatUrl.trim(),
       })
       setSaved(true)
@@ -423,6 +447,48 @@ export function NotificationsPanel() {
                   />
                 </Field>
               </div>
+
+              <Field
+                data-invalid={Boolean(errors.emailRecipients)}
+                className="border-t border-border pt-3"
+              >
+                <FieldLabel htmlFor="email-recipients" className="text-xs">
+                  Email addresses
+                </FieldLabel>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="email-recipients"
+                    placeholder="ops@example.com, me@example.com"
+                    value={emailRecipients}
+                    onChange={(e) => {
+                      setEmailRecipients(e.target.value)
+                      clearError("emailRecipients")
+                    }}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    disabled={!notificationsEnabled}
+                    aria-invalid={Boolean(errors.emailRecipients)}
+                    aria-describedby="email-recipients-error"
+                    className="font-mono"
+                  />
+                  {mail && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setMailOpen(true)}
+                    >
+                      <EnvelopeSimpleIcon />
+                      Mail Server
+                    </Button>
+                  )}
+                </div>
+                <FieldError id="email-recipients-error" className="text-xs">
+                  {errors.emailRecipients ||
+                    (emailRecipients.trim() && mail && !mail.host
+                      ? "Nothing is sent by email until you set a mail server."
+                      : undefined)}
+                </FieldError>
+              </Field>
             </div>
 
             <Field
@@ -484,6 +550,11 @@ export function NotificationsPanel() {
           </FieldGroup>
         </form>
       </div>
+
+      {/* Outside the form: its submit would also submit this one. */}
+      {isMailOpen && mail && (
+        <MailServerDialog mail={mail} onClose={() => setMailOpen(false)} />
+      )}
 
       <AlertRulesSection
         notificationsEnabled={settings.notificationsEnabled ?? false}

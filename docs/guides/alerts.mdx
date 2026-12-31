@@ -26,6 +26,7 @@ Open **Settings → Notifications** and fill in one or more channels:
 | Slack               | An incoming webhook URL                    |
 | Telegram            | The token of a bot and the ID of the chat  |
 | Webhook <Nightly /> | Any URL of your own, see [below](#webhook) |
+| Email <Nightly />   | Addresses and a [mail server](#email)      |
 
 Save, then choose **Send Test Alert**. The result shows whether every channel
 took it.
@@ -67,6 +68,17 @@ which hides the node.
 
 <Nightly /> The bell beside your avatar lists what is wrong right now, also when you have no
 channel. Choose a row to go to the node or service. It disappears when the problem is over.
+
+## Email
+
+<Nightly /> Enter one or more **Email addresses**, separated by commas. Then choose **Mail Server**
+and enter the SMTP account that sends. Tako tests it when you save.
+
+Port 465 uses TLS from the start. On any other port, such as 587, the server must
+offer STARTTLS. Tako never sends a password without encryption, and stores it encrypted.
+
+Tako has one mail server. The [status pages](/tako-pro#status-pages) of Tako Pro send
+through it too.
 
 ## Webhook
 

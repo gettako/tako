@@ -32,6 +32,7 @@ type proRig struct {
 	state    string
 	domains  []string
 	until    string // the end of the license
+	mail     *MailServer
 }
 
 func newProRig(t *testing.T) *proRig {
@@ -85,7 +86,7 @@ func newProRig(t *testing.T) *proRig {
 			t.Error(err)
 		}
 		r.ticks = append(r.ticks, tick)
-		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants, "until": r.until}, "state": json.RawMessage(`{"license":"` + r.state + `"}`), "messages": []any{}, "domains": r.domains}
+		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants, "until": r.until}, "state": json.RawMessage(`{"license":"` + r.state + `"}`), "messages": []any{}, "domains": r.domains, "mail": r.mail}
 		if r.wants {
 			r.cursor = min(r.cursor, tick.LastSeq)
 			for i, e := range tick.Events {

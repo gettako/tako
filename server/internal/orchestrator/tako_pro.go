@@ -248,6 +248,9 @@ type takoProTick struct {
 	LastSeq        int64            `json:"lastSeq"`
 	Events         []FuguEvent      `json:"events"`
 	Told           []string         `json:"told"`
+	// Mail is the mail server for the status pages. It is null when none was ever set here, which asks
+	// for the one that an earlier version stored there, and absent when it cannot be read.
+	Mail json.RawMessage `json:"mail,omitempty"`
 }
 
 type takoProAnswer struct {
@@ -256,7 +259,9 @@ type takoProAnswer struct {
 	State  json.RawMessage `json:"state"`
 	Status map[string]any  `json:"status"`
 	// Domains are those of the status pages, none without a license.
-	Domains  []string `json:"domains"`
+	Domains []string `json:"domains"`
+	// Mail is the mail server that was set there, if the tick asked for it.
+	Mail     *MailServer `json:"mail"`
 	Messages []struct {
 		ID    string `json:"id"`
 		Title string `json:"title"`
@@ -378,6 +383,11 @@ func (o *Orchestrator) exchangeTakoPro(ctx context.Context, token string) error 
 		if err := o.fillTakoProTick(ctx, &t); err != nil {
 			return err
 		}
+		if mail, err := o.MailServer(ctx); err == nil {
+			if t.Mail, err = json.Marshal(mail); err != nil {
+				return err
+			}
+		}
 		t.Versions.Tako = buildinfo.String()
 		if t.NodesInUse > 0 {
 			t.Versions.Fugu = imageTag(newFuguRequest().Image)
@@ -410,6 +420,11 @@ func (o *Orchestrator) exchangeTakoPro(ctx context.Context, token string) error 
 		p.report.Store(&takoProReport{status: a.Status})
 		if err := o.keepTakoProEnd(ctx, a.Status); err != nil {
 			return err
+		}
+		if a.Mail != nil && a.Mail.Host != "" {
+			if err := o.adoptMailServer(ctx, *a.Mail); err != nil {
+				return fmt.Errorf("take over the mail server: %w", err)
+			}
 		}
 		var alertErr error
 		if err := o.syncStatusPages(ctx, a.Domains); err != nil {

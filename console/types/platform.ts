@@ -475,6 +475,8 @@ export interface PlatformSettings {
   telegramChatId?: string
   alertWebhookUrl?: string
   alertWebhookSecret?: string
+  /** Separated by commas. */
+  emailRecipients?: string
   heartbeatUrl?: string
   // Domain & Ingress
   clusterDomain?: string
