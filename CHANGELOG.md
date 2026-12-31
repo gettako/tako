@@ -27,6 +27,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 - **Nightly downloads finished images.** A node no longer builds Tako and Fugu itself, so an update takes less time, CPU and memory. An update appears once the tests of a commit passed and its images are ready, and a commit that changes only the docs is none. Nightly brings the newest Tako Pro too. The first update to this version still builds once.
 - **What interrupts a service asks first.** Restart, Stop Service, cancelling a deploy, updating a node from the list, revoking a maintenance link and removing the CTI key no longer start with one click.
+- **A release installs exactly one build of Fugu and Tako Pro**, named by its version and digest. (#538)
 - **Ban This Address** in **Inspect** now adds a rule for all services. Earlier bans stay with their service until they end. (#586)
 - **The addresses that a service never checked are a rule now.** Tako turns each list into a rule that allows it. (#586)
 - **Buttons and icons follow one rule in the whole console.** The main action of a page, a dialog or a form is a full-size button, and the same action has the same icon everywhere. Corners are less round, and the border of a card under the pointer fits both themes.
