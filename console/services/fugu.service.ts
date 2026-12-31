@@ -333,6 +333,22 @@ export const getFuguHours = (filters: FuguEventFilters, days: number) =>
 export const getFuguCountries = (filters: FuguEventFilters, days: number) =>
   apiGet<FuguCountry[]>(`/fugu/countries?${toParams({ ...filters, days })}`)
 
+export interface FuguSources {
+  /** All that are still kept of that time. */
+  requests: number
+  /** The top five. */
+  addresses: {
+    address: string
+    country?: string
+    asOwner?: string
+    events: number
+  }[]
+}
+
+/** An empty project means all. */
+export const getFuguSources = (from: string, until: string, project: string) =>
+  apiGet<FuguSources>(`/fugu/sources?${toParams({ from, until, project })}`)
+
 function toParams(values: object): URLSearchParams {
   const params = new URLSearchParams()
   for (const [name, value] of Object.entries(values)) {

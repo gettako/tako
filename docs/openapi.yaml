@@ -3265,6 +3265,43 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+  /api/v1/fugu/sources:
+    get:
+      summary: List the addresses that Fugu caught most in a time
+      description: Experimental. The five addresses with the most requests, as far as these are still kept. A ban does not count as a request.
+      operationId: listFuguSources
+      tags:
+        - Services
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: until
+          in: query
+          required: true
+          description: The first moment after it
+          schema:
+            type: string
+            format: date-time
+        - name: project
+          in: query
+          description: The name of one project
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The addresses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguSources"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
   /api/v1/fugu/countries:
     get:
       summary: Count what Fugu found by source country
@@ -9984,6 +10021,36 @@ components:
           type: string
         lastSeen:
           type: string
+    FuguSources:
+      type: object
+      required:
+        - requests
+        - addresses
+      properties:
+        requests:
+          type: integer
+          description: All requests of that time that are still kept, from any address
+        addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/FuguSource"
+    FuguSource:
+      type: object
+      required:
+        - address
+        - events
+      properties:
+        address:
+          type: string
+        country:
+          type: string
+          description: ISO 3166-1 code, if it is known
+          example: ID
+        asOwner:
+          type: string
+          description: Who the network of the address belongs to, if it is known
+        events:
+          type: integer
     FuguCountry:
       type: object
       required:
