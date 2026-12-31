@@ -150,14 +150,15 @@ an address or an error. The history begins on the day Tako Pro is activated.
 
 ### Emails to subscribers
 
-Choose **Mail Server** and enter the SMTP account that sends. Visitors can then
+Choose **Mail Server** and enter the SMTP account that sends. It is the same one that
+sends [alerts by email](/guides/alerts#email). Visitors can then
 subscribe with their address. They get an email when a service has been down for
 two minutes, and one when it is up again. A short restart sends none.
 
 An address counts only after its owner confirmed it, and each email has a link to
-stop them. The addresses and the password of the mail account stay on your
-server, in the volume of Tako Pro. They are not part of the snapshots of the
-master.
+stop them. The addresses stay on your server, in the volume of Tako Pro. They are
+not part of the snapshots of the master. The mail server is, with its password
+encrypted.
 
 ## The daily check-in
 

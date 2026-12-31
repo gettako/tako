@@ -169,16 +169,8 @@ export interface StatusPageDraft {
   logo?: string
 }
 
-export interface MailServer {
-  host: string
-  port: number
-  user: string
-  from: string
-}
-
 export interface StatusPages {
   pages: StatusPage[]
-  mail?: MailServer & { hasPassword: boolean }
   /** Why the last email did not go. */
   mailError: string
 }
@@ -190,13 +182,6 @@ export const saveStatusPage = (page: StatusPageDraft) =>
 
 export const deleteStatusPage = (id: string) =>
   apiPost<StatusPages>(`${PATH}/api/page-delete`, { id })
-
-/** An empty password keeps the stored one. An empty host turns email off. */
-export const saveMailServer = (mail: MailServer & { password: string }) =>
-  apiPut<StatusPages>(`${PATH}/api/mail`, mail)
-
-export const testMailServer = (to: string) =>
-  apiPost(`${PATH}/api/mail-test`, { to })
 
 export const statusPageLogoUrl = (id: string) =>
   `${API_BASE}${PATH}/api/logo?${new URLSearchParams({ id })}`

@@ -4,6 +4,7 @@ package orchestrator
 
 import (
 	"context"
+	"crypto/x509"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -63,6 +64,7 @@ type Orchestrator struct {
 	reconciler        deployReconciler
 	fuguSyncs         sync.Map // nodeID -> *fuguSync
 	takoPro           takoPro
+	mailRoots         *x509.CertPool // for tests, nil for those of the system
 }
 
 // New initializes an Orchestrator with database, event bus, and session stores.

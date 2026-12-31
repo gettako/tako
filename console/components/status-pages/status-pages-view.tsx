@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/layout/page-header"
+import { MailServerDialog } from "@/components/settings/mail-server-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -29,19 +30,17 @@ import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useDeleteStatusPage,
-  useSaveMailServer,
   useSaveStatusPage,
   useStatusPages,
   useTakoPro,
-  useTestMailServer,
 } from "@/hooks/use-tako-pro"
+import { useMailServer } from "@/hooks/use-mail-server"
 import { confirmAction } from "@/lib/confirm"
 import { isAdminRole } from "@/lib/roles"
 import {
   statusPageLogoUrl,
   type StatusPage,
   type StatusPageGroup,
-  type StatusPages as Pages,
 } from "@/services/tako-pro.service"
 import { NODE_ROLE } from "@/types/platform"
 
@@ -59,6 +58,7 @@ export function StatusPagesView() {
   const remove = useDeleteStatusPage()
   const [editing, setEditing] = React.useState<StatusPage | "new" | null>(null)
   const [isMailOpen, setMailOpen] = React.useState(false)
+  const mail = useMailServer(isAdmin).data
   const { data } = query
   const canEdit = Boolean(status?.pro && data)
 
@@ -102,7 +102,7 @@ export function StatusPagesView() {
           {
             label: "Mail Server",
             icon: EnvelopeSimpleIcon,
-            disabled: !canEdit,
+            disabled: !mail,
             onClick: () => setMailOpen(true),
           },
         ]}
@@ -201,7 +201,7 @@ export function StatusPagesView() {
           ))}
         </div>
       )}
-      {data && data.pages.length > 0 && !data.mail && (
+      {data && data.pages.length > 0 && mail && !mail.host && (
         <p className="text-xs text-muted-foreground">
           Visitors can subscribe to emails once a mail server is set.
         </p>
@@ -213,8 +213,8 @@ export function StatusPagesView() {
           onClose={() => setEditing(null)}
         />
       )}
-      {isMailOpen && data && (
-        <MailDialog mail={data.mail} onClose={() => setMailOpen(false)} />
+      {isMailOpen && mail && (
+        <MailServerDialog mail={mail} onClose={() => setMailOpen(false)} />
       )}
     </div>
   )
@@ -567,185 +567,5 @@ function GroupFields({
         </ul>
       )}
     </fieldset>
-  )
-}
-
-function MailDialog({
-  mail,
-  onClose,
-}: {
-  mail: Pages["mail"]
-  onClose: () => void
-}) {
-  const { currentUser } = usePlatformData()
-  const save = useSaveMailServer()
-  const test = useTestMailServer()
-  const [host, setHost] = React.useState(mail?.host ?? "")
-  const [port, setPort] = React.useState(String(mail?.port ?? 587))
-  const [user, setUser] = React.useState(mail?.user ?? "")
-  const [password, setPassword] = React.useState("")
-  const [from, setFrom] = React.useState(mail?.from ?? "")
-  const id = React.useId()
-  const error = save.error ?? test.error
-
-  const handleTurnOff = async () => {
-    const confirmed = await confirmAction({
-      title: "Turn email off?",
-      description:
-        "Subscribers stay on the list and get no email until you set a mail server again.",
-      label: "Turn Off",
-      destructive: true,
-    })
-    if (!confirmed) return
-    save.mutate(
-      { host: "", port: 0, user: "", password: "", from: "" },
-      { onSuccess: onClose }
-    )
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <form
-          className="contents"
-          onSubmit={(e) => {
-            e.preventDefault()
-            test.reset()
-            save.mutate(
-              {
-                host: host.trim(),
-                port: Number(port),
-                user: user.trim(),
-                password,
-                from: from.trim(),
-              },
-              {
-                // A server that was never tried is worth little.
-                onSuccess: () => test.mutate(currentUser.email),
-              }
-            )
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <EnvelopeSimpleIcon className="size-4 shrink-0" />
-              Mail server
-            </DialogTitle>
-            <DialogDescription>
-              Saving sends a test to {currentUser.email}.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid grid-cols-[1fr_6rem] gap-3">
-            <Field>
-              <FieldLabel htmlFor={`${id}-host`} className="text-xs">
-                Server
-              </FieldLabel>
-              <Input
-                id={`${id}-host`}
-                value={host}
-                placeholder="smtp.example.com"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                onChange={(e) => setHost(e.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${id}-port`} className="text-xs">
-                Port
-              </FieldLabel>
-              <Input
-                id={`${id}-port`}
-                type="number"
-                min={1}
-                max={65535}
-                value={port}
-                required
-                onChange={(e) => setPort(e.target.value)}
-              />
-            </Field>
-          </div>
-          <Field>
-            <FieldLabel htmlFor={`${id}-user`} className="text-xs">
-              User
-            </FieldLabel>
-            <Input
-              id={`${id}-user`}
-              value={user}
-              autoCapitalize="none"
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setUser(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-password`} className="text-xs">
-              Password
-            </FieldLabel>
-            <Input
-              id={`${id}-password`}
-              type="password"
-              value={password}
-              autoComplete="new-password"
-              placeholder={mail?.hasPassword ? "Unchanged" : undefined}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-from`} className="text-xs">
-              Sender
-            </FieldLabel>
-            <Input
-              id={`${id}-from`}
-              type="email"
-              value={from}
-              placeholder="status@example.com"
-              required
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </Field>
-
-          {error && (
-            <p role="alert" className="text-xs wrap-anywhere text-destructive">
-              {error.message}
-              {test.error && " The settings are saved."}
-            </p>
-          )}
-          {test.isSuccess && (
-            <output className="text-sm text-foreground">
-              Saved. The test is on its way to {currentUser.email}.
-            </output>
-          )}
-          <DialogFooter>
-            {mail && (
-              <Button
-                type="button"
-                variant="outline"
-                className={`${BUTTON} text-destructive hover:text-destructive sm:mr-auto`}
-                onClick={() => void handleTurnOff()}
-              >
-                Turn Off
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              className={BUTTON}
-              onClick={onClose}
-            >
-              Close
-            </Button>
-            <Button
-              type="submit"
-              className={BUTTON}
-              disabled={save.isPending || test.isPending}
-            >
-              {save.isPending || test.isPending ? "Saving..." : "Save"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }

@@ -223,6 +223,9 @@ func registerSettingsRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		// Notification Webhook / Alert Test
 		r.With(RequireAdmin).Post("/notifications/test", handleTestNotifications(orch))
 
+		r.With(RequireAdmin).Get("/mail-server", handleGetMailServer(orch))
+		r.With(RequireAdmin).Put("/mail-server", handleSaveMailServer(orch))
+
 		// GET /api/v1/settings
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 			list, err := orch.Queries().ListSettings(r.Context())
@@ -1108,6 +1111,8 @@ type TestNotificationRequest struct {
 
 	AlertWebhookURL    string `json:"alertWebhookUrl,omitempty"`
 	AlertWebhookSecret string `json:"alertWebhookSecret,omitempty"`
+
+	EmailRecipients string `json:"emailRecipients,omitempty"`
 }
 
 type NotificationChannelResult struct {
@@ -1243,10 +1248,18 @@ func handleTestNotifications(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			results = append(results, res)
 		}
 
+		if strings.TrimSpace(req.EmailRecipients) != "" {
+			res := NotificationChannelResult{Channel: "Email", OK: true}
+			if err := orch.SendEmail(r.Context(), req.EmailRecipients, "Tako test alert", "This address will receive deployment results and alerts."); err != nil {
+				res.OK, res.Error = false, err.Error()
+			}
+			results = append(results, res)
+		}
+
 		if len(results) == 0 {
 			RespondJSON(w, http.StatusBadRequest, map[string]any{
 				"ok":    false,
-				"error": "No notification channel is configured. Add a Discord webhook, a Slack webhook, a Telegram bot or a webhook, then test again.",
+				"error": "No notification channel is configured. Add a Discord webhook, a Slack webhook, a Telegram bot, a webhook or an email address, then test again.",
 			})
 			return
 		}

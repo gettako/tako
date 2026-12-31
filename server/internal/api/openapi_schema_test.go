@@ -86,6 +86,7 @@ var specResponses = map[string]any{
 	"TraefikAccessLog":          TraefikAccessLogResponse{},
 	"NodeUpdateResult":          NodeUpdateResult{},
 	"NotificationChannelResult": NotificationChannelResult{},
+	"MailServer":                shownMailServer{},
 	"Passkey":                   PasskeyItem{},
 	"Project":                   ProjectResponse{},
 	"ProjectEnvVar":             ProjectEnvVarResponse{},

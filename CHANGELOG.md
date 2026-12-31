@@ -11,6 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
+- **Alerts by email.** Enter addresses and a mail server under **Settings → Notifications**. Alerts, recoveries and deploy results then arrive by email, with the retries of the other channels. The status pages of Tako Pro send through the same mail server, and one that was already set there is taken over. (#634)
 - **See and install a new Fugu or Tako Pro on nightly.** Both can change without a new Tako. The **Fugu** tab of a node, the Fugu WAF page and **Settings → Tako Pro** now say so, and one button updates only that program. They also show which build runs. Nodes need the agent of this release. (#639)
 - **Activate a Tako Pro license.** Paste it under **Settings → Tako Pro**. Tako then downloads Tako Pro and runs it beside the master. Everything that is free today stays free.
 - **Deploy only by hand.** Choose **None** under **Service settings → General → Deploy triggers**, and a push or a tag no longer deploys the service. The repository stays connected. (#625)

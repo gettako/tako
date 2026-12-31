@@ -3396,7 +3396,7 @@ paths:
   /api/v1/fugu/pro/api/pages:
     get:
       summary: List the status pages of Tako Pro
-      description: Experimental. For administrators, because it names the mail account.
+      description: Experimental. For administrators, because it names the mail account. Set the mail server at `/api/v1/settings/mail-server`.
       operationId: listStatusPages
       tags:
         - Services
@@ -6317,6 +6317,64 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+  /api/v1/settings/mail-server:
+    get:
+      summary: Get the mail server
+      description: Alerts and the status pages of Tako Pro send through it. For administrators.
+      operationId: getMailServer
+      tags:
+        - Settings
+      responses:
+        "200":
+          description: The mail server without its password. `host` is empty when email is off.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailServer"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    put:
+      summary: Set the mail server
+      description: Port 465 uses TLS from the start. Any other port must offer STARTTLS. For administrators.
+      operationId: saveMailServer
+      tags:
+        - Settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                host:
+                  type: string
+                  description: Empty turns email off.
+                port:
+                  type: integer
+                user:
+                  type: string
+                password:
+                  type: string
+                  description: Empty keeps the stored one, as long as host, port and user stay the same.
+                from:
+                  type: string
+                  format: email
+                  description: The address that emails come from.
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailServer"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/settings/notifications/test:
     post:
       summary: Test notification channel
@@ -6346,6 +6404,9 @@ paths:
                 alertWebhookSecret:
                   type: string
                   description: Signs the body. `X-Tako-Signature` is `sha256=` and the HMAC-SHA256 of the body in hex.
+                emailRecipients:
+                  type: string
+                  description: Email addresses, separated by commas. They need a mail server.
       responses:
         "200":
           description: At least one channel took it. `message` names those that did not.
@@ -9243,6 +9304,25 @@ components:
           type: boolean
         error:
           type: string
+    MailServer:
+      type: object
+      required:
+        - host
+        - port
+        - user
+        - from
+        - hasPassword
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        user:
+          type: string
+        from:
+          type: string
+        hasPassword:
+          type: boolean
     NotificationChannelResult:
       type: object
       required:
@@ -9256,6 +9336,7 @@ components:
             - Slack Webhook
             - Telegram Bot
             - Webhook
+            - Email
         ok:
           type: boolean
         statusCode:

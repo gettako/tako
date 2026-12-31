@@ -33,6 +33,7 @@ type NotificationSettings struct {
 	// AlertWebhookURL takes any receiver. With a secret, the body is signed.
 	AlertWebhookURL    string `json:"alertWebhookUrl"`
 	AlertWebhookSecret string `json:"alertWebhookSecret"`
+	EmailRecipients    string `json:"emailRecipients"` // separated by commas
 	HeartbeatURL       string `json:"heartbeatUrl"`
 }
 
@@ -89,27 +90,32 @@ func (o *Orchestrator) SendAlert(ctx context.Context, now time.Time, title, body
 		return nil, nil, nil
 	}
 	type target struct {
-		channel, url string
-		payload      any
-		secret       string
+		channel string
+		send    func() error
 	}
 	var targets []target
+	client := &http.Client{Timeout: 5 * time.Second}
+	post := func(channel, url, secret string, payload any) {
+		targets = append(targets, target{channel, func() error { return PostWebhook(ctx, client, url, secret, payload) }})
+	}
 	if strings.HasPrefix(cfg.DiscordWebhook, "http") {
-		targets = append(targets, target{"Discord", cfg.DiscordWebhook, map[string]any{"content": "**" + title + "**\n" + body}, ""})
+		post("Discord", cfg.DiscordWebhook, "", map[string]any{"content": "**" + title + "**\n" + body})
 	}
 	if strings.HasPrefix(cfg.SlackWebhook, "http") {
-		targets = append(targets, target{"Slack", cfg.SlackWebhook, map[string]any{"text": "*" + title + "*\n" + body}, ""})
+		post("Slack", cfg.SlackWebhook, "", map[string]any{"text": "*" + title + "*\n" + body})
 	}
 	if cfg.TelegramEnabled && cfg.TelegramBotToken != "" && cfg.TelegramChatID != "" {
-		targets = append(targets, target{"Telegram", "https://api.telegram.org/bot" + cfg.TelegramBotToken + "/sendMessage",
-			map[string]any{"chat_id": cfg.TelegramChatID, "text": title + "\n" + body}, ""})
+		post("Telegram", "https://api.telegram.org/bot"+cfg.TelegramBotToken+"/sendMessage", "",
+			map[string]any{"chat_id": cfg.TelegramChatID, "text": title + "\n" + body})
 	}
 	if strings.HasPrefix(cfg.AlertWebhookURL, "http") {
-		targets = append(targets, target{"Webhook", cfg.AlertWebhookURL,
-			map[string]any{"event": "alert", "title": title, "body": body, "sentAt": now.UTC().Format(time.RFC3339)}, cfg.AlertWebhookSecret})
+		post("Webhook", cfg.AlertWebhookURL, cfg.AlertWebhookSecret,
+			map[string]any{"event": "alert", "title": title, "body": body, "sentAt": now.UTC().Format(time.RFC3339)})
+	}
+	if o.emailIsOn(ctx, cfg) {
+		targets = append(targets, target{"Email", func() error { return o.SendEmail(ctx, cfg.EmailRecipients, title, body) }})
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second}
 	for _, t := range targets {
 		if !want(t.channel) {
 			continue
@@ -118,7 +124,7 @@ func (o *Orchestrator) SendAlert(ctx context.Context, now time.Time, title, body
 			missed = append(missed, t.channel)
 			continue
 		}
-		err := PostWebhook(ctx, client, t.url, t.secret, t.payload)
+		err := t.send()
 		o.recordDelivery(ctx, now, t.channel, title, err)
 		if err != nil {
 			missed = append(missed, t.channel)
@@ -296,6 +302,13 @@ func (o *Orchestrator) DispatchDeploymentNotification(ctx context.Context, data 
 				"service": data.ServiceName, "status": data.Status, "branch": data.Branch, "commit": data.CommitHash,
 				"durationMs": data.DurationMs, "url": data.URL, "error": data.ErrorMsg,
 			})
+		})
+	}
+
+	if o.emailIsOn(ctx, cfg) {
+		go deliver("Email", func() error {
+			subject, body := deploymentEmail(data)
+			return o.SendEmail(context.Background(), cfg.EmailRecipients, subject, body)
 		})
 	}
 }
