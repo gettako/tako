@@ -111,6 +111,35 @@ IP** not in CIDR `203.0.113.0/24`.
 To ban the sender of a request, open **Inspect** on it, then **Ban This
 Address**. That adds a rule for all services.
 
+### Countries and networks
+
+With [Tako Pro](/tako-pro), a rule on **Source IP** can also deny visitors by
+country or by ASN, the number of a network such as a hosting company.
+
+| You want                                     | Rule                                                                    |
+| :------------------------------------------- | :---------------------------------------------------------------------- |
+| Nobody from two countries                    | **Deny**, **Source IP** in country, and choose both                     |
+| Only visitors from your own country          | **Deny**, **Source IP** not in country, and choose yours                |
+| `/admin` only from your own country          | The same, AND **Path** at or below `/admin`                             |
+| Nobody from the servers of a hosting company | **Deny**, **Source IP** in ASN, with numbers such as `AS64500, AS64501` |
+
+- **Try it in Monitor mode first.** Nobody is denied, and the list of rules shows
+  how many requests matched.
+- **It stops mass traffic, not a person.** Anyone can get around it with a VPN.
+  Search engines and services that call your site, such as a payment provider,
+  often come from other countries. Allow them in a rule before this one.
+- **An address without a known country is never denied**, private addresses among
+  them. The country is where the address is registered, which can be wrong.
+- Such a rule is for one service, and can only deny.
+- Tako looks the addresses up itself, in databases by [DB-IP](https://db-ip.com)
+  that come with it. They get newer when you update Tako.
+- All of these rules together can hold about 3 MB of addresses. The United
+  States, China, Russia, Brazil, India, Germany, France, the Netherlands and the
+  United Kingdom take 2.3 MB. For more, name the countries that may
+  come in.
+- **When the licence ends, these rules stop** and the list says so. They stay in
+  the list. All your other rules go on.
+
 ## While a change is applied
 
 Between Standard and Strict, another CrowdSec container takes over. The old one

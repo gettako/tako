@@ -21,7 +21,7 @@ type fuguGeo struct {
 }
 
 // fuguMaxLists is how much text the lists of all rules may have. An agent takes up to 4 MB at once.
-const fuguMaxLists = 2_500_000
+const fuguMaxLists = 3_000_000
 
 // SetFuguGeo gives the rules their databases. Either may be nil.
 func (o *Orchestrator) SetFuguGeo(countries, networks *geoip.Reader) {

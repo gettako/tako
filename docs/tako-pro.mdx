@@ -27,6 +27,7 @@ get support, and it helps to pay for the development.
 | A message when attacks peak                                |      | Yes |   Yes    |
 | Statistics for 13 months, without addresses                |      | Yes |   Yes    |
 | Skipping a rule for many services at once                  |      | Yes |   Yes    |
+| Denying countries and networks for a service               |      | Yes |   Yes    |
 | Public status pages, with emails to subscribers            |      | Yes |   Yes    |
 | Support by a person, for Tako and Fugu                     |      |     |   Yes    |
 
@@ -81,7 +82,7 @@ Business also gives you support for Tako itself.
 - Nothing in Tako that is free today moves to Pro.
 - Deploying, domains, HTTPS and basic node management.
 - Fugu in Monitor and Block, all its rules, skipping a rule for one service,
-  and bans.
+  bans, and your own rules by address, path, host, user agent and method.
 - The alert when Fugu stops protecting.
 - Basic backups, restores and security updates.
 - Logs and the current state of your services.
@@ -104,9 +105,11 @@ on using Tako and Fugu for free.
 - **Once a day Tako Pro checks in** with gettako.dev. This is on at first, and an
   admin can turn it off. [What it sends](#the-daily-check-in) is below.
 
-When it ends, your applications and their protection go on as before. Reports,
-the review, messages and status pages stop after a grace period, which a trial does not have. You can still read and
-download old reports.
+When it ends, your applications go on as before, and so does everything that is
+free in Fugu. Reports, the review, messages, status pages and [rules on countries
+and networks](/fugu/protect#countries-and-networks) stop after a grace period,
+which a trial does not have. A rule that stops lets visitors in and never locks
+one out. You can still read and download old reports.
 
 ## Status pages
 
@@ -195,7 +198,8 @@ Each request is answered by hand, and not every one can be granted.
 
 Tako Pro is one container beside the Tako master, and unlike Tako it is not
 open source. Tako downloads it when you activate a licence. It works on the caught requests the master already has, and never
-sees a request to your services. Fugu does not depend on it.
+sees a request to your services. Fugu does not depend on it. While it is down,
+rules on countries and networks go on until the last day it reported.
 
 It stores the number of requests for each day, service, rule and result for 13
 months, and for 14 days who matched what, with a code in place of the address.

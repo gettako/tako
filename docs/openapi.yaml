@@ -9399,14 +9399,15 @@ components:
           enum: [ip, path, host, user_agent, method]
         is:
           type: string
-          enum: [equal, contains, below, in]
-          description: "`ip` takes `equal`, and `in` for networks. `path` takes `equal`, `contains`, and `below` for a path with all below it. `host` and `user_agent` take `equal` and `contains`, and `method` only `equal`."
+          enum: [equal, contains, below, in, country, asn]
+          description: "`ip` takes `equal`, `in` for networks, and `country` and `asn`. These two need Tako Pro, a `deny` rule and a `serviceId`. `path` takes `equal`, `contains`, and `below` for a path with all below it. `host` and `user_agent` take `equal` and `contains`, and `method` only `equal`."
         not:
           type: boolean
           description: The condition holds when the value does not fit.
         value:
           type: string
           maxLength: 500
+          description: For `country` codes such as `ID,SG`, and for `asn` numbers such as `AS64500`, separated by commas. Up to 250.
           example: 203.0.113.0/24
     FuguForgotten:
       type: object
