@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test"
 
-import { dropIndex, moveItem, stepPlace } from "@/components/ui/sortable"
+import {
+  dropIndex,
+  edgePull,
+  moveItem,
+  stepPlace,
+} from "@/components/ui/sortable"
 
 describe("a sortable list", () => {
   it("moves one item and keeps the rest in order", () => {
@@ -28,5 +33,22 @@ describe("a sortable list", () => {
     const ends = (to: number) => (to < 3 ? 0 : 5)
     expect(stepPlace(0, 1, 5, ends)).toBe(5)
     expect(stepPlace(5, -1, 5, ends)).toBe(0)
+  })
+
+  it("scrolls at an edge only toward more of the list", () => {
+    const view = { top: 50, bottom: 750 }
+    const long = { top: -200, bottom: 1200 }
+    const pull = (y: number, startY: number, list = long) =>
+      edgePull(y, startY, view, list)
+    expect(pull(400, 300)).toBe(0)
+    expect(pull(722, 300)).toBe(0.5)
+    expect(pull(900, 300)).toBe(1)
+    expect(pull(78, 300)).toBe(-0.5)
+    // Away from the edge where it began.
+    expect(pull(722, 740)).toBe(0)
+    expect(pull(78, 60)).toBe(0)
+    // The end of the list is in sight.
+    expect(pull(722, 300, { top: -200, bottom: 740 })).toBe(0)
+    expect(pull(78, 300, { top: 60, bottom: 1200 })).toBe(0)
   })
 })

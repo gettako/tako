@@ -13,6 +13,12 @@ const SETTLE_MS = 800
 /** So close to an edge, in pixels, a drag scrolls the page. */
 const EDGE = 56
 
+/** So long a drag rests at an edge before the page scrolls, so that a drop there stays there. */
+const EDGE_REST_MS = 300
+
+/** The fastest scroll at an edge, in pixels a second. */
+const EDGE_SPEED = 480
+
 /** The list with one item in another place. Past an end, it stays at that end. */
 export function moveItem(ids: string[], id: string, to: number): string[] {
   const rest = ids.filter((x) => x !== id)
@@ -41,6 +47,25 @@ export function dropIndex(heights: number[], y: number): number {
     return y < top - height / 2
   })
   return at < 0 ? heights.length : at
+}
+
+/**
+ * How far into an edge a drag is, from -1 at the top to 1 at the bottom. It is 0
+ * when the pointer goes away from that edge or the list ends before it.
+ */
+export function edgePull(
+  y: number,
+  startY: number,
+  view: { top: number; bottom: number },
+  list: { top: number; bottom: number }
+): number {
+  const above = view.top + EDGE - y
+  const below = y - view.bottom + EDGE
+  if (above > 0 && y < startY && list.top < view.top)
+    return -Math.min(above / EDGE, 1)
+  if (below > 0 && y > startY && list.bottom > view.bottom)
+    return Math.min(below / EDGE, 1)
+  return 0
 }
 
 function scrollerOf(element: HTMLElement): Element {
@@ -208,12 +233,25 @@ export function SortableGroup({
       )
       put(snapped(to))
     }
-    const tick = () => {
+    let last = 0
+    let edgeSince = 0
+    const tick = (time: number) => {
       const { top, bottom } = scroller.getBoundingClientRect()
-      const above = Math.max(top, 0) + EDGE - y
-      const below = y - Math.min(bottom, window.innerHeight) + EDGE
-      if (above > 0) scroller.scrollTop -= Math.min(above, EDGE) / 4
-      else if (below > 0) scroller.scrollTop += Math.min(below, EDGE) / 4
+      const pull = edgePull(
+        y,
+        event.clientY,
+        { top: Math.max(top, 0), bottom: Math.min(bottom, window.innerHeight) },
+        group.getBoundingClientRect()
+      )
+      if (!pull) edgeSince = 0
+      else if (!edgeSince) edgeSince = time
+      else if (time - edgeSince > EDGE_REST_MS) {
+        // By time, because a phone can draw 120 frames a second.
+        const step = (pull * EDGE_SPEED * Math.min(time - last, 50)) / 1000
+        // A part of a pixel would be lost.
+        scroller.scrollTop += pull < 0 ? Math.floor(step) : Math.ceil(step)
+      }
+      last = time
       place()
       frame = requestAnimationFrame(tick)
     }
@@ -237,7 +275,7 @@ export function SortableGroup({
         if (hasMoved || Math.abs(y - event.clientY) < 4) return
         hasMoved = true
         setDragged(id)
-        tick()
+        frame = requestAnimationFrame(tick)
       },
       { signal }
     )
