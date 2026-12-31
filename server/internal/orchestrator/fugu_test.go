@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/netip"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -1031,5 +1032,15 @@ func TestTheNodeTellsHowOldItsRulesAre(t *testing.T) {
 	n, err := r.orch.FuguNode(ctx, "a")
 	if err != nil || n.Rules.CheckedAt == nil || n.Rules.CheckedAt.Unix() != 1_800_000_000 || n.Rules.Error != "no network" {
 		t.Errorf("%+v %v", n.Rules, err)
+	}
+}
+
+// What a release installs is exactly what was tested, whatever happens to a tag.
+func TestAReleaseNamesItsImagesByDigest(t *testing.T) {
+	pinned := regexp.MustCompile(`:v?[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]{64}$`)
+	for _, image := range []string{defaultFuguImage, defaultFuguEngineImage, defaultTakoProImage} {
+		if !pinned.MatchString(image) {
+			t.Errorf("%s has no version and digest", image)
+		}
 	}
 }
