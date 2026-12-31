@@ -31,10 +31,11 @@ type proRig struct {
 	seen     []string // the IDs of the events
 	state    string
 	domains  []string
+	until    string // the end of the licence
 }
 
 func newProRig(t *testing.T) *proRig {
-	r := &proRig{fuguRig: newFuguRig(t), wants: true}
+	r := &proRig{fuguRig: newFuguRig(t), wants: true, until: "2099-01-01T00:00:00Z"}
 	ca, err := pki.Load(context.Background(), r.orch.db, []string{"127.0.0.1"})
 	if err != nil {
 		t.Fatal(err)
@@ -84,7 +85,7 @@ func newProRig(t *testing.T) *proRig {
 			t.Error(err)
 		}
 		r.ticks = append(r.ticks, tick)
-		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants}, "state": json.RawMessage(`{"licence":"` + r.state + `"}`), "messages": []any{}, "domains": r.domains}
+		a := map[string]any{"cursor": -1, "status": map[string]any{"pro": r.wants, "until": r.until}, "state": json.RawMessage(`{"licence":"` + r.state + `"}`), "messages": []any{}, "domains": r.domains}
 		if r.wants {
 			r.cursor = min(r.cursor, tick.LastSeq)
 			for i, e := range tick.Events {

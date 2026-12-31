@@ -9,6 +9,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react"
 
+import { CountryPicker } from "@/components/fugu/country-picker"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -20,9 +21,13 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { SearchableSelect } from "@/components/ui/searchable-select"
+import {
+  SearchableSelect,
+  type SelectOption,
+} from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useSaveFuguRule } from "@/hooks/use-fugu"
+import { useTakoPro } from "@/hooks/use-tako-pro"
 import { failureMessage } from "@/lib/failure"
 import { MANUAL_BANS } from "@/lib/fugu"
 import {
@@ -57,6 +62,9 @@ const ACTIONS = [
 
 const KEEP = "keep"
 
+/** Its value is a list, which no other operator understands. */
+const isListed = (is: FuguCondition["is"]) => is === "country" || is === "asn"
+
 /** A condition while someone writes it. */
 type Draft = FuguCondition & { key: number }
 
@@ -85,6 +93,7 @@ export function RuleDialog({
   const { services } = usePlatformData()
   const id = React.useId()
   const save = useSaveFuguRule()
+  const isPro = Boolean(useTakoPro().data?.status?.pro)
   const positions = positionOptions(rules, rule?.id)
   const here = rule
     ? String(rules.findIndex((r) => r.id === rule.id))
@@ -255,6 +264,10 @@ export function RuleDialog({
                         key={condition.key}
                         condition={condition}
                         first={c === 0}
+                        operators={operatorOptions(condition.field, {
+                          isPro,
+                          denies: action === "deny",
+                        })}
                         onChange={(change) =>
                           editGroup(group.key, (all) =>
                             all.map((x) =>
@@ -323,6 +336,12 @@ export function RuleDialog({
               </Button>
             </div>
 
+            {any.some((g) => g.all.some((c) => isListed(c.is))) && (
+              <p className="text-xs text-muted-foreground">
+                A VPN gets around countries and networks.
+              </p>
+            )}
+
             <div className="space-y-1">
               {action !== "deny" && (
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-foreground sm:min-h-7">
@@ -376,11 +395,13 @@ export function RuleDialog({
 function ConditionRow({
   condition,
   first,
+  operators,
   onChange,
   onRemove,
 }: {
   condition: Draft
   first: boolean
+  operators: SelectOption[]
   onChange: (change: Partial<Draft>) => void
   onRemove?: () => void
 }) {
@@ -417,28 +438,46 @@ function ConditionRow({
           id={`${id}-operator`}
           value={operatorOf(condition)}
           onChange={(value) => {
-            onChange({ not: undefined, ...readOperator(value) })
+            const next = readOperator(value)
+            const keeps = !isListed(is) && !isListed(next.is)
+            onChange({
+              not: undefined,
+              ...next,
+              ...(!keeps && next.is !== is && { value: "" }),
+            })
           }}
-          options={operatorOptions(field)}
+          options={operators}
         />
       </Field>
       <Field>
         <FieldLabel htmlFor={`${id}-value`} className={label}>
           Value
         </FieldLabel>
-        <Input
-          id={`${id}-value`}
-          value={text}
-          onChange={(e) => onChange({ value: e.target.value })}
-          autoComplete="off"
-          maxLength={500}
-          spellCheck={false}
-          autoCapitalize="none"
-          placeholder={
-            is === "in" ? "192.0.2.0/24" : RULE_FIELDS[field].example
-          }
-          className="font-mono"
-        />
+        {is === "country" ? (
+          <CountryPicker
+            id={`${id}-value`}
+            value={text}
+            onChange={(value) => onChange({ value })}
+          />
+        ) : (
+          <Input
+            id={`${id}-value`}
+            value={text}
+            onChange={(e) => onChange({ value: e.target.value })}
+            autoComplete="off"
+            maxLength={500}
+            spellCheck={false}
+            autoCapitalize="none"
+            placeholder={
+              is === "in"
+                ? "192.0.2.0/24"
+                : is === "asn"
+                  ? "AS64500, AS64501"
+                  : RULE_FIELDS[field].example
+            }
+            className="font-mono"
+          />
+        )}
       </Field>
       <Button
         type="button"

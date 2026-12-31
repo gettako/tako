@@ -6,6 +6,7 @@ package geoip
 import (
 	"errors"
 	"net/netip"
+	"strconv"
 	"strings"
 
 	"github.com/oschwald/maxminddb-golang/v2"
@@ -16,7 +17,28 @@ const Attribution = "IP geolocation by DB-IP.com (CC BY 4.0)"
 
 // Reader resolves addresses to ISO 3166-1 alpha-2 country codes.
 type Reader struct {
-	db *maxminddb.Reader
+	db     *maxminddb.Reader
+	packed packed
+}
+
+// record is what one of the databases has for an address.
+type record struct {
+	Country struct {
+		ISOCode string `maxminddb:"iso_code"`
+	} `maxminddb:"country"`
+	Number int    `maxminddb:"autonomous_system_number"`
+	Owner  string `maxminddb:"autonomous_system_organization"`
+}
+
+// code is the country, or the number of the network.
+func (r record) code(ip netip.Addr) string {
+	switch {
+	case !isPublic(ip.Unmap()) || strings.EqualFold(r.Country.ISOCode, "ZZ"): // nobody's
+		return Unknown
+	case r.Country.ISOCode == "" && r.Number != 0:
+		return strconv.Itoa(r.Number)
+	}
+	return strings.ToUpper(r.Country.ISOCode)
 }
 
 // Open loads the database at path. A missing file is the normal case when the
@@ -40,10 +62,7 @@ func (r *Reader) Close() error {
 // Network returns the number and the owner of the autonomous system that ip is
 // in, or zero values as Country does. It needs the ASN database.
 func (r *Reader) Network(ip string) (number int, owner string) {
-	var rec struct {
-		Number int    `maxminddb:"autonomous_system_number"`
-		Owner  string `maxminddb:"autonomous_system_organization"`
-	}
+	var rec record
 	if !r.lookup(ip, &rec) {
 		return 0, ""
 	}
@@ -53,18 +72,20 @@ func (r *Reader) Network(ip string) (number int, owner string) {
 // Country returns the upper case country code for ip, or "" when the address
 // is invalid, private, or not in the database. Safe on a nil Reader.
 func (r *Reader) Country(ip string) string {
-	var rec struct {
-		Country struct {
-			ISOCode string `maxminddb:"iso_code"`
-		} `maxminddb:"country"`
-	}
-	if !r.lookup(ip, &rec) {
-		return ""
-	}
-	return strings.ToUpper(rec.Country.ISOCode)
+	return r.Code(ip)
 }
 
-func (r *Reader) lookup(ip string, into any) bool {
+// Code returns the country of ip, or the number of its network as text, whichever the database has.
+func (r *Reader) Code(ip string) string {
+	var rec record
+	if !r.lookup(ip, &rec) {
+		return Unknown
+	}
+	addr, _ := parseClientIP(ip)
+	return rec.code(addr)
+}
+
+func (r *Reader) lookup(ip string, into *record) bool {
 	if r == nil || r.db == nil {
 		return false
 	}

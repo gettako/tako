@@ -235,8 +235,9 @@ export type FuguField = "ip" | "path" | "host" | "user_agent" | "method"
 
 export interface FuguCondition {
   field: FuguField
-  is: "equal" | "contains" | "below" | "in"
+  is: "equal" | "contains" | "below" | "in" | "country" | "asn"
   not?: boolean
+  /** Countries and networks are separated by commas. */
   value: string
 }
 

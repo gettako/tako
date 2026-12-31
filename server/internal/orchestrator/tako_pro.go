@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -36,6 +37,7 @@ const (
 	takoProPublished    = false            // whether that image can be downloaded
 	takoProKey          = "tako_pro"       // that it is installed, and the token
 	takoProStateKey     = "tako_pro_state" // what it asked to keep
+	takoProUntilKey     = "tako_pro_until" // when the licence ends, in Unix seconds
 	takoProBatch        = 2000
 )
 
@@ -68,6 +70,7 @@ type takoPro struct {
 	cursor int64
 	took   map[string][]string // which channels took a message that others refused
 	told   []string
+	ruled  *bool // whether the nodes have the rules that need a licence
 }
 
 type takoProReport struct {
@@ -176,7 +179,7 @@ func (o *Orchestrator) RemoveTakoPro(ctx context.Context, purge bool) error {
 	if err := o.sendTakoPro(ctx, takoProRequest{Remove: true, Purge: purge}); err != nil {
 		return err
 	}
-	keys := []string{takoProKey}
+	keys := []string{takoProKey, takoProUntilKey}
 	if purge {
 		keys = append(keys, takoProStateKey)
 	}
@@ -190,7 +193,8 @@ func (o *Orchestrator) RemoveTakoPro(ctx context.Context, purge bool) error {
 	}
 	p.report.Store(nil)
 	p.sent, p.cursor, p.took, p.told = time.Time{}, 0, nil, nil
-	return nil
+	p.ruled = nil
+	return o.SyncAllFugu(ctx)
 }
 
 // StartTakoPro exchanges news with Tako Pro while it is installed.
@@ -256,6 +260,11 @@ func (o *Orchestrator) tickTakoPro(ctx context.Context) {
 	if err == nil && token == "" {
 		return
 	}
+	defer func() {
+		if err := o.syncTakoProRules(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("[orchestrator] the rules of Tako Pro: %v", err)
+		}
+	}()
 	// The first time also brings a new image after an update of Tako.
 	var startErr error
 	if err == nil && p.sent.IsZero() {
@@ -284,6 +293,52 @@ func (o *Orchestrator) tickTakoPro(ctx context.Context) {
 	}
 	p.report.Store(&next)
 	log.Printf("[orchestrator] Tako Pro: %v", err)
+}
+
+// keepTakoProEnd stores until when there is a licence. Tako Pro may be down, or Tako just started, and
+// the rules that need it have to go on.
+func (o *Orchestrator) keepTakoProEnd(ctx context.Context, status map[string]any) error {
+	end := ""
+	if pro, _ := status["pro"].(bool); pro {
+		text, _ := status["until"].(string)
+		until, err := time.Parse(time.RFC3339, text)
+		if err != nil {
+			return fmt.Errorf("Tako Pro does not say when the licence ends: %w", err)
+		}
+		end = strconv.FormatInt(until.Unix(), 10)
+	}
+	before, err := o.setting(ctx, takoProUntilKey)
+	if err != nil || end == before {
+		return err
+	}
+	if end == "" {
+		return o.Queries().DeleteSetting(ctx, takoProUntilKey)
+	}
+	_, err = o.Queries().SetSetting(ctx, db.SetSettingParams{Key: takoProUntilKey, Value: end})
+	return err
+}
+
+// hasTakoPro says whether there is a licence now.
+func (o *Orchestrator) hasTakoPro(ctx context.Context) (bool, error) {
+	raw, err := o.setting(ctx, takoProUntilKey)
+	end, _ := strconv.ParseInt(raw, 10, 64)
+	return time.Now().Unix() < end, err
+}
+
+// syncTakoProRules sends the policies again once a licence begins or ends.
+func (o *Orchestrator) syncTakoProRules(ctx context.Context) error {
+	has, err := o.hasTakoPro(ctx)
+	if err != nil {
+		return err
+	}
+	// After a start of Tako, each node gets its policy when it connects.
+	if before := o.takoPro.ruled; before != nil && *before != has {
+		if err := o.SyncAllFugu(ctx); err != nil {
+			return err
+		}
+	}
+	o.takoPro.ruled = &has
+	return nil
 }
 
 func (o *Orchestrator) startTakoPro(ctx context.Context, token string) error {
@@ -341,6 +396,9 @@ func (o *Orchestrator) exchangeTakoPro(ctx context.Context, token string) error 
 		more := a.Cursor >= 0 && a.Cursor < t.LastSeq && a.Cursor != p.cursor
 		p.cursor, p.told = a.Cursor, nil
 		p.report.Store(&takoProReport{status: a.Status})
+		if err := o.keepTakoProEnd(ctx, a.Status); err != nil {
+			return err
+		}
 		var alertErr error
 		if err := o.syncStatusPages(ctx, a.Domains); err != nil {
 			alertErr = fmt.Errorf("the status pages have no route: %w", err)

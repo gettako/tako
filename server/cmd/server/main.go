@@ -124,17 +124,20 @@ func main() {
 	cronScheduler := orchestrator.NewCronScheduler(orch)
 	cronScheduler.StartScheduler(ctx, 15*time.Second)
 
-	if countries, err := geoip.Open(cfg.GeoIPDBPath); err == nil {
+	countries, err := geoip.Open(cfg.GeoIPDBPath)
+	if err == nil {
 		defer countries.Close()
 		api.SetCountryDB(countries)
 		orch.SetCountryResolver(countries.Country)
 		log.Printf("visitor country database loaded from %s", cfg.GeoIPDBPath)
 	}
 
-	if networks, err := geoip.Open(cfg.GeoIPASNPath); err == nil {
+	networks, err := geoip.Open(cfg.GeoIPASNPath)
+	if err == nil {
 		defer networks.Close()
 		api.SetNetworkDB(networks)
 	}
+	orch.SetFuguGeo(countries, networks)
 
 	router := api.NewRouter(db, orch)
 

@@ -195,7 +195,7 @@ func TestTheRuleThatDecidesAboutAnAddress(t *testing.T) {
 	rules := []FuguRule{
 		{ID: "off", Any: [][]FuguCondition{group(fuguIP("in", false, "0.0.0.0/0"))}},
 		{ID: "path", Enabled: true, Any: [][]FuguCondition{group(fuguIP("in", false, "0.0.0.0/0"), FuguCondition{Field: "path", Is: "equal", Value: "/"})}},
-		{ID: "home", Enabled: true, Any: [][]FuguCondition{group(fuguIP("in", false, "192.0.2.7/32"))}},
+		{ID: "home", Enabled: true, Any: [][]FuguCondition{group(FuguCondition{Field: "method", Is: "equal", Value: "TRACE"}), group(fuguIP("in", false, "192.0.2.7/32"))}},
 		{ID: "shop", Enabled: true, ServiceID: "s", Any: [][]FuguCondition{group(fuguIP("in", false, "192.0.2.0/24"), fuguIP("in", true, "192.0.2.8/32")), group(fuguIP("in", false, "198.51.100.1/32"))}},
 	}
 	for address, want := range map[string]string{"192.0.2.7": "home", "192.0.2.8": "", "192.0.2.9": "shop", "198.51.100.1": "shop", "203.0.113.1": ""} {

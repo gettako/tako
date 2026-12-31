@@ -416,7 +416,9 @@ type fuguPolicy struct {
 	// Branding is only sent when it is off, so that a Fugu from before it keeps accepting the policy.
 	Branding *bool `json:"branding,omitempty"`
 	// Rules are only sent when there are any, for the same reason.
-	Rules    []fuguPolicyRule       `json:"rules,omitempty"`
+	Rules []fuguPolicyRule `json:"rules,omitempty"`
+	// Lists are the addresses of countries and networks that the rules take, packed.
+	Lists    map[string]string      `json:"lists,omitempty"`
 	Services map[string]fuguService `json:"services"`
 }
 

@@ -11,7 +11,7 @@ const OWN =
   "this includes your own address, 203.0.113.50. Put a rule that allows it first"
 
 /** A small copy of what the server keeps. */
-async function mockRules(page: Page) {
+async function mockRules(page: Page, isPro = false) {
   let rules: Record<string, unknown>[] = [
     {
       id: "R1",
@@ -71,7 +71,11 @@ async function mockRules(page: Page) {
     return route.fulfill({ json: rules })
   })
   await page.route("**/api/v1/fugu/pro", (route) =>
-    route.fulfill({ json: { installed: false } })
+    route.fulfill({
+      json: isPro
+        ? { installed: true, status: { pro: true } }
+        : { installed: false },
+    })
   )
   return sent
 }
@@ -110,7 +114,7 @@ test("a rule is written with AND and OR, and placed in the list", async ({
   await expect(dialog.getByRole("alert")).toContainText("your own address")
 
   await dialog.getByLabel("Name").fill("Only the office")
-  // Tako Pro will add these.
+  // These need Tako Pro.
   await dialog.getByLabel("Operator").click()
   for (const name of ["In IP group", "In country", "In ASN"]) {
     await expect(page.getByRole("option", { name }).first()).toBeDisabled()
@@ -150,6 +154,52 @@ test("a rule is written with AND and OR, and placed in the list", async ({
     position: 0,
   })
   await expect(rows.first()).toContainText("Only the office")
+})
+
+test("with Tako Pro a rule can deny countries and networks", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  const sent = await mockRules(page, true)
+  await page.goto("/fugu?tab=rules")
+  await page.getByRole("button", { name: "Add Rule" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Name").fill("Only at home")
+  await dialog.getByLabel("Value").fill("192.0.2.7")
+  await dialog.getByLabel("Operator").click()
+  await page.getByRole("option", { name: "Not in country" }).click()
+  await expect(page.getByRole("option")).toHaveCount(0)
+  const add = dialog.getByRole("button", { name: "Add Rule" })
+  await expect(add).toBeDisabled()
+  for (const name of ["Singapore", "Indonesia", "Malaysia"]) {
+    await dialog.getByLabel("Value").click()
+    await page.getByPlaceholder("Search...").fill(name)
+    await page.getByRole("option", { name }).click()
+    await expect(page.getByRole("option")).toHaveCount(0)
+  }
+  await dialog.getByRole("button", { name: "Remove Malaysia" }).click()
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    "Indonesia",
+    "Singapore",
+  ])
+  await expect(dialog.getByText("A VPN gets around")).toBeVisible()
+  await dialog.getByRole("button", { name: "Add OR Condition" }).click()
+  await dialog.getByLabel("Operator").nth(1).click()
+  await page.getByRole("option", { name: "In ASN", exact: true }).click()
+  await dialog.getByLabel("Value").nth(1).fill("AS15169")
+  await dialog.getByLabel("Service", { exact: true }).click()
+  await page.getByRole("option", { name: MOCK_SERVICE.name }).click()
+  await add.click()
+  await expect(dialog).toHaveCount(0)
+  expect(sent[0]).toMatchObject({
+    any: [
+      [{ field: "ip", is: "country", not: true, value: "SG,ID" }],
+      [{ field: "ip", is: "asn", value: "AS15169" }],
+    ],
+  })
+  await expect(page.getByRole("region", { name: "Rules" })).toContainText(
+    "Source IP not in country Singapore, Indonesia"
+  )
 })
 
 test("a rule is changed, switched off and deleted", async ({ page }) => {

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"gettako.dev/tako/internal/geoip"
 )
 
 // FuguRule allows or refuses requests before CrowdSec is asked. The first one that matches decides.
@@ -35,12 +37,15 @@ type FuguRule struct {
 	Idle      string     `json:"idle,omitempty"`
 	Matches   int64      `json:"matches"`
 	LastMatch *time.Time `json:"lastMatch,omitempty"`
+	// geo looks up addresses, and is missing while conditions on them count for nothing.
+	geo *fuguGeo
 }
 
 // FuguCondition holds when its value fits, or does not fit with Not.
 type FuguCondition struct {
 	Field string `json:"field"` // ip, path, host, method or user_agent
-	// Is is equal, contains, below for a path, and in for a network.
+	// Is is equal, contains, below for a path, in for a network, and country or asn. These two take
+	// more than one value, separated by commas, and need Tako Pro.
 	Is    string `json:"is"`
 	Not   bool   `json:"not,omitempty"`
 	Value string `json:"value"`
@@ -53,7 +58,7 @@ const (
 )
 
 var fuguFields = map[string][]string{
-	"ip":         {"equal", "in"},
+	"ip":         {"equal", "in", "country", "asn"},
 	"path":       {"equal", "below", "contains"},
 	"host":       {"equal", "contains"},
 	"user_agent": {"equal", "contains"},
@@ -64,6 +69,9 @@ var fuguFields = map[string][]string{
 func (c *FuguCondition) check() error {
 	if !slices.Contains(fuguFields[c.Field], c.Is) {
 		return fmt.Errorf("a condition on %q cannot use %q", c.Field, c.Is)
+	}
+	if c.geo() {
+		return c.checkGeo()
 	}
 	v := strings.TrimSpace(c.Value)
 	if v == "" || utf8.RuneCountInString(v) > 500 {
@@ -124,6 +132,13 @@ func (r *FuguRule) check() error {
 			if err := group[i].check(); err != nil {
 				return err
 			}
+			// Such a rule ends with the licence. One that lets visitors in would shut them out then.
+			if group[i].geo() && r.Action != "deny" {
+				return errors.New("only a deny rule can look at countries and networks")
+			}
+			if group[i].geo() && r.ServiceID == "" {
+				return errors.New("a rule on countries or networks is for one service")
+			}
 		}
 	}
 	if parts == 0 || parts > fuguMaxParts {
@@ -141,14 +156,22 @@ func (r FuguRule) onlyAddresses() bool {
 // fuguDecides returns the rule that decides about every request of an address to a service, if there is
 // one.
 func fuguDecides(rules []FuguRule, serviceID string, ip netip.Addr) *FuguRule {
+	var geo *fuguGeo
 	holds := func(group []FuguCondition) bool {
 		return !slices.ContainsFunc(group, func(c FuguCondition) bool {
+			switch {
+			case c.Field != "ip":
+				return true // it depends on the request
+			case c.geo():
+				return !geo.holds(c, ip)
+			}
 			return fuguCovers(fuguNetworks([]string{c.Value}), ip) == c.Not
 		})
 	}
 	for i, r := range rules {
+		geo = r.geo
 		if r.Enabled && (r.Until == nil || r.Until.After(time.Now())) && (r.ServiceID == "" || r.ServiceID == serviceID) &&
-			r.onlyAddresses() && slices.ContainsFunc(r.Any, holds) {
+			slices.ContainsFunc(r.Any, holds) {
 			return &rules[i]
 		}
 	}
@@ -168,6 +191,10 @@ func (o *Orchestrator) FuguRules(ctx context.Context) ([]FuguRule, error) {
 
 // fuguRulesAt also returns those that ended after a time.
 func (o *Orchestrator) fuguRulesAt(ctx context.Context, at time.Time) ([]FuguRule, error) {
+	geo, err := o.fuguGeo(ctx)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := o.db.QueryContext(ctx, `SELECT id, name, action, enabled, COALESCE(service_id, ''), conditions, since, until
 		FROM fugu_rules WHERE until = 0 OR until > ? ORDER BY position, id`, at.UnixMilli())
 	if err != nil {
@@ -176,7 +203,7 @@ func (o *Orchestrator) fuguRulesAt(ctx context.Context, at time.Time) ([]FuguRul
 	defer rows.Close()
 	out := []FuguRule{}
 	for rows.Next() {
-		var r FuguRule
+		r := FuguRule{geo: geo}
 		var conditions string
 		var since, until int64
 		if err := rows.Scan(&r.ID, &r.Name, &r.Action, &r.Enabled, &r.ServiceID, &conditions, &since, &until); err != nil {
@@ -208,6 +235,13 @@ func (o *Orchestrator) DescribeFuguRules(ctx context.Context, rules []FuguRule) 
 			rules[i].LastMatch = &at
 		}
 		if !r.Enabled || r.Action != "deny" {
+			continue
+		}
+		if !slices.ContainsFunc(r.Any, r.geo.has) {
+			rules[i].Idle = "countries and networks need an active licence of Tako Pro."
+			if r.geo != nil {
+				rules[i].Idle = geoip.ErrNoDatabase.Error() + "."
+			}
 			continue
 		}
 		var err error
@@ -345,6 +379,14 @@ func (o *Orchestrator) SaveFuguRule(ctx context.Context, in FuguRuleChange, own 
 	if in.Position != nil {
 		at = min(max(*in.Position, 0), len(rules))
 	}
+	if rule.Enabled {
+		if rule.geo, err = o.fuguGeo(ctx); err != nil {
+			return "", false, err
+		}
+		if err := rule.mayLookUp(rules); err != nil {
+			return "", true, err
+		}
+	}
 	rules = slices.Insert(rules, at, rule)
 	if err := o.mayRefuse(ctx, rules, rule, own); err != nil {
 		return "", true, err
@@ -464,7 +506,18 @@ func (o *Orchestrator) addFuguRules(ctx context.Context, nodeID string, policy *
 		out := fuguPolicyRule{ID: r.ID, Action: r.Action, Service: slug}
 		for _, group := range r.Any {
 			all := []fuguPolicyCondition{}
+			if !r.geo.has(group) {
+				continue
+			}
 			for _, c := range group {
+				if c.geo() {
+					condition, err := r.geo.lists(c, policy)
+					if err != nil {
+						return err
+					}
+					all = append(all, condition)
+					continue
+				}
 				condition := fuguPolicyCondition{Field: c.Field, Is: c.Is, Not: c.Not, Values: []string{c.Value}}
 				if c.Field == "ip" {
 					condition.Is = "in"
@@ -472,6 +525,9 @@ func (o *Orchestrator) addFuguRules(ctx context.Context, nodeID string, policy *
 				all = append(all, condition)
 			}
 			out.Any = append(out.Any, all)
+		}
+		if len(out.Any) == 0 {
+			continue
 		}
 		if r.Until != nil {
 			out.Until = (r.Until.UnixMilli() + 999) / 1000

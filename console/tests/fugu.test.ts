@@ -5,7 +5,11 @@ import {
   positionOptions,
   readOperator,
 } from "@/lib/fugu-rules"
-import type { FuguCondition, FuguOwnRule } from "@/services/fugu.service"
+import type {
+  FuguCondition,
+  FuguField,
+  FuguOwnRule,
+} from "@/services/fugu.service"
 import { afterEach, describe, expect, it, mock } from "bun:test"
 
 import { actionMessage } from "@/lib/action-messages"
@@ -427,16 +431,29 @@ describe("a rule of the operator", () => {
       "Source IP in CIDR 192.0.2.7",
     ],
     [{ field: "path", is: "contains", value: "/a, b" }, "Path contains /a, b"],
+    [
+      { field: "ip", is: "country", not: true, value: "ID,SG" },
+      "Source IP not in country Indonesia, Singapore",
+    ],
+    [
+      { field: "ip", is: "asn", value: "7713,15169" },
+      "Source IP in ASN 7713, 15169",
+    ],
   ] as [FuguCondition, string][])("%o", (condition, text) =>
     expect(describeCondition(condition)).toBe(text)
   )
 
   it("reads every operator it offers", () => {
-    for (const { value, disabled } of operatorOptions("ip")) {
+    const pro = { isPro: true, denies: true }
+    for (const { value, disabled } of operatorOptions("ip", pro)) {
       if (!disabled) expect(operatorOf(readOperator(value))).toBe(value)
     }
-    expect(operatorOptions("ip").filter((o) => o.disabled)).toHaveLength(6)
-    expect(operatorOptions("path").some((o) => o.disabled)).toBe(false)
+    const disabled = (field: FuguField, given: typeof pro) =>
+      operatorOptions(field, given).filter((o) => o.disabled).length
+    expect(disabled("ip", pro)).toBe(2)
+    expect(disabled("ip", { ...pro, isPro: false })).toBe(6)
+    expect(disabled("ip", { ...pro, denies: false })).toBe(6)
+    expect(disabled("path", { isPro: false, denies: false })).toBe(0)
   })
 
   it("can go before or after each other rule", () => {
