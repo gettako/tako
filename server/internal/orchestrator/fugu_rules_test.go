@@ -319,3 +319,46 @@ func TestTheModesOfAllServices(t *testing.T) {
 	r.settle("a")
 	expect(FuguServiceMode{ServiceID: "s", Mode: "block", Installed: true})
 }
+
+func TestTheAttacksOfAService(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	r.addService("a", "quiet")
+	add := func(seq int, ago time.Duration, action, attack string) {
+		t.Helper()
+		if _, err := r.orch.db.Exec(`INSERT INTO fugu_events (seq, id, service_id, at, action, client_ip, method, host, path, rules, attack)
+			VALUES (?1, ?1, 's', ?2, ?3, '192.0.2.1', 'GET', 'x', '/', '[]', ?4)`, seq, now.Add(-ago).UnixMilli(), action, attack); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expect := func(attacks int, last *time.Time) {
+		t.Helper()
+		list, err := r.orch.FuguServiceModes(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range list {
+			if m.ServiceID == "quiet" && (m.Attacks != 0 || m.LastAttack != nil) {
+				t.Errorf("a service without attacks has %+v", m)
+			}
+			if m.ServiceID != "s" {
+				continue
+			}
+			if m.Attacks != attacks || (m.LastAttack == nil) != (last == nil) || last != nil && !m.LastAttack.Equal(*last) {
+				t.Errorf("%+v, want %d and %v", m, attacks, last)
+			}
+		}
+	}
+	add(1, 3*time.Hour, "blocked", "fugu:01J") // the operator's own rule
+	add(2, 3*time.Hour, "engine_timeout", "")
+	expect(0, nil)
+	old := now.Add(-25 * time.Hour)
+	add(3, 25*time.Hour, "blocked", "native_rule:942")
+	expect(0, &old)
+	recent := now.Add(-2 * time.Hour)
+	add(4, 23*time.Hour, "would_block", "native_rule:942")
+	add(5, 2*time.Hour, "blocked", "crowdsecurity/vpatch-env-access")
+	add(6, time.Hour, "banned", "crowdsecurity/vpatch-env-access") // it follows the attack
+	expect(2, &recent)
+}

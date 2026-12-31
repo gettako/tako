@@ -303,13 +303,23 @@ type FuguServiceMode struct {
 	Mode      string `json:"mode"`
 	// Installed says whether the node of the service has Fugu. Without it, the mode has no effect.
 	Installed bool `json:"installed"`
+	// Attacks are of the last 24 hours.
+	Attacks int `json:"attacks"`
+	// LastAttack is missing when no kept event is one.
+	LastAttack *time.Time `json:"lastAttack,omitempty"`
 }
+
+// fuguIsAttack leaves out the requests that a rule of the operator denied, and the event of a ban,
+// which follows that of an attack.
+const fuguIsAttack = "e.action IN ('blocked', 'would_block') AND e.attack NOT LIKE 'fugu:%'"
 
 // FuguServiceModes returns the services that can have web requests.
 func (o *Orchestrator) FuguServiceModes(ctx context.Context) ([]FuguServiceMode, error) {
-	rows, err := o.db.QueryContext(ctx, `SELECT s.id, COALESCE(f.settings ->> '$.mode', 'off'), n.node_id IS NOT NULL
+	rows, err := o.db.QueryContext(ctx, `SELECT s.id, COALESCE(f.settings ->> '$.mode', 'off'), n.node_id IS NOT NULL,
+		(SELECT COUNT(*) FROM fugu_events e WHERE e.service_id = s.id AND e.at >= ? AND `+fuguIsAttack+`),
+		(SELECT e.at FROM fugu_events e WHERE e.service_id = s.id AND `+fuguIsAttack+` ORDER BY e.seq DESC LIMIT 1)
 		FROM services s LEFT JOIN service_fugu f ON f.service_id = s.id LEFT JOIN node_fugu n ON n.node_id = s.node_id
-		WHERE s.type != 'database' ORDER BY s.name, s.id`)
+		WHERE s.type != 'database' ORDER BY s.name, s.id`, time.Now().Add(-24*time.Hour).UnixMilli())
 	if err != nil {
 		return nil, err
 	}
@@ -317,8 +327,13 @@ func (o *Orchestrator) FuguServiceModes(ctx context.Context) ([]FuguServiceMode,
 	out := []FuguServiceMode{}
 	for rows.Next() {
 		var m FuguServiceMode
-		if err := rows.Scan(&m.ServiceID, &m.Mode, &m.Installed); err != nil {
+		var last sql.NullInt64
+		if err := rows.Scan(&m.ServiceID, &m.Mode, &m.Installed, &m.Attacks, &last); err != nil {
 			return nil, err
+		}
+		if last.Valid {
+			at := time.UnixMilli(last.Int64).UTC()
+			m.LastAttack = &at
 		}
 		out = append(out, m)
 	}

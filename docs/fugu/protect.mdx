@@ -11,8 +11,14 @@ Open the service and choose the **Fugu** tab. Every service has its own
 settings, and only admins can change them. This works for single containers
 and for the web services of a Compose stack.
 
-The **Services** tab of the **Fugu WAF** page lists the mode of every service, so
-you see at once which one is not protected. You can change it there too.
+The **Services** tab of the **Fugu WAF** page lists the mode of every service, its
+attacks in the last 24 hours and the last one. Click a figure above the list to
+see only the services that block, those that do not, or those on a node without
+Fugu. Choose several to change their mode at once.
+
+An attack is a request that matched a detection rule, blocked or not. Requests
+that [your own rules](#your-own-rules) denied do not count, and neither do those
+of a banned address. A dash means that Fugu does not check the service.
 
 ## Start with Monitor
 
