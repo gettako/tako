@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -100,4 +102,63 @@ func TestTraefikWaitsForFuguAfterAStart(t *testing.T) {
 			}
 		}
 	})
+}
+
+// Without connections to reuse, a busy Traefik runs out of ports to Fugu and answers 502. (#635)
+func TestTraefikKeepsItsConnectionsToFugu(t *testing.T) {
+	const atOnce, rounds = 10, 20
+	var opened atomic.Int64
+	fugu := httptest.NewUnstartedServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/healthz" {
+			time.Sleep(20 * time.Millisecond) // so that the requests of a round overlap
+		}
+	}))
+	fugu.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			opened.Add(1)
+		}
+	}
+	fugu.Start()
+	t.Cleanup(fugu.Close)
+	dir := t.TempDir()
+	protect(t, dir, Protection{"shop": true})
+	if err := WriteFuguConfig(dir, fugu.URL); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteDynamicConfig(dir, RouteConfig{
+		ServiceName: "shop", ContainerName: "shop", TargetPort: 8080,
+		Domains: []string{"shop.example.com"}, EnableTLS: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	request := startTraefik(t, dir, "shop")
+	status := func() int {
+		resp, err := request(http.MethodGet, "", nil, "", false)
+		if err != nil {
+			return 0
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+	for end := time.Now().Add(10 * time.Second); status() != http.StatusOK; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("Traefik did not reach Fugu")
+		}
+	}
+	before := opened.Load()
+	for range rounds {
+		var wg sync.WaitGroup
+		for range atOnce {
+			wg.Go(func() {
+				if got := status(); got != http.StatusOK {
+					t.Errorf("status %d", got)
+				}
+			})
+		}
+		wg.Wait()
+	}
+	// One for each request at the same time, and some room for the health check.
+	if got := opened.Load() - before; got > 2*atOnce {
+		t.Errorf("%d connections for %d requests, %d at a time", got, atOnce*rounds, atOnce)
+	}
 }

@@ -137,6 +137,7 @@ http:
         serversTransport: tako_fugu
   serversTransports:
     tako_fugu:
+      maxIdleConnsPerHost: 200
       forwardingTimeouts:
         dialTimeout: 1s
         responseHeaderTimeout: 60s
