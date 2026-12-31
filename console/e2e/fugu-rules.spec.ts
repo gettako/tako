@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Browser, type Page } from "@playwright/test"
 
 import {
   MOCK_PROJECT,
@@ -417,40 +417,71 @@ test("a rule is dragged, and the whole order is saved once", async ({
   await expect(names(page).first()).toContainText("1Another service")
 })
 
-test("a finger drags a rule on a phone", async ({ browser }) => {
+/** The rules on a phone, with one finger. */
+async function phone(browser: Browser, height = 812) {
   const context = await browser.newContext({
-    viewport: { width: 375, height: 812 },
+    viewport: { width: 375, height },
     hasTouch: true,
     isMobile: true,
   })
   const page = await context.newPage()
+  await page.emulateMedia({ reducedMotion: "reduce" })
   await mockApi(page, { authenticated: true })
   const sent = await mockRules(page)
   await page.goto("/fugu?tab=rules")
-  const box = async (name: string) =>
-    (await page.getByRole("button", { name: `Move ${name}` }).boundingBox())!
-  await page.getByRole("button", { name: "Move Office" }).hover()
-  const from = await box("Office")
-  const to = await box("Admin pages")
+  await expect(names(page)).toContainText(START)
+  const touch = await context.newCDPSession(page)
+  const finger = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+    touch.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: y === undefined ? [] : [{ x, y }],
+    })
+  let x = 0
+  /** Scrolls until the handle is at `y`, and gives its middle. */
+  const handleAt = async (name: string, y: number) => {
+    const handle = page.getByRole("button", { name: `Move ${name}` })
+    // Not hover(), which scrolls as well.
+    await expect(async () => {
+      await handle.evaluate((element, y) => {
+        element.closest("main")!.scrollTop +=
+          element.getBoundingClientRect().top - y
+      }, y)
+      await page.waitForTimeout(200)
+      const { y: now } = (await handle.boundingBox())!
+      expect(Math.abs(now - y)).toBeLessThan(2)
+    }).toPass()
+    const box = (await handle.boundingBox())!
+    x = box.x + box.width / 2
+    return box.y + box.height / 2
+  }
+  const scrolled = () =>
+    page.locator("main").evaluate((element) => element.scrollTop)
+  return { context, page, sent, finger, handleAt, scrolled }
+}
+
+test("a finger drags a rule on a phone", async ({ browser }) => {
+  const { context, page, sent, finger, handleAt, scrolled } =
+    await phone(browser)
+  // The rows end far above the edge that scrolls.
+  const from = await handleAt("Office", 120)
   // The actions stay in sight.
   for (const action of ["Edit", "Switch Off", "Delete"]) {
     await expect(
       page.getByRole("button", { name: `${action} Office` })
     ).toBeInViewport({ ratio: 1 })
   }
-  const touch = await context.newCDPSession(page)
-  const send = (type: string, y?: number) =>
-    touch.send("Input.dispatchTouchEvent", {
-      type: type as "touchStart",
-      touchPoints: y === undefined ? [] : [{ x: from.x + 15, y }],
-    })
-  await send("touchStart", from.y + 15)
-  await send("touchMove", from.y + 40)
-  // Past the middle of the tall row.
+  const before = await scrolled()
   const row = (await names(page).nth(1).boundingBox())!
-  await send("touchMove", to.y + row.height * 0.6)
+  await finger("touchStart", from)
+  await finger("touchMove", from + 25)
+  // Past the middle of the tall row, which moves up, and before that of the last one.
+  await finger("touchMove", row.y + row.height * 0.5)
   await expect(names(page).nth(1)).toContainText("Office")
-  await send("touchEnd")
+  // It stays there, however long the finger rests.
+  await page.waitForTimeout(600)
+  await expect(names(page).nth(1)).toContainText("Office")
+  expect(await scrolled()).toBe(before)
+  await finger("touchEnd")
   await expect
     .poll(() => sent)
     .toEqual([{ from: ["R1", "R2", "R3"], to: ["R2", "R1", "R3"] }])
@@ -459,6 +490,30 @@ test("a finger drags a rule on a phone", async ({ browser }) => {
       () => document.documentElement.scrollWidth - window.innerWidth
     )
   ).toBeLessThanOrEqual(0)
+  await context.close()
+})
+
+test("a finger at the edge scrolls only the way it goes", async ({
+  browser,
+}) => {
+  const { context, page, sent, finger, handleAt, scrolled } = await phone(
+    browser,
+    500
+  )
+  // The handle is so close to the bottom that a drag there scrolls.
+  const from = await handleAt("Office", 400)
+  const before = await scrolled()
+  await finger("touchStart", from)
+  await finger("touchMove", from - 8)
+  await page.waitForTimeout(600)
+  expect(await scrolled()).toBe(before)
+  await finger("touchMove", from + 16)
+  await expect.poll(scrolled).toBeGreaterThan(before + 100)
+  await expect(names(page).nth(2)).toContainText("Office")
+  await finger("touchEnd")
+  await expect
+    .poll(() => sent)
+    .toEqual([{ from: ["R1", "R2", "R3"], to: ["R2", "R3", "R1"] }])
   await context.close()
 })
 
