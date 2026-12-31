@@ -2,61 +2,41 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   BrowserIcon,
   EnvelopeSimpleIcon,
+  PencilSimpleIcon,
   PlusIcon,
-  UploadSimpleIcon,
-  XIcon,
+  TrashIcon,
 } from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/layout/page-header"
 import { MailServerDialog } from "@/components/settings/mail-server-dialog"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { RowActions } from "@/components/ui/actions-menu"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
-import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useDeleteStatusPage,
-  useSaveStatusPage,
   useStatusPages,
   useTakoPro,
 } from "@/hooks/use-tako-pro"
 import { useMailServer } from "@/hooks/use-mail-server"
 import { confirmAction } from "@/lib/confirm"
 import { isAdminRole } from "@/lib/roles"
-import {
-  statusPageLogoUrl,
-  type StatusPage,
-  type StatusPageGroup,
-} from "@/services/tako-pro.service"
-import { NODE_ROLE } from "@/types/platform"
-
-const BUTTON = "max-sm:min-h-11"
-const MAX_LOGO_BYTES = 256 * 1024
+import type { StatusPage } from "@/services/tako-pro.service"
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`
 
 /** The public pages of Tako Pro. The menu leads here only for an admin with a license. */
 export function StatusPagesView() {
+  const router = useRouter()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const pro = useTakoPro()
   const status = pro.data?.installed ? pro.data.status : undefined
   const query = useStatusPages(isAdmin && Boolean(status?.licenseId))
   const remove = useDeleteStatusPage()
-  const [editing, setEditing] = React.useState<StatusPage | "new" | null>(null)
   const [isMailOpen, setMailOpen] = React.useState(false)
   const mail = useMailServer(isAdmin).data
   const { data } = query
@@ -96,7 +76,7 @@ export function StatusPagesView() {
           label: "Add Page",
           icon: PlusIcon,
           disabled: !canEdit,
-          onClick: () => setEditing("new"),
+          onClick: () => router.push("/status-pages/new"),
         }}
         secondary={[
           {
@@ -173,29 +153,25 @@ export function StatusPagesView() {
                   {count(page.subscribers, "subscriber")}
                 </p>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className={BUTTON}
-                  disabled={!canEdit}
-                  aria-label={`Edit ${page.name}`}
-                  onClick={() => setEditing(page)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className={`${BUTTON} text-destructive hover:text-destructive`}
-                  disabled={remove.isPending}
-                  aria-label={`Delete ${page.name}`}
-                  onClick={() => void handleDelete(page)}
-                >
-                  Delete
-                </Button>
+              <div className="flex items-center sm:gap-1.5">
+                <RowActions
+                  name={page.name}
+                  actions={[
+                    {
+                      label: "Edit",
+                      icon: PencilSimpleIcon,
+                      disabled: !canEdit,
+                      onClick: () => router.push(`/status-pages/${page.id}`),
+                    },
+                    {
+                      label: "Delete",
+                      icon: TrashIcon,
+                      destructive: true,
+                      disabled: remove.isPending,
+                      onClick: () => void handleDelete(page),
+                    },
+                  ]}
+                />
               </div>
             </div>
           ))}
@@ -207,365 +183,9 @@ export function StatusPagesView() {
         </p>
       )}
 
-      {editing && (
-        <PageDialog
-          page={editing === "new" ? undefined : editing}
-          onClose={() => setEditing(null)}
-        />
-      )}
       {isMailOpen && mail && (
         <MailServerDialog mail={mail} onClose={() => setMailOpen(false)} />
       )}
     </div>
-  )
-}
-
-const readBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "")
-    reader.onerror = () => reject(new Error("The logo could not be read"))
-    reader.readAsDataURL(file)
-  })
-
-function PageDialog({
-  page,
-  onClose,
-}: {
-  page?: StatusPage
-  onClose: () => void
-}) {
-  const { services, projects, nodes } = usePlatformData()
-  const save = useSaveStatusPage()
-  const [name, setName] = React.useState(page?.name ?? "")
-  const [domain, setDomain] = React.useState(page?.domain ?? "")
-  const [chosen, setChosen] = React.useState(page?.services ?? [])
-  const [groups, setGroups] = React.useState(page?.groups ?? [])
-  // Undefined keeps the stored logo, and empty removes it.
-  const [logo, setLogo] = React.useState<string>()
-  const [logoError, setLogoError] = React.useState("")
-  const fileRef = React.useRef<HTMLInputElement>(null)
-  const id = React.useId()
-  const master = nodes.find((node) => node.role === NODE_ROLE.MASTER)
-  const ip = master?.publicIp || master?.ipAddress
-  const choices = services
-    .filter((service) => !service.databaseType)
-    .sort((a, b) => a.name.localeCompare(b.name))
-  const known = chosen.filter((it) => choices.some(({ id }) => id === it))
-  /** A service is in one group at most, and -1 takes it out of all. */
-  const moveTo = (index: number, service: string) =>
-    setGroups((now) =>
-      now.map((group, i) => {
-        const others = group.services.filter((it) => it !== service)
-        return {
-          ...group,
-          services: i === index ? [...others, service] : others,
-        }
-      })
-    )
-  const logoSrc = logo
-    ? `data:;base64,${logo}`
-    : logo === undefined && page?.hasLogo
-      ? statusPageLogoUrl(page.id)
-      : ""
-
-  const upload = async (file?: File) => {
-    if (fileRef.current) fileRef.current.value = ""
-    if (!file) return
-    if (file.size > MAX_LOGO_BYTES) {
-      setLogoError("The logo must be at most 256 KB")
-      return
-    }
-    try {
-      setLogo(await readBase64(file))
-      setLogoError("")
-    } catch (error) {
-      setLogoError((error as Error).message)
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <form
-          className="contents"
-          onSubmit={(e) => {
-            e.preventDefault()
-            save.mutate(
-              {
-                id: page?.id ?? "",
-                name: name.trim(),
-                domain: domain.trim().toLowerCase(),
-                services: known,
-                groups: groups.map((group) => ({
-                  name: group.name.trim(),
-                  services: known.filter((it) => group.services.includes(it)),
-                })),
-                ...(logo !== undefined && { logo }),
-              },
-              { onSuccess: onClose }
-            )
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <BrowserIcon className="size-4 shrink-0" />
-              {page ? "Edit the status page" : "Add a status page"}
-            </DialogTitle>
-            <DialogDescription>
-              Everybody can open it. It shows the names of the services you
-              choose, whether they are up, and their last 90 days.
-            </DialogDescription>
-          </DialogHeader>
-
-          <Field>
-            <FieldLabel htmlFor={`${id}-name`} className="text-xs">
-              Your name
-            </FieldLabel>
-            <Input
-              id={`${id}-name`}
-              value={name}
-              maxLength={80}
-              required
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor={`${id}-domain`} className="text-xs">
-              Domain
-            </FieldLabel>
-            <Input
-              id={`${id}-domain`}
-              value={domain}
-              placeholder="status.example.com"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              aria-describedby={ip ? `${id}-dns` : undefined}
-              onChange={(e) => setDomain(e.target.value)}
-            />
-            {ip && (
-              <p id={`${id}-dns`} className="text-xs text-muted-foreground">
-                Point an A record for it to {ip}
-              </p>
-            )}
-          </Field>
-
-          <div className="space-y-2">
-            <h3 className="text-xs font-medium text-foreground">Logo</h3>
-            <div className="flex flex-wrap items-center gap-2">
-              {logoSrc && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoSrc}
-                  alt="The chosen logo"
-                  className="mr-2 h-8 max-w-32 object-contain"
-                />
-              )}
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                aria-label="Choose a logo"
-                onChange={(e) => void upload(e.target.files?.[0])}
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className={BUTTON}
-                onClick={() => fileRef.current?.click()}
-              >
-                <UploadSimpleIcon />
-                Upload Logo
-              </Button>
-              {logoSrc && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className={BUTTON}
-                  onClick={() => setLogo("")}
-                >
-                  Remove Logo
-                </Button>
-              )}
-            </div>
-            {logoError && (
-              <p role="alert" className="text-xs text-destructive">
-                {logoError}
-              </p>
-            )}
-          </div>
-
-          <fieldset>
-            <legend className="mb-2 text-xs font-medium text-foreground">
-              Services
-            </legend>
-            {choices.length === 0 ? (
-              <p className="text-sm text-foreground">
-                There is no service to show yet.
-              </p>
-            ) : (
-              <div className="max-h-48 divide-y divide-border overflow-y-auto border border-border">
-                {choices.map((service) => (
-                  <label
-                    key={service.id}
-                    className="flex min-h-10 cursor-pointer items-center gap-3 px-3 py-2 text-sm text-foreground max-sm:min-h-11"
-                  >
-                    <Checkbox
-                      checked={chosen.includes(service.id)}
-                      onChange={(e) => {
-                        setChosen((now) =>
-                          e.target.checked
-                            ? [...now, service.id]
-                            : now.filter((it) => it !== service.id)
-                        )
-                        if (!e.target.checked) moveTo(-1, service.id)
-                      }}
-                    />
-                    <span className="min-w-0 flex-1 wrap-anywhere">
-                      {service.name}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {
-                        projects.find(({ id }) => id === service.projectId)
-                          ?.name
-                      }
-                    </span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </fieldset>
-
-          <GroupFields
-            groups={groups}
-            services={choices.filter(({ id }) => known.includes(id))}
-            onChange={setGroups}
-            onMove={moveTo}
-          />
-
-          {save.error && (
-            <p role="alert" className="text-xs wrap-anywhere text-destructive">
-              {save.error.message}
-            </p>
-          )}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className={BUTTON}
-              onClick={onClose}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              className={BUTTON}
-              disabled={
-                !name.trim() ||
-                !domain.trim() ||
-                known.length === 0 ||
-                save.isPending
-              }
-            >
-              {save.isPending ? "Saving..." : page ? "Save Page" : "Add Page"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** The groups of a page, and which of its services stands in which. */
-function GroupFields({
-  groups,
-  services,
-  onChange,
-  onMove,
-}: {
-  groups: StatusPageGroup[]
-  services: { id: string; name: string }[]
-  onChange: (groups: StatusPageGroup[]) => void
-  onMove: (index: number, service: string) => void
-}) {
-  const options = [
-    { value: "-1", label: "No group" },
-    ...groups.map(({ name }, i) => ({
-      value: String(i),
-      label: name.trim() || `Group ${i + 1}`,
-    })),
-  ]
-  return (
-    <fieldset className="min-w-0 space-y-2">
-      <legend className="mb-2 text-xs font-medium text-foreground">
-        Groups
-      </legend>
-      {groups.map((group, i) => (
-        <div key={i} className="flex gap-2">
-          <Input
-            value={group.name}
-            maxLength={80}
-            required
-            aria-label={`Name of group ${i + 1}`}
-            placeholder="Websites"
-            onChange={(e) =>
-              onChange(
-                groups.map((it, at) =>
-                  at === i ? { ...it, name: e.target.value } : it
-                )
-              )
-            }
-          />
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            title="Remove"
-            aria-label={`Remove group ${i + 1}`}
-            onClick={() => onChange(groups.filter((_, at) => at !== i))}
-          >
-            <XIcon />
-          </Button>
-        </div>
-      ))}
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className={BUTTON}
-        disabled={services.length === 0}
-        onClick={() => onChange([...groups, { name: "", services: [] }])}
-      >
-        <PlusIcon />
-        Add Group
-      </Button>
-      {groups.length > 0 && (
-        <ul className="space-y-2 pt-2">
-          {services.map((service) => (
-            <li
-              key={service.id}
-              className="grid grid-cols-2 items-center gap-3 text-sm text-foreground"
-            >
-              <span className="min-w-0 wrap-anywhere">{service.name}</span>
-              <SearchableSelect
-                size="sm"
-                quiet={false}
-                aria-label={`Group of ${service.name}`}
-                options={options}
-                value={String(
-                  groups.findIndex((it) => it.services.includes(service.id))
-                )}
-                onChange={(value) => onMove(Number(value), service.id)}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </fieldset>
   )
 }

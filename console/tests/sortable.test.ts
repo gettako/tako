@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { dropIndex, moveItem } from "@/components/ui/sortable"
+import { dropIndex, moveItem, stepPlace } from "@/components/ui/sortable"
 
 describe("a sortable list", () => {
   it("moves one item and keeps the rest in order", () => {
@@ -18,5 +18,15 @@ describe("a sortable list", () => {
       0, 0, 1, 1, 2, 2, 3, 3,
     ])
     expect(dropIndex([], 10)).toBe(0)
+  })
+
+  it("steps over the places where an item cannot stay", () => {
+    const any = (to: number) => to
+    expect(stepPlace(1, 1, 3, any)).toBe(2)
+    expect(stepPlace(3, 1, 3, any)).toBe(3)
+    expect(stepPlace(0, -1, 3, any)).toBe(0)
+    const ends = (to: number) => (to < 3 ? 0 : 5)
+    expect(stepPlace(0, 1, 5, ends)).toBe(5)
+    expect(stepPlace(5, -1, 5, ends)).toBe(0)
   })
 })

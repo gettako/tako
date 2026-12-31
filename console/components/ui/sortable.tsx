@@ -20,6 +20,19 @@ export function moveItem(ids: string[], id: string, to: number): string[] {
   return rest
 }
 
+/** The place one step on. Steps over the places where the item cannot stay. */
+export function stepPlace(
+  at: number,
+  step: -1 | 1,
+  last: number,
+  snap: (to: number) => number
+): number {
+  for (let to = at + step; to >= 0 && to <= last; to += step) {
+    if (snap(to) !== at) return snap(to)
+  }
+  return at
+}
+
 /** Where a pointer at `y` drops an item, among the heights of the others from the top. */
 export function dropIndex(heights: number[], y: number): number {
   let top = 0
@@ -50,7 +63,7 @@ interface Move {
 const GroupContext = React.createContext<{
   ids: string[]
   disabled: boolean
-  dragged?: string
+  dragged: string[]
   /** The item that the keyboard moved last. */
   moved?: string
   onKeyDown: (event: React.KeyboardEvent, id: string) => void
@@ -75,6 +88,8 @@ export function SortableGroup({
   as = "ul",
   ids,
   disabled = false,
+  carry,
+  snap,
   onChange,
   className,
   children,
@@ -82,10 +97,15 @@ export function SortableGroup({
   as?: "ul" | "tbody"
   ids: string[]
   disabled?: boolean
+  /** What moves along right below an item, such as the members of a heading. */
+  carry?: (ids: string[], id: string) => string[]
+  /** The nearest place where an item can stay, among those that do not move. */
+  snap?: (others: string[], id: string, to: number) => number
   /** The new order stays in sight until this is done. `from` is the order at the start. */
   onChange: (to: string[], from: string[]) => Promise<unknown> | void
   className?: string
-  children: (id: string, index: number) => React.ReactNode
+  /** Gets the order in sight, also during a move. */
+  children: (id: string, index: number, ids: string[]) => React.ReactNode
 }) {
   const [move, setMove] = React.useState<Move | null>(null)
   const [isSaving, setIsSaving] = React.useState(false)
@@ -101,6 +121,19 @@ export function SortableGroup({
   const show = (to: string[] | null) => {
     latest.current = to && { from: latest.current?.from ?? ids, to }
     setMove(latest.current)
+  }
+  /** Splits the order in sight into what moves with an item and the rest. */
+  const lift = (id: string) => {
+    const now = latest.current?.to ?? ids
+    const block = [id, ...(carry?.(now, id) ?? [])]
+    const others = now.filter((x) => !block.includes(x))
+    const at = now.indexOf(id)
+    const snapped = (to: number) => snap?.(others, id, to) ?? to
+    const put = (to: number) => {
+      if (to !== at)
+        show([...others.slice(0, to), ...block, ...others.slice(to)])
+    }
+    return { block, others, at, snapped, put }
   }
   const stopTimer = () => {
     window.clearTimeout(timer.current)
@@ -134,19 +167,19 @@ export function SortableGroup({
       void finish()
       return
     }
-    const now = latest.current?.to ?? ids
-    const at = now.indexOf(id)
+    const { others, at, snapped, put } = lift(id)
+    const last = others.length
     const to = {
-      ArrowUp: at - 1,
-      ArrowDown: at + 1,
-      Home: 0,
-      End: now.length,
+      ArrowUp: () => stepPlace(at, -1, last, snapped),
+      ArrowDown: () => stepPlace(at, 1, last, snapped),
+      Home: () => snapped(0),
+      End: () => snapped(last),
     }[event.key]
     if (to === undefined) return
     event.preventDefault()
     if (isLocked) return
     setMoved(id)
-    show(moveItem(now, id, to))
+    put(to())
     stopTimer()
     timer.current = window.setTimeout(() => void finish(), SETTLE_MS)
   }
@@ -162,19 +195,18 @@ export function SortableGroup({
     let hasMoved = false
 
     const place = () => {
-      const now = latest.current?.to ?? ids
+      const { others, snapped, put } = lift(id)
       const heights = new Map(
         [...group.children].map((row) => [
           (row as HTMLElement).dataset.id,
           (row as HTMLElement).offsetHeight,
         ])
       )
-      const others = now.filter((x) => x !== id)
       const to = dropIndex(
         others.map((x) => heights.get(x) ?? 0),
         y - group.getBoundingClientRect().top
       )
-      if (to !== now.indexOf(id)) show(moveItem(now, id, to))
+      put(snapped(to))
     }
     const tick = () => {
       const { top, bottom } = scroller.getBoundingClientRect()
@@ -238,7 +270,7 @@ export function SortableGroup({
       value={{
         ids: shown,
         disabled: isLocked,
-        dragged,
+        dragged: dragged ? [dragged, ...(carry?.(shown, dragged) ?? [])] : [],
         moved,
         onKeyDown,
         onPointerDown,
@@ -278,7 +310,10 @@ export function SortableItem({
         layout={reducesMotion ? false : "position"}
         layoutDependency={ids.join()}
         transition={{ duration: 0.15 }}
-        className={cn(className, dragged === id && "bg-muted hover:bg-muted")}
+        className={cn(
+          className,
+          dragged.includes(id) && "bg-muted hover:bg-muted"
+        )}
       >
         {children}
       </Item>
@@ -289,9 +324,12 @@ export function SortableItem({
 export function SortableHandle({
   name,
   hint = "Drag, or use the arrow keys",
+  position,
 }: {
   name: string
   hint?: string
+  /** What a screen reader says after a move, in place of the position in the whole list. */
+  position?: string
 }) {
   const { ids, disabled, moved, onKeyDown, onPointerDown, onBlur } =
     useInside(GroupContext)
@@ -319,7 +357,8 @@ export function SortableHandle({
         <DotsSixVerticalIcon weight="bold" />
       </Button>
       <span role="status" className="sr-only">
-        {moved === id && `Position ${ids.indexOf(id) + 1} of ${ids.length}`}
+        {moved === id &&
+          (position ?? `Position ${ids.indexOf(id) + 1} of ${ids.length}`)}
       </span>
     </>
   )

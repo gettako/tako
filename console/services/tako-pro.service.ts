@@ -154,6 +154,14 @@ export const pasteLicenseList = (file: string) =>
 export interface StatusPageGroup {
   name: string
   services: string[]
+  /** Closed at first, unless one of its services is down. */
+  folded?: boolean
+}
+
+/** How a status page shows a service. Both can be empty. */
+export interface StatusPageLabel {
+  name: string
+  about: string
 }
 
 export interface StatusPage {
@@ -164,6 +172,8 @@ export interface StatusPage {
   services: string[]
   /** Missing from a Tako Pro older than this console. */
   groups?: StatusPageGroup[]
+  /** By the ID of the service. */
+  labels?: Record<string, StatusPageLabel>
   hasLogo: boolean
   /** Those who confirmed their address. */
   subscribers: number
@@ -176,12 +186,16 @@ export interface StatusPageDraft {
   name: string
   services: string[]
   groups: StatusPageGroup[]
+  /** Absent, the labels stay. */
+  labels?: Record<string, StatusPageLabel>
   /** In base64. Absent, the logo stays, and empty removes it. */
   logo?: string
 }
 
 export interface StatusPages {
   pages: StatusPage[]
+  /** Missing from a Tako Pro that would drop labels and folded groups. */
+  hasLabels?: boolean
   /** Why the last email did not go. */
   mailError: string
 }
