@@ -3,8 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
   PauseIcon,
   PencilSimpleIcon,
   PlayIcon,
@@ -24,7 +22,6 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { Segmented } from "@/components/ui/segmented"
 import {
-  moveItem,
   SortableGroup,
   SortableHandle,
   SortableItem,
@@ -119,55 +116,41 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
     start()
   }
 
-  const actionsOf = (rule: FuguOwnRule): RowAction[] => {
-    const at = ids.indexOf(rule.id)
-    const move = (label: string, icon: RowAction["icon"], to: number) => ({
-      label,
-      icon,
-      disabled: busy || isPartial || to < 0 || to >= ids.length,
-      onClick: () =>
-        change(() =>
-          order.mutate({ from: ids, to: moveItem(ids, rule.id, to) })
-        ),
-    })
-    return [
-      {
-        label: "Edit",
-        icon: PencilSimpleIcon,
-        disabled: busy,
-        onClick: () => setEditing(rule),
+  const timeLeft = (rule: FuguOwnRule) =>
+    rule.until &&
+    formatSpan(Math.max(Date.parse(rule.until) - query.dataUpdatedAt, 0))
+
+  const actionsOf = (rule: FuguOwnRule): RowAction[] => [
+    {
+      label: "Edit",
+      icon: PencilSimpleIcon,
+      disabled: busy,
+      onClick: () => setEditing(rule),
+    },
+    {
+      label: rule.enabled ? "Switch Off" : "Switch On",
+      icon: rule.enabled ? PauseIcon : PlayIcon,
+      disabled: busy,
+      onClick: () => {
+        const {
+          since: _since,
+          until: _until,
+          idle: _idle,
+          matches: _matches,
+          lastMatch: _lastMatch,
+          ...kept
+        } = rule
+        change(() => save.mutate({ ...kept, enabled: !rule.enabled }))
       },
-      {
-        label: rule.enabled ? "Switch Off" : "Switch On",
-        icon: rule.enabled ? PauseIcon : PlayIcon,
-        disabled: busy,
-        onClick: () => {
-          const {
-            since: _since,
-            until: _until,
-            idle: _idle,
-            matches: _matches,
-            lastMatch: _lastMatch,
-            ...kept
-          } = rule
-          change(() => save.mutate({ ...kept, enabled: !rule.enabled }))
-        },
-      },
-      ...(canMove
-        ? [
-            move("Move Up", ArrowUpIcon, at - 1),
-            move("Move Down", ArrowDownIcon, at + 1),
-          ]
-        : []),
-      {
-        label: "Delete",
-        icon: TrashIcon,
-        destructive: true,
-        disabled: busy,
-        onClick: () => void handleDelete(rule),
-      },
-    ]
-  }
+    },
+    {
+      label: "Delete",
+      icon: TrashIcon,
+      destructive: true,
+      disabled: busy,
+      onClick: () => void handleDelete(rule),
+    },
+  ]
 
   return (
     <section
@@ -248,11 +231,11 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                 <th className="hidden px-4 py-3 sm:table-cell">Conditions</th>
                 <th className="hidden px-4 py-3 md:table-cell">Action</th>
                 {!serviceId && (
-                  <th className="hidden px-4 py-3 lg:table-cell">Service</th>
+                  <th className="hidden px-4 py-3 xl:table-cell">Service</th>
                 )}
-                <th className="hidden px-4 py-3 lg:table-cell">Ends</th>
+                <th className="hidden px-4 py-3 xl:table-cell">Ends</th>
                 {canEdit && (
-                  <th className="px-4 py-3">
+                  <th className="hidden px-4 py-3 sm:table-cell">
                     <span className="sr-only">Actions</span>
                   </th>
                 )}
@@ -297,7 +280,7 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                         {isPartial ? ids.indexOf(id) + 1 : index + 1}
                       </div>
                     </td>
-                    <td className="px-4 py-3 max-sm:w-full max-sm:pl-0">
+                    <td className="px-4 py-3 max-sm:w-full max-sm:pl-0 xl:min-w-52">
                       <span
                         className={cn(
                           "font-medium wrap-anywhere",
@@ -316,6 +299,16 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                       <div className="mt-1 sm:hidden">
                         <Conditions rule={rule} />
                       </div>
+                      {(!serviceId || rule.until) && (
+                        <p className="mt-1 text-muted-foreground xl:hidden">
+                          {[
+                            !serviceId && serviceName(rule),
+                            rule.until && `ends in ${timeLeft(rule)}`,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </p>
+                      )}
                       {rule.lastMatch && (
                         <p className="mt-1 text-muted-foreground tabular-nums">
                           Matched {rule.matches.toLocaleString("en-US")}{" "}
@@ -328,6 +321,14 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                           Denies nothing: {rule.idle}
                         </p>
                       )}
+                      {canEdit && (
+                        <div className="mt-1 -ml-2.5 flex items-center gap-1 sm:hidden">
+                          <RowActions
+                            name={rule.name}
+                            actions={actionsOf(rule)}
+                          />
+                        </div>
+                      )}
                     </td>
                     <td className="hidden w-2/5 px-4 py-3 sm:table-cell">
                       <Conditions rule={rule} />
@@ -336,18 +337,16 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                       <Action action={rule.action} />
                     </td>
                     {!serviceId && (
-                      <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
+                      <td className="hidden min-w-32 px-4 py-3 text-muted-foreground xl:table-cell">
                         {serviceName(rule)}
                       </td>
                     )}
-                    <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums lg:table-cell">
-                      {rule.until
-                        ? `In ${formatSpan(Math.max(Date.parse(rule.until) - query.dataUpdatedAt, 0))}`
-                        : "Never"}
+                    <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums xl:table-cell">
+                      {timeLeft(rule) ? `In ${timeLeft(rule)}` : "Never"}
                     </td>
                     {canEdit && (
-                      <td className="px-4 py-3 max-sm:pl-0">
-                        <div className="-my-1.5 flex items-center justify-end sm:gap-1.5">
+                      <td className="hidden px-4 py-3 sm:table-cell">
+                        <div className="-my-1.5 flex items-center justify-end">
                           <RowActions
                             name={rule.name}
                             actions={actionsOf(rule)}

@@ -13,12 +13,6 @@ const OWN =
 const CHANGED =
   "the rules changed in the meantime. Look at the list and try again"
 
-/** Opens the "..." menu of a rule and picks an action. */
-async function pick(page: Page, rule: string, action: string) {
-  await page.getByRole("button", { name: `Actions for ${rule}` }).click()
-  await page.getByRole("menuitem", { name: action }).click()
-}
-
 /** A small copy of what the server keeps. */
 async function mockRules(page: Page, isPro = false) {
   let rules: Record<string, unknown>[] = [
@@ -225,7 +219,7 @@ test("a rule is changed, switched off and deleted", async ({ page }) => {
   const sent = await mockRules(page)
   await page.goto("/fugu?tab=rules")
   const panel = page.getByRole("region", { name: "Rules" })
-  await pick(page, "Admin pages", "Edit")
+  await panel.getByRole("button", { name: "Edit Admin pages" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByLabel("Value").first()).toHaveValue("/admin")
   await expect(dialog.getByLabel("Lasts")).toContainText("Until")
@@ -245,14 +239,14 @@ test("a rule is changed, switched off and deleted", async ({ page }) => {
     any: [[{ field: "path", is: "below", value: "/admin" }]],
   })
 
-  await pick(page, "Office", "Delete")
+  await panel.getByRole("button", { name: "Delete Office" }).click()
   await expect(page.getByRole("dialog")).toContainText(
     "All services no longer make an exception for requests where Source IP in CIDR 203.0.113.0/24."
   )
   await page.getByRole("button", { name: "Cancel" }).click()
-  await pick(page, "Office", "Switch Off")
+  await panel.getByRole("button", { name: "Switch Off Office" }).click()
   await expect(panel.getByText("Office (off)")).toBeVisible()
-  await pick(page, "Office", "Delete")
+  await panel.getByRole("button", { name: "Delete Office" }).click()
   await expect(page.getByRole("dialog")).toContainText(
     "It has no effect now, so nothing changes for visitors."
   )
@@ -438,6 +432,12 @@ test("a finger drags a rule on a phone", async ({ browser }) => {
   await page.getByRole("button", { name: "Move Office" }).hover()
   const from = await box("Office")
   const to = await box("Admin pages")
+  // The actions stay in sight.
+  for (const action of ["Edit", "Switch Off", "Delete"]) {
+    await expect(
+      page.getByRole("button", { name: `${action} Office` })
+    ).toBeInViewport({ ratio: 1 })
+  }
   const touch = await context.newCDPSession(page)
   const send = (type: string, y?: number) =>
     touch.send("Input.dispatchTouchEvent", {
@@ -462,7 +462,7 @@ test("a finger drags a rule on a phone", async ({ browser }) => {
   await context.close()
 })
 
-test("the arrow keys and the menu move a rule", async ({ page }) => {
+test("the arrow keys move a rule", async ({ page }) => {
   await mockApi(page, { authenticated: true })
   const sent = await mockRules(page)
   await page.goto("/fugu?tab=rules")
@@ -481,16 +481,7 @@ test("the arrow keys and the menu move a rule", async ({ page }) => {
   await handle.press("Escape")
   await expect(names(page).first()).toContainText("Admin pages")
   await handle.blur()
-
-  await pick(page, "Office", "Move Up")
-  await expect.poll(() => sent.length).toBe(2)
-  expect(sent[1]).toEqual({ from: ["R2", "R3", "R1"], to: ["R2", "R1", "R3"] })
-  await page.getByRole("button", { name: "Actions for Admin pages" }).click()
-  await expect(
-    page
-      .getByRole("menu", { name: "Actions for Admin pages" })
-      .getByRole("menuitem", { name: "Move Up" })
-  ).toHaveAttribute("aria-disabled", "true")
+  expect(sent).toHaveLength(1)
 })
 
 test("an order made from an older list is not saved", async ({ page }) => {
@@ -508,7 +499,7 @@ test("an order made from an older list is not saved", async ({ page }) => {
       }),
     })
   )
-  await pick(page, "Office", "Move Down")
+  await page.getByRole("button", { name: "Move Office" }).press("ArrowDown")
   await expect(
     page.getByRole("alert").filter({ hasText: CHANGED })
   ).toBeVisible()
