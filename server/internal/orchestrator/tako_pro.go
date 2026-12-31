@@ -476,6 +476,7 @@ func (o *Orchestrator) fillTakoProTick(ctx context.Context, t *takoProTick) erro
 	for i := range t.Events {
 		e := &t.Events[i]
 		e.Query, e.UserAgent, e.EngineMs, e.GroupID = "", "", nil, "" // it has no use for them
+		e.Country = o.countryOfAddress(e.ClientIP)
 	}
 	return err
 }

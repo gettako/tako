@@ -82,7 +82,18 @@ export interface FuguReport extends FuguCounts {
   hasBefore: boolean
   days: FuguCounts[]
   services: (FuguCounts & { name: string })[]
-  rules: { name: string; n: number }[]
+  rules: {
+    name: string
+    n: number
+    /** In words. Missing from a Tako Pro older than this console, like all below. */
+    label?: string
+  }[]
+  /** Empty when there is nothing to say. */
+  summary?: string
+  /** The top five. */
+  countries?: { country: string; n: number }[]
+  /** How many requests have a known country. */
+  located?: number
 }
 
 export interface FuguReports {

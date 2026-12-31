@@ -127,6 +127,16 @@ func TestServiceFuguAPI(t *testing.T) {
 	if rec := rig.request("GET", "/fugu/countries", ""); strings.TrimSpace(rec.Body.String()) != `[{"country":"ID","events":1,"addresses":1}]` {
 		t.Errorf("countries = %d %s", rec.Code, rec.Body)
 	}
+	today := "?from=" + time.Now().UTC().Add(-time.Hour).Format(time.RFC3339) + "&until=" + time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
+	if rec := rig.request("GET", "/fugu/sources"+today, ""); strings.TrimSpace(rec.Body.String()) != `{"requests":1,"addresses":[{"address":"103.10.4.9","country":"ID","asOwner":"Example Hosting","events":1}]}` {
+		t.Errorf("sources = %d %s", rec.Code, rec.Body)
+	}
+	if rec := rig.request("GET", "/fugu/sources"+today+"&project=none", ""); strings.TrimSpace(rec.Body.String()) != `{"requests":0,"addresses":[]}` {
+		t.Errorf("sources of no project = %d %s", rec.Code, rec.Body)
+	}
+	if rec := rig.request("GET", "/fugu/sources?from=today", ""); rec.Code != 400 {
+		t.Errorf("sources without a time = %d", rec.Code)
+	}
 	for _, query := range []string{"days=0", "days=15", "days=x", "result=x", "country=id"} {
 		for _, path := range []string{"hours", "countries"} {
 			if rec := rig.request("GET", "/fugu/"+path+"?"+query, ""); rec.Code != 400 {

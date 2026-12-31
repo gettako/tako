@@ -26,6 +26,7 @@ import {
   getFuguReputation,
   getFuguRules,
   getFuguServices,
+  getFuguSources,
   getNodeFugu,
   getNodeFuguUsage,
   getServiceFugu,
@@ -251,6 +252,18 @@ export function useSetFuguModes() {
         queryClient.invalidateQueries({ queryKey: fuguKeys.services() }),
         queryClient.invalidateQueries({ queryKey: fuguKeys.rules() }),
       ]),
+  })
+}
+
+/** The addresses behind the requests that are still kept of a period in UTC. */
+export function useFuguSources(
+  { first, end }: { first: string; end: string },
+  project: string
+) {
+  const [from, until] = [first, end].map((day) => new Date(day).toISOString())
+  return useQuery({
+    queryKey: [...fuguKeys.all, "sources", from, until, project],
+    queryFn: () => getFuguSources(from, until, project),
   })
 }
 

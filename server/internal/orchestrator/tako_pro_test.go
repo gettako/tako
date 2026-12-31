@@ -140,6 +140,7 @@ func TestTakoProGetsEachEvent(t *testing.T) {
 	for n := range 7 {
 		r.event(n)
 	}
+	r.orch.SetCountryResolver(func(string) string { return "ID" })
 	r.install()
 	if want := []string{"e0", "e1", "e2", "e3", "e4", "e5", "e6"}; !slices.Equal(r.seen, want) {
 		t.Errorf("events %v", r.seen)
@@ -147,6 +148,9 @@ func TestTakoProGetsEachEvent(t *testing.T) {
 	first := r.ticks[0]
 	if first.NodesInUse != 1 || len(first.InstallationID) != 32 || len(first.Services) != 1 || first.Services[0].Project != "p" || len(first.Services[0].Exclusions) != 1 {
 		t.Errorf("%+v", first)
+	}
+	if got := first.Events[0].Country; got != "ID" {
+		t.Errorf("country %q", got)
 	}
 	if want := (takoProVersions{Tako: buildinfo.String(), Fugu: "nightly"}); first.Versions != want {
 		t.Errorf("versions %+v", first.Versions)

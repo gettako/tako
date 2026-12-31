@@ -3,12 +3,18 @@
 import * as React from "react"
 import { ChartBarIcon, DownloadSimpleIcon } from "@phosphor-icons/react"
 
+import { AddressButton } from "@/components/fugu/address-dialog"
+import { GeoCredit } from "@/components/fugu/geo-credit"
 import { buttonVariants } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
+import { Flag } from "@/components/ui/flag"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Segmented } from "@/components/ui/segmented"
+import { useFuguRules, useFuguSources } from "@/hooks/use-fugu"
 import { useFuguReport, useFuguReports } from "@/hooks/use-tako-pro"
+import { countryFlag, countryName } from "@/lib/adapters"
+import { describeRule } from "@/lib/fugu"
 import { describePeriod } from "@/lib/tako-pro"
 import { cn } from "@/lib/utils"
 import { fuguReportUrl, type FuguReport } from "@/services/tako-pro.service"
@@ -103,6 +109,11 @@ function Report({ report }: { report: FuguReport }) {
 
   return (
     <div className="tk-enter space-y-8 border border-border bg-card p-5 sm:p-6">
+      {report.summary && (
+        <p className="max-w-prose text-sm text-pretty text-foreground">
+          {report.summary}
+        </p>
+      )}
       <dl className="grid gap-4 sm:grid-cols-3">
         {totals.map(([label, now, before]) => (
           <div key={label} className="flex flex-col-reverse">
@@ -126,20 +137,120 @@ function Report({ report }: { report: FuguReport }) {
       <div className="grid gap-8 lg:grid-cols-2">
         <Table
           head={["Service", "Stopped", "Passed", "Bans"]}
-          rows={report.services.map((s) => [
-            s.name,
-            s.stopped,
-            s.passed,
-            s.banned,
-          ])}
+          rows={report.services.map((s) => ({
+            key: s.name,
+            name: s.name,
+            values: [s.stopped, s.passed, s.banned],
+          }))}
         />
-        <Table
-          head={["Rule", "Matches"]}
-          rows={report.rules.slice(0, 10).map((r) => [r.name, r.n])}
-          mono
-        />
+        <Rules rules={report.rules.slice(0, 10)} />
+        {report.stopped + report.passed > 0 && <Sources report={report} />}
       </div>
     </div>
+  )
+}
+
+function Rules({ rules }: { rules: FuguReport["rules"] }) {
+  const own = useFuguRules().data
+  return (
+    <Table
+      head={["Rule", "Matches"]}
+      rows={rules.map(({ name, label, n }) => {
+        const mine = own?.find((rule) => name === `fugu:${rule.id}`)?.name
+        const words = mine ?? label ?? describeRule(name) ?? name
+        return {
+          key: name,
+          name: (
+            <>
+              {words}
+              {words !== name && (
+                <span className="block font-mono text-[11px] text-muted-foreground">
+                  {mine ? "Your rule" : name}
+                </span>
+              )}
+            </>
+          ),
+          values: [n],
+        }
+      })}
+    />
+  )
+}
+
+/**
+ * Where the requests came from. Tako Pro keeps the countries as long as the report, but no address:
+ * those are from the requests that the master still has.
+ */
+function Sources({ report }: { report: FuguReport }) {
+  const sources = useFuguSources(report.period, report.project)
+  const total = report.stopped + report.passed
+  const { countries = [], located = 0 } = report
+  const { addresses = [], requests = 0 } = sources.data ?? {}
+
+  return (
+    <>
+      {countries.length > 0 && (
+        <div className="space-y-2">
+          <Table
+            head={["Country", "Requests"]}
+            rows={countries.map(({ country, n }) => ({
+              key: country,
+              name: (
+                <span className="flex items-center gap-2">
+                  <Flag
+                    src={countryFlag(country)}
+                    alt=""
+                    width={18}
+                    height={12}
+                  />
+                  {countryName(country)}
+                </span>
+              ),
+              values: [n],
+            }))}
+          />
+          {located < total && (
+            <p className="text-xs text-muted-foreground">
+              Known for {number(located)} of {number(total)} requests.
+            </p>
+          )}
+          <GeoCredit />
+        </div>
+      )}
+      <div className="space-y-2">
+        <LoadError what="the addresses" query={sources} />
+        <Table
+          head={["Address", "Requests"]}
+          rows={addresses.map(({ address, asOwner, events }) => ({
+            key: address,
+            name: (
+              <>
+                <AddressButton
+                  address={address}
+                  className="font-mono text-xs wrap-anywhere"
+                />
+                {asOwner && (
+                  <span className="block text-xs text-muted-foreground">
+                    {asOwner}
+                  </span>
+                )}
+              </>
+            ),
+            values: [events],
+          }))}
+        />
+        {sources.data && requests < total && (
+          <p className="text-xs text-muted-foreground">
+            {requests === 0
+              ? "The addresses of this time are no longer kept."
+              : `From the ${number(requests)} of ${number(total)} requests that are still kept.`}
+          </p>
+        )}
+        {countries.length === 0 && addresses.some((a) => a.asOwner) && (
+          <GeoCredit />
+        )}
+      </div>
+    </>
   )
 }
 
@@ -232,11 +343,9 @@ function Days({ report: { days, period } }: { report: FuguReport }) {
 function Table({
   head,
   rows,
-  mono,
 }: {
   head: string[]
-  rows: (string | number)[][]
-  mono?: boolean
+  rows: { key: string; name: React.ReactNode; values: number[] }[]
 }) {
   if (rows.length === 0) return null
   return (
@@ -254,19 +363,14 @@ function Table({
         </tr>
       </thead>
       <tbody className="divide-y divide-border border-t border-border">
-        {rows.map(([name, ...values], i) => (
-          <tr key={i}>
-            <th
-              className={cn(
-                "py-2 font-normal wrap-anywhere text-foreground",
-                mono && "font-mono text-xs"
-              )}
-            >
+        {rows.map(({ key, name, values }) => (
+          <tr key={key}>
+            <th className="py-2 font-normal wrap-anywhere text-foreground">
               {name}
             </th>
             {values.map((n, col) => (
               <td key={col} className="py-2 pl-3 text-right text-foreground">
-                {number(Number(n))}
+                {number(n)}
               </td>
             ))}
           </tr>
