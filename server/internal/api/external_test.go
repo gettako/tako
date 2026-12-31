@@ -37,12 +37,17 @@ func newExternalRig(t *testing.T) *externalRig {
 		}
 		tasks := make(chan *takov1.MasterTask, 10)
 		sess := r.orch.RegisterAgentSession(node, tasks)
-		t.Cleanup(func() { r.orch.UnregisterAgentSession(node); close(tasks) })
+		t.Cleanup(func() { r.orch.UnregisterAgentSession(node) })
 		go func() {
-			for task := range tasks {
-				res := r.answer(node, task.GetContainerAction().GetAction())
-				res.TaskId = task.GetTaskId()
-				sess.HandleResult(res)
+			for {
+				select {
+				case <-t.Context().Done(): // tasks stays open, a check may still send to it
+					return
+				case task := <-tasks:
+					res := r.answer(node, task.GetContainerAction().GetAction())
+					res.TaskId = task.GetTaskId()
+					sess.HandleResult(res)
+				}
 			}
 		}()
 	}
