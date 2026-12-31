@@ -21,6 +21,19 @@ export interface FuguNode {
   usage: { fugu?: FuguUsage; crowdsec?: FuguUsage }
   /** The daily look for new detection rules. */
   rules: { checkedAt?: string; error?: string }
+  update?: AddonUpdate
+}
+
+/** Whether there is a newer build. Missing when the version belongs to the installed Tako. */
+export interface AddonUpdate {
+  /** The commit it was built from. */
+  build?: string
+  available: boolean
+  checking: boolean
+  updating: boolean
+  /** Why the last check or update failed. */
+  error?: string
+  checkedAt?: string
 }
 
 export interface FuguUsage {
@@ -161,6 +174,10 @@ export const getNodeFuguUsage = (id: string) =>
   apiGet<FuguUsagePoint[]>(`${nodePath(id)}/usage`)
 
 export const installNodeFugu = (id: string) => apiPost<FuguNode>(nodePath(id))
+
+/** Downloads the newest build and leaves settings and data alone. */
+export const updateNodeFugu = (id: string) =>
+  apiPost<FuguNode>(`${nodePath(id)}/update`)
 
 /** Removes CrowdSec too. `purge` also deletes the settings, the events and the data on the node. */
 export const removeNodeFugu = (id: string, purge: boolean) =>

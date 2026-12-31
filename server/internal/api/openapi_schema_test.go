@@ -60,6 +60,7 @@ var specResponses = map[string]any{
 	"FuguRule":                  orchestrator.FuguRule{},
 	"FuguServiceMode":           orchestrator.FuguServiceMode{},
 	"FuguCondition":             orchestrator.FuguCondition{},
+	"AddonUpdate":               orchestrator.AddonUpdate{},
 	"FuguNode":                  orchestrator.FuguNode{},
 	"NodeDiagnostics":           NodeDiagnostics{},
 	"DiskUsage":                 orchestrator.DiskUsage{},

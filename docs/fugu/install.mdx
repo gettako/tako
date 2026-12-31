@@ -61,10 +61,20 @@ agent of a node has started again, it downloads the newest Fugu. The old version
 keeps running until the new one is here, and stays when the download fails: the reason is then in the log of `tako-agent`, and the agent tries again
 after an hour. Bans hold, except one that began in the last minute.
 
-If Fugu has not changed since, it is not touched. A new commit of Fugu alone
-changes nothing on your nodes. To get it without
-updating Tako, uninstall Fugu, keep the settings and data, and install it
-again. CrowdSec stays at the version that was tested with Tako.
+If Fugu has not changed since, it is not touched.
+
+On the nightly channel Fugu can also change without a new Tako. The **Fugu** tab
+of the node then says **Update available**, and so does the Fugu WAF page.
+**Update Fugu** downloads the new version and starts it. Settings, events and
+data stay. While it starts, for some seconds, requests pass unchecked, or are
+refused if the service is set to refuse them. The tab also shows the build that
+runs, to name in a bug report.
+
+Tako asks the registry only while someone has the console open, at most every
+10 minutes. A release of Tako always installs the same version of Fugu, so there
+is no such button on the stable channel.
+
+CrowdSec stays at the version that was tested with Tako.
 
 ## Rules
 

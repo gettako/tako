@@ -1,9 +1,11 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { GearIcon } from "@phosphor-icons/react"
 import { motion } from "motion/react"
 
+import { UpdateAvailable } from "@/components/fugu/addon-update"
 import { FuguEventsView } from "@/components/fugu/fugu-events-view"
 import { FuguReportsTab } from "@/components/fugu/fugu-reports-tab"
 import { FuguReviewTab } from "@/components/fugu/fugu-review-tab"
@@ -13,6 +15,7 @@ import { FuguServicesTab } from "@/components/fugu/fugu-services-tab"
 import { PageHeader } from "@/components/layout/page-header"
 import { TabBar } from "@/components/ui/tab-bar"
 import { usePlatformData } from "@/context/platform-data-context"
+import { useNodesWithOldFugu } from "@/hooks/use-fugu"
 import { useTakoPro } from "@/hooks/use-tako-pro"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { isAdminRole } from "@/lib/roles"
@@ -21,8 +24,9 @@ type Tab = "requests" | "services" | "rules" | "review" | "reports"
 
 /** Fugu for all services. Review and Reports need Tako Pro. */
 export function FuguView() {
-  const { currentUser } = usePlatformData()
+  const { currentUser, nodes } = usePlatformData()
   const [isChangingSettings, setIsChangingSettings] = React.useState(false)
+  const outdated = useNodesWithOldFugu(nodes.filter((node) => node.fugu))
   const { data: pro } = useTakoPro()
   const status = pro?.installed ? pro.status : undefined
 
@@ -57,6 +61,21 @@ export function FuguView() {
             : undefined
         }
       />
+
+      {outdated.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <UpdateAvailable />
+          {outdated.map((node) => (
+            <Link
+              key={node.id}
+              href={`/nodes/${node.id}?tab=fugu`}
+              className="tk-hit underline underline-offset-4"
+            >
+              {node.name}
+            </Link>
+          ))}
+        </p>
+      )}
 
       <TabBar label="Fugu" tabs={tabs} value={tab} onChange={setTab} />
 

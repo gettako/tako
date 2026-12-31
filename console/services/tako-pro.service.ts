@@ -1,4 +1,5 @@
 import { API_BASE, apiDelete, apiGet, apiPost, apiPut } from "@/lib/api"
+import type { AddonUpdate } from "@/services/fugu.service"
 
 export type TakoProPhase =
   | "none"
@@ -45,6 +46,7 @@ export interface TakoPro {
   installationId: string
   /** Its own report, missing until the first one. */
   status?: TakoProStatus
+  update?: AddonUpdate
 }
 
 /** A place of a service where rules seem to match honest visitors. */
@@ -93,6 +95,7 @@ const PATH = "/fugu/pro"
 
 export const getTakoPro = () => apiGet<TakoPro>(PATH)
 export const installTakoPro = () => apiPost<TakoPro>(PATH)
+export const updateTakoPro = () => apiPost<TakoPro>(`${PATH}/update`)
 
 /** `purge` also deletes the license and the statistics. */
 export const removeTakoPro = (purge: boolean) =>

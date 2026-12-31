@@ -47,6 +47,7 @@ func respondFuguNode(w http.ResponseWriter, r *http.Request, orch *orchestrator.
 func handleGetNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if node, ok := fuguNode(w, r, orch); ok {
+			orch.CheckFuguUpdate(r.Context(), node.ID)
 			respondFuguNode(w, r, orch, http.StatusOK, node.ID)
 		}
 	}
@@ -81,6 +82,32 @@ func handleInstallNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		auditFugu(r, orch, "install_fugu", "node", node.ID, node.Name, nil)
 		respondFuguNode(w, r, orch, http.StatusAccepted, node.ID)
 	}
+}
+
+func handleUpdateNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		node, ok := fuguNode(w, r, orch)
+		if !ok {
+			return
+		}
+		if err := orch.UpdateFugu(r.Context(), node.ID); err != nil {
+			respondAddonError(w, err)
+			return
+		}
+		auditFugu(r, orch, "upgrade_fugu", "node", node.ID, node.Name, nil)
+		respondFuguNode(w, r, orch, http.StatusAccepted, node.ID)
+	}
+}
+
+func respondAddonError(w http.ResponseWriter, err error) {
+	code := http.StatusInternalServerError
+	switch {
+	case errors.Is(err, orchestrator.ErrNoFugu), errors.Is(err, orchestrator.ErrNoTakoPro):
+		code = http.StatusNotFound
+	case errors.Is(err, orchestrator.ErrAddonPinned), errors.Is(err, orchestrator.ErrAddonOffline):
+		code = http.StatusConflict
+	}
+	RespondError(w, code, err.Error())
 }
 
 func handleRemoveNodeFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {

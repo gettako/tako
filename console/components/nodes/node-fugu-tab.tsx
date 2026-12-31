@@ -3,13 +3,18 @@
 import * as React from "react"
 import { CircleNotchIcon } from "@phosphor-icons/react"
 
+import { AddonUpdate } from "@/components/fugu/addon-update"
 import { FuguUsageCharts } from "@/components/nodes/fugu-usage-charts"
 import { UninstallFuguDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
-import { useChangeNodeFugu, useNodeFugu } from "@/hooks/use-fugu"
+import {
+  useChangeNodeFugu,
+  useNodeFugu,
+  useUpdateNodeFugu,
+} from "@/hooks/use-fugu"
 import { formatRelativeTime } from "@/lib/adapters"
 import { confirmAction } from "@/lib/confirm"
 import { describeApplying, describeHealth, memoryWarning } from "@/lib/fugu"
@@ -29,6 +34,7 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
   const { currentUser } = usePlatformData()
   const query = useNodeFugu(node.id)
   const change = useChangeNodeFugu(node.id)
+  const update = useUpdateNodeFugu(node.id)
   const [uninstalling, setUninstalling] = React.useState(false)
   const fugu = query.data
 
@@ -88,7 +94,9 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
                 "max-sm:min-h-11 max-sm:w-full",
                 fugu.installed && "text-destructive hover:text-destructive"
               )}
-              disabled={Boolean(working || obstacle)}
+              disabled={Boolean(
+                working || obstacle || update.isPending || fugu.update?.updating
+              )}
               onClick={() =>
                 void (fugu.installed ? setUninstalling(true) : handleInstall())
               }
@@ -122,6 +130,18 @@ export function NodeFuguTab({ node }: { node: ClusterNode }) {
         <p className="text-xs text-muted-foreground">
           CrowdSec was down and answers again.
         </p>
+      )}
+
+      {fugu?.installed && fugu.update && !change.isPending && (
+        <AddonUpdate
+          name="Fugu"
+          update={fugu.update}
+          change={update}
+          interrupts="For some seconds, requests pass unchecked, or are refused where you chose that."
+          canUpdate={
+            isAdminRole(currentUser.role) && !fugu.applying && !obstacle
+          }
+        />
       )}
 
       {running && fugu && <FuguUsageCharts nodeId={node.id} now={fugu.usage} />}

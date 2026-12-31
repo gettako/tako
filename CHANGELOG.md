@@ -11,6 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
+- **See and install a new Fugu or Tako Pro on nightly.** Both can change without a new Tako. The **Fugu** tab of a node, the Fugu WAF page and **Settings → Tako Pro** now say so, and one button updates only that program. They also show which build runs. Nodes need the agent of this release. (#639)
 - **Activate a Tako Pro license.** Paste it under **Settings → Tako Pro**. Tako then downloads Tako Pro and runs it beside the master. Everything that is free today stays free.
 - **Deploy only by hand.** Choose **None** under **Service settings → General → Deploy triggers**, and a push or a tag no longer deploys the service. The repository stays connected. (#625)
 - **Public status pages with Tako Pro.** Show your clients whether their site is up, on your own domain with your name and logo, with 90 days of history and how fast each service answers. Put the services in groups that fold, and point at a day to see how long a service was down. The pages have their own place in the menu. Visitors can subscribe to an email when a service goes down or recovers. The status in the console stays free.

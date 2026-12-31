@@ -12,6 +12,7 @@ import {
   FloppyDiskIcon,
 } from "@phosphor-icons/react"
 
+import { AddonUpdate } from "@/components/fugu/addon-update"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
@@ -32,6 +33,7 @@ import {
   useTakoPro,
   useRemoveTakoPro,
   useSaveTakoProSettings,
+  useUpdateTakoPro,
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
@@ -80,6 +82,7 @@ export function TakoProPanel() {
   const activate = useActivateTakoPro()
   const remove = useRemoveTakoPro()
   const check = useCheckTakoPro()
+  const update = useUpdateTakoPro()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const [dialog, setDialog] = React.useState<
     "trial" | "license" | "uninstall" | null
@@ -122,7 +125,12 @@ export function TakoProPanel() {
       size="sm"
       variant="outline"
       className={cn(BUTTON, "text-destructive hover:text-destructive")}
-      disabled={activate.isPending || remove.isPending}
+      disabled={
+        activate.isPending ||
+        remove.isPending ||
+        update.isPending ||
+        pro.update?.updating
+      }
       onClick={() => setDialog("uninstall")}
     >
       {remove.isPending ? "Uninstalling..." : "Uninstall Tako Pro"}
@@ -135,6 +143,15 @@ export function TakoProPanel() {
   )
   const messages = (
     <>
+      {pro.installed && pro.update && !remove.isPending && (
+        <AddonUpdate
+          name="Tako Pro"
+          update={pro.update}
+          change={update}
+          interrupts="Status pages do not answer for some seconds."
+          canUpdate={isAdmin && !pro.applying && !activate.isPending}
+        />
+      )}
       {error && (
         <p role="alert" className="text-xs wrap-anywhere text-destructive">
           {error}
