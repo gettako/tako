@@ -33,7 +33,7 @@ import (
 
 const (
 	takoProName         = "tako-pro"
-	defaultTakoProImage = "ghcr.io/gettako/tako-pro:0.1.0"
+	defaultTakoProImage = "ghcr.io/gettako/tako-pro:0.1.1"
 	takoProPublished    = true             // whether that image can be downloaded
 	takoProKey          = "tako_pro"       // that it is installed, and the token
 	takoProStateKey     = "tako_pro_state" // what it asked to keep

@@ -99,7 +99,7 @@ export const removeTakoPro = (purge: boolean) =>
   apiDelete<TakoPro>(`${PATH}?purge=${purge}`)
 
 const saveLicense = (text: string) =>
-  apiPut<TakoProStatus>(`${PATH}/api/licence`, { text })
+  apiPut<TakoProStatus>(`${PATH}/api/license`, { text })
 
 /**
  * Only the program can check a license, so this installs it first. When the license is refused, a

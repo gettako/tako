@@ -11,7 +11,7 @@ func TestTakoProAPI(t *testing.T) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 	for _, method := range []string{"GET", "PUT", "POST"} {
-		if rec := rig.request(method, "/fugu/pro/api/licence", "{}"); rec.Code != 404 || !strings.Contains(rec.Body.String(), "not installed") {
+		if rec := rig.request(method, "/fugu/pro/api/license", "{}"); rec.Code != 404 || !strings.Contains(rec.Body.String(), "not installed") {
 			t.Errorf("%s = %d %s", method, rec.Code, rec.Body)
 		}
 	}

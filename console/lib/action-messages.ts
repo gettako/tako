@@ -57,7 +57,7 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ["PUT", /^\/fugu\/rules\/[^/]+$/, "Rule saved"],
   ["DELETE", /^\/fugu\/rules\/[^/]+$/, "Rule deleted"],
   ["POST", /^\/fugu\/events\/forget$/, "Caught requests deleted"],
-  ["PUT", /^\/fugu\/pro\/api\/licence$/, "License saved"],
+  ["PUT", /^\/fugu\/pro\/api\/license$/, "License saved"],
   ["PUT", /^\/fugu\/pro\/api\/settings$/, "Tako Pro settings saved"],
   ["POST", /^\/fugu\/pro\/api\/check$/, "License refreshed"],
   ["PUT", /^\/fugu\/pro\/api\/file$/, "License list updated"],

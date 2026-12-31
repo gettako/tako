@@ -55,7 +55,7 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
       },
     })
   })
-  await page.route("**/api/v1/fugu/pro/api/licence", (route) => {
+  await page.route("**/api/v1/fugu/pro/api/license", (route) => {
     const { text } = route.request().postDataJSON()
     calls.push(`PUT ${text}`)
     if (text !== "good") {

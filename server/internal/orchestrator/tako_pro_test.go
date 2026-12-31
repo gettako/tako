@@ -196,13 +196,13 @@ func TestTakoProStateSurvives(t *testing.T) {
 	r := newProRig(t)
 	ctx := context.Background()
 	r.install()
-	res, err := r.orch.AskTakoPro(ctx, "PUT", "/api/licence?x=1", strings.NewReader("L1"))
+	res, err := r.orch.AskTakoPro(ctx, "PUT", "/api/license?x=1", strings.NewReader("L1"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(res.Body)
 	_ = res.Body.Close()
-	if string(body) != `{"path":"/api/licence?x=1"}` {
+	if string(body) != `{"path":"/api/license?x=1"}` {
 		t.Errorf("%s", body)
 	}
 	if got, _ := r.orch.setting(ctx, takoProStateKey); got != `{"license":"L1"}` {
