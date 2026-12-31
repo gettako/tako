@@ -220,23 +220,32 @@ export function useFuguServices() {
   })
 }
 
-/** Leaves the other settings of the service as they are. */
-export function useSetFuguMode() {
+/**
+ * Leaves the other settings of the services as they are. One that fails does not stop the rest, so
+ * the answer lists those that did not change.
+ */
+export function useSetFuguModes() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({
-      serviceId,
+      serviceIds,
       mode,
     }: {
-      serviceId: string
+      serviceIds: string[]
       mode: FuguMode
-    }) =>
-      saveServiceFugu(serviceId, {
-        ...fuguSettings(await getServiceFugu(serviceId)),
-        mode,
-      }),
-    onSuccess: (saved, { serviceId }) =>
-      queryClient.setQueryData(fuguKeys.service(serviceId), saved),
+    }) => {
+      const failed: { serviceId: string; error: unknown }[] = []
+      for (const serviceId of serviceIds) {
+        try {
+          const now = fuguSettings(await getServiceFugu(serviceId))
+          const saved = await saveServiceFugu(serviceId, { ...now, mode })
+          queryClient.setQueryData(fuguKeys.service(serviceId), saved)
+        } catch (error) {
+          failed.push({ serviceId, error })
+        }
+      }
+      return failed
+    },
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: fuguKeys.services() }),
