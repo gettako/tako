@@ -10,6 +10,15 @@ import {
 const OWN =
   "this includes your own address, 203.0.113.50. Put a rule that allows it first"
 
+const CHANGED =
+  "the rules changed in the meantime. Look at the list and try again"
+
+/** Opens the "..." menu of a rule and picks an action. */
+async function pick(page: Page, rule: string, action: string) {
+  await page.getByRole("button", { name: `Actions for ${rule}` }).click()
+  await page.getByRole("menuitem", { name: action }).click()
+}
+
 /** A small copy of what the server keeps. */
 async function mockRules(page: Page, isPro = false) {
   let rules: Record<string, unknown>[] = [
@@ -54,6 +63,15 @@ async function mockRules(page: Page, isPro = false) {
   await page.route(/\/api\/v1\/fugu\/rules(\/\w+)?$/, (route) => {
     const request = route.request()
     const id = /rules\/(\w+)$/.exec(request.url())?.[1]
+    if (id === "order") {
+      const { from, to } = request.postDataJSON()
+      sent.push({ from, to })
+      if (from.join() !== rules.map((r) => r.id).join()) {
+        return route.fulfill({ status: 409, json: { error: CHANGED } })
+      }
+      rules = to.map((x: string) => rules.find((r) => r.id === x))
+      return route.fulfill({ json: rules })
+    }
     if (request.method() === "DELETE") rules = rules.filter((r) => r.id !== id)
     if (request.method() === "PUT" || request.method() === "POST") {
       const { position, minutes: _, ...rule } = request.postDataJSON()
@@ -207,10 +225,11 @@ test("a rule is changed, switched off and deleted", async ({ page }) => {
   const sent = await mockRules(page)
   await page.goto("/fugu?tab=rules")
   const panel = page.getByRole("region", { name: "Rules" })
-  await panel.getByRole("button", { name: "Edit Admin pages" }).click()
+  await pick(page, "Admin pages", "Edit")
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByLabel("Value").first()).toHaveValue("/admin")
   await expect(dialog.getByLabel("Lasts")).toContainText("Until")
+  await expect(dialog.getByLabel("Position")).toHaveCount(0)
   await dialog.getByRole("button", { name: "Remove Group" }).last().click()
   await dialog.getByRole("button", { name: "Remove Condition" }).last().click()
   await dialog.getByLabel("Allow", { exact: true }).check()
@@ -226,14 +245,14 @@ test("a rule is changed, switched off and deleted", async ({ page }) => {
     any: [[{ field: "path", is: "below", value: "/admin" }]],
   })
 
-  await panel.getByRole("button", { name: "Delete Office" }).click()
+  await pick(page, "Office", "Delete")
   await expect(page.getByRole("dialog")).toContainText(
     "All services no longer make an exception for requests where Source IP in CIDR 203.0.113.0/24."
   )
   await page.getByRole("button", { name: "Cancel" }).click()
-  await panel.getByRole("button", { name: "Switch Off Office" }).click()
+  await pick(page, "Office", "Switch Off")
   await expect(panel.getByText("Office (off)")).toBeVisible()
-  await panel.getByRole("button", { name: "Delete Office" }).click()
+  await pick(page, "Office", "Delete")
   await expect(page.getByRole("dialog")).toContainText(
     "It has no effect now, so nothing changes for visitors."
   )
@@ -256,7 +275,8 @@ test("a member sees the rules and cannot change them", async ({ page }) => {
   await page.goto("/fugu?tab=rules")
   const panel = page.getByRole("region", { name: "Rules" })
   await expect(panel.locator("tbody tr").first()).toBeVisible()
-  await expect(panel.getByRole("button")).toHaveCount(0)
+  // Only the filter is left.
+  await expect(panel.getByRole("button")).toHaveText(["All", "Allow", "Deny"])
 })
 
 test("a service lists the rules that count for it", async ({ page }) => {
@@ -309,6 +329,11 @@ test("a service lists the rules that count for it", async ({ page }) => {
   const panel = page.getByRole("region", { name: "Rules" })
   await expect(panel.locator("tbody tr")).toHaveCount(2)
   await expect(panel.getByText("Another service")).toHaveCount(0)
+  // Other services have rules in between, so the order changes on the Fugu page.
+  await expect(panel.getByRole("button", { name: /^Move/ })).toHaveCount(0)
+  await expect(
+    panel.getByRole("button", { name: "Change Order" })
+  ).toHaveAttribute("href", "/fugu?tab=rules")
   await panel.getByRole("button", { name: "Add Rule" }).click()
   await expect(
     page.getByRole("dialog").getByLabel("Service", { exact: true })
@@ -353,4 +378,187 @@ test("without rules the panel offers the first one", async ({ page }) => {
   await expect(dialog.getByRole("radio", { name: "Allow" })).toBeChecked()
   await dialog.getByText("Deny", { exact: true }).click()
   await expect(deny).toBeChecked()
+})
+
+// #642
+const names = (page: Page) =>
+  page.getByRole("region", { name: "Rules" }).locator("tbody tr")
+const START = ["Office", "Admin pages", "Another service"]
+
+test("a rule is dragged, and the whole order is saved once", async ({
+  page,
+}) => {
+  // The rows would still slide when the second drag begins.
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await mockApi(page, { authenticated: true })
+  const sent = await mockRules(page)
+  await page.goto("/fugu?tab=rules")
+  await expect(names(page)).toContainText(START)
+  const handle = page.getByRole("button", { name: "Move Another service" })
+  // It waits until the page stands still.
+  await handle.hover()
+  const from = (await handle.boundingBox())!
+  const to = (await names(page).first().boundingBox())!
+  await page.mouse.move(from.x + 10, from.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 10, to.y + 5, { steps: 25 })
+  await expect(names(page)).toContainText([
+    "Another service",
+    "Office",
+    "Admin pages",
+  ])
+  expect(sent).toEqual([])
+  // Escape puts it back.
+  await page.keyboard.press("Escape")
+  await expect(names(page)).toContainText(START)
+  await page.mouse.up()
+  // A fast one lands where the pointer is too.
+  await handle.hover()
+  await page.mouse.down()
+  await page.mouse.move(from.x + 10, to.y + 5)
+  await page.mouse.up()
+  await expect
+    .poll(() => sent)
+    .toEqual([{ from: ["R1", "R2", "R3"], to: ["R3", "R1", "R2"] }])
+  await expect(names(page).first()).toContainText("1Another service")
+})
+
+test("a finger drags a rule on a phone", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  await mockApi(page, { authenticated: true })
+  const sent = await mockRules(page)
+  await page.goto("/fugu?tab=rules")
+  const box = async (name: string) =>
+    (await page.getByRole("button", { name: `Move ${name}` }).boundingBox())!
+  await page.getByRole("button", { name: "Move Office" }).hover()
+  const from = await box("Office")
+  const to = await box("Admin pages")
+  const touch = await context.newCDPSession(page)
+  const send = (type: string, y?: number) =>
+    touch.send("Input.dispatchTouchEvent", {
+      type: type as "touchStart",
+      touchPoints: y === undefined ? [] : [{ x: from.x + 15, y }],
+    })
+  await send("touchStart", from.y + 15)
+  await send("touchMove", from.y + 40)
+  // Past the middle of the tall row.
+  const row = (await names(page).nth(1).boundingBox())!
+  await send("touchMove", to.y + row.height * 0.6)
+  await expect(names(page).nth(1)).toContainText("Office")
+  await send("touchEnd")
+  await expect
+    .poll(() => sent)
+    .toEqual([{ from: ["R1", "R2", "R3"], to: ["R2", "R1", "R3"] }])
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+  ).toBeLessThanOrEqual(0)
+  await context.close()
+})
+
+test("the arrow keys and the menu move a rule", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  const sent = await mockRules(page)
+  await page.goto("/fugu?tab=rules")
+  const handle = page.getByRole("button", { name: "Move Office" })
+  await handle.press("ArrowDown")
+  await handle.press("ArrowDown")
+  await expect(page.getByText("Position 3 of 3")).toBeAttached()
+  await expect(handle).toBeFocused()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toEqual({ from: ["R1", "R2", "R3"], to: ["R2", "R3", "R1"] })
+  await expect(handle).toBeFocused()
+
+  // Escape puts it back, and nothing is saved.
+  await handle.press("Home")
+  await expect(names(page).first()).toContainText("Office")
+  await handle.press("Escape")
+  await expect(names(page).first()).toContainText("Admin pages")
+  await handle.blur()
+
+  await pick(page, "Office", "Move Up")
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1]).toEqual({ from: ["R2", "R3", "R1"], to: ["R2", "R1", "R3"] })
+  await page.getByRole("button", { name: "Actions for Admin pages" }).click()
+  await expect(
+    page
+      .getByRole("menu", { name: "Actions for Admin pages" })
+      .getByRole("menuitem", { name: "Move Up" })
+  ).toHaveAttribute("aria-disabled", "true")
+})
+
+test("an order made from an older list is not saved", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  await mockRules(page)
+  await page.goto("/fugu?tab=rules")
+  await expect(names(page)).toContainText(START)
+  // Another admin is faster.
+  await page.evaluate(() =>
+    fetch("/api/v1/fugu/rules/order", {
+      method: "PUT",
+      body: JSON.stringify({
+        from: ["R1", "R2", "R3"],
+        to: ["R3", "R2", "R1"],
+      }),
+    })
+  )
+  await pick(page, "Office", "Move Down")
+  await expect(
+    page.getByRole("alert").filter({ hasText: CHANGED })
+  ).toBeVisible()
+  await expect(names(page)).toContainText([...START].reverse())
+})
+
+test("the filter shows one action, and keeps the order still", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  const sent = await mockRules(page)
+  await page.goto("/fugu?tab=rules")
+  const filter = page.getByRole("group", { name: "Filter by action" })
+  await filter.getByRole("button", { name: "Deny" }).click()
+  await expect(names(page)).toHaveCount(2)
+  await expect(names(page).first()).toContainText("2Admin pages")
+  const handle = page.getByRole("button", { name: "Move Admin pages" })
+  await expect(handle).toHaveAttribute("aria-disabled", "true")
+  await handle.press("ArrowDown")
+  await handle.blur()
+  await expect(names(page).first()).toContainText("Admin pages")
+  await filter.getByRole("button", { name: "Allow" }).click()
+  await expect(names(page)).toContainText(["Office"])
+  expect(sent).toEqual([])
+})
+
+test("a long condition opens in the table", async ({ page }) => {
+  await mockApi(page, { authenticated: true })
+  await mockRules(page)
+  await page.route("**/api/v1/fugu/rules", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "R1",
+          name: "Scanners",
+          action: "deny",
+          enabled: true,
+          any: ["sqlmap", "nikto", "nuclei", "masscan"].map((value) => [
+            { field: "user_agent", is: "contains", value },
+          ]),
+          since: new Date().toISOString(),
+          matches: 0,
+        },
+      ],
+    })
+  )
+  await page.goto("/fugu?tab=rules")
+  const row = names(page).first()
+  await expect(row.getByText("nuclei").last()).toBeVisible()
+  await expect(row).not.toContainText("masscan")
+  await row.getByRole("button", { name: "Show All" }).click()
+  await expect(row.getByText("masscan").last()).toBeVisible()
 })

@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -133,6 +134,64 @@ func TestRulesReachTheirNodesInOrder(t *testing.T) {
 	if got := names(); len(got) != 0 {
 		t.Errorf("the rule outlived its service: %v", got)
 	}
+}
+
+func TestAnOrderIsSavedAsAWhole(t *testing.T) {
+	r := newFuguRig(t)
+	ctx := context.Background()
+	const own = "203.0.113.50"
+	save := func(in FuguRuleChange) string {
+		t.Helper()
+		id, _, err := r.orch.SaveFuguRule(ctx, in, own)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	office := save(fuguTestRule("Office", "allow", fuguIP("equal", false, own)))
+	network := save(fuguTestRule("Network", "deny", fuguIP("in", false, "203.0.113.0/24")))
+	path := save(fuguTestRule("Path", "deny", FuguCondition{Field: "path", Is: "below", Value: "/admin"}))
+	is := func(want ...string) {
+		t.Helper()
+		list, err := r.orch.FuguRules(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []string{}
+		for _, rule := range list {
+			got = append(got, rule.ID)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("order %v, want %v", got, want)
+		}
+	}
+	first := []string{office, network, path}
+	if err := r.orch.OrderFuguRules(ctx, first, []string{path, office, network}, own); err != nil {
+		t.Fatal(err)
+	}
+	is(path, office, network)
+
+	// The second admin still sees the first order.
+	if err := r.orch.OrderFuguRules(ctx, first, []string{office, path, network}, own); !errors.Is(err, ErrFuguRulesChanged) {
+		t.Error(err)
+	}
+	now := []string{path, office, network}
+	for _, bad := range [][]string{nil, {path, office}, {path, office, office}, {path, office, "gone"}, {path, office, network, network}} {
+		if err := r.orch.OrderFuguRules(ctx, now, bad, own); err == nil || !strings.Contains(err.Error(), "every rule once") {
+			t.Errorf("%v: %v", bad, err)
+		}
+	}
+	if err := r.orch.OrderFuguRules(ctx, now, []string{path, network, office}, own); err == nil || !strings.Contains(err.Error(), "your own address") {
+		t.Error(err)
+	}
+	is(now...)
+
+	// My address is new, and the rule refuses it already. That must not stop another move.
+	const moved = "203.0.113.51"
+	if err := r.orch.OrderFuguRules(ctx, now, []string{office, network, path}, moved); err != nil {
+		t.Error(err)
+	}
+	is(first...)
 }
 
 func TestARuleMustNotShutOutItsOwner(t *testing.T) {

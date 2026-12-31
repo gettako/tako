@@ -317,6 +317,15 @@ func TestRulesOfFugu(t *testing.T) {
 		t.Fatal(err, list)
 	}
 	is("PUT", "rules/none", rule("deny", "198.51.100.0/24", ""), 404, "gone already")
+	order := func(from, to []string) string {
+		body, _ := json.Marshal(map[string][]string{"from": from, "to": to})
+		return string(body)
+	}
+	now, swapped := []string{list[0].ID, list[1].ID}, []string{list[1].ID, list[0].ID}
+	is("PUT", "rules/order", `{`, 400, "")
+	is("PUT", "rules/order", order(now, swapped), 400, "your own address, 192.0.2.1")
+	is("PUT", "rules/order", order(swapped, now), 409, "changed in the meantime")
+	is("PUT", "rules/order", order(now, now), 200, list[1].ID)
 	is("PUT", "rules/"+list[1].ID, rule("deny", "192.0.2.0/24", `,"enabled":false`), 200, `"enabled":false`)
 	is("DELETE", "rules/none", "", 404, "gone already")
 	for _, r := range list {

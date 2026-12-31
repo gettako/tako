@@ -2990,6 +2990,50 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/rules/order:
+    put:
+      summary: Put the rules of Fugu in a new order
+      description: Experimental. Saves the whole order at once, and changes nothing else of the rules. An order that makes a `deny` rule refuse everything from your own address, or from a node on all services, is not saved. Admin only.
+      operationId: orderFuguRules
+      tags:
+        - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - from
+                - to
+              properties:
+                from:
+                  type: array
+                  description: The ids of all rules in the order you read them. When it is not the order now, nothing is saved and the answer is 409.
+                  items:
+                    type: string
+                to:
+                  type: array
+                  description: The same ids in the new order.
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: The new list. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuguRule"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
   /api/v1/fugu/rules/{rule}:
     put:
       summary: Change a rule of Fugu

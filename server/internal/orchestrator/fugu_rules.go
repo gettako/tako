@@ -365,6 +365,8 @@ func (o *Orchestrator) SaveFuguRule(ctx context.Context, in FuguRuleChange, own 
 			return "", false, err
 		}
 	}
+	o.fuguRulesMu.Lock()
+	defer o.fuguRulesMu.Unlock()
 	rules, err := o.FuguRules(ctx)
 	if err != nil {
 		return "", false, err
@@ -426,12 +428,58 @@ func (o *Orchestrator) SaveFuguRule(ctx context.Context, in FuguRuleChange, own 
 		rule.ID, rule.Name, rule.Action, rule.Enabled, rule.ServiceID, string(conditions), rule.Since.UnixMilli(), until); err != nil {
 		return "", false, err
 	}
-	for i, r := range rules {
-		if _, err := tx.ExecContext(ctx, "UPDATE fugu_rules SET position = ? WHERE id = ?", i, r.ID); err != nil {
-			return "", false, err
-		}
+	if err := placeFuguRules(ctx, tx, rules); err != nil {
+		return "", false, err
 	}
 	return rule.ID, true, tx.Commit()
+}
+
+func placeFuguRules(ctx context.Context, tx *sql.Tx, rules []FuguRule) error {
+	for i, r := range rules {
+		if _, err := tx.ExecContext(ctx, "UPDATE fugu_rules SET position = ? WHERE id = ?", i, r.ID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ErrFuguRulesChanged is returned for an order that was made from an older list.
+var ErrFuguRulesChanged = errors.New("the rules changed in the meantime. Look at the list and try again")
+
+// OrderFuguRules puts all rules in a new order. from is the order that the operator saw, and own the
+// address of who asks.
+func (o *Orchestrator) OrderFuguRules(ctx context.Context, from, to []string, own string) error {
+	o.fuguRulesMu.Lock()
+	defer o.fuguRulesMu.Unlock()
+	before, err := o.FuguRules(ctx)
+	if err != nil {
+		return err
+	}
+	if !slices.EqualFunc(before, from, func(r FuguRule, id string) bool { return r.ID == id }) {
+		return ErrFuguRulesChanged
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(from)), slices.Sorted(slices.Values(to))) {
+		return ErrFuguBan("the new order must name every rule once")
+	}
+	after := make([]FuguRule, len(to))
+	for i, id := range to {
+		after[i] = before[slices.Index(from, id)]
+	}
+	for _, r := range after {
+		// One that refused the address before the move may go on.
+		if err := o.mayRefuse(ctx, after, r, own); err != nil && o.mayRefuse(ctx, before, r, own) == nil {
+			return err
+		}
+	}
+	tx, err := o.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := placeFuguRules(ctx, tx, after); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // mayRefuse stops a rule that would shut out who saves it, or a node from all services.

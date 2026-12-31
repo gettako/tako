@@ -33,7 +33,6 @@ import { MANUAL_BANS } from "@/lib/fugu"
 import {
   operatorOf,
   operatorOptions,
-  positionOptions,
   readOperator,
   RULE_FIELDS,
   shortNetwork,
@@ -80,12 +79,13 @@ const emptyCondition = () => toDraft({ field: "ip", is: "equal", value: "" })
 /** Adds a rule, or changes one. */
 export function RuleDialog({
   rule,
-  rules,
+  hasOthers,
   serviceId,
   onClose,
 }: {
   rule?: FuguOwnRule
-  rules: FuguOwnRule[]
+  /** Whether a new rule can go before or after another one. */
+  hasOthers: boolean
   /** What a new rule is for at first. */
   serviceId?: string
   onClose: () => void
@@ -94,17 +94,14 @@ export function RuleDialog({
   const id = React.useId()
   const save = useSaveFuguRule()
   const isPro = Boolean(useTakoPro().data?.status?.pro)
-  const positions = positionOptions(rules, rule?.id)
-  const here = rule
-    ? String(rules.findIndex((r) => r.id === rule.id))
-    : positions.at(-1)!.value
+  const asksPosition = !rule && hasOthers
   const [name, setName] = React.useState(rule?.name ?? "")
   const [action, setAction] = React.useState(rule?.action ?? "deny")
   const [enabled, setEnabled] = React.useState(rule?.enabled ?? true)
   const [service, setService] = React.useState(
     (rule ? rule.serviceId : serviceId) ?? ""
   )
-  const [position, setPosition] = React.useState(here)
+  const [position, setPosition] = React.useState("last")
   const [minutes, setMinutes] = React.useState(rule?.until ? KEEP : "0")
   const [any, setAny] = React.useState<{ key: number; all: Draft[] }[]>(() =>
     (rule?.any.map((group) => group.map(toDraft)) ?? [[emptyCondition()]]).map(
@@ -145,7 +142,7 @@ export function RuleDialog({
                   }))
                 ),
                 minutes: minutes === KEEP ? undefined : Number(minutes),
-                position: position === here ? undefined : Number(position),
+                position: position === "first" ? 0 : undefined,
               },
               { onSuccess: onClose }
             )
@@ -188,7 +185,7 @@ export function RuleDialog({
             </fieldset>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
+              <Field className={cn(!asksPosition && "sm:col-span-2")}>
                 <FieldLabel htmlFor={`${id}-name`} className="text-xs">
                   Name
                 </FieldLabel>
@@ -201,17 +198,22 @@ export function RuleDialog({
                   autoComplete="off"
                 />
               </Field>
-              <Field>
-                <FieldLabel htmlFor={`${id}-position`} className="text-xs">
-                  Position
-                </FieldLabel>
-                <SearchableSelect
-                  id={`${id}-position`}
-                  value={position}
-                  onChange={setPosition}
-                  options={positions}
-                />
-              </Field>
+              {asksPosition && (
+                <Field>
+                  <FieldLabel htmlFor={`${id}-position`} className="text-xs">
+                    Position
+                  </FieldLabel>
+                  <SearchableSelect
+                    id={`${id}-position`}
+                    value={position}
+                    onChange={setPosition}
+                    options={[
+                      { value: "last", label: "Last" },
+                      { value: "first", label: "First" },
+                    ]}
+                  />
+                </Field>
+              )}
               <Field>
                 <FieldLabel htmlFor={`${id}-service`} className="text-xs">
                   Service

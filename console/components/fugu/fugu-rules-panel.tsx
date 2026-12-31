@@ -1,7 +1,10 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   PauseIcon,
   PencilSimpleIcon,
   PlayIcon,
@@ -12,13 +15,25 @@ import {
 
 import { RuleDialog } from "@/components/fugu/rule-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import {
+  RowActions,
+  type Action as RowAction,
+} from "@/components/ui/actions-menu"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
+import { Segmented } from "@/components/ui/segmented"
+import {
+  moveItem,
+  SortableGroup,
+  SortableHandle,
+  SortableItem,
+} from "@/components/ui/sortable"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useDeleteFuguRule,
   useFuguRules,
+  useOrderFuguRules,
   useSaveFuguRule,
 } from "@/hooks/use-fugu"
 import { formatRelativeTime } from "@/lib/adapters"
@@ -35,6 +50,12 @@ const ACTIONS = {
   watch: { label: "Allow, log attacks", dot: "bg-emerald-500" },
   deny: { label: "Deny", dot: "bg-destructive" },
 } satisfies Record<FuguOwnRule["action"], object>
+
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "allow", label: "Allow" },
+  { id: "deny", label: "Deny" },
+] as const
 
 function afterDeletion(rule: FuguOwnRule, where: string): string {
   if (!rule.enabled || rule.idle)
@@ -53,12 +74,27 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
   const query = useFuguRules()
   const save = useSaveFuguRule()
   const remove = useDeleteFuguRule()
+  const order = useOrderFuguRules()
   const [editing, setEditing] = React.useState<FuguOwnRule | "new" | null>(null)
+  const [filter, setFilter] =
+    React.useState<(typeof FILTERS)[number]["id"]>("all")
   const all = query.data ?? []
-  const rules = all.filter(
+  const ids = all.map((rule) => rule.id)
+  const own = all.filter(
     (rule) => !serviceId || !rule.serviceId || rule.serviceId === serviceId
   )
-  const busy = save.isPending || remove.isPending
+  const rules = own.filter(
+    ({ action }) =>
+      filter === "all" || (action === "deny") === (filter === "deny")
+  )
+  const busy = save.isPending || remove.isPending || order.isPending
+  const failed = [
+    { action: "change the rule", error: save.error ?? remove.error },
+    { action: "change the order", error: order.error },
+  ].find(({ error }) => error)
+  // Rules that are not in sight would move too.
+  const canMove = canEdit && !serviceId
+  const isPartial = rules.length < all.length
 
   const serviceName = (rule: FuguOwnRule) =>
     rule.serviceId
@@ -72,7 +108,65 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
       label: "Delete Rule",
       destructive: true,
     })
-    if (confirmed) remove.mutate(rule.id)
+    if (confirmed) change(() => remove.mutate(rule.id))
+  }
+
+  /** Only the last change can have failed. */
+  const change = (start: () => void) => {
+    save.reset()
+    remove.reset()
+    order.reset()
+    start()
+  }
+
+  const actionsOf = (rule: FuguOwnRule): RowAction[] => {
+    const at = ids.indexOf(rule.id)
+    const move = (label: string, icon: RowAction["icon"], to: number) => ({
+      label,
+      icon,
+      disabled: busy || isPartial || to < 0 || to >= ids.length,
+      onClick: () =>
+        change(() =>
+          order.mutate({ from: ids, to: moveItem(ids, rule.id, to) })
+        ),
+    })
+    return [
+      {
+        label: "Edit",
+        icon: PencilSimpleIcon,
+        disabled: busy,
+        onClick: () => setEditing(rule),
+      },
+      {
+        label: rule.enabled ? "Switch Off" : "Switch On",
+        icon: rule.enabled ? PauseIcon : PlayIcon,
+        disabled: busy,
+        onClick: () => {
+          const {
+            since: _since,
+            until: _until,
+            idle: _idle,
+            matches: _matches,
+            lastMatch: _lastMatch,
+            ...kept
+          } = rule
+          change(() => save.mutate({ ...kept, enabled: !rule.enabled }))
+        },
+      },
+      ...(canMove
+        ? [
+            move("Move Up", ArrowUpIcon, at - 1),
+            move("Move Down", ArrowDownIcon, at + 1),
+          ]
+        : []),
+      {
+        label: "Delete",
+        icon: TrashIcon,
+        destructive: true,
+        disabled: busy,
+        onClick: () => void handleDelete(rule),
+      },
+    ]
   }
 
   return (
@@ -84,29 +178,48 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
         title="Rules"
         description="The first one that matches decides, before CrowdSec does."
         action={
-          canEdit && (
-            <Button
-              type="button"
-              className="max-sm:min-h-11 max-sm:w-full"
-              disabled={!query.data}
-              onClick={() => setEditing("new")}
-            >
-              <PlusIcon />
-              Add Rule
-            </Button>
-          )
+          <>
+            {!serviceId && own.length > 0 && (
+              <Segmented
+                label="Filter by action"
+                options={[...FILTERS]}
+                value={filter}
+                onChange={setFilter}
+              />
+            )}
+            {serviceId && canEdit && all.length > 1 && (
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={<Link href="/fugu?tab=rules" />}
+              >
+                Change Order
+              </Button>
+            )}
+            {canEdit && (
+              <Button
+                type="button"
+                className="max-sm:flex-1"
+                disabled={!query.data}
+                onClick={() => setEditing("new")}
+              >
+                <PlusIcon />
+                Add Rule
+              </Button>
+            )}
+          </>
         }
       />
       <LoadError what="the rules" query={query} />
-      {(save.error ?? remove.error) && (
+      {failed && (
         <p role="alert" className="text-xs wrap-anywhere text-destructive">
-          {failureMessage("change the rule", save.error ?? remove.error)}
+          {failureMessage(failed.action, failed.error)}
         </p>
       )}
       {query.isPending && (
         <p className="text-xs text-muted-foreground">Loading...</p>
       )}
-      {query.data && rules.length === 0 && (
+      {query.data && own.length === 0 && (
         <EmptyState
           className="border-0 sm:p-8"
           icon={ShieldCheckIcon}
@@ -117,6 +230,11 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
           onAction={() => setEditing("new")}
         />
       )}
+      {own.length > 0 && rules.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          No rule {filter === "deny" ? "denies" : "allows"} requests.
+        </p>
+      )}
       {rules.length > 0 && (
         <div
           data-slot="panel-table"
@@ -125,13 +243,14 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
           <table className="table-bleed w-full text-left text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
-                <th className="hidden px-4 py-3 sm:table-cell">Order</th>
-                <th className="px-4 py-3">Rule</th>
-                <th className="hidden px-4 py-3 sm:table-cell">Action</th>
+                <th className="px-4 py-3">Order</th>
+                <th className="px-4 py-3 max-sm:pl-0">Name</th>
+                <th className="hidden px-4 py-3 sm:table-cell">Conditions</th>
+                <th className="hidden px-4 py-3 md:table-cell">Action</th>
                 {!serviceId && (
-                  <th className="hidden px-4 py-3 md:table-cell">Service</th>
+                  <th className="hidden px-4 py-3 lg:table-cell">Service</th>
                 )}
-                <th className="hidden px-4 py-3 md:table-cell">Ends</th>
+                <th className="hidden px-4 py-3 lg:table-cell">Ends</th>
                 {canEdit && (
                   <th className="px-4 py-3">
                     <span className="sr-only">Actions</span>
@@ -139,117 +258,114 @@ export function FuguRulesPanel({ serviceId }: { serviceId?: string }) {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {rules.map((rule) => (
-                <tr
-                  key={rule.id}
-                  className="align-top transition-colors hover:bg-muted/20"
-                >
-                  <td className="hidden px-4 py-3 text-muted-foreground tabular-nums sm:table-cell">
-                    {all.indexOf(rule) + 1}
-                  </td>
-                  <td className="px-4 py-3 max-sm:w-full">
-                    <span
-                      className={cn(
-                        "font-medium wrap-anywhere",
-                        rule.enabled
-                          ? "text-foreground"
-                          : "text-muted-foreground"
-                      )}
-                    >
-                      {rule.name}
-                      {!rule.enabled && " (off)"}
-                    </span>
-                    <Conditions rule={rule} />
-                    {rule.lastMatch && (
-                      <p className="mt-1.5 text-muted-foreground tabular-nums">
-                        Matched {rule.matches.toLocaleString("en-US")}{" "}
-                        {rule.matches === 1 ? "time" : "times"}, last{" "}
-                        {formatRelativeTime(rule.lastMatch).toLowerCase()}
-                      </p>
-                    )}
-                    {rule.idle && (
-                      <p className="mt-1.5 text-amber-700 dark:text-amber-400">
-                        Denies nothing: {rule.idle}
-                      </p>
-                    )}
-                    <Action
-                      action={rule.action}
-                      className="mt-1.5 flex sm:hidden"
-                    />
-                  </td>
-                  <td className="hidden px-4 py-3 whitespace-nowrap sm:table-cell">
-                    <Action action={rule.action} />
-                  </td>
-                  {!serviceId && (
-                    <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
-                      {serviceName(rule)}
-                    </td>
-                  )}
-                  <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums md:table-cell">
-                    {rule.until
-                      ? `In ${formatSpan(Math.max(Date.parse(rule.until) - query.dataUpdatedAt, 0))}`
-                      : "Never"}
-                  </td>
-                  {canEdit && (
+            <SortableGroup
+              as="tbody"
+              ids={rules.map((rule) => rule.id)}
+              disabled={!canMove || isPartial || busy}
+              onChange={(to, from) => {
+                save.reset()
+                remove.reset()
+                return order.mutateAsync({ from, to })
+              }}
+              className="divide-y divide-border"
+            >
+              {(id, index) => {
+                const rule = rules.find((r) => r.id === id)
+                // Someone else deleted it during the move.
+                if (!rule) return null
+                return (
+                  <SortableItem
+                    key={id}
+                    as="tr"
+                    id={id}
+                    className="align-top hover:bg-muted/20"
+                  >
                     <td className="px-4 py-3">
-                      <div className="flex items-center justify-end sm:gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-muted-foreground hover:text-foreground"
-                          title={rule.enabled ? "Switch Off" : "Switch On"}
-                          aria-label={`${rule.enabled ? "Switch Off" : "Switch On"} ${rule.name}`}
-                          disabled={busy}
-                          onClick={() => {
-                            const {
-                              since: _since,
-                              until: _until,
-                              idle: _idle,
-                              matches: _matches,
-                              lastMatch: _lastMatch,
-                              ...kept
-                            } = rule
-                            save.mutate({ ...kept, enabled: !rule.enabled })
-                          }}
-                        >
-                          {rule.enabled ? <PauseIcon /> : <PlayIcon />}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-muted-foreground hover:text-foreground"
-                          title="Edit"
-                          aria-label={`Edit ${rule.name}`}
-                          disabled={busy}
-                          onClick={() => setEditing(rule)}
-                        >
-                          <PencilSimpleIcon />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-muted-foreground hover:text-destructive"
-                          title="Delete"
-                          aria-label={`Delete ${rule.name}`}
-                          disabled={busy}
-                          onClick={() => void handleDelete(rule)}
-                        >
-                          <TrashIcon />
-                        </Button>
+                      <div className="flex items-center gap-1 text-muted-foreground tabular-nums">
+                        {canMove && (
+                          <span className="-my-2 -ml-2">
+                            <SortableHandle
+                              name={rule.name}
+                              hint={
+                                isPartial
+                                  ? "Show all rules to change the order"
+                                  : undefined
+                              }
+                            />
+                          </span>
+                        )}
+                        {isPartial ? ids.indexOf(id) + 1 : index + 1}
                       </div>
                     </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
+                    <td className="px-4 py-3 max-sm:w-full max-sm:pl-0">
+                      <span
+                        className={cn(
+                          "font-medium wrap-anywhere",
+                          rule.enabled
+                            ? "text-foreground"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {rule.name}
+                        {!rule.enabled && " (off)"}
+                      </span>
+                      <Action
+                        action={rule.action}
+                        className="mt-1 flex md:hidden"
+                      />
+                      <div className="mt-1 sm:hidden">
+                        <Conditions rule={rule} />
+                      </div>
+                      {rule.lastMatch && (
+                        <p className="mt-1 text-muted-foreground tabular-nums">
+                          Matched {rule.matches.toLocaleString("en-US")}{" "}
+                          {rule.matches === 1 ? "time" : "times"}, last{" "}
+                          {formatRelativeTime(rule.lastMatch).toLowerCase()}
+                        </p>
+                      )}
+                      {rule.idle && (
+                        <p className="mt-1 text-amber-700 dark:text-amber-400">
+                          Denies nothing: {rule.idle}
+                        </p>
+                      )}
+                    </td>
+                    <td className="hidden w-2/5 px-4 py-3 sm:table-cell">
+                      <Conditions rule={rule} />
+                    </td>
+                    <td className="hidden px-4 py-3 whitespace-nowrap md:table-cell">
+                      <Action action={rule.action} />
+                    </td>
+                    {!serviceId && (
+                      <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
+                        {serviceName(rule)}
+                      </td>
+                    )}
+                    <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums lg:table-cell">
+                      {rule.until
+                        ? `In ${formatSpan(Math.max(Date.parse(rule.until) - query.dataUpdatedAt, 0))}`
+                        : "Never"}
+                    </td>
+                    {canEdit && (
+                      <td className="px-4 py-3 max-sm:pl-0">
+                        <div className="-my-1.5 flex items-center justify-end sm:gap-1.5">
+                          <RowActions
+                            name={rule.name}
+                            actions={actionsOf(rule)}
+                          />
+                        </div>
+                      </td>
+                    )}
+                  </SortableItem>
+                )
+              }}
+            </SortableGroup>
           </table>
         </div>
       )}
       {editing && (
         <RuleDialog
           rule={editing === "new" ? undefined : editing}
-          rules={all}
+          hasOthers={all.length > 0}
           serviceId={serviceId}
           onClose={() => setEditing(null)}
         />
@@ -278,23 +394,47 @@ function Action({
   )
 }
 
-/** A longer list opens in the dialog. */
-const SHOWN_GROUPS = 5
+const SHOWN_GROUPS = 3
+const SHOWN_LENGTH = 160
 
+/** One line for each group. What is long, such as a list of countries, is cut until asked for. */
 function Conditions({ rule: { any } }: { rule: FuguOwnRule }) {
+  const [isOpen, setIsOpen] = React.useState(false)
+  const lines = any.map((group) => group.map(describeCondition).join(" and "))
+  const isLong =
+    lines.length > SHOWN_GROUPS || lines.some((l) => l.length > SHOWN_LENGTH)
+  const shown =
+    isLong && !isOpen
+      ? lines
+          .slice(0, SHOWN_GROUPS)
+          .map((l) =>
+            l.length > SHOWN_LENGTH
+              ? `${l.slice(0, SHOWN_LENGTH).replace(/,?\s\S{0,30}$/, "")}...`
+              : l
+          )
+      : lines
   return (
-    <ul className="mt-1 space-y-0.5 wrap-anywhere text-muted-foreground">
-      {any.slice(0, SHOWN_GROUPS).map((group, i) => (
-        // The list is only ever replaced as a whole.
-        // oxlint-disable-next-line react/no-array-index-key
-        <li key={i}>
-          {i > 0 && "or "}
-          {group.map(describeCondition).join(" and ")}
-        </li>
-      ))}
-      {any.length > SHOWN_GROUPS && (
-        <li>or {any.length - SHOWN_GROUPS} more</li>
+    <>
+      <ul className="space-y-0.5 wrap-anywhere text-muted-foreground">
+        {shown.map((line, i) => (
+          // The list is only ever replaced as a whole.
+          // oxlint-disable-next-line react/no-array-index-key
+          <li key={i}>
+            {i > 0 && "or "}
+            {line}
+          </li>
+        ))}
+      </ul>
+      {isLong && (
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          className="py-1 text-foreground underline underline-offset-4 max-sm:min-h-11"
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          {isOpen ? "Show Less" : "Show All"}
+        </button>
       )}
-    </ul>
+    </>
   )
 }
