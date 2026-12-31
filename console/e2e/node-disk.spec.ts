@@ -33,6 +33,7 @@ async function openNode(page: Page, role = "admin") {
     containers: 2048,
     volumes: 3.5 * GB,
     buildCache: 14 * GB,
+    logs: 5 * GB,
     prunable: 12 * GB,
   }
   await page.route("**/api/v1/nodes/*/disk-usage", (route) =>
@@ -58,6 +59,10 @@ test("the disk of a node is split, and a large build cache can be pruned", async
   await expect(row("Images")).toContainText("6 GB")
   await expect(row("Volumes")).toContainText("3.5 GB")
   await expect(row("Build cache")).toContainText("14 GB")
+  await expect(row("Container logs")).toContainText("5 GB")
+  await expect(
+    page.getByRole("region", { name: "Container logs" })
+  ).toContainText("take 5 GB of this disk")
 
   const warning = page.getByRole("region", { name: "Build cache" })
   await expect(warning).toContainText("would free 12 GB")
@@ -92,4 +97,23 @@ test("a node that cannot measure its disk says why", async ({ page }) => {
     "update the node first"
   )
   await expect(page.getByText("Build cache")).toHaveCount(0)
+})
+
+test("logs that were not measured are left out", async ({ page }) => {
+  await openNode(page)
+  await page.route("**/api/v1/nodes/*/disk-usage", (route) =>
+    route.fulfill({
+      json: {
+        images: GB,
+        containers: 0,
+        volumes: 0,
+        buildCache: 0,
+        logs: -1,
+        prunable: 0,
+      },
+    })
+  )
+  await page.goto(`/nodes/${MOCK_NODE.id}`)
+  await expect(page.getByText("Build cache")).toBeVisible()
+  await expect(page.getByText("Container logs")).toHaveCount(0)
 })

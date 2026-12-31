@@ -448,7 +448,7 @@ func missingEnvFiles(content []byte, dir string) []string {
 func removeComposeProject(projectDir string) error {
 	src := filepath.Join(projectDir, "src")
 	var errs []error
-	for _, name := range []string{"compose.yml", ".env", movedMarker, fromTmpDir} {
+	for _, name := range []string{"compose.yml", ".env", logLimitsFile, movedMarker, fromTmpDir} {
 		errs = append(errs, os.RemoveAll(filepath.Join(projectDir, name)))
 	}
 	if _, err := os.Stat(src); err == nil {

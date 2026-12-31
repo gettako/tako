@@ -98,10 +98,10 @@ name gives the hostname back. The **⋯** menu beside it has:
 
 ### What fills the disk
 
-<Nightly /> The disk of a node is split into images, containers, volumes and build cache, measured
-when you open the page. The numbers are those of `docker system df`, in units of 1024 as everywhere
-in the console, so Docker shows them about 7% higher in GB. The rest of the disk is the system and
-your own files.
+<Nightly /> The disk of a node is split into images, containers, volumes, build cache and container
+logs, measured when you open the page. The numbers are those of `docker system df`, in units of 1024
+as everywhere in the console, so Docker shows them about 7% higher in GB. The rest of the disk is
+the system and your own files.
 
 Every build leaves cache behind, and on a small disk it adds up. When a prune could free a quarter of
 the disk or more, the page says so and offers **Prune Docker Cache**. The next build takes longer after it.

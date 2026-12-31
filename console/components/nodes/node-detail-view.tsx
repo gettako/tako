@@ -63,7 +63,7 @@ import {
 } from "@/hooks/use-nodes"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { copyToClipboard } from "@/lib/clipboard"
-import { buildCacheIsLarge } from "@/lib/disk"
+import { buildCacheIsLarge, logsAreLarge } from "@/lib/disk"
 import { failureMessage } from "@/lib/failure"
 import { nodeRouting } from "@/lib/ingress"
 import { activeStatusDotClass, statusDotClass } from "@/lib/status"
@@ -592,6 +592,18 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
                 Prune Docker Cache
               </Button>
             )}
+          </section>
+        )}
+
+      {diskUsage.data &&
+        logsAreLarge(diskUsage.data.logs, node.diskTotalGb) && (
+          <section
+            aria-label="Container logs"
+            className="border border-border bg-card px-5 py-3 text-xs text-foreground"
+          >
+            Container logs take {formatBytes(diskUsage.data.logs)} of this disk.
+            Services that were not deployed since the last update of Tako have
+            no limit yet: deploy them again.
           </section>
         )}
 
