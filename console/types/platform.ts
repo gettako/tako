@@ -1,5 +1,8 @@
 import type { FuguHealth } from "@/services/fugu.service"
 
+/** What deploys a service by itself. "none" leaves it to the Deploy button. */
+export type DeployTrigger = "push" | "tag" | "none"
+
 export const NODE_STATUS = {
   ONLINE: "online",
   DEGRADED: "degraded",
@@ -398,7 +401,7 @@ export interface ProjectService {
   gitBranch: string
   commitHash?: string
   watchPaths?: string[]
-  triggerType?: "push" | "tag"
+  triggerType?: DeployTrigger
   tagPattern?: string
   lastDeployment: DeploymentRecord
   metrics: ServiceMetrics

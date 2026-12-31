@@ -307,3 +307,67 @@ func TestServiceDeployTriggers_CRUDAndWebhookFlow(t *testing.T) {
 		t.Fatalf("expected github_tag_deploy audit log for tagSvc")
 	}
 }
+
+// A service that is deployed by hand stays connected, but neither a push nor a tag deploys it.
+func TestNoTriggerDeploysOnlyByHand(t *testing.T) {
+	conn, err := store.OpenDB(filepath.Join(t.TempDir(), "none.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := storetest.Migrate(conn); err != nil {
+		t.Fatal(err)
+	}
+	orch := orchestrator.New(conn, events.NewBus(), "test-secret")
+	router, ctx := newTestRouter(t, conn, orch), context.Background()
+	_, _ = orch.Queries().SetSetting(ctx, db.SetSettingParams{Key: "github_webhook_secret", Value: triggerWebhookSecret})
+	_, _ = orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "node-n", Name: "master", Role: "leader", Status: "online"})
+	proj, _ := orch.Queries().CreateProject(ctx, db.CreateProjectParams{ID: "proj-n", Name: "N", Slug: "n", Environment: "production", Status: "healthy", Tags: "[]"})
+	send := func(method, path string, body []byte, sign bool) (int, map[string]any) {
+		r := httptest.NewRequest(method, path, bytes.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		if sign {
+			signGitHubWebhook(r, body)
+			r.Header.Set("X-GitHub-Event", "push")
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		var got map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &got)
+		return w.Code, got
+	}
+	create, _ := json.Marshal(map[string]any{"projectId": proj.ID, "nodeId": "node-n", "name": "web", "slug": "web", "type": "app",
+		"repository": "https://github.com/acme/web.git", "branch": "main", "triggerType": "none"})
+	code, svc := send("POST", "/api/v1/services", create, false)
+	if code != http.StatusCreated || svc["triggerType"] != "none" {
+		t.Fatalf("create: %d %v", code, svc)
+	}
+	id := svc["id"].(string)
+	if _, err := conn.Exec("UPDATE services SET status = 'healthy'"); err != nil {
+		t.Fatal(err)
+	}
+	push := func(ref, commit string) map[string]any {
+		body := []byte(`{"ref":"` + ref + `","after":"` + commit + `","repository":{"full_name":"acme/web","clone_url":"https://github.com/acme/web.git"},"head_commit":{"id":"` + commit + `","message":"m","modified":["a"]}}`)
+		code, got := send("POST", "/api/v1/webhooks/github", body, true)
+		if code != http.StatusOK {
+			t.Fatalf("webhook: %d %v", code, got)
+		}
+		return got
+	}
+	push("refs/heads/main", "aaaa1111bbbb2222")
+	push("refs/tags/v1.0.0", "aaaa1111bbbb2222")
+	if deps, _ := orch.Queries().ListDeploymentsByService(ctx, id); len(deps) != 0 {
+		t.Fatalf("deployed by itself: %+v", deps)
+	}
+
+	// Turning it on again deploys nothing until the next push.
+	if code, got := send("PATCH", "/api/v1/services/"+id, []byte(`{"triggerType":"push"}`), false); code != http.StatusOK || got["triggerType"] != "push" {
+		t.Fatalf("patch: %d %v", code, got)
+	}
+	if deps, _ := orch.Queries().ListDeploymentsByService(ctx, id); len(deps) != 0 {
+		t.Fatalf("the switch deployed: %+v", deps)
+	}
+	if got := push("refs/heads/main", "cccc3333dddd4444"); got["deployed"] != true {
+		t.Fatalf("the next push: %v", got)
+	}
+}

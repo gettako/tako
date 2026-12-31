@@ -40,6 +40,7 @@ import {
   type ServiceDomain,
   type ServiceStatus,
   type ServiceType,
+  DeployTrigger,
 } from "@/types/platform"
 
 /** Stands for a node without a country. `Flag` draws a globe for it. */
@@ -577,6 +578,10 @@ export function formatHostExposureLabel(publishToHost: boolean): string {
   return publishToHost ? "Public 0.0.0.0" : "Private / localhost"
 }
 
+export function adaptTrigger(raw?: string): DeployTrigger {
+  return raw === "tag" || raw === "none" ? raw : "push"
+}
+
 export function adaptService(service: ApiService): ProjectService {
   const type = normalizeServiceType(service.type, {
     image: service.image,
@@ -650,7 +655,7 @@ export function adaptService(service: ApiService): ProjectService {
           (p) => typeof p === "string" && p.trim().length > 0
         )
       : [],
-    triggerType: service.triggerType === "tag" ? "tag" : "push",
+    triggerType: adaptTrigger(service.triggerType),
     tagPattern: service.tagPattern || "",
     oomKills: service.oomKills || undefined,
     pinned: service.pinned || undefined,

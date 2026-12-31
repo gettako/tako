@@ -118,6 +118,7 @@ import {
   ServiceDomain,
   ServiceResourceSpecs,
   type ServiceVolume,
+  DeployTrigger,
 } from "@/types/platform"
 import { failureMessage } from "@/lib/failure"
 import { DeleteServiceDialog } from "@/components/services/delete-service-dialog"
@@ -240,8 +241,8 @@ export function ServiceSettingsView({
     /Using (\S+) from the repository/
   )?.[1]
   const [registryId, setRegistryId] = React.useState(service.registryId || "")
-  const [triggerType, setTriggerType] = React.useState<"push" | "tag">(
-    service.triggerType === "tag" ? "tag" : "push"
+  const [triggerType, setTriggerType] = React.useState<DeployTrigger>(
+    service.triggerType ?? "push"
   )
   const [watchPathsText, setWatchPathsText] = React.useState(() =>
     formatWatchPathsInput(service.watchPaths)
@@ -1032,10 +1033,6 @@ export function ServiceSettingsView({
                       <span className="text-xs font-semibold text-foreground">
                         Deploy triggers
                       </span>
-                      <p className="text-xs text-muted-foreground">
-                        Filter webhook deployments by changed file paths in a
-                        monorepo or trigger only on matching Git tags.
-                      </p>
                     </div>
                     <Segmented
                       size="sm"
@@ -1043,13 +1040,14 @@ export function ServiceSettingsView({
                       options={[
                         { id: "push", label: "On push" },
                         { id: "tag", label: "On tag" },
+                        { id: "none", label: "None" },
                       ]}
                       value={triggerType}
                       onChange={setTriggerType}
                     />
                   </div>
 
-                  {triggerType === "push" ? (
+                  {triggerType === "push" && (
                     <Field>
                       <FieldLabel
                         htmlFor="service-watch-paths"
@@ -1071,7 +1069,8 @@ export function ServiceSettingsView({
                         <span className="font-mono">skipped</span>.
                       </p>
                     </Field>
-                  ) : (
+                  )}
+                  {triggerType === "tag" && (
                     <Field>
                       <FieldLabel
                         htmlFor="service-tag-pattern"
