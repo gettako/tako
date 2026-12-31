@@ -30,17 +30,12 @@ alone. CrowdSec also takes CPU: up to one core with Strict. Tako limits Fugu to
 1 GB, and CrowdSec to 512 MB, or 768 MB with Strict. A container that reaches
 its limit starts again instead of taking the memory of your services.
 
-On the nightly channel each node builds Fugu itself. In our test on one CPU of a
-fast server that took a minute and a half and up to 350 MB of memory, so expect
-several minutes on a small server. The build gets less CPU than your services
-when both need it.
-
 ## Install it on a node
 
 <Steps>
   <Step title="Open the node">Go to **Nodes**, open the node and choose the **Fugu** tab.</Step>
   <Step title="Install">
-    Choose **Install Fugu**. The agent builds Fugu, downloads CrowdSec and starts the two
+    Choose **Install Fugu**. The agent downloads Fugu and CrowdSec and starts the two
     containers.
   </Step>
   <Step title="Wait for Running">
@@ -63,12 +58,12 @@ service you want to protect.
 ## Updates
 
 Updating Tako also updates Fugu, on the nodes where it is installed. After the
-agent of a node has started again, it builds the newest commit of Fugu. The
-old version keeps running until the new one is ready, and stays when the build
-fails: the reason is then in the log of `tako-agent`, and the agent tries again
+agent of a node has started again, it downloads the newest Fugu. The old version
+keeps running until the new one is here, and stays when the download fails: the reason is then in the log of `tako-agent`, and the agent tries again
 after an hour. Bans hold, except one that began in the last minute.
 
-A new commit of Fugu alone changes nothing on your nodes. To get it without
+If Fugu has not changed since, it is not touched. A new commit of Fugu alone
+changes nothing on your nodes. To get it without
 updating Tako, uninstall Fugu, keep the settings and data, and install it
 again. CrowdSec stays at the version that was tested with Tako.
 

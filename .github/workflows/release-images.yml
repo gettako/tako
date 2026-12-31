@@ -1,7 +1,7 @@
 name: Release images
 
-# Publishes the stable images to GHCR when a version tag is pushed. Every other push
-# builds nothing here: nightly runs from source on the node. Run it by hand with a tag
+# Publishes the stable images to GHCR when a version tag is pushed. Those of main come from
+# nightly.yml. Run it by hand with a tag
 # name to publish images for a release that was tagged before this workflow existed.
 
 on:
@@ -45,6 +45,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ steps.release.outputs.tag }}
+
+      - name: Check that the Fugu and the Tako Pro of this release are published
+        run: |
+          images=$(grep -hoE 'ghcr\.io/gettako/(fugu|tako-pro):[0-9][0-9.]*' server/internal/orchestrator/fugu.go server/internal/orchestrator/tako_pro.go || true)
+          for image in $images; do
+            docker manifest inspect "$image" >/dev/null || { echo "::error::$image is not published"; exit 1; }
+          done
 
       - name: Resolve commit
         id: commit

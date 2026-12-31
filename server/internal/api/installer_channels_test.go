@@ -191,3 +191,33 @@ echo "IP=$IP PASS=$PASS"`
 		t.Fatalf("err %v, output:\n%s", err, b)
 	}
 }
+
+func TestNightlyInstallTakesFinishedImages(t *testing.T) {
+	const fakes = `git() { case "$*" in *rev-parse*) echo c0ffee;; esac; }; record_channel() { echo "recorded $2"; }; CHANNEL=nightly TAKO_DIR=/tmp TAKO_SRC_DIR=/nowhere; `
+	out, err := installerLib(t, fakes+`docker() { echo "docker $*"; }; fetch_tako_images server agent`)
+	if err != nil || strings.Contains(out, "compose build") || !strings.Contains(out, "docker tag ghcr.io/gettako/tako-agent:nightly-c0ffee tako-agent:local") || !strings.Contains(out, "recorded nightly") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	out, err = installerLib(t, fakes+`docker() { echo "docker $*"; [ "$1" != pull ]; }; fetch_tako_images server agent`)
+	if err != nil || !strings.Contains(out, "docker compose build") || strings.Contains(out, "docker tag") || !strings.Contains(out, "TAKO_COMMIT=c0ffee") {
+		t.Fatalf("without images: %v\n%s", err, out)
+	}
+	// Changes that are not committed are what somebody wants to run.
+	out, err = installerLib(t, `git() { echo c0ffee; }; record_channel() { :; }; CHANNEL=nightly TAKO_DIR=/tmp TAKO_SRC_DIR=/nowhere; docker() { echo "docker $*"; }; fetch_tako_images agent`)
+	if err != nil || !strings.Contains(out, "docker compose build") || strings.Contains(out, "docker pull") {
+		t.Fatalf("a changed checkout: %v\n%s", err, out)
+	}
+}
+
+func TestNewestNightlyCommit(t *testing.T) {
+	sha := strings.Repeat("ab12", 10)
+	for answer, want := range map[string]string{
+		`{"workflow_runs": [{"id": 1, "head_sha": "` + sha + `", "x": 1}]}`: sha,
+		`{"workflow_runs": []}`: "", `{"message":"Not Found"}`: "", `"head_sha": "main; rm -rf /"`: "",
+	} {
+		out, _ := installerLib(t, fmt.Sprintf(`echo '%s' | first_head_sha`, answer))
+		if strings.TrimSpace(out) != want {
+			t.Errorf("%s: %q", answer, out)
+		}
+	}
+}

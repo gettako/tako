@@ -27,13 +27,12 @@ import (
 
 const (
 	defaultFuguImage = "ghcr.io/gettako/fugu:0.2.0"
-	// Like the rest of Tako, the nightly channel builds main on each node.
-	nightlyFuguImage = "tako-fugu:nightly"
-	fuguSource       = "https://github.com/gettako/fugu.git"
+	// The newest commit of main. Nodes download it again after each update of Tako.
+	nightlyFuguImage = "ghcr.io/gettako/fugu:nightly"
 	// Straight from CrowdSec, never a copy of ours. The digest is the version that was tested.
 	defaultFuguEngineImage = "docker.io/crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42"
 
-	// The first start downloads two images and the rules, or builds one of the images.
+	// The first start downloads two images and the rules.
 	fuguApplyTimeout = 30 * time.Minute
 	fuguEventDays    = 14
 	// An attack must not fill the disk before the days are over, nor push out what happened to the
@@ -384,7 +383,6 @@ type fuguRequest struct {
 	// Purge also removes the volumes and images.
 	Purge       bool            `json:"purge,omitempty"`
 	Image       string          `json:"image"`
-	Source      string          `json:"source,omitempty"` // builds Image from this repository
 	EngineImage string          `json:"engineImage"`
 	Strict      bool            `json:"strict"`
 	Revision    int64           `json:"revision"`
@@ -394,18 +392,17 @@ type fuguRequest struct {
 }
 
 func newFuguRequest() fuguRequest {
-	req := fuguRequest{
-		Image:       os.Getenv("TAKO_FUGU_IMAGE"),
+	return fuguRequest{
+		Image:       cmp.Or(os.Getenv("TAKO_FUGU_IMAGE"), ofChannel(defaultFuguImage, nightlyFuguImage)),
 		EngineImage: cmp.Or(os.Getenv("TAKO_FUGU_CROWDSEC_IMAGE"), defaultFuguEngineImage),
 	}
-	switch {
-	case req.Image != "":
-	case buildinfo.Channel == "stable":
-		req.Image = defaultFuguImage
-	default:
-		req.Image, req.Source = nightlyFuguImage, fuguSource
+}
+
+func ofChannel(stable, nightly string) string {
+	if buildinfo.Channel == "stable" {
+		return stable
 	}
-	return req
+	return nightly
 }
 
 // fuguPolicy is the file Fugu reads. The addresses of the services are in their routes.

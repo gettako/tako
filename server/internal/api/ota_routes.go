@@ -82,7 +82,7 @@ func registerUpdateRoutes(r chi.Router, orch *orchestrator.Orchestrator, coord *
 				RespondError(w, http.StatusBadGateway, "could not read the latest release from GitHub")
 				return
 			}
-		} else if target = mainHead(r.Context()); target == "" {
+		} else if target = nightlyTarget(r.Context(), buildinfo.Commit); target == "" {
 			RespondError(w, http.StatusBadGateway, "could not read the latest commit on main from GitHub")
 			return
 		}

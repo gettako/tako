@@ -277,6 +277,7 @@ EOF
 # ==============================================================================
 TAKO_IMAGE_PREFIX="${TAKO_IMAGE_PREFIX:-ghcr.io/gettako/tako}"
 TAKO_RELEASES_API="${TAKO_RELEASES_API:-https://api.github.com/repos/gettako/tako/releases?per_page=5}"
+TAKO_NIGHTLY_API="${TAKO_NIGHTLY_API:-https://api.github.com/repos/gettako/tako/actions/workflows/nightly.yml/runs?branch=main&status=success&per_page=1}"
 
 # The image or build lines of one Tako service in a compose file.
 tako_image_lines() {
@@ -308,8 +309,8 @@ recorded_channel() {
   fi
 }
 
-# Gets the images of the given services: pulled at the release tag on stable, built from the
-# checkout on nightly. A failed pull stops the install; it never falls back to a source build.
+# Gets the images of the given services: pulled at the release tag on stable, and at the commit of
+# the checkout on nightly, which is built when it has no images. A failed pull stops the install; it never falls back to a source build.
 fetch_tako_images() {
   if [[ "$CHANNEL" == "stable" ]]; then
     local svc
@@ -323,10 +324,37 @@ fetch_tako_images() {
     done
     record_channel "$TAKO_DIR" stable "$TAKO_VERSION_TAG"
   else
+    local commit
+    commit="$(git -C "${TAKO_SRC_DIR}" rev-parse HEAD 2>/dev/null || true)"
+    if pull_nightly_images "$commit" "$@"; then
+      record_channel "$TAKO_DIR" nightly
+      return
+    fi
     echo -e "\n${YELLOW}Building Tako containers from source code...${NC}"
-    (cd "${TAKO_DIR}" && docker compose build --build-arg "TAKO_COMMIT=$(git -C "${TAKO_SRC_DIR}" rev-parse HEAD 2>/dev/null || true)" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+    (cd "${TAKO_DIR}" && docker compose build --build-arg "TAKO_COMMIT=${commit}" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
     record_channel "$TAKO_DIR" nightly
   fi
+}
+
+# Gets the images that were built for a commit, under the names of the compose file. It fails when
+# there are none, or when the checkout has changes of its own.
+pull_nightly_images() {
+  local commit="$1" svc
+  shift
+  [[ -n "$commit" && -z "$(git -C "$TAKO_SRC_DIR" status --porcelain 2>/dev/null)" ]] || return 1
+  echo -e "\n${YELLOW}Pulling Tako nightly images...${NC}"
+  for svc in "$@"; do
+    docker pull "${TAKO_IMAGE_PREFIX}-${svc}:nightly-${commit}" || return 1
+  done
+  for svc in "$@"; do
+    docker tag "${TAKO_IMAGE_PREFIX}-${svc}:nightly-${commit}" "tako-${svc}:local" || return 1
+    docker image rm "${TAKO_IMAGE_PREFIX}-${svc}:nightly-${commit}" >/dev/null || true
+  done
+}
+
+# The commit in a GitHub listing of workflow runs on stdin.
+first_head_sha() {
+  grep -oE '"head_sha": *"[0-9a-f]{40}"' | head -n 1 | grep -oE '[0-9a-f]{40}'
 }
 
 record_channel() {
@@ -1107,6 +1135,13 @@ else
   else
     echo -e "${YELLOW}Updating repository source code in ${TAKO_SRC_DIR}...${NC}"
     (cd "${TAKO_SRC_DIR}" && git fetch origin "${TAKO_BRANCH}" && git reset --hard "origin/${TAKO_BRANCH}")
+  fi
+  # The newest commit of main with images. A later one, such as of the docs, would be built here.
+  if [[ "$TAKO_BRANCH" == main ]]; then
+    NIGHTLY_COMMIT="$(curl -fsSL --max-time 10 "$TAKO_NIGHTLY_API" 2>/dev/null | first_head_sha || true)"
+    if [[ -n "$NIGHTLY_COMMIT" ]] && git -C "$TAKO_SRC_DIR" fetch -q --depth 1 origin "$NIGHTLY_COMMIT" 2>/dev/null; then
+      git -C "$TAKO_SRC_DIR" reset -q --hard "$NIGHTLY_COMMIT"
+    fi
   fi
 fi
 

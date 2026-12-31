@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -21,10 +22,10 @@ const (
 	updateUnknown   = "unknown"
 )
 
-// mainComparison is how a running commit relates to the head of origin/main.
+// mainComparison is how a running commit relates to the newest nightly of main.
 type mainComparison struct {
 	Status        string // updateUpToDate, updateAvailable or updateUnknown
-	LatestCommit  string // head of main when it is ahead of the running commit
+	LatestCommit  string // the newest nightly when it is ahead of the running commit
 	CommitsBehind int
 	URL           string
 	Commits       []CommitSummary // the first commits main has that this build lacks, oldest first
@@ -43,7 +44,11 @@ func compareWithMain(ctx context.Context, commit string) mainComparison {
 	if commit == "" {
 		return mainComparison{Status: updateUnknown}
 	}
-	endpoint := fmt.Sprintf("%s/repos/gettako/tako/compare/%s...main", githubAPI, url.PathEscape(commit))
+	head := nightlyHead(ctx)
+	if head == "" {
+		return mainComparison{Status: updateUnknown}
+	}
+	endpoint := fmt.Sprintf("%s/repos/gettako/tako/compare/%s...%s", githubAPI, url.PathEscape(commit), url.PathEscape(head))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return mainComparison{Status: updateUnknown}
@@ -74,7 +79,7 @@ func compareWithMain(ctx context.Context, commit string) mainComparison {
 	}
 	switch body.Status {
 	case "ahead": // main has commits this build lacks
-		out := mainComparison{Status: updateAvailable, CommitsBehind: body.AheadBy, URL: body.HTMLURL, LatestCommit: mainHead(ctx)}
+		out := mainComparison{Status: updateAvailable, CommitsBehind: body.AheadBy, URL: body.HTMLURL, LatestCommit: head}
 		for _, c := range body.Commits {
 			title, _, _ := strings.Cut(c.Commit.Message, "\n")
 			out.Commits = append(out.Commits, CommitSummary{SHA: c.SHA, Title: strings.TrimSpace(title)})
@@ -87,9 +92,37 @@ func compareWithMain(ctx context.Context, commit string) mainComparison {
 	}
 }
 
-// mainHead returns the commit at the head of main, or "" when GitHub cannot say. The compare
-// response lists commits oldest first and only one page of them, so its last entry is not the head.
-func mainHead(ctx context.Context) string { return commitOf(ctx, "main") }
+var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// nightlyHead returns the newest commit of main that has images, or the head of main when GitHub
+// does not name one, which the nodes then build. It is "" when GitHub cannot say either.
+func nightlyHead(ctx context.Context) string {
+	const runs = "/repos/gettako/tako/actions/workflows/nightly.yml/runs?branch=main&status=success&per_page=1"
+	if req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+runs, nil); err == nil {
+		req.Header.Set("User-Agent", "Tako-Platform-Updater")
+		if resp, err := (&http.Client{Timeout: 4 * time.Second}).Do(req); err == nil {
+			defer resp.Body.Close()
+			var body struct {
+				Runs []struct {
+					Commit string `json:"head_sha"`
+				} `json:"workflow_runs"`
+			}
+			if json.NewDecoder(resp.Body).Decode(&body) == nil && len(body.Runs) > 0 && fullCommit.MatchString(body.Runs[0].Commit) {
+				return body.Runs[0].Commit
+			}
+		}
+	}
+	return commitOf(ctx, "main")
+}
+
+// nightlyTarget returns what an update installs. A master that is newer than the newest images
+// keeps its commit, because an older build cannot read a newer database.
+func nightlyTarget(ctx context.Context, running string) string {
+	if compareWithMain(ctx, running).Status == updateUpToDate {
+		return running
+	}
+	return nightlyHead(ctx)
+}
 
 // commitOf returns the commit a branch or tag points at, or "" when GitHub cannot say.
 func commitOf(ctx context.Context, ref string) string {

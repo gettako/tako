@@ -54,12 +54,16 @@ seconds.
 
 |              | Stable                                                         | Nightly                                        |
 | :----------- | :------------------------------------------------------------- | :--------------------------------------------- |
-| What it runs | The latest [release](https://github.com/gettako/tako/releases) | The newest commit of `main`                    |
-| How it comes | As finished images                                             | Built on every node, which takes some minutes  |
+| What it runs | The latest [release](https://github.com/gettako/tako/releases) | The newest commit of `main` that passed        |
+| How it comes | As finished images                                             | As finished images                             |
 | For          | Everything that matters                                        | Trying new features, and [Fugu](/fugu) for now |
 
 The installer uses Stable. A feature with the mark **Nightly** in these docs is
 not in a release yet.
+
+Nightly also brings the newest [Fugu](/fugu/install#updates) and [Tako Pro](/tako-pro). An update
+appears some minutes after a commit, once its images are ready. A commit that changes only the docs
+is not an update. When a node cannot get the images, it builds Tako from the source.
 
 ### Change the channel
 
@@ -96,7 +100,7 @@ release that still works the old way and what you need to change.
 <AccordionGroup>
 <Accordion title="Update a nightly master without the console">
 
-On the master:
+This builds the newest commit on the master:
 
 ```bash
 cd /opt/tako/src && git fetch origin && git reset --hard origin/main

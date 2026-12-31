@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net"
 	"net/http"
 	"time"
@@ -45,6 +46,11 @@ func (m *Manager) HandlePro(ctx context.Context, payload string) error {
 	defer m.mu.Unlock()
 	if req.Remove {
 		return m.removePro(ctx, req)
+	}
+	if isNightly(req.Image) {
+		if err := m.download(ctx, req.Image); err != nil {
+			log.Printf("[tako-agent] warning: updating Tako Pro, the version that is here keeps running: %v", err)
+		}
 	}
 	spec := container.Config{Image: req.Image, Env: []string{"TAKO_PRO_TOKEN=" + req.Token}}
 	if _, err := m.ensure(ctx, proName, spec, proVolume+":/data", proMemory, nil); err != nil {

@@ -80,6 +80,8 @@ func (g *githubSource) install(t *testing.T) {
 			_, _ = fmt.Fprintf(w, `[{"tag_name":"v0.4.0","html_url":"https://example.test/r","body":"","prerelease":true}]`)
 		case p == "/repos/gettako/tako/commits/v0.4.0":
 			_, _ = w.Write([]byte(g.release))
+		case strings.HasSuffix(p, "/nightly.yml/runs"):
+			w.WriteHeader(404)
 		case p == "/repos/gettako/tako/commits/main":
 			_, _ = w.Write([]byte(g.main))
 		case p == "/repos/gettako/tako/contents/server/internal/store/migrations":

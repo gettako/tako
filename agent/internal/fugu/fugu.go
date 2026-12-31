@@ -87,10 +87,8 @@ const (
 type Request struct {
 	Remove bool `json:"remove,omitempty"`
 	// Purge also removes the volumes, the images and what is kept beside them.
-	Purge bool   `json:"purge,omitempty"`
-	Image string `json:"image"`
-	// Source is the Git repository to build Image from. Without it, Image is downloaded.
-	Source      string `json:"source,omitempty"`
+	Purge       bool   `json:"purge,omitempty"`
+	Image       string `json:"image"`
 	EngineImage string `json:"engineImage"`
 	// Strict adds the engine's second listener, which needs more memory.
 	Strict   bool   `json:"strict"`
@@ -115,14 +113,14 @@ type Exec func(ctx context.Context, name, cmd string) (string, int, error)
 
 // Manager keeps the two containers as the master wants them.
 type Manager struct {
-	docker     *client.Client
-	exec       Exec
-	stateDir   string // the key, the last request and policy, and how far the log was read
-	dynamicDir string
-	mu         sync.Mutex
-	log        logQueue
-	rules      atomic.Pointer[Rules]
-	buildTried time.Time // only for Update
+	docker      *client.Client
+	exec        Exec
+	stateDir    string // the key, the last request and policy, and how far the log was read
+	dynamicDir  string
+	mu          sync.Mutex
+	log         logQueue
+	rules       atomic.Pointer[Rules]
+	updateTried time.Time // only for Update
 }
 
 func New(docker *client.Client, exec Exec, stateDir, dynamicDir string) *Manager {
@@ -164,7 +162,7 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 	if err := m.pull(ctx, req.EngineImage); err != nil {
 		return nil, fmt.Errorf("CrowdSec: %w", err)
 	}
-	if err := m.image(ctx, req); err != nil {
+	if err := m.pull(ctx, req.Image); err != nil {
 		return nil, fmt.Errorf("Fugu: %w", err)
 	}
 	engine := func() error {
@@ -260,7 +258,7 @@ func (m *Manager) remove(ctx context.Context, req Request) ([]string, error) {
 	if err := m.discard(ctx, proxyName, engineName, nextEngine, formerEngine); err != nil {
 		return nil, err
 	}
-	if req.Source != "" { // so that the next installation builds the newest
+	if isNightly(req.Image) { // so that the next installation gets the newest
 		if _, err := m.docker.ImageRemove(ctx, req.Image, image.RemoveOptions{PruneChildren: true}); err != nil && !client.IsErrNotFound(err) && !errdefs.IsConflict(err) {
 			return nil, err
 		}
@@ -629,6 +627,11 @@ func (m *Manager) pull(ctx context.Context, ref string) error {
 	if _, err := m.docker.ImageInspect(ctx, ref); err == nil || !client.IsErrNotFound(err) {
 		return err
 	}
+	return m.download(ctx, ref)
+}
+
+// download also replaces an image whose tag moved on.
+func (m *Manager) download(ctx context.Context, ref string) error {
 	rc, err := m.docker.ImagePull(ctx, ref, image.PullOptions{})
 	if err != nil {
 		return fmt.Errorf("could not download %s: %w", ref, err)

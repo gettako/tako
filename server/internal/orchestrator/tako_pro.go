@@ -34,6 +34,7 @@ import (
 const (
 	takoProName         = "tako-pro"
 	defaultTakoProImage = "ghcr.io/gettako/tako-pro:0.1.1"
+	nightlyTakoProImage = "ghcr.io/gettako/tako-pro:nightly"
 	takoProPublished    = true             // whether that image can be downloaded
 	takoProKey          = "tako_pro"       // that it is installed, and the token
 	takoProStateKey     = "tako_pro_state" // what it asked to keep
@@ -158,8 +159,12 @@ type takoProRequest struct {
 	Token  string `json:"token,omitempty"`
 }
 
+func takoProImage() string {
+	return cmp.Or(os.Getenv("TAKO_PRO_IMAGE"), ofChannel(defaultTakoProImage, nightlyTakoProImage))
+}
+
 func (o *Orchestrator) sendTakoPro(ctx context.Context, req takoProRequest) error {
-	req.Image = cmp.Or(os.Getenv("TAKO_PRO_IMAGE"), defaultTakoProImage)
+	req.Image = takoProImage()
 	raw, err := json.Marshal(req)
 	if err != nil {
 		return err

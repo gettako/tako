@@ -33,12 +33,15 @@ const fakeDocker = `#!/bin/sh
 d=$FAKE_DIR
 echo "docker $*" >>$d/calls
 case "$1" in
-pull) [ -n "$FAKE_PULL_FAIL" ] && exit 1; exit 0;;
+pull)
+	case "$*" in *:nightly-*) case " $FAKE_NIGHTLY " in *" $(echo "$*" | sed 's/.*tako-\(.*\):.*/\1/') "*) exit 0;; *) exit 1;; esac;; esac
+	[ -n "$FAKE_PULL_FAIL" ] && exit 1; exit 0;;
 tag)
-	case "$2 $3" in tako-*:local\ tako-*:rollback | tako-*:rollback\ tako-*:local) ;; *) exit 64;; esac
+	case "$2 $3" in ghcr.io/gettako/tako-server:nightly-newnewnew\ tako-server:local | ghcr.io/gettako/tako-console:nightly-newnewnew\ tako-console:local | ghcr.io/gettako/tako-agent:nightly-newnewnew\ tako-agent:local) ;; tako-*:local\ tako-*:rollback | tako-*:rollback\ tako-*:local) ;; *) exit 64;; esac
 	[ "$FAKE_TAG_FAIL" = "$2" ] && exit 1
 	case "$2" in *:rollback) [ -n "$FAKE_NO_ROLLBACK_IMAGE" ] && exit 1; touch $d/restored;; esac; exit 0;;
 image)
+	[ "$2 ${3%-*}" = "rm ghcr.io/gettako/tako-server:nightly" ] || [ "$2 ${3%-*}" = "rm ghcr.io/gettako/tako-console:nightly" ] || [ "$2 ${3%-*}" = "rm ghcr.io/gettako/tako-agent:nightly" ] && exit 0
 	[ "$2" = inspect ] || exit 64
 	[ -f $d/kept ]; exit $?;;
 inspect)
@@ -132,6 +135,33 @@ func TestOTAScriptHappyPath(t *testing.T) {
 	}
 	if !strings.Contains(calls, "TAKO_COMMIT=newnewnew") || !strings.Contains(calls, "TAKO_CHANNEL=nightly") || !strings.Contains(calls, "tag tako-agent:local tako-agent:rollback") {
 		t.Fatalf("missing build arg or rollback tag:\n%s", calls)
+	}
+}
+
+// The images of a commit come from the registry, and what is missing there is built as before.
+func TestOTAScriptPrefersFinishedImages(t *testing.T) {
+	r := newOTARig(t)
+	exit, st, calls := r.run("FAKE_NIGHTLY=server console agent")
+	if exit != 0 || st["state"] != "done" || strings.Contains(calls, "compose build") {
+		t.Fatalf("exit %d status %v\n%s", exit, st, calls)
+	}
+	kept := strings.Index(calls, "tag tako-server:local tako-server:rollback")
+	taken := strings.Index(calls, "tag ghcr.io/gettako/tako-server:nightly-newnewnew tako-server:local")
+	up := strings.Index(calls, "up -d --no-build --no-deps server")
+	if kept < 0 || kept > taken || taken > up {
+		t.Fatalf("wrong order:\n%s", calls)
+	}
+
+	r = newOTARig(t)
+	exit, st, calls = r.run("FAKE_NIGHTLY=server agent")
+	if exit != 0 || st["state"] != "done" || !strings.Contains(calls, "compose build") || strings.Contains(calls, "tag ghcr.io") {
+		t.Fatalf("a missing image: exit %d status %v\n%s", exit, st, calls)
+	}
+
+	r = newOTARig(t)
+	exit, st, calls = r.run("FAKE_NIGHTLY=server console agent", "FAKE_BAD=console")
+	if exit == 0 || st["state"] != "rolled_back" || !strings.Contains(calls, "tag tako-server:rollback tako-server:local") {
+		t.Fatalf("a bad image: exit %d status %v\n%s", exit, st, calls)
 	}
 }
 
@@ -507,8 +537,8 @@ func TestOTAScriptSwitchStableToNightlyClonesBuildsAndRewritesTheCompose(t *test
 	}
 	clone, build := strings.Index(calls, "git clone"), strings.Index(calls, "compose build")
 	s, c, a := strings.Index(calls, "--no-deps server"), strings.Index(calls, "--no-deps console"), strings.Index(calls, "--no-deps agent")
-	if !(clone >= 0 && clone < build && build < s && s < c && c < a) || strings.Contains(calls, "docker pull") {
-		t.Fatalf("clone, build everything, then recreate in order, without pulling:\n%s", calls)
+	if !(clone >= 0 && clone < build && build < s && s < c && c < a) || strings.Contains(calls, ":v0.3") {
+		t.Fatalf("clone, build everything, then recreate in order, without a release:\n%s", calls)
 	}
 	if !strings.Contains(calls, "TAKO_COMMIT=newnewnew") || !strings.Contains(calls, "TAKO_CHANNEL=nightly") {
 		t.Fatalf("the build must carry the nightly identity:\n%s", calls)

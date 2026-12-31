@@ -1,7 +1,7 @@
 #!/bin/sh
 # Ordered, gated update of this node's Tako containers, with rollback to the previous build.
-# A nightly node builds the target commit from its git checkout; a stable node pulls the images
-# of the target release tag. Runs on the host (the agent launches it through a helper container) so it
+# A nightly node pulls the images of the target commit, or builds it from its git checkout when
+# there are none; a stable node pulls the images of the target release tag. Runs on the host (the agent launches it through a helper container) so it
 # survives the agent and the server being recreated.
 #
 # In:  TARGET (commit), TAG (release tag, stable nodes only), SERVICES (compose services in
@@ -44,11 +44,23 @@ status() { # state message
   echo "$(date -u +%H:%M:%S) $1: $2" >>"$LOG"
 }
 
-# build_images builds the services at $FULL. The status keeps getting a new time while the build
-# runs, so the master can tell a slow node from a dead one.
+# pull_nightly gets the images that were built for $FULL. They only take the names of the compose
+# file once all of them are here.
+pull_nightly() {
+  for s in $SERVICES; do
+    docker pull "ghcr.io/gettako/tako-$s:nightly-$FULL" || return 1
+  done
+  for s in $SERVICES; do
+    docker tag "ghcr.io/gettako/tako-$s:nightly-$FULL" "tako-$s:local" || return 1
+    docker image rm "ghcr.io/gettako/tako-$s:nightly-$FULL" # only the name, so that a later prune finds it
+  done
+}
+
+# build_images gets the services at $FULL. The status keeps getting a new time while that runs, so
+# the master can tell a slow node from a dead one.
 build_images() {
-  (cd "$DIR" && exec docker compose build \
-    --build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES) >>"$LOG" 2>&1 &
+  (pull_nightly || { cd "$DIR" && exec docker compose build \
+    --build-arg "TAKO_COMMIT=$FULL" --build-arg "TAKO_CHANNEL=nightly" --build-arg "TAKO_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" $SERVICES; }) >>"$LOG" 2>&1 &
   build=$!
   waited=0
   while kill -0 "$build" 2>/dev/null; do
@@ -293,7 +305,7 @@ if [ "$CHANNEL" != "$WANT" ]; then
       status failed "could not rewrite the compose file for the source build; nothing was restarted"
       exit 1
     }
-    status building "building $FULL; containers keep running"
+    status building "getting $FULL; containers keep running"
     if ! build_images; then
       cp "$COMPOSE.rollback" "$COMPOSE"
       status failed "build failed; nothing was restarted and $PREV is still running"
@@ -379,7 +391,7 @@ else
   keep_images
 fi
 
-status building "building $FULL; containers keep running"
+status building "getting $FULL; containers keep running"
 git -C "$SRC" reset -q --hard "$FULL"
 if ! build_images; then
   git -C "$SRC" reset -q --hard "$PREV"

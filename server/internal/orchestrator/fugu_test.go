@@ -619,19 +619,20 @@ func TestAFailureShowsAndIsTriedAgain(t *testing.T) {
 	}
 }
 
-func TestTheChannelDecidesWhereFuguComesFrom(t *testing.T) {
+func TestTheChannelDecidesWhichFuguAndTakoPro(t *testing.T) {
 	was := buildinfo.Channel
 	t.Cleanup(func() { buildinfo.Channel = was })
-	for _, c := range []struct{ channel, env, image, source string }{
-		{"stable", "", defaultFuguImage, ""},
-		{"nightly", "", nightlyFuguImage, fuguSource},
-		{"dev", "", nightlyFuguImage, fuguSource},
-		{"nightly", "fugu:mine", "fugu:mine", ""},
+	for _, c := range []struct{ channel, env, fugu, pro string }{
+		{"stable", "", defaultFuguImage, defaultTakoProImage},
+		{"nightly", "", "ghcr.io/gettako/fugu:nightly", "ghcr.io/gettako/tako-pro:nightly"},
+		{"dev", "", "ghcr.io/gettako/fugu:nightly", "ghcr.io/gettako/tako-pro:nightly"},
+		{"nightly", "mine:1", "mine:1", "mine:1"},
 	} {
 		buildinfo.Channel = c.channel
 		t.Setenv("TAKO_FUGU_IMAGE", c.env)
-		if req := newFuguRequest(); req.Image != c.image || req.Source != c.source {
-			t.Errorf("%+v: %s from %q", c, req.Image, req.Source)
+		t.Setenv("TAKO_PRO_IMAGE", c.env)
+		if fugu, pro := newFuguRequest().Image, takoProImage(); fugu != c.fugu || pro != c.pro {
+			t.Errorf("%+v: %s and %s", c, fugu, pro)
 		}
 	}
 }

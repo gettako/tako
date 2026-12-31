@@ -29,6 +29,10 @@ func TestCompareWithMain(t *testing.T) {
 	for _, c := range cases {
 		var gotPath string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/repos/gettako/tako/actions/workflows/nightly.yml/runs" {
+				w.WriteHeader(404) // no images so far
+				return
+			}
 			if r.URL.Path == "/repos/gettako/tako/commits/main" {
 				_, _ = w.Write([]byte("mainhead123\n"))
 				return
@@ -49,8 +53,52 @@ func TestCompareWithMain(t *testing.T) {
 		if c.wantStatus == updateAvailable && (len(got.Commits) != 2 || got.Commits[0].Title != "fix: picker" || got.Commits[1].SHA != "c2") {
 			t.Errorf("%s: incoming commits not read: %+v", c.name, got.Commits)
 		}
-		if c.commit != "" && gotPath != "/repos/gettako/tako/compare/"+c.commit+"...main" {
+		if c.commit != "" && gotPath != "/repos/gettako/tako/compare/"+c.commit+"...mainhead123" {
 			t.Errorf("%s: unexpected request path %q", c.name, gotPath)
+		}
+	}
+}
+
+// A commit without images, such as one of the docs, is no update.
+func TestNightlyIsTheNewestCommitWithImages(t *testing.T) {
+	const built = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	runs, relation := `{"workflow_runs":[{"head_sha":"`+built+`"}]}`, "ahead"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/gettako/tako/actions/workflows/nightly.yml/runs":
+			if q := r.URL.Query(); q.Get("branch") != "main" || q.Get("status") != "success" {
+				t.Errorf("asked for %s", r.URL.RawQuery)
+			}
+			_, _ = w.Write([]byte(runs))
+		case "/repos/gettako/tako/commits/main":
+			_, _ = w.Write([]byte("mainhead123\n"))
+		case "/repos/gettako/tako/compare/abc1234..." + built, "/repos/gettako/tako/compare/abc1234...mainhead123":
+			_, _ = w.Write([]byte(`{"status":"` + relation + `","ahead_by":2}`))
+		default:
+			t.Errorf("unexpected request %s", r.URL)
+		}
+	}))
+	old := githubAPI
+	githubAPI = srv.URL
+	t.Cleanup(func() { githubAPI = old; srv.Close() })
+
+	ctx := context.Background()
+	if got := compareWithMain(ctx, "abc1234"); got.LatestCommit != built {
+		t.Errorf("%+v", got)
+	}
+	if got := nightlyTarget(ctx, "abc1234"); got != built {
+		t.Errorf("target %q", got)
+	}
+	// Nodes that lag behind get the build of the master, never an older one.
+	relation = "behind"
+	if got := nightlyTarget(ctx, "abc1234"); got != "abc1234" {
+		t.Errorf("target %q for a master that is newer", got)
+	}
+	relation = "ahead"
+	for _, odd := range []string{`{"workflow_runs":[]}`, `{"workflow_runs":[{"head_sha":"x; rm"}]}`, `no`} {
+		runs = odd
+		if got := nightlyTarget(ctx, "abc1234"); got != "mainhead123" {
+			t.Errorf("%s: target %q", odd, got)
 		}
 	}
 }

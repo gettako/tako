@@ -1,0 +1,129 @@
+name: Nightly images
+
+# Images of each commit of main that changes a program, so that a nightly node downloads them and
+# does not build. The newest successful run is the version that Tako offers as an update, so it
+# must not succeed before the other checks of the commit do. A commit of the docs or of tests alone
+# starts nothing here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "agent/**"
+      - "console/**"
+      - "api/proto/**"
+      - "!**/*.md"
+      - "!**/*_test.go"
+      - "!console/e2e/**"
+      - "!console/tests/**"
+      - ".github/workflows/nightly.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+env:
+  REGISTRY_PREFIX: ghcr.io/gettako/tako
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image: [server, agent, console]
+        arch: [amd64, arm64]
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+          - { image: server, context: . }
+          - { image: agent, context: . }
+          - { image: console, context: console }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Read the time
+        run: echo "BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.image }}/Dockerfile
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRY_PREFIX }}-${{ matrix.image }}:build-${{ github.sha }}-${{ matrix.arch }}
+          build-args: |
+            TAKO_COMMIT=${{ github.sha }}
+            TAKO_CHANNEL=nightly
+            TAKO_BUILD_TIME=${{ env.BUILT_AT }}
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }},mode=max
+
+  checks:
+    name: Wait for the other checks of this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 30 # until they are all listed
+          while :; do
+            runs=$(gh run list -R "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion \
+              --jq '.[] | select(.workflowName != "Nightly images") | "\(.status) \(.conclusion) \(.workflowName)"')
+            if grep -E '^completed (failure|cancelled|timed_out|startup_failure|action_required) ' <<<"$runs"; then
+              echo "::error::another check of this commit did not pass, so there is no nightly of it"
+              exit 1
+            fi
+            if ! grep -vE '^(completed|$)' <<<"$runs"; then
+              break
+            fi
+            sleep 15
+          done
+
+  publish:
+    name: Publish
+    needs: [build, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Name the images of both architectures
+        run: |
+          for name in server agent console; do
+            image="${REGISTRY_PREFIX}-${name}"
+            docker buildx imagetools create -t "${image}:nightly-${GITHUB_SHA}" \
+              "${image}:build-${GITHUB_SHA}-amd64" "${image}:build-${GITHUB_SHA}-arm64"
+          done

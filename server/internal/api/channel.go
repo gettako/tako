@@ -122,7 +122,7 @@ func switchTarget(ctx context.Context, channel string) (*ChannelTarget, error) {
 		}
 		t.Tag, t.Commit, t.Label = tag, commit, tag
 	case channelNightly:
-		commit := mainHead(ctx)
+		commit := nightlyHead(ctx)
 		if commit == "" {
 			return nil, errors.New("no commit found on main")
 		}
