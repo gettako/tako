@@ -13,9 +13,11 @@ import {
   getFuguReport,
   getFuguReports,
   getFuguReview,
+  getReportMailings,
   getStatusPages,
   pasteLicenseList,
   removeTakoPro,
+  saveReportMailings,
   saveStatusPage,
   saveTakoProSettings,
   updateTakoPro,
@@ -96,6 +98,18 @@ export function useFuguReports() {
     queryFn: getFuguReports,
   })
 }
+
+/** Fails with a Tako Pro older than this console. */
+export function useReportMailings(enabled: boolean) {
+  return useQuery({
+    enabled,
+    queryKey: [...proKeys.all, "mailings"],
+    queryFn: getReportMailings,
+    retry: false,
+  })
+}
+
+export const useSaveReportMailings = () => useProChange(saveReportMailings)
 
 export function useFuguReport(period: string | undefined, project: string) {
   return useQuery({

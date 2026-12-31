@@ -26,7 +26,12 @@ const REPORT = {
   ],
 }
 
-async function mockReport(page: Page, report: object, sources: object) {
+async function mockReport(
+  page: Page,
+  report: object,
+  sources: object,
+  mailings?: object
+) {
   await mockApi(page, { authenticated: true })
   await page.route("**/api/v1/fugu/pro", (route) =>
     route.fulfill({
@@ -45,6 +50,14 @@ async function mockReport(page: Page, report: object, sources: object) {
   )
   await page.route("**/api/v1/fugu/pro/api/report?*", (route) =>
     route.fulfill({ json: { ...REPORT, ...report } })
+  )
+  await page.route("**/api/v1/fugu/pro/api/mailings", (route) =>
+    mailings
+      ? route.fulfill({ json: mailings })
+      : route.fulfill({
+          status: 404,
+          json: { error: "there is nothing here" },
+        })
   )
   await page.route("**/api/v1/fugu/rules", (route) =>
     route.fulfill({
@@ -134,4 +147,65 @@ test("an older Tako Pro and an old period leave out what is unknown", async ({
     page.getByText("The addresses of this time are no longer kept.")
   ).toBeVisible()
   await expect(page.getByText("Country", { exact: true })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Email Reports" })).toHaveCount(
+    0
+  )
+})
+
+test("reports go out by email", async ({ page }) => {
+  const none = { requests: 0, addresses: [] }
+  await mockReport(page, {}, none, {
+    hasMailServer: false,
+    mailings: [
+      {
+        project: "",
+        every: "week",
+        to: ["ann@client.example"],
+        error: "ann@client.example: The mail server did not take the mail.",
+      },
+    ],
+  })
+  const saved: unknown[] = []
+  await page.route("**/api/v1/fugu/pro/api/mailings", (route) => {
+    if (route.request().method() === "PUT") {
+      saved.push(route.request().postDataJSON())
+    }
+    return route.fulfill({ json: { hasMailServer: true, mailings: [] } })
+  })
+  await expect(
+    page.getByText("A report by email did not go out.")
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Email Reports" }).click()
+  await expect(page.getByText("Nothing goes out without a mail")).toBeVisible()
+  await page.getByRole("button", { name: "Add Report" }).click()
+  await page.getByRole("combobox", { name: "Project of report 2" }).click()
+  await page.getByRole("option", { name: "shop" }).click()
+  await page
+    .getByRole("group", { name: "How often report 2 goes out" })
+    .getByRole("button", { name: "Month" })
+    .click()
+  await page
+    .getByLabel("Email addresses of report 2")
+    .fill("bob@client.example, cid@client.example")
+  if (SHOTS) {
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: `${SHOTS}/mail.png` })
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: `${SHOTS}/mail-phone.png` })
+  }
+  await page.getByRole("button", { name: "Save" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  expect(saved).toEqual([
+    {
+      mailings: [
+        { project: "", every: "week", to: ["ann@client.example"] },
+        {
+          project: "shop",
+          every: "month",
+          to: ["bob@client.example", "cid@client.example"],
+        },
+      ],
+    },
+  ])
 })

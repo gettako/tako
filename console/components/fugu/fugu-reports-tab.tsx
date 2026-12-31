@@ -1,18 +1,27 @@
 "use client"
 
 import * as React from "react"
-import { ChartBarIcon, DownloadSimpleIcon } from "@phosphor-icons/react"
+import {
+  ChartBarIcon,
+  DownloadSimpleIcon,
+  EnvelopeSimpleIcon,
+} from "@phosphor-icons/react"
 
 import { AddressButton } from "@/components/fugu/address-dialog"
 import { GeoCredit } from "@/components/fugu/geo-credit"
-import { buttonVariants } from "@/components/ui/button"
+import { ReportMailDialog } from "@/components/fugu/report-mail-dialog"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Flag } from "@/components/ui/flag"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Segmented } from "@/components/ui/segmented"
 import { useFuguRules, useFuguSources } from "@/hooks/use-fugu"
-import { useFuguReport, useFuguReports } from "@/hooks/use-tako-pro"
+import {
+  useFuguReport,
+  useFuguReports,
+  useReportMailings,
+} from "@/hooks/use-tako-pro"
 import { countryFlag, countryName } from "@/lib/adapters"
 import { describeRule } from "@/lib/fugu"
 import { describePeriod } from "@/lib/tako-pro"
@@ -21,7 +30,9 @@ import { fuguReportUrl, type FuguReport } from "@/services/tako-pro.service"
 
 const number = (n: number) => n.toLocaleString("en-US")
 
-export function FuguReportsTab() {
+export function FuguReportsTab({ canEmail }: { canEmail: boolean }) {
+  const mailings = useReportMailings(canEmail)
+  const [isMailOpen, setIsMailOpen] = React.useState(false)
   const list = useFuguReports()
   const [kind, setKind] = React.useState<"weeks" | "months">("weeks")
   const [chosen, setChosen] = React.useState("")
@@ -31,6 +42,7 @@ export function FuguReportsTab() {
   const period = periods.find((p) => p.id === chosen) ?? periods[0]
   const only = project === "all" ? "" : project
   const report = useFuguReport(period?.id, only)
+  const failed = mailings.data?.mailings.find(({ error }) => error)?.error
 
   if (!list.data) {
     return list.error ? (
@@ -83,15 +95,42 @@ export function FuguReportsTab() {
           ]}
           className="w-40 max-sm:w-full"
         />
-        <a
-          href={fuguReportUrl(period.id, only)}
-          download
-          className={buttonVariants({ className: "max-sm:w-full sm:ml-auto" })}
-        >
-          <DownloadSimpleIcon />
-          Download PDF
-        </a>
+        <div className="flex gap-2 max-sm:w-full max-sm:flex-col sm:ml-auto">
+          {mailings.data && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsMailOpen(true)}
+            >
+              <EnvelopeSimpleIcon />
+              Email Reports
+            </Button>
+          )}
+          <a
+            href={fuguReportUrl(period.id, only)}
+            download
+            className={buttonVariants()}
+          >
+            <DownloadSimpleIcon />
+            Download PDF
+          </a>
+        </div>
       </div>
+      {failed && (
+        <p
+          role="alert"
+          className="border border-destructive/30 bg-destructive/10 p-3 text-xs wrap-anywhere text-destructive"
+        >
+          A report by email did not go out. {failed}
+        </p>
+      )}
+      {isMailOpen && mailings.data && (
+        <ReportMailDialog
+          current={mailings.data}
+          projects={list.data.projects}
+          onClose={() => setIsMailOpen(false)}
+        />
+      )}
 
       <LoadError what="the report" query={report} />
       {report.data && <Report report={report.data} />}

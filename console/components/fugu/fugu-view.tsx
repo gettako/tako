@@ -89,7 +89,11 @@ export function FuguView() {
         {tab === "services" && <FuguServicesTab />}
         {tab === "rules" && <FuguRulesPanel />}
         {tab === "review" && <FuguReviewTab />}
-        {tab === "reports" && <FuguReportsTab />}
+        {tab === "reports" && (
+          <FuguReportsTab
+            canEmail={isAdminRole(currentUser.role) && Boolean(status?.pro)}
+          />
+        )}
       </motion.div>
 
       {isChangingSettings && (

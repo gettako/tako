@@ -44,7 +44,10 @@ func TestStatusPageDomain(t *testing.T) {
 			t.Errorf("%s = %d %s", domain, rec.Code, rec.Body)
 		}
 	}
-	if code, body := rig.as("member")("GET", "/fugu/pro/api/pages", ""); code != 403 {
-		t.Errorf("a member reads the mail account: %d %s", code, body)
+	member := rig.as("member")
+	for _, name := range []string{"pages", "mailings"} { // both name email addresses
+		if code, body := member("GET", "/fugu/pro/api/"+name, ""); code != 403 {
+			t.Errorf("a member reads %s: %d %s", name, code, body)
+		}
 	}
 }

@@ -21,7 +21,8 @@ func registerTakoProRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 	r.Get("/fugu/pro/api/{path}", handleAskTakoPro(orch))
 	r.Group(func(r chi.Router) {
 		r.Use(RequireAdmin)
-		r.Get("/fugu/pro/api/pages", handleAskTakoPro(orch)) // names the mail account
+		r.Get("/fugu/pro/api/pages", handleAskTakoPro(orch))    // names the mail account
+		r.Get("/fugu/pro/api/mailings", handleAskTakoPro(orch)) // names who gets the reports
 		r.Put("/fugu/pro/api/page", handleSaveStatusPage(orch))
 		r.Post("/fugu/pro", handleInstallTakoPro(orch))
 		r.Post("/fugu/pro/update", handleUpdateTakoPro(orch))

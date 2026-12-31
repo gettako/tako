@@ -3495,6 +3495,27 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /api/v1/fugu/pro/api/mailings:
+    get:
+      summary: List the reports that Tako Pro sends by email
+      description: Experimental. For administrators, because it names email addresses. `PUT` with the same `mailings` replaces the list.
+      operationId: listReportMailings
+      tags:
+        - Services
+      responses:
+        "200":
+          description: Who gets which report, why the last one did not go out, and whether there is a mail server
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   /api/v1/fugu/pro/api/page:
     put:
       summary: Add or change a status page of Tako Pro

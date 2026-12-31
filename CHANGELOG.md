@@ -11,6 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
+- **Reports by email.** With Tako Pro, an admin can send the PDF each week or month, for all projects or one, to the addresses they enter under **Fugu WAF → Reports → Email Reports**. Nothing goes out until then, and the tab says why a report did not go. It needs the new version of Tako Pro. (#650)
 - **Alerts by email.** Enter addresses and a mail server under **Settings → Notifications**. Alerts, recoveries and deploy results then arrive by email, with the retries of the other channels. The status pages of Tako Pro send through the same mail server, and one that was already set there is taken over. (#634)
 - **Reports say what happened in words.** With Tako Pro, a report opens with a short summary, compared with the week or month before when there is a full one. It names the rules by what they look for, and lists the top countries, also in the PDF. The **Reports** tab shows the top addresses too, but the PDF never names one. It needs the new version of Tako Pro, which counts countries from its first day on. (#646)
 - **See which services are attacked, and change several at once.** The **Services** tab of the Fugu WAF page counts the attacks of the last 24 hours on each service and says when the last one was. Three figures show how many services block, how many do not, and how many are on a node without Fugu. Click one to list only those. Choose several services to change their mode together. (#643)
