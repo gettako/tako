@@ -21,6 +21,7 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ],
   ["PUT", /^\/services\/[^/]+\/fugu$/, "Fugu settings saved"],
   ["DELETE", /^\/services\/[^/]+\/fugu\/bans\/[^/]+$/, "Ban lifted"],
+  ["POST", /^\/services\/[^/]+\/deploy-key$/, "Deploy key created"],
   ["PUT", /^\/services\/[^/]+\/icon$/, "Icon updated"],
   ["POST", /^\/services\/[^/]+\/icon\/refresh$/, "Icon refreshed"],
   ["DELETE", /^\/services\/[^/]+\/icon$/, "Icon reset"],

@@ -165,6 +165,12 @@ func (e *Executor) ExecuteDeployWithCallback(
 		return err
 	}
 
+	ctx, forgetKey, err := withDeployKey(ctx, req.GetEnvVars()["_TAKO_DEPLOY_KEY"])
+	if err != nil {
+		return fmt.Errorf("writing the deploy key of the service: %w", err)
+	}
+	defer forgetKey()
+
 	// If a Docker Compose definition was supplied, delegate to the compose runner.
 	if rawCompose := req.GetEnvVars()["_TAKO_COMPOSE_FILE"]; strings.TrimSpace(rawCompose) != "" {
 		return e.executeComposeDeploy(ctx, req, serviceName, rawCompose, sendLog, func() { touched.Store(true) })

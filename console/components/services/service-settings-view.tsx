@@ -22,6 +22,8 @@ import {
   TrashIcon,
   WarningIcon,
 } from "@phosphor-icons/react"
+import { DeployKey } from "@/components/services/deploy-key"
+import { isSshRepository } from "@/lib/git"
 import { z } from "zod"
 import { motion } from "motion/react"
 
@@ -1024,6 +1026,12 @@ export function ServiceSettingsView({
                     />
                   </Field>
                 </div>
+
+                {isSshRepository(service.gitRepo) && (
+                  <div className="border-t border-border pt-4">
+                    <DeployKey serviceId={service.id} />
+                  </div>
+                )}
 
                 {/* Deploy Triggers (monorepo watch paths and tag releases) */}
                 <div className="space-y-4 border-t border-border pt-4">

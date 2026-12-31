@@ -33,7 +33,7 @@ const SOURCE_MODE_UI: Record<
     ),
   },
   public_url: {
-    label: "Public URL",
+    label: "Git URL",
     icon: <GlobeIcon className="size-3.5 shrink-0" />,
   },
 }
@@ -194,7 +194,7 @@ export function SourceSection({
               >
                 Connect the GitHub App
               </Link>{" "}
-              or use a public Git URL.
+              or use a Git URL.
             </p>
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -232,7 +232,7 @@ export function SourceSection({
       {form.type !== SERVICE_TYPE.IMAGE && form.sourceMode === "public_url" && (
         <div className="space-y-4">
           <Field data-invalid={Boolean(errors.publicGitUrl)}>
-            <FieldLabel className="text-xs">Public Git URL</FieldLabel>
+            <FieldLabel className="text-xs">Git URL</FieldLabel>
             <div className="relative">
               <GlobeIcon className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
               <Input
@@ -250,6 +250,11 @@ export function SourceSection({
             <FieldError id="service-git-url-error" className="text-xs">
               {errors.publicGitUrl}
             </FieldError>
+            <span className="text-xs text-muted-foreground">
+              For a private repository, enter its SSH address, such as
+              git@gitlab.com:owner/repository.git. The service then gets a
+              deploy key.
+            </span>
           </Field>
           {branchField("Branch / tag / ref", "service-public")}
         </div>

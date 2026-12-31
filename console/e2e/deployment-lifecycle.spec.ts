@@ -257,7 +257,7 @@ test.describe("Deployment lifecycle, superseded status, logs, and rollback", () 
     // 2. Navigate into Project and Create Git Service
     await page.goto("/projects/project-e2e")
     await page.getByRole("button", { name: "Create Service" }).click()
-    await page.getByRole("button", { name: "Public URL" }).click()
+    await page.getByRole("button", { name: "Git URL" }).click()
     await page
       .getByPlaceholder("https://github.com/owner/repository")
       .fill("https://github.com/supianidz/tako-demo-verify")

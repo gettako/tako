@@ -3563,6 +3563,55 @@ paths:
           description: The service runs in Tako, or the node already has a service of this name
         "502":
           description: The node did not apply it, so nothing was changed
+  /api/v1/services/{id}/deploy-key:
+    get:
+      summary: Get the deploy key of a service
+      description: The public half of the key that reads the repository over SSH. The private half is never returned.
+      operationId: getServiceDeployKey
+      tags:
+        - Services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceDeployKey"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    post:
+      summary: Give a service a new deploy key
+      description: Replaces the key the service has. The next deploy needs the new one in the repository.
+      operationId: createServiceDeployKey
+      tags:
+        - Services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceDeployKey"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   /api/v1/services/{id}/rate-limit:
     get:
       summary: Get the rate limit of a service
@@ -9225,6 +9274,26 @@ components:
         report:
           type: string
           description: Markdown.
+    ServiceDeployKey:
+      type: object
+      required:
+        - key
+      properties:
+        key:
+          description: Null when the service has no key.
+          type:
+            - object
+            - "null"
+          required:
+            - publicKey
+            - createdAt
+          properties:
+            publicKey:
+              type: string
+              description: As it goes into the settings of the repository.
+            createdAt:
+              type: string
+              format: date-time
     DiskUsage:
       type: object
       required:

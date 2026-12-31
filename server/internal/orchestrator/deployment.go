@@ -439,6 +439,9 @@ func (o *Orchestrator) UpdateService(ctx context.Context, id string, p UpdateSer
 	if err != nil {
 		return nil, fmt.Errorf("failed to update service: %w", err)
 	}
+	if err := o.ensureDeployKey(ctx, id, fallbackVal(p.Repository, srv.Repository)); err != nil {
+		return nil, fmt.Errorf("create a deploy key: %w", err)
+	}
 
 	if p.AutoRollbackEnabled != nil {
 		arVal := int64(0)
@@ -880,6 +883,10 @@ func (o *Orchestrator) CreateService(ctx context.Context, p CreateServiceParams)
 		if _, err := o.db.ExecContext(ctx, "INSERT INTO service_upstreams (service_id, url) VALUES (?, ?)", serviceID, p.Upstream); err != nil {
 			return nil, errors.Join(err, o.queries.DeleteService(context.WithoutCancel(ctx), serviceID))
 		}
+	}
+
+	if err := o.ensureDeployKey(ctx, serviceID, p.Repository); err != nil {
+		return nil, errors.Join(fmt.Errorf("create a deploy key: %w", err), o.queries.DeleteService(context.WithoutCancel(ctx), serviceID))
 	}
 
 	// Insert domains (skip for databases)
@@ -1707,6 +1714,14 @@ func (o *Orchestrator) runDeploymentPipeline(srv db.Service, depID, previewDomai
 		}
 		if auth := o.registryAuth(bgCtx, srv); auth != "" {
 			envMap["_TAKO_REGISTRY_AUTH"] = auth
+		}
+		deployKey, err := o.deployPrivateKey(bgCtx, srv.ID, srv.Repository)
+		if err != nil {
+			fail(err.Error())
+			return
+		}
+		if deployKey != "" {
+			envMap["_TAKO_DEPLOY_KEY"] = deployKey
 		}
 		if err := o.limitDeploy(bgCtx, srv.NodeID, depTrigger, envMap); err != nil {
 			fail("Reading the deploy limits of the node failed: " + err.Error())
