@@ -79,7 +79,7 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }},mode=max
 
   checks:
-    name: Wait for the other checks of this commit
+    name: Wait for the checks of main
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -89,17 +89,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sleep 30 # until they are all listed
-          while :; do
-            runs=$(gh run list -R "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion \
-              --jq '.[] | select(.workflowName != "Nightly images" and .workflowName != "Docs Validation") | "\(.status) \(.conclusion) \(.workflowName)"')
-            if grep -E '^completed (failure|cancelled|timed_out|startup_failure|action_required) ' <<<"$runs"; then
-              echo "::error::another check of this commit did not pass, so there is no nightly of it"
-              exit 1
-            fi
-            if ! grep -vE '^(completed|$)' <<<"$runs"; then
-              break
-            fi
-            sleep 15
+          # The newest run of each, because a commit that broke one program can be followed by one
+          # that changes another.
+          for workflow in server agent console; do
+            while :; do
+              state=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow.yml" --branch main --event push --limit 1 \
+                --json status,conclusion --jq '.[] | "\(.status) \(.conclusion)"')
+              case $state in
+              "completed success") break ;;
+              completed*)
+                echo "::error::the checks of $workflow did not pass on main, so there is no nightly"
+                exit 1
+                ;;
+              esac
+              sleep 15
+            done
           done
 
   publish:
