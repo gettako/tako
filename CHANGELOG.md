@@ -11,6 +11,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
+- **Activate a Tako Pro licence.** Paste it under **Settings → Tako Pro**. Tako then downloads Tako Pro and runs it beside the master. Everything that is free today stays free.
 - **Public status pages with Tako Pro.** Show your clients whether their site is up, on your own domain with your name and logo, with 90 days of history and how fast each service answers. Visitors can subscribe to an email when a service goes down or recovers. The status in the console stays free.
 - **Deny countries and networks with Tako Pro.** A rule of Fugu WAF can refuse visitors by country or ASN, or let in only those you name, for one service. An address without a known country is never refused. Tako looks them up in its own databases, so nothing leaves your server. It needs the new version of Fugu.
 - **A bell with what is wrong now.** It sits beside your avatar and lists the alerts that are firing: a node that is offline, a backup that failed, a certificate that is not renewed. Each one leads to the place to fix it, and disappears when it is over. (#601)

@@ -34,7 +34,7 @@ import (
 const (
 	takoProName         = "tako-pro"
 	defaultTakoProImage = "ghcr.io/gettako/tako-pro:0.1.0"
-	takoProPublished    = false            // whether that image can be downloaded
+	takoProPublished    = true             // whether that image can be downloaded
 	takoProKey          = "tako_pro"       // that it is installed, and the token
 	takoProStateKey     = "tako_pro_state" // what it asked to keep
 	takoProUntilKey     = "tako_pro_until" // when the licence ends, in Unix seconds

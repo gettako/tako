@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	defaultFuguImage = "ghcr.io/gettako/fugu:0.1.0"
+	defaultFuguImage = "ghcr.io/gettako/fugu:0.2.0"
 	// Like the rest of Tako, the nightly channel builds main on each node.
 	nightlyFuguImage = "tako-fugu:nightly"
 	fuguSource       = "https://github.com/gettako/fugu.git"
