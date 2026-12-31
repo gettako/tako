@@ -593,7 +593,7 @@ func TestOTAScriptSwitchRollsBackTheComposeAndKeepsTheChannel(t *testing.T) {
 	}
 	n := nightlyComposeRig(t)
 	exit, st, calls = n.run("SWITCH=1", "TAG=v0.3.1", "FAKE_BAD=console")
-	if exit != 1 || st["state"] != "rolled_back" || n.file("docker-compose.yml") != strings.ReplaceAll(nightlyCompose, "SRC", filepath.Join(n.dir, "src")) || n.file("channel") != "channel=nightly\n" {
+	if exit != 1 || st["state"] != "rolled_back" || strings.ReplaceAll(n.file("docker-compose.yml"), logLimit, "") != strings.ReplaceAll(nightlyCompose, "SRC", filepath.Join(n.dir, "src")) || n.file("channel") != "channel=nightly\n" {
 		t.Fatalf("a failed nightly to stable switch must leave the node on nightly: exit %d %v\n%s\n%s", exit, st, calls, n.file("docker-compose.yml"))
 	}
 }
@@ -651,5 +651,21 @@ func TestParseOTATarget(t *testing.T) {
 	}
 	if _, err := preflightCommand("x; reboot"); err == nil {
 		t.Fatal("a channel is stable or nightly, nothing else")
+	}
+}
+
+const logLimit = "    logging: {driver: json-file, options: {max-size: 10m, max-file: \"3\"}}\n"
+
+func TestOTAScriptLimitsTheLogsOfTako(t *testing.T) {
+	r := stableRig(t)
+	const agent, other = "    container_name: tako-agent\n", "  own:\n    image: a\n    container_name: own\n"
+	must(t, os.WriteFile(filepath.Join(r.dir, "docker-compose.yml"), []byte(stableCompose+agent+other), 0o600))
+	for _, tag := range []string{"v0.3.1", "v0.3.2"} { // the second finds the limit there
+		if exit, st, calls := r.run("TAG="+tag, "FAKE_PREV_TAG=v0.3.0"); exit != 0 {
+			t.Fatalf("exit %d status %v\n%s", exit, st, calls)
+		}
+		if got := r.file("docker-compose.yml"); !strings.HasSuffix(got, agent+logLimit+other) || strings.Count(got, "logging") != 1 {
+			t.Fatalf("%s:\n%s", tag, got)
+		}
 	}
 }

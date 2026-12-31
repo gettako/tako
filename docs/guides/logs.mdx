@@ -20,7 +20,8 @@ Two things follow from this:
   here. Set it to write to standard output.
 - Docker keeps the newest 150 MB for each container, in three files of 50 MB. The
   log is gone with the container. For a longer history, send logs to a service of
-  your own. In a Compose stack, the `logging` of the file decides.
+  your own. A service of a Compose stack that has `logging` in the file keeps that.
+  The page of a node shows how much all logs take.
 
 **Clear Log** empties the view, not the log.
 

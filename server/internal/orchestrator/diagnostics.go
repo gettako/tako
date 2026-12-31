@@ -79,11 +79,13 @@ type DiskUsage struct {
 	Containers int64 `json:"containers"`
 	Volumes    int64 `json:"volumes"`
 	BuildCache int64 `json:"buildCache"`
+	Logs       int64 `json:"logs"`     // of the containers; -1 is unknown
 	Prunable   int64 `json:"prunable"` // of the build cache
 }
 
 // DiskUsage has a node measure its Docker data, which takes a while with large volumes.
 func (o *Orchestrator) DiskUsage(ctx context.Context, nodeID string) (usage DiskUsage, err error) {
+	usage.Logs = -1 // what an older agent does not say
 	err = o.askNode(ctx, nodeID, "disk-usage", 2*time.Minute, &usage)
 	return usage, err
 }

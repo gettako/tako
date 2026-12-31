@@ -161,6 +161,8 @@ export interface DiskUsage {
   containers: number
   volumes: number
   buildCache: number
+  /** Of all containers; -1 when they were not measured. */
+  logs: number
   /** The part of the build cache that a prune can remove. */
   prunable: number
 }

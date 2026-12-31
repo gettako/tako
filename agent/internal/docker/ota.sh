@@ -29,6 +29,12 @@ COMPOSE=$DIR/compose.yaml
 [ -f "$COMPOSE" ] || COMPOSE=$DIR/docker-compose.yml
 
 mkdir -p "$DIR/update" "$(dirname "$STATUS")"
+# Installs up to v0.8 put no limit on the logs of Tako itself. Each container gets it when it is
+# recreated. A file that says anything about logs stays as it is.
+if [ -f "$COMPOSE" ] && ! grep -q 'logging:' "$COMPOSE"; then
+  sed '/^    container_name: tako-/a\
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}' "$COMPOSE" >"$COMPOSE.new" && mv "$COMPOSE.new" "$COMPOSE" && chmod 600 "$COMPOSE"
+fi
 # Installers up to v0.6 wrote the secrets of the master into this file for everybody to read (#439).
 chmod 600 "$COMPOSE" "$COMPOSE.rollback" 2>/dev/null
 

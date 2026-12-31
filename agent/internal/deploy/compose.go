@@ -308,7 +308,15 @@ func (e *Executor) executeComposeDeploy(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	project := []string{"-p", projectName, "-f", upFile, "--env-file", envPath}
+	project := []string{"-p", projectName, "-f", upFile}
+	if limits := composeLogLimits(next); limits != nil {
+		limitsPath := filepath.Join(projectDir, logLimitsFile)
+		if err := os.WriteFile(limitsPath, limits, 0o644); err != nil {
+			return fmt.Errorf("failed to write the log limits of the stack: %w", err)
+		}
+		project = append(project, "-f", limitsPath)
+	}
+	project = append(project, "--env-file", envPath)
 	if storedForRepo {
 		// Compose starts relative paths at the folder of the file, not at the one it runs in.
 		project = append(project, "--project-directory", upDir)

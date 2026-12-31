@@ -9,6 +9,7 @@ const PARTS = [
   ["Containers", "containers"],
   ["Volumes", "volumes"],
   ["Build cache", "buildCache"],
+  ["Container logs", "logs"],
 ] as const
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -37,11 +38,13 @@ export function NodeDiskSplit({
           </Row>
         )}
         {(data || isLoading) &&
-          PARTS.map(([label, part]) => (
-            <Row key={part} label={label}>
-              {data ? formatBytes(data[part]) : "..."}
-            </Row>
-          ))}
+          PARTS.filter(([, part]) => !data || data[part] >= 0).map(
+            ([label, part]) => (
+              <Row key={part} label={label}>
+                {data ? formatBytes(data[part]) : "..."}
+              </Row>
+            )
+          )}
       </dl>
       {error && (
         <p className="mt-1.5 text-xs wrap-anywhere text-muted-foreground">

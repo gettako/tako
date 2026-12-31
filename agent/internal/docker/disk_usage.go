@@ -3,6 +3,8 @@ package docker
 import (
 	"context"
 	"errors"
+	"strconv"
+	"strings"
 
 	"github.com/docker/docker/api/types"
 )
@@ -16,6 +18,7 @@ type DiskUsage struct {
 	Containers int64 `json:"containers"`
 	Volumes    int64 `json:"volumes"`
 	BuildCache int64 `json:"buildCache"`
+	Logs       int64 `json:"logs"` // of the containers; -1 is unknown
 	// Prunable is the part of the build cache that a prune can remove: images and builds need the rest.
 	Prunable int64 `json:"prunable"`
 }
@@ -45,5 +48,29 @@ func (c *Client) DiskUsage(ctx context.Context) (DiskUsage, error) {
 			out.Prunable += record.Size
 		}
 	}
+	out.Logs = c.logBytes(ctx)
 	return out, nil
+}
+
+// logBytes adds up the log files of all containers, which Docker does not tell the size of. They are
+// in a folder of the host that only root can read.
+func (c *Client) logBytes(ctx context.Context) int64 {
+	info, err := c.cli.Info(ctx)
+	if err != nil || info.DockerRootDir == "" {
+		return -1
+	}
+	out, exit, err := c.RunHostHelperWait(ctx, "tako-log-size", logSizeScript("/host"+info.DockerRootDir))
+	if err != nil || exit != 0 {
+		return -1
+	}
+	size, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	if err != nil {
+		return -1
+	}
+	return size
+}
+
+func logSizeScript(root string) string {
+	dir := "'" + strings.ReplaceAll(root, "'", `'\''`) + "/containers'"
+	return "cd " + dir + ` && find . -name '*-json.log*' -exec stat -c %s {} + | awk '{ n += $1 } END { printf "%d\n", n }'`
 }

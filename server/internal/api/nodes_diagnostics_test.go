@@ -67,7 +67,7 @@ func TestNodeDiagnostics(t *testing.T) {
 func TestAskingANode(t *testing.T) {
 	for action, answers := range map[string][]string{
 		"ingress-ports": {`[{"port":443,"name":"dokploy-traefik","container":true}]`, `[]`},
-		"disk-usage":    {`{"images":9,"containers":1,"volumes":7,"buildCache":5,"prunable":4}`},
+		"disk-usage":    {`{"images":9,"containers":1,"volumes":7,"buildCache":5,"logs":6,"prunable":4}`},
 	} {
 		t.Run(action, func(t *testing.T) {
 			rig := newAlertRig(t)

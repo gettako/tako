@@ -153,6 +153,7 @@ traefik_service_block() {
   traefik:
     image: traefik:v3.8.3
     container_name: tako-traefik
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
     restart: unless-stopped
     ports:
       - "80:80"
@@ -240,6 +241,7 @@ ${traefik_block}
   agent:
 $(tako_image_lines agent agent/Dockerfile "${TAKO_SRC_DIR:-}")
     container_name: tako-agent
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
     stop_grace_period: 6m
     restart: unless-stopped
     volumes:
@@ -650,6 +652,7 @@ services:
   server:
 $(tako_image_lines server server/Dockerfile "${TAKO_SRC_DIR:-}")
     container_name: tako-server
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
     restart: unless-stopped
     ports:
       - "${GRPC_BIND}:50051"
@@ -673,6 +676,7 @@ $(tako_image_lines server server/Dockerfile "${TAKO_SRC_DIR:-}")
   console:
 $(tako_image_lines console Dockerfile "${TAKO_SRC_DIR:-}/console")
     container_name: tako-console
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
     restart: unless-stopped
     ports:
       - "${CONSOLE_BIND}:3000"
@@ -686,6 +690,7 @@ $(tako_image_lines console Dockerfile "${TAKO_SRC_DIR:-}/console")
   traefik:
     image: traefik:v3.8.3
     container_name: tako-traefik
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
     restart: unless-stopped
     ports:
       - "80:80"
@@ -704,6 +709,7 @@ $(tako_image_lines console Dockerfile "${TAKO_SRC_DIR:-}/console")
   agent:
 $(tako_image_lines agent agent/Dockerfile "${TAKO_SRC_DIR:-}")
     container_name: tako-agent
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
     stop_grace_period: 6m
     restart: unless-stopped
     volumes:

@@ -472,14 +472,6 @@ func (e *Executor) ExecuteDeployWithCallback(
 			appProbe = httpProbeOf(targetImage, req.GetEnvVars(), targetPort, healthConfig.Timeout)
 		}
 
-		logConfig := container.LogConfig{
-			Type: "json-file",
-			Config: map[string]string{
-				"max-size": "50m",
-				"max-file": "3",
-			},
-		}
-
 		containerCmd := buildDatabaseContainerCmd(targetImage, req.GetEnvVars())
 
 		cleanupReplicas := func(started []string) {
@@ -554,7 +546,7 @@ func (e *Executor) ExecuteDeployWithCallback(
 						PortBindings:  ports,
 						Resources:     containerResources,
 						Binds:         binds,
-						LogConfig:     logConfig,
+						LogConfig:     logLimits,
 					},
 					networkingConfig,
 					nil,

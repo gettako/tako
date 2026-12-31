@@ -9232,6 +9232,7 @@ components:
         - containers
         - volumes
         - buildCache
+        - logs
         - prunable
       properties:
         images:
@@ -9247,6 +9248,10 @@ components:
         buildCache:
           type: integer
           format: int64
+        logs:
+          type: integer
+          format: int64
+          description: The logs of all containers, or -1 when they were not measured.
         prunable:
           type: integer
           format: int64
