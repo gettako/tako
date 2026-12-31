@@ -12,7 +12,16 @@ const STATUS = {
 }
 
 /** A master whose Tako Pro accepts the license "good". */
-async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
+async function mockPro(
+  page: Page,
+  {
+    available = true,
+    role = "admin",
+    license = false,
+    path = "/settings#tako-pro",
+    heading = "Tako Pro",
+  } = {}
+) {
   await mockApi(page, { authenticated: true })
   await page.route("**/api/v1/auth/me", (route) =>
     route.fulfill({
@@ -20,8 +29,8 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
     })
   )
   const calls: string[] = []
-  let installed = false
-  let licensed = false
+  let installed = license
+  let licensed = license
   let asked = 0
   const status = () =>
     licensed
@@ -70,8 +79,10 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
   await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
     route.fulfill({ json: { pages: [], mailError: "" } })
   )
-  await page.goto("/settings#tako-pro")
-  await expect(page.getByRole("heading", { name: "Tako Pro" })).toBeVisible()
+  await page.goto(path)
+  await expect(
+    page.getByRole("heading", { name: heading, exact: true })
+  ).toBeVisible()
   return calls
 }
 
@@ -258,7 +269,11 @@ test("an admin can ask for a trial while there is nothing to buy", async ({
 test("a status page is added with its services, and email is set up", async ({
   page,
 }) => {
-  await mockPro(page)
+  await mockPro(page, {
+    license: true,
+    path: "/status-pages",
+    heading: "Status pages",
+  })
   const calls: Record<string, unknown> = {}
   let state: Record<string, unknown> = { pages: [], mailError: "" }
   await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
@@ -294,9 +309,7 @@ test("a status page is added with its services, and email is set up", async ({
       json: { error: "The mail server did not take the mail." },
     })
   )
-  await page.getByRole("button", { name: "I Have a License" }).click()
-  await page.getByLabel("Paste your license").fill("good")
-  await page.getByRole("button", { name: "Activate" }).click()
+  await page.reload()
 
   await page.getByRole("button", { name: "Add Page" }).click()
   const dialog = page.getByRole("dialog")
@@ -319,6 +332,7 @@ test("a status page is added with its services, and email is set up", async ({
     domain: "status.example.com",
   })
   expect(calls.page).not.toHaveProperty("logo")
+  expect(calls.page).toMatchObject({ groups: [] })
 
   await page.getByRole("button", { name: "Mail Server" }).click()
   await dialog.getByLabel("Server").fill("smtp.example.com")
@@ -337,4 +351,88 @@ test("a status page is added with its services, and email is set up", async ({
     page.getByRole("link", { name: "status.example.com" })
   ).toHaveCount(0)
   expect(calls.deleted).toEqual({ id: "p1" })
+})
+
+test("the services of a status page stand in groups", async ({ page }) => {
+  await mockPro(page, {
+    license: true,
+    path: "/status-pages",
+    heading: "Status pages",
+  })
+  let saved: { services: string[]; groups: unknown } | undefined
+  await page.route("**/api/v1/fugu/pro/api/page", (route) => {
+    saved = route.request().postDataJSON()
+    return route.fulfill({ json: {} })
+  })
+  await page.getByRole("button", { name: "Add Page" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Your name").fill("Studio North")
+  await dialog.getByLabel("Domain").fill("status.example.com")
+  await expect(dialog.getByRole("button", { name: "Add Group" })).toBeDisabled()
+  await dialog.getByRole("checkbox").first().check()
+  await dialog.getByRole("button", { name: "Add Group" }).click()
+  await dialog.getByLabel("Name of group 1").fill(" Websites ")
+  await dialog.getByRole("button", { name: "Add Group" }).click()
+  await dialog.getByLabel("Name of group 2").fill("Shops")
+  const group = dialog.getByRole("combobox", { name: /^Group of/ })
+  await expect(group).toContainText("No group")
+  await group.click()
+  await page.getByRole("option", { name: "Shops" }).click()
+  await group.click()
+  await page.getByRole("option", { name: "Websites" }).click()
+  await dialog.getByRole("button", { name: "Remove group 2" }).click()
+  await dialog.getByRole("button", { name: "Add Page" }).click()
+
+  await expect.poll(() => saved?.services).toHaveLength(1)
+  expect(saved?.groups).toEqual([
+    { name: "Websites", services: saved?.services },
+  ])
+})
+
+test("the menu has status pages only for an admin with a license", async ({
+  page,
+}) => {
+  const link = page.getByRole("link", { name: "Status pages" })
+  await mockPro(page, { license: true })
+  await link.click()
+  await expect(page.getByText("No status pages yet")).toBeVisible()
+})
+
+for (const [who, options] of [
+  ["an admin without a license", {}],
+  ["a member", { license: true, role: "member" }],
+] as const) {
+  test(`${who} has no status pages`, async ({ page }) => {
+    await mockPro(page, {
+      ...options,
+      path: "/status-pages",
+      heading: "Status pages",
+    })
+    await expect(page.getByText("No access to status pages")).toBeVisible()
+    await expect(page.getByRole("link", { name: "Status pages" })).toHaveCount(
+      0
+    )
+    await expect(page.getByRole("button", { name: "Add Page" })).toHaveCount(0)
+  })
+}
+
+test("after the end of a license the pages say they are offline", async ({
+  page,
+}) => {
+  await mockPro(page, { license: true })
+  await page.route("**/api/v1/fugu/pro", (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        installed: true,
+        applying: false,
+        error: "",
+        installationId: "0123456789abcdef0123456789abcdef",
+        status: { ...STATUS, phase: "ended", licenseId: "l1" },
+      },
+    })
+  )
+  await page.goto("/status-pages")
+  await expect(page.getByText("The pages are offline")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Add Page" })).toBeDisabled()
 })

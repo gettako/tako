@@ -136,12 +136,20 @@ export const checkTakoPro = () =>
 export const pasteLicenseList = (file: string) =>
   apiPut<TakoProStatus>(`${PATH}/api/file`, { file })
 
+/** A fold of a status page. Services outside of all groups stand above them. */
+export interface StatusPageGroup {
+  name: string
+  services: string[]
+}
+
 export interface StatusPage {
   id: string
   domain: string
   name: string
   /** The IDs of the services, in the order of the page. */
   services: string[]
+  /** Missing from a Tako Pro older than this console. */
+  groups?: StatusPageGroup[]
   hasLogo: boolean
   /** Those who confirmed their address. */
   subscribers: number
@@ -153,6 +161,7 @@ export interface StatusPageDraft {
   domain: string
   name: string
   services: string[]
+  groups: StatusPageGroup[]
   /** In base64. Absent, the logo stays, and empty removes it. */
   logo?: string
 }

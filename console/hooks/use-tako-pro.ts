@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { usePlatformData } from "@/context/platform-data-context"
+import { isAdminRole } from "@/lib/roles"
 import {
   activateTakoPro,
   checkTakoPro,
@@ -58,8 +60,22 @@ export const useDeleteStatusPage = () => useProChange(deleteStatusPage)
 export const useSaveMailServer = () => useProChange(saveMailServer)
 export const useTestMailServer = () => useProChange(testMailServer)
 
-export function useStatusPages() {
+/** False until the server says otherwise. The pages stay in reach after the end of a license. */
+export function useHasStatusPages(): boolean {
+  const isAdmin = isAdminRole(usePlatformData().currentUser.role)
+  // Every page asks this, so it does not poll like the settings.
+  const { data } = useQuery({
+    queryKey: proKeys.state,
+    queryFn: getTakoPro,
+    staleTime: 60_000,
+    enabled: isAdmin,
+  })
+  return isAdmin && Boolean(data?.installed && data.status?.licenseId)
+}
+
+export function useStatusPages(enabled: boolean) {
   return useQuery({
+    enabled,
     queryKey: [...proKeys.all, "pages"],
     queryFn: getStatusPages,
   })

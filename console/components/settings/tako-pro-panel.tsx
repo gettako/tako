@@ -4,7 +4,7 @@ import * as React from "react"
 import {
   ArrowsClockwiseIcon,
   BellIcon,
-  BroadcastIcon,
+  BrowserIcon,
   ChartBarIcon,
   FileTextIcon,
   ListChecksIcon,
@@ -20,7 +20,6 @@ import {
   TakoProLicenseDialog,
   Working,
 } from "@/components/settings/tako-pro-license-dialog"
-import { StatusPages } from "@/components/settings/status-pages"
 import { TakoProTrialDialog } from "@/components/settings/tako-pro-trial-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -51,7 +50,7 @@ const FEATURES = [
   [ChartBarIcon, "Statistics for 13 months, without visitor addresses"],
   [ListChecksIcon, "One skipped rule for many services at once"],
   [
-    BroadcastIcon,
+    BrowserIcon,
     "Public status pages with your own name, logo and domain, and emails to subscribers",
   ],
 ] as const
@@ -248,8 +247,6 @@ export function TakoProPanel() {
           </div>
         </section>
       )}
-
-      {isAdmin && status?.licenseId && <StatusPages pro={status.pro} />}
 
       {isAdmin && status?.licenseId && (
         <Settings

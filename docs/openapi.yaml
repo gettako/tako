@@ -3388,6 +3388,21 @@ paths:
                   type: array
                   items:
                     type: string
+                groups:
+                  type: array
+                  description: Folds of the page. Each service of a group must be in services, and in one group only. Absent, the groups stay, and an empty list removes them.
+                  items:
+                    type: object
+                    required: [name, services]
+                    properties:
+                      name:
+                        type: string
+                        maxLength: 80
+                      services:
+                        type: array
+                        minItems: 1
+                        items:
+                          type: string
                 logo:
                   type: string
                   description: A PNG, JPEG or WebP image of up to 256 KB in base64. Absent, the logo stays, and empty removes it.
