@@ -16,10 +16,12 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"gettako.dev/tako/internal/buildinfo"
 	"gettako.dev/tako/internal/security"
 	"gettako.dev/tako/internal/store/db"
 )
@@ -210,10 +212,16 @@ type takoProService struct {
 	Exclusions []FuguExclusion `json:"exclusions"`
 }
 
+type takoProVersions struct {
+	Tako string `json:"tako,omitempty"`
+	Fugu string `json:"fugu,omitempty"`
+}
+
 type takoProTick struct {
 	InstallationID string           `json:"installationId"`
 	State          json.RawMessage  `json:"state,omitempty"`
 	NodesInUse     int              `json:"nodesInUse"`
+	Versions       takoProVersions  `json:"versions"`
 	Services       []takoProService `json:"services"`
 	LastSeq        int64            `json:"lastSeq"`
 	Events         []FuguEvent      `json:"events"`
@@ -295,6 +303,10 @@ func (o *Orchestrator) exchangeTakoPro(ctx context.Context, token string) error 
 		if err := o.fillTakoProTick(ctx, &t); err != nil {
 			return err
 		}
+		t.Versions.Tako = buildinfo.String()
+		if t.NodesInUse > 0 {
+			t.Versions.Fugu = imageTag(newFuguRequest().Image)
+		}
 		body, err := json.Marshal(t)
 		if err != nil {
 			return err
@@ -370,6 +382,13 @@ func (o *Orchestrator) fillTakoProTick(ctx context.Context, t *takoProTick) erro
 		e.Query, e.UserAgent, e.EngineMs, e.GroupID = "", "", nil, "" // it has no use for them
 	}
 	return err
+}
+
+// imageTag returns the tag of an image, empty when it has none.
+func imageTag(image string) string {
+	image, _, _ = strings.Cut(image, "@")
+	_, tag, _ := strings.Cut(image[strings.LastIndex(image, "/")+1:], ":")
+	return tag
 }
 
 func (o *Orchestrator) takoProServices(ctx context.Context) ([]takoProService, error) {

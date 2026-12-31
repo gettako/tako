@@ -17,7 +17,7 @@ const status: TakoProStatus = {
   expiresAt: "2028-01-15",
   reportName: "",
   weeklyOff: false,
-  listOff: false,
+  online: "check-in",
 }
 
 describe("a trial request", () => {

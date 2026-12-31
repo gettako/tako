@@ -4,14 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
   activateTakoPro,
+  checkTakoPro,
   dismissFuguFinding,
   getTakoPro,
   getFuguReport,
   getFuguReports,
   getFuguReview,
+  pasteLicenceList,
   removeTakoPro,
   saveTakoProSettings,
-  updateFuguLicenceList,
 } from "@/services/tako-pro.service"
 
 const proKeys = {
@@ -43,8 +44,8 @@ function useProChange<T>(mutationFn: (value: T) => Promise<unknown>) {
 export const useActivateTakoPro = () => useProChange(activateTakoPro)
 export const useRemoveTakoPro = () => useProChange(removeTakoPro)
 export const useSaveTakoProSettings = () => useProChange(saveTakoProSettings)
-export const useUpdateFuguLicenceList = () =>
-  useProChange((list: string) => updateFuguLicenceList(list))
+export const useCheckTakoPro = () => useProChange<void>(checkTakoPro)
+export const usePasteLicenceList = () => useProChange(pasteLicenceList)
 export const useDismissFuguFinding = () => useProChange(dismissFuguFinding)
 
 export function useFuguReview() {

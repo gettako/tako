@@ -84,3 +84,12 @@ export function describeLicence(
     notes,
   }
 }
+
+/** Spreads JSON over several lines. Other text stays as it is. */
+export function prettyJson(text: string) {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return text
+  }
+}

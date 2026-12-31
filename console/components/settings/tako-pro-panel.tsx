@@ -25,14 +25,19 @@ import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
 import {
   useActivateTakoPro,
+  useCheckTakoPro,
+  usePasteLicenceList,
   useTakoPro,
   useRemoveTakoPro,
   useSaveTakoProSettings,
-  useUpdateFuguLicenceList,
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
-import { describeLicence, type LicenceFacts } from "@/lib/tako-pro"
+import {
+  describeLicence,
+  prettyJson,
+  type LicenceFacts,
+} from "@/lib/tako-pro"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import type { TakoProStatus } from "@/services/tako-pro.service"
@@ -46,6 +51,24 @@ const FEATURES = [
   [BellIcon, "A message when attacks peak"],
   [ChartBarIcon, "Statistics for 13 months, without visitor addresses"],
   [ListChecksIcon, "One skipped rule for many services at once"],
+] as const
+
+const ONLINE = [
+  {
+    id: "check-in",
+    label: "Check in once a day",
+    hint: "Reports the nodes in use and the versions. Renewals arrive without pasting.",
+  },
+  {
+    id: "file",
+    label: "Only load the list of revoked licences, once a week",
+    hint: "The request carries no licence and no ID.",
+  },
+  {
+    id: "off",
+    label: "No contact",
+    hint: "You paste renewals and the list yourself.",
+  },
 ] as const
 
 const BUTTON = "max-sm:min-h-11"
@@ -216,7 +239,7 @@ export function TakoProPanel() {
           key={JSON.stringify([
             status.reportName,
             status.weeklyOff,
-            status.listOff,
+            status.online,
           ])}
           status={status}
         />
@@ -278,17 +301,18 @@ function Figures({ licence }: { licence: LicenceFacts }) {
 
 function Settings({ status }: { status: TakoProStatus }) {
   const save = useSaveTakoProSettings()
-  const list = useUpdateFuguLicenceList()
+  const check = useCheckTakoPro()
+  const list = usePasteLicenceList()
   const [name, setName] = React.useState(status.reportName)
   const [weekly, setWeekly] = React.useState(!status.weeklyOff)
-  const [look, setLook] = React.useState(!status.listOff)
+  const [online, setOnline] = React.useState(status.online)
   const [pasting, setPasting] = React.useState(false)
   const id = React.useId()
   const changed =
     name.trim() !== status.reportName ||
     weekly === status.weeklyOff ||
-    look === status.listOff
-  const listError = list.error?.message ?? status.listError
+    online !== status.online
+  const checkError = check.error?.message ?? status.checkError
   const row =
     "flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 text-sm text-foreground"
 
@@ -303,7 +327,7 @@ function Settings({ status }: { status: TakoProStatus }) {
           save.mutate({
             reportName: name.trim(),
             weeklyOff: !weekly,
-            listOff: !look,
+            online,
           })
         }}
       >
@@ -328,33 +352,51 @@ function Settings({ status }: { status: TakoProStatus }) {
           />
         </label>
 
-        <div className="space-y-3 py-4">
-          <label className="flex cursor-pointer items-center justify-between gap-6 text-sm text-foreground">
-            Check once a week for revoked licences
-            <Checkbox
-              aria-describedby={`${id}-list`}
-              checked={look}
-              onChange={(e) => setLook(e.target.checked)}
-            />
-          </label>
+        <div className="space-y-4 py-4">
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-xs font-medium text-foreground">
+              Contact with gettako.dev
+            </legend>
+            {ONLINE.map((choice) => (
+              <label
+                key={choice.id}
+                className="flex cursor-pointer items-start gap-2.5 text-sm text-foreground max-sm:min-h-11"
+              >
+                <Checkbox
+                  type="radio"
+                  name={`${id}-online`}
+                  className="mt-0.5"
+                  checked={online === choice.id}
+                  onChange={() => setOnline(choice.id)}
+                />
+                <span className="space-y-1">
+                  <span className="block">{choice.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {choice.hint}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <p id={`${id}-list`} className="text-xs text-muted-foreground">
-              Loads a public list from gettako.dev, without your licence or ID.{" "}
-              {status.listCheckedAt
-                ? `Last checked ${formatRelativeTime(status.listCheckedAt).toLowerCase()}.`
-                : "Not checked yet."}
+            <p className="text-xs text-muted-foreground">
+              {status.checkedAt
+                ? `Last contact ${formatRelativeTime(status.checkedAt).toLowerCase()}`
+                : "No contact so far"}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className={BUTTON}
-                disabled={list.isPending}
-                onClick={() => list.mutate("")}
-              >
-                {list.isPending ? "Checking..." : "Check Now"}
-              </Button>
+              {status.online !== "off" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={BUTTON}
+                  disabled={check.isPending}
+                  onClick={() => check.mutate()}
+                >
+                  {check.isPending ? "Checking..." : "Check Now"}
+                </Button>
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -369,10 +411,20 @@ function Settings({ status }: { status: TakoProStatus }) {
               </Button>
             </div>
           </div>
-          {listError && !list.isPending && !pasting && (
+          {checkError && !check.isPending && (
             <p role="alert" className="text-xs wrap-anywhere text-destructive">
-              {listError} Tako Pro keeps working.
+              {checkError} Tako Pro keeps working.
             </p>
+          )}
+          {status.lastSent && (
+            <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer text-foreground max-sm:py-3">
+                What was sent last
+              </summary>
+              <pre className="mt-2 overflow-x-auto border border-border bg-muted/40 p-3 font-mono">
+                {prettyJson(status.lastSent)}
+              </pre>
+            </details>
           )}
         </div>
 

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"gettako.dev/tako/internal/buildinfo"
 	"gettako.dev/tako/internal/pki"
 )
 
@@ -144,6 +145,9 @@ func TestTakoProGetsEachEvent(t *testing.T) {
 	if first.NodesInUse != 1 || len(first.InstallationID) != 32 || len(first.Services) != 1 || first.Services[0].Project != "p" || len(first.Services[0].Exclusions) != 1 {
 		t.Errorf("%+v", first)
 	}
+	if want := (takoProVersions{Tako: buildinfo.String(), Fugu: "nightly"}); first.Versions != want {
+		t.Errorf("versions %+v", first.Versions)
+	}
 	r.event(7)
 	r.orch.tickTakoPro(ctx)
 	if len(r.seen) != 8 || r.started != 1 {
@@ -152,6 +156,19 @@ func TestTakoProGetsEachEvent(t *testing.T) {
 	p, err := r.orch.TakoPro(ctx)
 	if err != nil || !p.Installed || p.Error != "" || p.Status["pro"] != true || p.InstallationID != first.InstallationID {
 		t.Errorf("%+v %v", p, err)
+	}
+}
+
+func TestImageTag(t *testing.T) {
+	for image, want := range map[string]string{
+		"ghcr.io/gettako/fugu:0.1.0":            "0.1.0",
+		"ghcr.io/gettako/fugu:0.1.0@sha256:abc": "0.1.0",
+		"localhost:5000/fugu":                   "",
+		"fugu@sha256:abc":                       "",
+	} {
+		if got := imageTag(image); got != want {
+			t.Errorf("%s = %q", image, got)
+		}
 	}
 }
 

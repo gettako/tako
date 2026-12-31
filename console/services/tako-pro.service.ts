@@ -12,8 +12,8 @@ export interface TakoProSettings {
   /** Stands above each report, such as the name of an agency. */
   reportName: string
   weeklyOff: boolean
-  /** Stops the weekly look for revoked licences. */
-  listOff: boolean
+  /** What the server tells the seller: the nodes in use, nothing but a look at the list, or nothing. */
+  online: "check-in" | "file" | "off"
 }
 
 export interface TakoProStatus extends TakoProSettings {
@@ -29,9 +29,11 @@ export interface TakoProStatus extends TakoProSettings {
   until?: string
   /** Why the stored licence does not count. */
   error?: string
-  listIssuedAt?: string
-  listCheckedAt?: string
-  listError?: string
+  /** The last check-in or look at the list, and why it failed. */
+  checkedAt?: string
+  checkError?: string
+  /** The exact text of the last check-in. */
+  lastSent?: string
 }
 
 export interface TakoPro {
@@ -127,9 +129,12 @@ export async function activateTakoPro(text: string) {
 export const saveTakoProSettings = (settings: TakoProSettings) =>
   apiPut<TakoProStatus>(`${PATH}/api/settings`, settings)
 
-/** Without a list, the server loads the newest one. */
-export const updateFuguLicenceList = (list = "") =>
-  apiPost<TakoProStatus>(`${PATH}/api/list`, { list })
+/** Checks in, or loads the list, as the settings say. */
+export const checkTakoPro = () =>
+  apiPost<TakoProStatus>(`${PATH}/api/check`, {})
+
+export const pasteLicenceList = (file: string) =>
+  apiPut<TakoProStatus>(`${PATH}/api/file`, { file })
 
 export const getFuguReview = () =>
   apiGet<{ findings: FuguFinding[] }>(`${PATH}/api/review`)

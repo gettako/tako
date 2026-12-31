@@ -22,7 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import type {
   useActivateTakoPro,
-  useUpdateFuguLicenceList,
+  usePasteLicenceList,
 } from "@/hooks/use-tako-pro"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { TakoPro } from "@/services/tako-pro.service"
@@ -84,7 +84,7 @@ export function TakoProLicenceDialog({
                 ? "This version of Tako cannot activate a licence yet, because Tako Pro has no public download."
                 : pro.installed
                   ? "It is checked on this server."
-                  : "Activating downloads one container, which runs beside the Tako master and checks the licence there."}
+                  : "Activating downloads one container, which runs beside the Tako master and checks the licence there. Once a day it reports the nodes in use to gettako.dev, until you turn that off."}
             </DialogDescription>
           </DialogHeader>
 
@@ -168,7 +168,7 @@ export function LicenceListDialog({
   list,
   onClose,
 }: {
-  list: ReturnType<typeof useUpdateFuguLicenceList>
+  list: ReturnType<typeof usePasteLicenceList>
   onClose: () => void
 }) {
   const [text, setText] = React.useState("")

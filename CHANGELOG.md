@@ -18,6 +18,8 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **External services.** Send a domain to something that Tako does not run, such as a hosting panel or a machine in your network, with a certificate, passwords, rate limits and Fugu like any other service. Tako tells you when it stops answering. Only an admin can connect one. Nodes need the agent of this release, and Fugu the new version for an `https://` address. (#550)
 - **What fills the disk of a node.** Its page splits the disk into images, containers, volumes and build cache, and offers a prune when that would free a quarter of the disk or more. Nodes need the agent of this release. (#616)
 
+- **Choose what Tako Pro tells gettako.dev.** With a licence it checks in once a day: it reports the nodes in use and the versions, and a renewal arrives without pasting. An admin can limit that to a look at the list of revoked licences or turn it off, and can read what was sent. Tako without Tako Pro sends nothing.
+
 ### Changed
 
 - **What interrupts a service asks first.** Restart, Stop Service, cancelling a deploy, updating a node from the list, revoking a maintenance link and removing the CTI key no longer start with one click.

@@ -8,7 +8,7 @@ const STATUS = {
   nodesInUse: 1,
   reportName: "",
   weeklyOff: false,
-  listOff: false,
+  online: "check-in",
 }
 
 /** A master whose Tako Pro accepts the licence "good". */
@@ -137,7 +137,7 @@ test("the settings are saved together", async ({ page }) => {
     return route.fulfill({ json: {} })
   })
   let list: unknown
-  await page.route("**/api/v1/fugu/pro/api/list", (route) => {
+  await page.route("**/api/v1/fugu/pro/api/file", (route) => {
     list = route.request().postDataJSON()
     return route.fulfill({ json: {} })
   })
@@ -146,15 +146,58 @@ test("the settings are saved together", async ({ page }) => {
   await page.getByLabel("Content of license.json").fill("{}")
   await page.getByRole("button", { name: "Save List" }).click()
   await expect(page.getByRole("dialog")).toHaveCount(0)
-  expect(list).toBeDefined()
+  expect(list).toEqual({ file: "{}" })
   expect(saved).toBeUndefined()
 
   await page.getByLabel("Your name on reports").fill("Example Studio")
   await page.getByText("Send a summary every Monday").click()
+  await page.getByLabel("No contact").check()
   await page.getByRole("button", { name: "Save" }).click()
   await expect
     .poll(() => saved)
-    .toEqual({ reportName: "Example Studio", weeklyOff: true, listOff: false })
+    .toEqual({ reportName: "Example Studio", weeklyOff: true, online: "off" })
+})
+
+test("a failed check-in says so and shows what was sent", async ({ page }) => {
+  await mockPro(page)
+  await page.getByRole("button", { name: "I Have a Licence" }).click()
+  await page.getByLabel("Paste your licence").fill("good")
+  await page.getByRole("button", { name: "Activate" }).click()
+  await expect(page.getByLabel("Check in once a day")).toBeChecked()
+  await expect(page.getByText("What was sent last")).toHaveCount(0)
+  await page.route("**/api/v1/fugu/pro/api/check", (route) =>
+    route.fulfill({
+      status: 502,
+      json: { error: "The licence server cannot be reached." },
+    })
+  )
+  await page.route("**/api/v1/fugu/pro", (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        installed: true,
+        applying: false,
+        error: "",
+        installationId: "0123456789abcdef0123456789abcdef",
+        status: {
+          ...STATUS,
+          phase: "active",
+          pro: true,
+          licenseId: "l1",
+          plan: "pro",
+          maxNodes: 3,
+          expiresAt: "2099-01-15",
+          lastSent: '{"nodes_in_use":1}',
+        },
+      },
+    })
+  )
+  await page.getByRole("button", { name: "Check Now" }).click()
+  await expect(
+    page.getByText("cannot be reached. Tako Pro keeps working.")
+  ).toBeVisible()
+  await page.getByText("What was sent last").click()
+  await expect(page.getByText('"nodes_in_use": 1')).toBeVisible()
 })
 
 test("without an image the form says why it cannot activate", async ({
