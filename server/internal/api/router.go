@@ -110,6 +110,7 @@ func NewRouter(db *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 				r.With(RequireAdmin).Delete("/fugu/rules/{rule}", handleRemoveFuguRule(orch))
 				r.With(RequireAdmin).Post("/fugu/events/forget", handleForgetFuguAddress(orch))
 				r.Post("/fugu/address", handleGetFuguAddress(orch))
+				r.Get("/fugu/sources", handleListFuguSources(orch))
 				r.Post("/fugu/address/reputation", handleGetFuguReputation(orch))
 				r.Get("/fugu/events", handleListFuguEvents(orch))
 				r.Get("/fugu/hours", handleListFuguHours(orch))

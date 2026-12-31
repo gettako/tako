@@ -1044,3 +1044,30 @@ func TestAReleaseNamesItsImagesByDigest(t *testing.T) {
 		}
 	}
 }
+
+func TestTheSourcesOfATime(t *testing.T) {
+	r := newFuguRig(t)
+	at := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC)
+	for i, e := range []struct {
+		after   time.Duration
+		action  string
+		address string
+	}{
+		{-time.Millisecond, "blocked", "192.0.2.1"},
+		{0, "blocked", "192.0.2.2"},
+		{time.Hour, "would_block", "192.0.2.2"},
+		{time.Hour, "banned", "192.0.2.3"},
+		{time.Hour, "blocked", "192.0.2.3"},
+		{24 * time.Hour, "blocked", "192.0.2.3"},
+	} {
+		if _, err := r.orch.db.Exec(`INSERT INTO fugu_events (id, service_id, at, action, client_ip, method, host, path, rules)
+			VALUES (?, 's', ?, ?, ?, 'GET', 'x', '/', '[]')`, i, at.Add(e.after).UnixMilli(), e.action, e.address); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The limit cuts the list and not the sum.
+	got, err := r.orch.FuguSources(context.Background(), "", at, at.Add(24*time.Hour), 1)
+	if err != nil || got.Requests != 3 || !slices.Equal(got.Addresses, []FuguSource{{Address: "192.0.2.2", Events: 2}}) {
+		t.Errorf("%+v %v", got, err)
+	}
+}

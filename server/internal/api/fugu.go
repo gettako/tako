@@ -445,6 +445,30 @@ func handleListFuguCountries(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func handleListFuguSources(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		from, err := time.Parse(time.RFC3339, q.Get("from"))
+		until, untilErr := time.Parse(time.RFC3339, q.Get("until"))
+		if err != nil || untilErr != nil {
+			RespondError(w, http.StatusBadRequest, "from and until must look like 2027-01-04T00:00:00Z")
+			return
+		}
+		out, err := orch.FuguSources(r.Context(), q.Get("project"), from, until, 5)
+		if err != nil {
+			RespondError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		countries, networks := countryDB.Load(), networkDB.Load()
+		for i := range out.Addresses {
+			a := &out.Addresses[i]
+			a.Country = countries.Country(a.Address)
+			_, a.ASOwner = networks.Network(a.Address)
+		}
+		RespondJSON(w, http.StatusOK, out)
+	}
+}
+
 // FuguOverview says whether there is anything of Fugu to show, and for how long its events are kept.
 type FuguOverview struct {
 	InUse     bool `json:"inUse"`

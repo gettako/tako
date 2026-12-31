@@ -1254,6 +1254,41 @@ func (o *Orchestrator) FuguCountries(ctx context.Context, f FuguFilter, since ti
 	return out[:min(limit, len(out))], rows.Err()
 }
 
+// FuguSource counts the requests that Fugu caught from an address.
+type FuguSource struct {
+	Address string `json:"address"`
+	Country string `json:"country,omitempty"`
+	ASOwner string `json:"asOwner,omitempty"`
+	Events  int    `json:"events"`
+}
+
+// FuguSources are the addresses with the most requests in a time.
+type FuguSources struct {
+	// Requests counts all that are still kept of that time, so a reader can tell what is missing.
+	Requests  int          `json:"requests"`
+	Addresses []FuguSource `json:"addresses"`
+}
+
+// FuguSources leaves out the event of a ban, which is no request of its own. An empty project means all.
+func (o *Orchestrator) FuguSources(ctx context.Context, project string, from, until time.Time, limit int) (FuguSources, error) {
+	out := FuguSources{Addresses: []FuguSource{}}
+	rows, err := o.db.QueryContext(ctx, `SELECT e.client_ip, COUNT(*), SUM(COUNT(*)) OVER () FROM fugu_events e JOIN services s ON s.id = e.service_id JOIN projects p ON p.id = s.project_id
+		WHERE e.at >= ? AND e.at < ? AND (?3 = '' OR p.name = ?3) AND e.action NOT IN ('banned', 'would_ban') GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT ?4`,
+		from.UnixMilli(), until.UnixMilli(), project, limit)
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var s FuguSource
+		if err := rows.Scan(&s.Address, &s.Events, &out.Requests); err != nil {
+			return out, err
+		}
+		out.Addresses = append(out.Addresses, s)
+	}
+	return out, rows.Err()
+}
+
 // FuguHours counts the events that match in each hour since a time. An hour without any is left out.
 func (o *Orchestrator) FuguHours(ctx context.Context, f FuguFilter, since time.Time) ([]FuguHour, error) {
 	if err := f.Check(); err != nil {
