@@ -273,14 +273,14 @@ func NormalizeWatchPaths(paths []string) []string {
 	return out
 }
 
-// ValidateTriggerType validates and normalizes a service auto-deploy trigger type ("push" or "tag").
+// ValidateTriggerType validates and normalizes a service auto-deploy trigger type. "none" deploys only by hand.
 func ValidateTriggerType(raw string) (string, error) {
 	t := strings.ToLower(strings.TrimSpace(raw))
 	if t == "" {
 		return "push", nil
 	}
-	if t != "push" && t != "tag" {
-		return "", fmt.Errorf("invalid triggerType %q: must be 'push' or 'tag'", raw)
+	if t != "push" && t != "tag" && t != "none" {
+		return "", fmt.Errorf("invalid triggerType %q: must be 'push', 'tag' or 'none'", raw)
 	}
 	return t, nil
 }

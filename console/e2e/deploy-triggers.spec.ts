@@ -82,6 +82,34 @@ test.describe("Watch paths, tag triggers, and skipped deployments (#30)", () => 
 
     expect(capturedPatch.triggerType).toBe("tag")
     expect(capturedPatch.tagPattern).toBe("v*")
+
+    await page.getByRole("button", { name: "None" }).click()
+    await expect(page.getByLabel(/Watch paths|Tag pattern/i)).toHaveCount(0)
+    await page.getByRole("button", { name: /Save Changes|Saved/i }).click()
+    await expect.poll(() => capturedPatch.triggerType).toBe("none")
+  })
+
+  test("says that a service is deployed by hand (#625)", async ({ page }) => {
+    await mockApi(page, { authenticated: true })
+    const service = {
+      ...MOCK_SERVICE,
+      type: "app",
+      image: "",
+      repository: "https://github.com/acme/web.git",
+      branch: "main",
+      triggerType: "none",
+    }
+    await page.route("**/api/v1/projects/**/services", (route) =>
+      route.fulfill({ json: [service] })
+    )
+    await page.route("**/api/v1/services", (route) =>
+      route.fulfill({ json: [service] })
+    )
+    await page.route(`**/api/v1/services/${MOCK_SERVICE.id}`, (route) =>
+      route.fulfill({ json: service })
+    )
+    await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
+    await expect(page.getByText("auto-deploy off")).toBeVisible()
   })
 
   test("renders skipped deployment with Skipped badge instead of Failed", async ({

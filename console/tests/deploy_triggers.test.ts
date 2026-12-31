@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { adaptService } from "@/lib/adapters"
+import { adaptService, adaptTrigger } from "@/lib/adapters"
 import {
   canRollbackDeployment,
   DEPLOYMENT_STATUS_FILTER_OPTIONS,
@@ -58,6 +58,12 @@ describe("Monorepo watch paths & tag triggers (#30)", () => {
     expect(adapted.watchPaths).toEqual(["apps/web/**", "packages/ui/**"])
     expect(adapted.triggerType).toBe("tag")
     expect(adapted.tagPattern).toBe("v*")
+  })
+
+  test("a trigger that deploys only by hand is not read as push", () => {
+    expect(adaptTrigger("none")).toBe("none")
+    expect(adaptTrigger("tag")).toBe("tag")
+    expect(adaptTrigger(undefined)).toBe("push")
   })
 
   test("normalizeDeploymentStatus and getDeploymentStatusMeta handle skipped cleanly", () => {

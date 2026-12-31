@@ -91,6 +91,10 @@ A push that changes nothing there is recorded as skipped.
 **On tag** ignores branches and deploys tags that match a pattern, such as `v*`.
 The branch in the settings stays as it is.
 
+**None** deploys only when you click **Deploy**. The repository stays connected,
+and the service says that auto-deploy is off. After you turn a trigger on again,
+the next push or tag deploys, not the ones before.
+
 A pull request does not get a deployment of its own.
 
 ## Submodules

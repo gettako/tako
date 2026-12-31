@@ -534,6 +534,7 @@ export function ServiceOverviewTab({
                   {service.gitBranch && (
                     <dd className="mt-0.5 truncate font-mono text-muted-foreground">
                       branch {service.gitBranch}
+                      {service.triggerType === "none" && ", auto-deploy off"}
                     </dd>
                   )}
                 </div>
