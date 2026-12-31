@@ -5,14 +5,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   activateTakoPro,
   checkTakoPro,
+  deleteStatusPage,
   dismissFuguFinding,
   getTakoPro,
   getFuguReport,
   getFuguReports,
   getFuguReview,
+  getStatusPages,
   pasteLicenceList,
   removeTakoPro,
+  saveMailServer,
+  saveStatusPage,
   saveTakoProSettings,
+  testMailServer,
 } from "@/services/tako-pro.service"
 
 const proKeys = {
@@ -47,6 +52,18 @@ export const useSaveTakoProSettings = () => useProChange(saveTakoProSettings)
 export const useCheckTakoPro = () => useProChange<void>(checkTakoPro)
 export const usePasteLicenceList = () => useProChange(pasteLicenceList)
 export const useDismissFuguFinding = () => useProChange(dismissFuguFinding)
+
+export const useSaveStatusPage = () => useProChange(saveStatusPage)
+export const useDeleteStatusPage = () => useProChange(deleteStatusPage)
+export const useSaveMailServer = () => useProChange(saveMailServer)
+export const useTestMailServer = () => useProChange(testMailServer)
+
+export function useStatusPages() {
+  return useQuery({
+    queryKey: [...proKeys.all, "pages"],
+    queryFn: getStatusPages,
+  })
+}
 
 export function useFuguReview() {
   return useQuery({

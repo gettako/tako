@@ -67,6 +67,9 @@ async function mockPro(page: Page, { available = true, role = "admin" } = {}) {
     licensed = true
     return route.fulfill({ json: status() })
   })
+  await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+    route.fulfill({ json: { pages: [], mailError: "" } })
+  )
   await page.goto("/settings#tako-pro")
   await expect(page.getByRole("heading", { name: "Tako Pro" })).toBeVisible()
   return calls
@@ -227,4 +230,88 @@ test("an admin can ask for a trial while there is nothing to buy", async ({
     /^mailto:license@octopy\.dev\?subject=Tako%20Pro%20trial%20request&body=.*0123456789abcdef0123456789abcdef/
   )
   expect(calls).toEqual([])
+})
+
+test("a status page is added with its services, and email is set up", async ({
+  page,
+}) => {
+  await mockPro(page)
+  const calls: Record<string, unknown> = {}
+  let state: Record<string, unknown> = { pages: [], mailError: "" }
+  await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+    route.fulfill({ json: state })
+  )
+  await page.route("**/api/v1/fugu/pro/api/page", (route) => {
+    const draft = route.request().postDataJSON()
+    if (draft.domain === "taken.example.com") {
+      return route.fulfill({
+        status: 409,
+        json: { error: "taken.example.com already belongs to a service" },
+      })
+    }
+    calls.page = draft
+    state = {
+      ...state,
+      pages: [{ ...draft, id: "p1", hasLogo: false, subscribers: 2 }],
+    }
+    return route.fulfill({ json: state })
+  })
+  await page.route("**/api/v1/fugu/pro/api/page-delete", (route) => {
+    calls.deleted = route.request().postDataJSON()
+    state = { ...state, pages: [] }
+    return route.fulfill({ json: state })
+  })
+  await page.route("**/api/v1/fugu/pro/api/mail", (route) => {
+    calls.mail = route.request().postDataJSON()
+    return route.fulfill({ json: state })
+  })
+  await page.route("**/api/v1/fugu/pro/api/mail-test", (route) =>
+    route.fulfill({
+      status: 502,
+      json: { error: "The mail server did not take the mail." },
+    })
+  )
+  await page.getByRole("button", { name: "I Have a Licence" }).click()
+  await page.getByLabel("Paste your licence").fill("good")
+  await page.getByRole("button", { name: "Activate" }).click()
+
+  await page.getByRole("button", { name: "Add Page" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Your name").fill("Studio North")
+  await dialog.getByLabel("Domain").fill("taken.example.com")
+  await expect(dialog.getByRole("button", { name: "Add Page" })).toBeDisabled()
+  await dialog.getByRole("checkbox").first().check()
+  await dialog.getByRole("button", { name: "Add Page" }).click()
+  await expect(dialog.getByRole("alert")).toContainText("already belongs")
+  await dialog.getByLabel("Domain").fill(" Status.example.com ")
+  await dialog.getByRole("button", { name: "Add Page" }).click()
+
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(
+    page.getByRole("link", { name: "status.example.com" })
+  ).toHaveAttribute("href", "https://status.example.com")
+  expect(calls.page).toMatchObject({
+    id: "",
+    name: "Studio North",
+    domain: "status.example.com",
+  })
+  expect(calls.page).not.toHaveProperty("logo")
+
+  await page.getByRole("button", { name: "Mail Server" }).click()
+  await dialog.getByLabel("Server").fill("smtp.example.com")
+  await dialog.getByLabel("Sender").fill("status@example.com")
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(dialog.getByRole("alert")).toContainText(
+    "did not take the mail. The settings are saved."
+  )
+  expect(calls.mail).toMatchObject({ host: "smtp.example.com", port: 587 })
+  await dialog.getByRole("button", { name: "Close" }).first().click()
+
+  await page.getByRole("button", { name: "Delete Studio North" }).click()
+  await expect(dialog).toContainText("2 subscribers will be deleted too")
+  await dialog.getByRole("button", { name: "Delete Page" }).click()
+  await expect(
+    page.getByRole("link", { name: "status.example.com" })
+  ).toHaveCount(0)
+  expect(calls.deleted).toEqual({ id: "p1" })
 })

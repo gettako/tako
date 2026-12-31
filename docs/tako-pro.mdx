@@ -8,7 +8,7 @@ description: "An extra licence for features that save work, and for support."
 </Warning>
 
 Tako stays completely free. Tako Pro is an extra licence. Today it adds advanced
-features of [Fugu](/fugu), and its Business plan adds support for Tako and Fugu.
+features of [Fugu](/fugu) and public [status pages](#status-pages), and its Business plan adds support for Tako and Fugu.
 
 It is not a fuller version of Tako. It is for people who want to save work or
 get support, and it helps to pay for the development.
@@ -27,6 +27,7 @@ get support, and it helps to pay for the development.
 | A message when attacks peak                                |      | Yes |   Yes    |
 | Statistics for 13 months, without addresses                |      | Yes |   Yes    |
 | Skipping a rule for many services at once                  |      | Yes |   Yes    |
+| Public status pages, with emails to subscribers            |      | Yes |   Yes    |
 | Support by a person, for Tako and Fugu                     |      |     |   Yes    |
 
 ## What the licence covers
@@ -71,8 +72,8 @@ The use of Tako and Fugu on the installation and nodes your licence covers.
 
 ## If you do not use Fugu
 
-Then Pro mainly supports the maintainer and the project for now. You may use
-all Pro features while your licence runs, but today they are all for Fugu.
+Then status pages are what Pro adds for you today. All its other features are for
+Fugu.
 Business also gives you support for Tako itself.
 
 ## What will never be paid
@@ -104,8 +105,45 @@ on using Tako and Fugu for free.
   admin can turn it off. [What it sends](#the-daily-check-in) is below.
 
 When it ends, your applications and their protection go on as before. Reports,
-the review and messages stop after a grace period, which a trial does not have. You can still read and
+the review, messages and status pages stop after a grace period, which a trial does not have. You can still read and
 download old reports.
+
+## Status pages
+
+A status page shows your clients whether their site is up, on a domain of your
+own. An admin adds one under **Settings → Tako Pro → Status pages**:
+
+1. Choose **Add Page**, and enter your name, the domain and a logo.
+2. Choose the services. Make one page for each client if they should not see each
+   other's services.
+3. Point an A record of the domain to the master. Tako gets the certificate by
+   itself.
+
+Everybody can open the page. It shows the name of each chosen service, whether it
+is up, down or in maintenance, and its last 90 days. It never shows a node, an
+address or an error. The history begins on the day Tako Pro is activated.
+
+| The service in Tako                                                   | On the page |
+| :-------------------------------------------------------------------- | :---------- |
+| Runs                                                                  | Up          |
+| Does not run, keeps restarting, fails its health check, or is stopped | Down        |
+| Is in [maintenance](/guides/maintenance)                              | Maintenance |
+
+- **Set a [health check](/guides/health-checks).** Without one, a service counts
+  as up as soon as its container runs.
+- **Maintenance does not count** against the uptime. A stopped service does.
+- **The page runs on the master.** When that server is down, so is the page.
+
+### Emails to subscribers
+
+Choose **Mail Server** and enter the SMTP account that sends. Visitors can then
+subscribe with their address. They get an email when a service has been down for
+two minutes, and one when it is up again. A short restart sends none.
+
+An address counts only after its owner confirmed it, and each email has a link to
+stop them. The addresses and the password of the mail account stay on your
+server, in the volume of Tako Pro. They are not part of the snapshots of the
+master.
 
 ## The daily check-in
 

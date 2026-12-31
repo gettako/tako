@@ -136,6 +136,59 @@ export const checkTakoPro = () =>
 export const pasteLicenceList = (file: string) =>
   apiPut<TakoProStatus>(`${PATH}/api/file`, { file })
 
+export interface StatusPage {
+  id: string
+  domain: string
+  name: string
+  /** The IDs of the services, in the order of the page. */
+  services: string[]
+  hasLogo: boolean
+  /** Those who confirmed their address. */
+  subscribers: number
+}
+
+export interface StatusPageDraft {
+  /** Empty for a new page. */
+  id: string
+  domain: string
+  name: string
+  services: string[]
+  /** In base64. Absent, the logo stays, and empty removes it. */
+  logo?: string
+}
+
+export interface MailServer {
+  host: string
+  port: number
+  user: string
+  from: string
+}
+
+export interface StatusPages {
+  pages: StatusPage[]
+  mail?: MailServer & { hasPassword: boolean }
+  /** Why the last email did not go. */
+  mailError: string
+}
+
+export const getStatusPages = () => apiGet<StatusPages>(`${PATH}/api/pages`)
+
+export const saveStatusPage = (page: StatusPageDraft) =>
+  apiPut<StatusPages>(`${PATH}/api/page`, page)
+
+export const deleteStatusPage = (id: string) =>
+  apiPost<StatusPages>(`${PATH}/api/page-delete`, { id })
+
+/** An empty password keeps the stored one. An empty host turns email off. */
+export const saveMailServer = (mail: MailServer & { password: string }) =>
+  apiPut<StatusPages>(`${PATH}/api/mail`, mail)
+
+export const testMailServer = (to: string) =>
+  apiPost(`${PATH}/api/mail-test`, { to })
+
+export const statusPageLogoUrl = (id: string) =>
+  `${API_BASE}${PATH}/api/logo?${new URLSearchParams({ id })}`
+
 export const getFuguReview = () =>
   apiGet<{ findings: FuguFinding[] }>(`${PATH}/api/review`)
 

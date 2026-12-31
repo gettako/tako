@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   BellIcon,
+  BroadcastIcon,
   ChartBarIcon,
   FileTextIcon,
   ListChecksIcon,
@@ -18,6 +19,7 @@ import {
   TakoProLicenceDialog,
   Working,
 } from "@/components/settings/tako-pro-licence-dialog"
+import { StatusPages } from "@/components/settings/status-pages"
 import { TakoProTrialDialog } from "@/components/settings/tako-pro-trial-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -47,6 +49,10 @@ const FEATURES = [
   [BellIcon, "A message when attacks peak"],
   [ChartBarIcon, "Statistics for 13 months, without visitor addresses"],
   [ListChecksIcon, "One skipped rule for many services at once"],
+  [
+    BroadcastIcon,
+    "Public status pages with your own name, logo and domain, and emails to subscribers",
+  ],
 ] as const
 
 const ONLINE = [
@@ -183,7 +189,6 @@ export function TakoProPanel() {
               ))}
             </ul>
             <p className="text-xs text-muted-foreground">
-              For now all of them are for Fugu.{" "}
               <a
                 href="https://docs.gettako.dev/tako-pro"
                 target="_blank"
@@ -229,6 +234,8 @@ export function TakoProPanel() {
         </section>
       )}
 
+      {isAdmin && status?.licenseId && <StatusPages pro={status.pro} />}
+
       {isAdmin && status?.licenseId && (
         <Settings
           // Fresh fields when someone else saved other settings.
@@ -260,9 +267,9 @@ export function TakoProPanel() {
       {dialog === "uninstall" && (
         <UninstallDialog
           title="Uninstall Tako Pro?"
-          description="Reports, the review and alerts end. Fugu keeps using your current rules and settings."
-          keep="The reports and the statistics stay. They are back when you activate a licence again."
-          purge="Also deletes the licence, the reports, the statistics and the image. This cannot be undone."
+          description="Reports, the review, alerts and status pages end. Fugu keeps using your current rules and settings."
+          keep="The reports, the statistics and the status pages stay. They are back when you activate a licence again."
+          purge="Also deletes the licence, the reports, the statistics, the status pages with their subscribers, and the image. This cannot be undone."
           onConfirm={(choice) => remove.mutate(choice === "purge")}
           onClose={() => setDialog(null)}
         />
