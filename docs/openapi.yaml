@@ -3343,6 +3343,70 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/pro/api/pages:
+    get:
+      summary: List the status pages of Tako Pro
+      description: Experimental. For administrators, because it names the mail account.
+      operationId: listStatusPages
+      tags:
+        - Services
+      responses:
+        "200":
+          description: The pages, the mail account without its password, and why the last email did not go
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /api/v1/fugu/pro/api/page:
+    put:
+      summary: Add or change a status page of Tako Pro
+      description: Experimental. For administrators. A page without an ID is new. The domain must not belong to a service or the console.
+      operationId: saveStatusPage
+      tags:
+        - Services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain, name, services]
+              properties:
+                id:
+                  type: string
+                domain:
+                  type: string
+                name:
+                  type: string
+                services:
+                  type: array
+                  items:
+                    type: string
+                logo:
+                  type: string
+                  description: A PNG, JPEG or WebP image of up to 256 KB in base64. Absent, the logo stays, and empty removes it.
+      responses:
+        "200":
+          description: All pages
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: The domain is taken, or the master has no Traefik
   /api/v1/fugu/pro/api/{path}:
     get:
       summary: Read from Tako Pro
