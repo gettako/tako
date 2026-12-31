@@ -117,18 +117,21 @@ one out. You can still read and download old reports.
 ## Status pages
 
 A status page shows your clients whether their site is up, on a domain of your
-own. An admin adds one under **Settings → Tako Pro → Status pages**:
+own. With a license, an admin has **Status pages** in the menu, and adds one there:
 
 1. Choose **Add Page**, and enter your name, the domain and a logo.
 2. Choose the services. Make one page for each client if they should not see each
    other's services.
-3. Point an A record of the domain to the master. Tako gets the certificate by
+3. Optionally put the services in groups, which visitors can fold. A service
+   without a group stands above them.
+4. Point an A record of the domain to the master. Tako gets the certificate by
    itself.
 
 Everybody can open the page. It shows the name of each chosen service, whether it
-is up, down or in maintenance, and its last 90 days. A service with a domain also
-shows how fast it answers. It never shows a node, an
-address or an error. The history begins on the day Tako Pro is activated.
+is up, down or in maintenance, and a bar for each of its last 90 days. Point at a
+bar to see how long the service was up and down that day. A service with a domain
+also shows how fast it answered in the last 24 hours. The page never shows a node,
+an address or an error. The history begins on the day Tako Pro is activated.
 
 | The service in Tako                                                   | On the page |
 | :-------------------------------------------------------------------- | :---------- |
@@ -141,7 +144,7 @@ address or an error. The history begins on the day Tako Pro is activated.
 - **Maintenance does not count** against the uptime. A stopped service does.
 - **Response times are measured on the master**, not where your visitors are. Tako
   Pro opens the primary domain of the service every five minutes, and the page
-  shows the last time and a line of 24 hours. These requests also show up in the
+  shows the last time and a chart of 24 hours. These requests also show up in the
   traffic of the service.
 - **The page runs on the master.** When that server is down, so is the page.
 

@@ -1,14 +1,16 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
-  BroadcastIcon,
+  BrowserIcon,
   EnvelopeSimpleIcon,
   PlusIcon,
   UploadSimpleIcon,
+  XIcon,
 } from "@phosphor-icons/react"
 
-import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { PageHeader } from "@/components/layout/page-header"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -19,21 +21,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { EmptyState } from "@/components/ui/empty-state"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useDeleteStatusPage,
   useSaveMailServer,
   useSaveStatusPage,
   useStatusPages,
+  useTakoPro,
   useTestMailServer,
 } from "@/hooks/use-tako-pro"
 import { confirmAction } from "@/lib/confirm"
+import { isAdminRole } from "@/lib/roles"
 import {
   statusPageLogoUrl,
   type StatusPage,
+  type StatusPageGroup,
   type StatusPages as Pages,
 } from "@/services/tako-pro.service"
 import { NODE_ROLE } from "@/types/platform"
@@ -43,12 +50,30 @@ const MAX_LOGO_BYTES = 256 * 1024
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`
 
-export function StatusPages({ pro }: { pro: boolean }) {
-  const query = useStatusPages()
+/** The public pages of Tako Pro. The menu leads here only for an admin with a license. */
+export function StatusPagesView() {
+  const isAdmin = isAdminRole(usePlatformData().currentUser.role)
+  const pro = useTakoPro()
+  const status = pro.data?.installed ? pro.data.status : undefined
+  const query = useStatusPages(isAdmin && Boolean(status?.licenseId))
   const remove = useDeleteStatusPage()
   const [editing, setEditing] = React.useState<StatusPage | "new" | null>(null)
   const [isMailOpen, setMailOpen] = React.useState(false)
   const { data } = query
+  const canEdit = Boolean(status?.pro && data)
+
+  if (pro.data && !(isAdmin && status?.licenseId)) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Status pages" />
+        <EmptyState
+          icon={BrowserIcon}
+          title="No access to status pages"
+          description="They need a Tako Pro license, and only an admin can open them."
+        />
+      </div>
+    )
+  }
 
   const handleDelete = async (page: StatusPage) => {
     const confirmed = await confirmAction({
@@ -63,46 +88,78 @@ export function StatusPages({ pro }: { pro: boolean }) {
   }
 
   return (
-    <section className="border border-border bg-card p-5 sm:p-6">
-      <SettingsSectionHeader
+    <div className="space-y-6">
+      <PageHeader
         title="Status pages"
-        action={
-          <Button
-            type="button"
-            size="sm"
-            className={BUTTON}
-            disabled={!pro || !data}
-            onClick={() => setEditing("new")}
-          >
-            <PlusIcon />
-            Add Page
-          </Button>
-        }
+        description="Show your clients whether their site is up, on your own domain."
+        primary={{
+          label: "Add Page",
+          icon: PlusIcon,
+          disabled: !canEdit,
+          onClick: () => setEditing("new"),
+        }}
+        secondary={[
+          {
+            label: "Mail Server",
+            icon: EnvelopeSimpleIcon,
+            disabled: !canEdit,
+            onClick: () => setMailOpen(true),
+          },
+        ]}
       />
+
+      {status && !status.pro && (
+        <p className="border border-border bg-card p-4 text-sm text-foreground">
+          The pages are offline, because Tako Pro has ended. They come back with
+          a new license in the{" "}
+          <Link
+            href="/settings#tako-pro"
+            className="underline underline-offset-4"
+          >
+            settings
+          </Link>
+          .
+        </p>
+      )}
+      {data?.mailError && (
+        <p
+          role="alert"
+          className="border border-destructive/30 bg-destructive/10 p-3 text-xs wrap-anywhere text-destructive"
+        >
+          {data.mailError}
+        </p>
+      )}
+      {remove.error && (
+        <p role="alert" className="text-xs wrap-anywhere text-destructive">
+          {remove.error.message}
+        </p>
+      )}
+
       {!data ? (
-        <div className="pt-4">
-          {query.error ? (
-            <LoadError what="the status pages" query={query} />
-          ) : (
-            <p className="text-xs text-muted-foreground">Loading...</p>
-          )}
-        </div>
+        pro.error || query.error ? (
+          <LoadError what="the status pages" query={pro.error ? pro : query} />
+        ) : (
+          <div className="flex h-64 items-center justify-center border border-border bg-card text-xs text-muted-foreground">
+            Loading status pages...
+          </div>
+        )
+      ) : data.pages.length === 0 ? (
+        <EmptyState
+          icon={BrowserIcon}
+          title="No status pages yet"
+          description="Add one for each client who should not see the services of the others."
+        />
       ) : (
-        <div className="divide-y divide-border">
-          {data.pages.length === 0 && (
-            <p className="py-4 text-sm text-foreground">
-              Show your clients whether their site is up, on your own domain.
-            </p>
-          )}
+        <div className="divide-y divide-border border border-border bg-card">
           {data.pages.map((page) => (
             <div
               key={page.id}
-              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5"
             >
               <div className="min-w-0 flex-1 basis-52 space-y-1">
-                <h3 className="text-sm font-medium wrap-anywhere text-foreground">
+                <h2 className="text-sm font-medium wrap-anywhere text-foreground">
                   {page.name}
-                </h3>
+                </h2>
                 <p className="text-xs wrap-anywhere text-muted-foreground">
                   <a
                     href={`https://${page.domain}`}
@@ -122,7 +179,7 @@ export function StatusPages({ pro }: { pro: boolean }) {
                   size="sm"
                   variant="outline"
                   className={BUTTON}
-                  disabled={!pro}
+                  disabled={!canEdit}
                   aria-label={`Edit ${page.name}`}
                   onClick={() => setEditing(page)}
                 >
@@ -142,37 +199,14 @@ export function StatusPages({ pro }: { pro: boolean }) {
               </div>
             </div>
           ))}
-          {remove.error && (
-            <p role="alert" className="py-4 text-xs text-destructive">
-              {remove.error.message}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4">
-            <div className="min-w-0 flex-1 basis-52 space-y-1 text-sm wrap-anywhere text-foreground">
-              <p>
-                {data.mail
-                  ? `Subscribers get email from ${data.mail.from}`
-                  : "Visitors can subscribe once a mail server is set"}
-              </p>
-              {data.mailError && (
-                <p role="alert" className="text-xs text-destructive">
-                  {data.mailError}
-                </p>
-              )}
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className={BUTTON}
-              disabled={!pro}
-              onClick={() => setMailOpen(true)}
-            >
-              Mail Server
-            </Button>
-          </div>
         </div>
       )}
+      {data && data.pages.length > 0 && !data.mail && (
+        <p className="text-xs text-muted-foreground">
+          Visitors can subscribe to emails once a mail server is set.
+        </p>
+      )}
+
       {editing && (
         <PageDialog
           page={editing === "new" ? undefined : editing}
@@ -182,7 +216,7 @@ export function StatusPages({ pro }: { pro: boolean }) {
       {isMailOpen && data && (
         <MailDialog mail={data.mail} onClose={() => setMailOpen(false)} />
       )}
-    </section>
+    </div>
   )
 }
 
@@ -206,6 +240,7 @@ function PageDialog({
   const [name, setName] = React.useState(page?.name ?? "")
   const [domain, setDomain] = React.useState(page?.domain ?? "")
   const [chosen, setChosen] = React.useState(page?.services ?? [])
+  const [groups, setGroups] = React.useState(page?.groups ?? [])
   // Undefined keeps the stored logo, and empty removes it.
   const [logo, setLogo] = React.useState<string>()
   const [logoError, setLogoError] = React.useState("")
@@ -217,6 +252,17 @@ function PageDialog({
     .filter((service) => !service.databaseType)
     .sort((a, b) => a.name.localeCompare(b.name))
   const known = chosen.filter((it) => choices.some(({ id }) => id === it))
+  /** A service is in one group at most, and -1 takes it out of all. */
+  const moveTo = (index: number, service: string) =>
+    setGroups((now) =>
+      now.map((group, i) => {
+        const others = group.services.filter((it) => it !== service)
+        return {
+          ...group,
+          services: i === index ? [...others, service] : others,
+        }
+      })
+    )
   const logoSrc = logo
     ? `data:;base64,${logo}`
     : logo === undefined && page?.hasLogo
@@ -251,6 +297,10 @@ function PageDialog({
                 name: name.trim(),
                 domain: domain.trim().toLowerCase(),
                 services: known,
+                groups: groups.map((group) => ({
+                  name: group.name.trim(),
+                  services: known.filter((it) => group.services.includes(it)),
+                })),
                 ...(logo !== undefined && { logo }),
               },
               { onSuccess: onClose }
@@ -259,7 +309,7 @@ function PageDialog({
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <BroadcastIcon className="size-4 shrink-0" />
+              <BrowserIcon className="size-4 shrink-0" />
               {page ? "Edit the status page" : "Add a status page"}
             </DialogTitle>
             <DialogDescription>
@@ -367,13 +417,14 @@ function PageDialog({
                   >
                     <Checkbox
                       checked={chosen.includes(service.id)}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setChosen((now) =>
                           e.target.checked
                             ? [...now, service.id]
                             : now.filter((it) => it !== service.id)
                         )
-                      }
+                        if (!e.target.checked) moveTo(-1, service.id)
+                      }}
                     />
                     <span className="min-w-0 flex-1 wrap-anywhere">
                       {service.name}
@@ -389,6 +440,13 @@ function PageDialog({
               </div>
             )}
           </fieldset>
+
+          <GroupFields
+            groups={groups}
+            services={choices.filter(({ id }) => known.includes(id))}
+            onChange={setGroups}
+            onMove={moveTo}
+          />
 
           {save.error && (
             <p role="alert" className="text-xs wrap-anywhere text-destructive">
@@ -420,6 +478,95 @@ function PageDialog({
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The groups of a page, and which of its services stands in which. */
+function GroupFields({
+  groups,
+  services,
+  onChange,
+  onMove,
+}: {
+  groups: StatusPageGroup[]
+  services: { id: string; name: string }[]
+  onChange: (groups: StatusPageGroup[]) => void
+  onMove: (index: number, service: string) => void
+}) {
+  const options = [
+    { value: "-1", label: "No group" },
+    ...groups.map(({ name }, i) => ({
+      value: String(i),
+      label: name.trim() || `Group ${i + 1}`,
+    })),
+  ]
+  return (
+    <fieldset className="min-w-0 space-y-2">
+      <legend className="mb-2 text-xs font-medium text-foreground">
+        Groups
+      </legend>
+      {groups.map((group, i) => (
+        <div key={i} className="flex gap-2">
+          <Input
+            value={group.name}
+            maxLength={80}
+            required
+            aria-label={`Name of group ${i + 1}`}
+            placeholder="Websites"
+            onChange={(e) =>
+              onChange(
+                groups.map((it, at) =>
+                  at === i ? { ...it, name: e.target.value } : it
+                )
+              )
+            }
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            title="Remove"
+            aria-label={`Remove group ${i + 1}`}
+            onClick={() => onChange(groups.filter((_, at) => at !== i))}
+          >
+            <XIcon />
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className={BUTTON}
+        disabled={services.length === 0}
+        onClick={() => onChange([...groups, { name: "", services: [] }])}
+      >
+        <PlusIcon />
+        Add Group
+      </Button>
+      {groups.length > 0 && (
+        <ul className="space-y-2 pt-2">
+          {services.map((service) => (
+            <li
+              key={service.id}
+              className="grid grid-cols-2 items-center gap-3 text-sm text-foreground"
+            >
+              <span className="min-w-0 wrap-anywhere">{service.name}</span>
+              <SearchableSelect
+                size="sm"
+                quiet={false}
+                aria-label={`Group of ${service.name}`}
+                options={options}
+                value={String(
+                  groups.findIndex((it) => it.services.includes(service.id))
+                )}
+                onChange={(value) => onMove(Number(value), service.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
   )
 }
 

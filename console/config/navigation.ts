@@ -2,6 +2,7 @@ import type { Route } from "next"
 import {
   type Icon,
   BroadcastIcon,
+  BrowserIcon,
   FolderIcon,
   GearIcon,
   HardDrivesIcon,
@@ -21,6 +22,8 @@ export interface NavigationItem {
   inSidebar?: boolean
   /** Only shown while Fugu is in use. */
   onlyWithFugu?: boolean
+  /** Only shown to an admin while there is a license of Tako Pro. */
+  onlyWithPro?: boolean
 }
 
 export interface NavigationGroup {
@@ -80,6 +83,13 @@ export const navigationGroups: NavigationGroup[] = [
         icon: ShieldCheckIcon,
         commandLabel: "Fugu WAF: caught requests",
         onlyWithFugu: true,
+      },
+      {
+        name: "Status pages",
+        href: "/status-pages",
+        icon: BrowserIcon,
+        commandLabel: "Public status pages",
+        onlyWithPro: true,
       },
     ],
   },
