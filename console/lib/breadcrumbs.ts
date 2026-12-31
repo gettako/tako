@@ -150,6 +150,17 @@ export function buildBreadcrumbs(
     return [{ label: "Fugu WAF", href: "/fugu", isCurrent: true }]
   }
 
+  if (section === "status-pages" && segments[1]) {
+    return [
+      { label: "Status pages", href: "/status-pages", isCurrent: false },
+      {
+        label: segments[1] === "new" ? "Add" : "Edit",
+        href: pathname as Route,
+        isCurrent: true,
+      },
+    ]
+  }
+
   if (section === "audit-logs") {
     return [{ label: "Audit log", href: "/audit-logs", isCurrent: true }]
   }

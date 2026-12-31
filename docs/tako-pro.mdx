@@ -131,14 +131,19 @@ A status page shows your clients whether their site is up, on a domain of your
 own. With a license, an admin has **Status pages** in the menu, and adds one there:
 
 1. Choose **Add Page**, and enter your name, the domain and a logo.
-2. Choose the services. Make one page for each client if they should not see each
-   other's services.
-3. Optionally put the services in groups, which visitors can fold. A service
-   without a group stands above them.
-4. Point an A record of the domain to the master. Tako gets the certificate by
+2. Choose **Add Services**. Make one page for each client if they should not see
+   each other's services.
+3. Optionally give a service a label and a description with the pencil. Visitors
+   see the label instead of the name in Tako.
+4. Drag a service by its handle to sort the page, or use the arrow keys on the
+   handle.
+5. Optionally choose **Add Group**, and drag services into it. A group starts open
+   or folded, and a folded one opens by itself while one of its services is down.
+   A service without a group stands above the groups.
+6. Point an A record of the domain to the master. Tako gets the certificate by
    itself.
 
-Everybody can open the page. It shows the name of each chosen service, whether it
+Everybody can open the page. It shows the label of each chosen service, whether it
 is up, down or in maintenance, and a bar for each of its last 90 days. Point at a
 bar to see how long the service was up and down that day. A service with a domain
 also shows how fast it answered in the last 24 hours. The page never shows a node,

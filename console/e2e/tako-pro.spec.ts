@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
-import { MOCK_USER, mockApi } from "./fixtures/mock-api"
+import { MOCK_SERVICE, MOCK_USER, mockApi } from "./fixtures/mock-api"
 
 const STATUS = {
   phase: "none",
@@ -319,18 +319,26 @@ test("a status page is added with its services, and email is set up", async ({
   )
   await page.reload()
 
-  await page.getByRole("button", { name: "Add Page" }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByLabel("Your name").fill("Studio North")
-  await dialog.getByLabel("Domain").fill("taken.example.com")
-  await expect(dialog.getByRole("button", { name: "Add Page" })).toBeDisabled()
-  await dialog.getByRole("checkbox").first().check()
-  await dialog.getByRole("button", { name: "Add Page" }).click()
-  await expect(dialog.getByRole("alert")).toContainText("already belongs")
-  await dialog.getByLabel("Domain").fill(" Status.example.com ")
-  await dialog.getByRole("button", { name: "Add Page" }).click()
+  await page.getByRole("button", { name: "Add Page" }).click()
+  await expect(page).toHaveURL(/\/status-pages\/new$/)
+  const add = page.getByRole("button", { name: "Add Page" })
+  await add.click()
+  const alert = page.getByRole("main").getByRole("alert")
+  await expect(alert).toContainText("needs a name")
+  await page.getByLabel("Name", { exact: true }).fill("Studio North")
+  await page.getByLabel("Domain").fill("taken.example.com")
+  await add.click()
+  await expect(alert).toContainText("Choose at least one service")
+  await page.getByRole("button", { name: "Add Services" }).click()
+  await page.getByRole("checkbox", { name: /storefront-api/ }).check()
+  await page.keyboard.press("Escape")
+  await add.click()
+  await expect(alert).toContainText("already belongs")
+  await page.getByLabel("Domain").fill(" Status.example.com ")
+  await add.click()
 
-  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(page).toHaveURL(/\/status-pages$/)
   await expect(
     page.getByRole("link", { name: "status.example.com" })
   ).toHaveAttribute("href", "https://status.example.com")
@@ -341,6 +349,8 @@ test("a status page is added with its services, and email is set up", async ({
   })
   expect(calls.page).not.toHaveProperty("logo")
   expect(calls.page).toMatchObject({ groups: [] })
+  // This Tako Pro does not say that it can store them.
+  expect(calls.page).not.toHaveProperty("labels")
 
   const hint = page.getByText("once a mail server is set")
   await expect(hint).toBeVisible()
@@ -364,40 +374,187 @@ test("a status page is added with its services, and email is set up", async ({
   expect(calls.deleted).toEqual({ id: "p1" })
 })
 
-test("the services of a status page stand in groups", async ({ page }) => {
-  await mockPro(page, {
-    license: true,
-    path: "/status-pages",
-    heading: "Status pages",
-  })
-  let saved: { services: string[]; groups: unknown } | undefined
-  await page.route("**/api/v1/fugu/pro/api/page", (route) => {
-    saved = route.request().postDataJSON()
-    return route.fulfill({ json: {} })
-  })
-  await page.getByRole("button", { name: "Add Page" }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.getByLabel("Your name").fill("Studio North")
-  await dialog.getByLabel("Domain").fill("status.example.com")
-  await expect(dialog.getByRole("button", { name: "Add Group" })).toBeDisabled()
-  await dialog.getByRole("checkbox").first().check()
-  await dialog.getByRole("button", { name: "Add Group" }).click()
-  await dialog.getByLabel("Name of group 1").fill(" Websites ")
-  await dialog.getByRole("button", { name: "Add Group" }).click()
-  await dialog.getByLabel("Name of group 2").fill("Shops")
-  const group = dialog.getByRole("combobox", { name: /^Group of/ })
-  await expect(group).toContainText("No group")
-  await group.click()
-  await page.getByRole("option", { name: "Shops" }).click()
-  await group.click()
-  await page.getByRole("option", { name: "Websites" }).click()
-  await dialog.getByRole("button", { name: "Remove group 2" }).click()
-  await dialog.getByRole("button", { name: "Add Page" }).click()
+test.describe("the editor of a status page", () => {
+  const SERVICES = ["web", "checkout", "images"].map((name) => ({
+    ...MOCK_SERVICE,
+    id: name,
+    name,
+  }))
+  const PAGE = {
+    id: "p1",
+    name: "Studio North",
+    domain: "status.example.com",
+    services: ["web", "checkout", "images", "deleted"],
+    groups: [{ name: "Shop", services: ["checkout", "images"], folded: false }],
+    labels: { web: { name: "Website", about: "" } },
+    hasLogo: false,
+    subscribers: 0,
+  }
 
-  await expect.poll(() => saved?.services).toHaveLength(1)
-  expect(saved?.groups).toEqual([
-    { name: "Websites", services: saved?.services },
-  ])
+  async function openEditor(page: Page, answer: object) {
+    await mockPro(page, {
+      license: true,
+      path: "/status-pages",
+      heading: "Status pages",
+    })
+    const saved: Record<string, unknown>[] = []
+    await page.route("**/api/v1/services", (route) =>
+      route.fulfill({ json: SERVICES })
+    )
+    await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+      route.fulfill({ json: { mailError: "", ...answer } })
+    )
+    await page.route("**/api/v1/fugu/pro/api/page", (route) => {
+      saved.push(route.request().postDataJSON())
+      return route.fulfill({ json: {} })
+    })
+    await page.reload()
+    await page.getByRole("button", { name: "Edit Studio North" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Studio North" })
+    ).toBeVisible()
+    return saved
+  }
+
+  const expectOrder = (page: Page, names: string[]) =>
+    expect
+      .poll(() =>
+        page
+          .getByRole("button", { name: /^Move / })
+          .evaluateAll((all) =>
+            all.map((it) =>
+              it.getAttribute("aria-label")!.replace(/^Move /, "")
+            )
+          )
+      )
+      .toEqual(names)
+
+  test("sorts, labels and folds", async ({ page }) => {
+    const saved = await openEditor(page, { pages: [PAGE], hasLabels: true })
+    const preview = page.getByRole("region", { name: "Preview" })
+    await expectOrder(page, ["Website", "Shop", "checkout", "images"])
+
+    // By keyboard, and the focus stays on the row.
+    const images = page.getByRole("button", {
+      name: "Move images",
+      exact: true,
+    })
+    await images.focus()
+    await page.keyboard.press("ArrowUp")
+    await expect(images).toBeFocused()
+    await expectOrder(page, ["Website", "Shop", "images", "checkout"])
+    await expect(page.getByText("Position 1 of 2 in Shop")).toBeAttached()
+
+    // A group steps over the services above it only when there is another group.
+    const shop = page.getByRole("button", { name: "Move Shop", exact: true })
+    await shop.focus()
+    await page.keyboard.press("Home")
+    await expectOrder(page, ["Website", "Shop", "images", "checkout"])
+
+    // Into a group with one key.
+    await page
+      .getByRole("button", { name: "Move Website", exact: true })
+      .focus()
+    await page.keyboard.press("End")
+    await page.keyboard.press("Enter")
+    await expectOrder(page, ["Shop", "images", "checkout", "Website"])
+
+    // By dragging.
+    // Hovering waits until the rows stand still.
+    await images.hover()
+    const from = (await images.boundingBox())!
+    const to = (await page
+      .getByRole("button", { name: "Move Shop", exact: true })
+      .boundingBox())!
+    await page.mouse.move(from.x + 10, from.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(to.x + 10, to.y + 20, { steps: 4 })
+    await page.mouse.move(to.x + 10, to.y + 2)
+    await page.mouse.up()
+    await expectOrder(page, ["images", "Shop", "checkout", "Website"])
+
+    await page.getByRole("button", { name: "Edit checkout" }).click()
+    await page.getByLabel("Label").fill("Checkout")
+    await page.getByLabel("Description").fill("Cart and payment")
+    await expect(preview.getByText("Cart and payment")).toBeVisible()
+    await page.getByRole("button", { name: "Edit Shop" }).click()
+    await page.getByLabel("Folded until").check()
+    await expect(preview.getByText("Cart and payment")).toBeHidden()
+
+    await page.getByRole("button", { name: "Cancel" }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog).toContainText("Discard your changes?")
+    await dialog.getByRole("button", { name: "Cancel" }).click()
+    await page.getByRole("button", { name: "Save Page" }).click()
+    await expect(page).toHaveURL(/\/status-pages$/)
+    expect(saved).toEqual([
+      {
+        id: "p1",
+        name: "Studio North",
+        domain: "status.example.com",
+        services: ["images", "checkout", "web"],
+        groups: [{ name: "Shop", services: ["checkout", "web"], folded: true }],
+        labels: {
+          web: { name: "Website", about: "" },
+          checkout: { name: "Checkout", about: "Cart and payment" },
+        },
+      },
+    ])
+  })
+
+  test("moves a group with its services", async ({ page }) => {
+    const two = [
+      { name: "One", services: ["web"], folded: false },
+      { name: "Two", services: ["checkout", "images"], folded: false },
+    ]
+    await openEditor(page, {
+      pages: [{ ...PAGE, groups: two, labels: {} }],
+      hasLabels: true,
+    })
+    const group = page.getByRole("button", { name: "Move Two" })
+    const [before, after] = [
+      ["One", "web", "Two", "checkout", "images"],
+      ["Two", "checkout", "images", "One", "web"],
+    ]
+    await expectOrder(page, before)
+    await group.focus()
+    await page.keyboard.press("ArrowUp")
+    await expectOrder(page, after)
+    await expect(group).toBeFocused()
+    await page.keyboard.press("ArrowDown")
+    await expectOrder(page, before)
+    await page.keyboard.press("Enter")
+
+    await group.hover()
+    const top = page.getByRole("button", { name: "Move One" })
+    const to = (await top.boundingBox())!
+    await page.mouse.down()
+    await page.mouse.move(to.x + 10, to.y + 2, { steps: 8 })
+    await expectOrder(page, after)
+    await page.mouse.up()
+    await expectOrder(page, after)
+  })
+
+  test("hides what an older Tako Pro would drop", async ({ page }) => {
+    const { labels: _labels, ...old } = PAGE
+    const saved = await openEditor(page, { pages: [old] })
+    await expect(page.getByRole("button", { name: "Edit web" })).toHaveCount(0)
+    await page.getByRole("button", { name: "Edit Shop" }).click()
+    await expect(page.getByLabel("Name of the group")).toBeFocused()
+    await expect(page.getByLabel("Folded until")).toHaveCount(0)
+    await page.getByRole("button", { name: "Add Group" }).click()
+    const save = page.getByRole("button", { name: "Save Page" })
+    await save.click()
+    const alert = page.getByRole("main").getByRole("alert")
+    await expect(alert).toContainText("Every group needs a name")
+    await page.getByLabel("Name of the group").fill("Empty")
+    await save.click()
+    await expect(alert).toContainText("Move a service to the group Empty")
+    await page.getByRole("button", { name: "Delete Empty" }).click()
+    await save.click()
+    await expect.poll(() => saved.length).toBe(1)
+    expect(saved[0]).not.toHaveProperty("labels")
+  })
 })
 
 test("the menu has status pages only for an admin with a license", async ({

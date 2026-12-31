@@ -3534,6 +3534,21 @@ paths:
                         minItems: 1
                         items:
                           type: string
+                      folded:
+                        type: boolean
+                        description: Whether the group starts folded. It opens by itself while one of its services is down.
+                labels:
+                  type: object
+                  description: What visitors read, by the ID of the service. Absent, the labels stay, and an empty object removes them. An older Tako Pro ignores it, and its reply has no hasLabels.
+                  additionalProperties:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        maxLength: 80
+                      about:
+                        type: string
+                        maxLength: 160
                 logo:
                   type: string
                   description: A PNG, JPEG or WebP image of up to 256 KB in base64. Absent, the logo stays, and empty removes it.
