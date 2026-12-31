@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import {
   BrowserIcon,
   EnvelopeSimpleIcon,
+  MegaphoneIcon,
   PencilSimpleIcon,
   PlusIcon,
   TrashIcon,
@@ -157,6 +158,19 @@ export function StatusPagesView() {
                 <RowActions
                   name={page.name}
                   actions={[
+                    ...(page.announcements
+                      ? [
+                          {
+                            label: "Announcements",
+                            icon: MegaphoneIcon,
+                            disabled: !canEdit,
+                            onClick: () =>
+                              router.push(
+                                `/status-pages/${page.id}/announcements`
+                              ),
+                          },
+                        ]
+                      : []),
                     {
                       label: "Edit",
                       icon: PencilSimpleIcon,

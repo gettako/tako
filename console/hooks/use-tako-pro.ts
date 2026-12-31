@@ -7,6 +7,7 @@ import { isAdminRole } from "@/lib/roles"
 import {
   activateTakoPro,
   checkTakoPro,
+  deleteAnnouncement,
   deleteStatusPage,
   dismissFuguFinding,
   getTakoPro,
@@ -16,10 +17,12 @@ import {
   getReportMailings,
   getStatusPages,
   pasteLicenseList,
+  postAnnouncement,
   removeTakoPro,
   saveReportMailings,
   saveStatusPage,
   saveTakoProSettings,
+  updateAnnouncement,
   updateTakoPro,
 } from "@/services/tako-pro.service"
 
@@ -62,6 +65,9 @@ export const useDismissFuguFinding = () => useProChange(dismissFuguFinding)
 
 export const useSaveStatusPage = () => useProChange(saveStatusPage)
 export const useDeleteStatusPage = () => useProChange(deleteStatusPage)
+export const usePostAnnouncement = () => useProChange(postAnnouncement)
+export const useUpdateAnnouncement = () => useProChange(updateAnnouncement)
+export const useDeleteAnnouncement = () => useProChange(deleteAnnouncement)
 
 /** False until the server says otherwise. The pages stay in reach after the end of a license. */
 export function useHasStatusPages(): boolean {

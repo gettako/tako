@@ -154,7 +154,12 @@ export function buildBreadcrumbs(
     return [
       { label: "Status pages", href: "/status-pages", isCurrent: false },
       {
-        label: segments[1] === "new" ? "Add" : "Edit",
+        label:
+          segments[2] === "announcements"
+            ? "Announcements"
+            : segments[1] === "new"
+              ? "Add"
+              : "Edit",
         href: pathname as Route,
         isCurrent: true,
       },

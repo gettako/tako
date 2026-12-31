@@ -604,3 +604,122 @@ test("after the end of a license the pages say they are offline", async ({
   await expect(page.getByText("The pages are offline")).toBeVisible()
   await expect(page.getByRole("button", { name: "Add Page" })).toBeDisabled()
 })
+
+test("announcements tell visitors about problems and maintenance", async ({
+  page,
+}) => {
+  const PAGE = {
+    id: "p1",
+    name: "Studio North",
+    domain: "status.example.com",
+    services: ["web", "api"],
+    groups: [],
+    labels: { web: { name: "Website", about: "" } },
+    announcements: [] as Record<string, unknown>[],
+    hasLogo: false,
+    subscribers: 12,
+  }
+  const posted: Record<string, unknown>[] = []
+  await mockPro(page, { license: true })
+  await page.route("**/api/v1/services", (route) =>
+    route.fulfill({
+      json: ["web", "api"].map((name) => ({ ...MOCK_SERVICE, id: name, name })),
+    })
+  )
+  await page.route("**/api/v1/settings/mail-server", (route) =>
+    route.fulfill({ json: { host: "smtp.example.com", port: 587 } })
+  )
+  await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+    route.fulfill({
+      json: { mailError: "", hasLabels: true, pages: [PAGE] },
+    })
+  )
+  await page.route("**/api/v1/fugu/pro/api/announcement*", (route) => {
+    const body = route.request().postDataJSON()
+    posted.push(body)
+    const at = Math.floor(Date.now() / 1000)
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith("-delete")) {
+      PAGE.announcements = PAGE.announcements.filter(({ id }) => id !== body.id)
+    } else if (path.endsWith("-update")) {
+      const it = PAGE.announcements.find(({ id }) => id === body.id)!
+      const { status, text } = body
+      it.updates = [{ status, text, at }, ...(it.updates as object[])]
+    } else {
+      const { title, services, maintenance, text } = body
+      const status = maintenance ? undefined : "investigating"
+      const updates = [{ status, text, at }]
+      const id = `a${posted.length}`
+      PAGE.announcements.unshift({ id, title, services, maintenance, updates })
+    }
+    return route.fulfill({ json: {} })
+  })
+  await page.goto("/status-pages")
+  await page.getByRole("button", { name: "Announcements Studio North" }).click()
+  await expect(page.getByText("No announcements yet")).toBeVisible()
+  const preview = page.getByRole("region", { name: "Preview" })
+  const past = page.getByRole("region", { name: "Past" })
+
+  // A problem, which the preview shows before it is posted.
+  await page.getByRole("button", { name: "New Announcement" }).click()
+  await expect(page.getByLabel("Title")).toBeFocused()
+  await page.getByRole("button", { name: "Post Announcement" }).click()
+  await expect(page.getByText("The announcement needs a title.")).toBeVisible()
+  await page.getByLabel("Title").fill("Payments fail")
+  await page.getByLabel("Message").fill("We are looking into it.")
+  await page.getByLabel("Website").check()
+  await page.getByLabel("Email the 12 subscribers").check()
+  await expect(preview).toContainText("Payments failWebsiteInvestigating: We")
+  await page.getByRole("button", { name: "Post Announcement" }).click()
+  await expect(page.getByLabel("Title")).toHaveCount(0)
+  expect(posted.pop()).toEqual({
+    page: "p1",
+    title: "Payments fail",
+    services: ["web"],
+    text: "We are looking into it.",
+    mail: true,
+  })
+
+  // Once it is fixed it is history.
+  await page.getByRole("button", { name: "Add Update" }).click()
+  await page.getByRole("button", { name: "Fixed" }).click()
+  await page.getByLabel("Message").fill("It works again.")
+  await page.getByRole("button", { name: "Post Update" }).click()
+  await expect(past).toContainText("Fixed: It works again.")
+  await expect(preview).not.toContainText("Payments fail")
+  expect(posted.pop()).toEqual({
+    id: "a1",
+    status: "fixed",
+    text: "It works again.",
+    end: false,
+    mail: false,
+  })
+  await page.getByRole("button", { name: "Delete Payments fail" }).click()
+  await page.getByRole("button", { name: "Delete Announcement" }).click()
+  await expect(past).toHaveCount(0)
+
+  // Maintenance is planned in UTC, and cannot end before it started.
+  await page.getByRole("button", { name: "New Announcement" }).click()
+  await page.getByRole("button", { name: "Planned maintenance" }).click()
+  await page.getByLabel("Title").fill("A new server")
+  await page.getByLabel("Message").fill("We move.")
+  await page.getByLabel("Starts (UTC)").fill("2099-01-05T22:00")
+  await page.getByLabel("Ends (UTC)").fill("2099-01-05T21:00")
+  await page.getByRole("button", { name: "Post Announcement" }).click()
+  await expect(page.getByText("and an end after it")).toBeVisible()
+  await page.getByLabel("Ends (UTC)").fill("2099-01-05T23:00")
+  await page.getByRole("button", { name: "Post Announcement" }).click()
+  await expect(preview).toContainText(
+    "Planned: 22:00 to 23:00 UTC on 5 January 2099"
+  )
+  expect(posted.pop()).toMatchObject({
+    maintenance: {
+      starts: Date.UTC(2099, 0, 5, 22) / 1000,
+      ends: Date.UTC(2099, 0, 5, 23) / 1000,
+    },
+  })
+  await expect(page.getByRole("button", { name: "Add Update" })).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "End Maintenance" })
+  ).toHaveCount(0)
+})

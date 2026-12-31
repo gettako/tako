@@ -163,6 +163,13 @@ an address or an error. The history begins on the day Tako Pro is activated.
 | Does not run, keeps restarting, fails its health check, or is stopped | Down        |
 | Is in [maintenance](/guides/maintenance)                              | Maintenance |
 
+The megaphone in the list opens the **Announcements** of a page. Post a problem,
+and add updates until it is fixed, or plan maintenance with a start and an end in
+UTC. They stand above the services, and move to the past announcements at the
+bottom when they are over. Tako Pro deletes them 90 days later. With a mail server
+you can also send each one to the subscribers. An announcement does not change the
+status or the uptime of a service.
+
 - **Set a [health check](/guides/health-checks).** Without one, a service counts
   as up as soon as its container runs.
 - **Maintenance does not count** against the uptime. A stopped service does.

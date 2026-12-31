@@ -164,6 +164,39 @@ export interface StatusPageLabel {
   about: string
 }
 
+export type AnnouncementStatus = "investigating" | "fixing" | "fixed"
+
+export interface Announcement {
+  id: string
+  title: string
+  /** The IDs of the affected services. */
+  services: string[]
+  /** In seconds since 1970. Absent, it is a problem. */
+  maintenance?: { starts: number; ends: number }
+  /** The newest first. Only those of a problem have a status. */
+  updates: { status?: AnnouncementStatus; text: string; at: number }[]
+}
+
+export interface AnnouncementDraft {
+  /** The ID of the page. */
+  page: string
+  title: string
+  services: string[]
+  maintenance?: Announcement["maintenance"]
+  text: string
+  /** Whether the subscribers get it by email. */
+  mail: boolean
+}
+
+export interface AnnouncementUpdate {
+  id: string
+  status?: AnnouncementStatus
+  text: string
+  /** Ends maintenance before its time. */
+  end: boolean
+  mail: boolean
+}
+
 export interface StatusPage {
   id: string
   domain: string
@@ -174,6 +207,8 @@ export interface StatusPage {
   groups?: StatusPageGroup[]
   /** By the ID of the service. */
   labels?: Record<string, StatusPageLabel>
+  /** The newest first. Missing from a Tako Pro that has none. */
+  announcements?: Announcement[]
   hasLogo: boolean
   /** Those who confirmed their address. */
   subscribers: number
@@ -207,6 +242,15 @@ export const saveStatusPage = (page: StatusPageDraft) =>
 
 export const deleteStatusPage = (id: string) =>
   apiPost<StatusPages>(`${PATH}/api/page-delete`, { id })
+
+export const postAnnouncement = (it: AnnouncementDraft) =>
+  apiPost<StatusPages>(`${PATH}/api/announcement`, it)
+
+export const updateAnnouncement = (it: AnnouncementUpdate) =>
+  apiPost<StatusPages>(`${PATH}/api/announcement-update`, it)
+
+export const deleteAnnouncement = (id: string) =>
+  apiPost<StatusPages>(`${PATH}/api/announcement-delete`, { id })
 
 export const statusPageLogoUrl = (id: string) =>
   `${API_BASE}${PATH}/api/logo?${new URLSearchParams({ id })}`
