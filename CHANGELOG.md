@@ -60,6 +60,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **A maintenance link could answer "no available server".** Traefik's health check followed a redirect of the application to its public address, met the maintenance page there and took the service for down. (#597)
 - **A password was enough when the two-factor setting could not be read.** The sign-in now stops with an error instead of skipping the code. (#608)
 - **A container that crashed during the health check was reported as a network problem.** The deployment log said that it had no address on `tako-network`. It now says that the container exited and how often it restarted. Nodes need the agent of this release. (#624)
+- **A service without a health check path went live although its container crashed at once.** The deploy now fails when the container keeps restarting, and the running version stays online. One that restarts a few times and then stays up for 10 seconds still passes. Nodes need the agent of this release. (#632)
 
 ## [0.8.0] - 2026-12-30
 
