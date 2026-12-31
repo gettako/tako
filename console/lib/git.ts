@@ -87,3 +87,8 @@ export function keepGitHubAppConnections(
     repos: repos.filter((repo) => !dropped.has(String(repo.providerId))),
   }
 }
+
+/** Whether git reaches the repository over SSH, which needs a deploy key. */
+export function isSshRepository(url: string): boolean {
+  return /^ssh:\/\//i.test(url.trim()) || SCP_SSH_REPO_RE.test(url.trim())
+}

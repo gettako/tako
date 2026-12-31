@@ -73,7 +73,7 @@ export const serviceSchema = z
 
       if (values.sourceMode === "public_url") {
         if (!values.publicGitUrl) {
-          fail("publicGitUrl", "Public repository URL is required.")
+          fail("publicGitUrl", "Repository URL is required.")
         } else if (!isValidGitRepositoryUrl(values.publicGitUrl)) {
           fail(
             "publicGitUrl",

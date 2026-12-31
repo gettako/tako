@@ -31,7 +31,7 @@ RUN apk add --no-cache docker-cli-compose
 
 FROM alpine:3.25.1 AS runner
 
-RUN apk add --no-cache ca-certificates tzdata curl git
+RUN apk add --no-cache ca-certificates tzdata curl git openssh-client-default
 
 # Compose runs on its own. The package would bring the Docker CLI along, which the agent
 # does not need: it talks to the Docker socket itself.

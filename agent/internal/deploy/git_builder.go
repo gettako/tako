@@ -251,7 +251,7 @@ func cloneRepo(ctx context.Context, repoURL, branch, commitHash, dir string, sen
 	cmd := exec.CommandContext(ctx, "git", cloneArgs...)
 	cmd.WaitDelay = commandWaitDelay
 	// Prevent Git from hanging indefinitely on credential prompt if network or auth fails
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = gitEnv(ctx)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		outStr := redactCredentials(strings.TrimSpace(string(out)), repoURL)
@@ -283,7 +283,7 @@ func updateSubmodules(ctx context.Context, repoURL, dir string, sendLog func(ste
 		return nil
 	}
 	sendLog("Clone", "Fetching submodules...", false)
-	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	env := gitEnv(ctx)
 	env = append(env, submoduleConfig(repoURL)...)
 	for _, args := range [][]string{
 		{"-C", dir, "submodule", "sync", "--quiet", "--recursive"},
@@ -293,7 +293,7 @@ func updateSubmodules(ctx context.Context, repoURL, dir string, sendLog func(ste
 		cmd.WaitDelay = commandWaitDelay
 		cmd.Env = env
 		if out, err := cmd.CombinedOutput(); err != nil {
-			err = fmt.Errorf("a submodule cannot be fetched: %s (%w). For a private submodule on GitHub, give the GitHub App of Tako access to it. It must have the same owner as this repository",
+			err = fmt.Errorf("a submodule cannot be fetched: %s (%w). For a private submodule on GitHub, give the GitHub App of Tako access to it. It must have the same owner as this repository. With a deploy key, it has to accept the same key",
 				strings.ReplaceAll(redactCredentials(strings.TrimSpace(string(out)), repoURL), dir+"/", ""), err)
 			sendLog("Clone", "Error: "+err.Error(), true)
 			return err
@@ -304,7 +304,7 @@ func updateSubmodules(ctx context.Context, repoURL, dir string, sendLog func(ste
 
 // submoduleConfig is the git configuration, as environment variables, that lets submodules on the
 // host of repoURL be fetched over HTTP like the repository itself: SSH addresses are rewritten, as
-// the agent has no SSH key, and the token goes along to repositories of the same owner only.
+// the agent has no SSH key for them, and the token goes along to repositories of the same owner only.
 func submoduleConfig(repoURL string) []string {
 	u, err := url.Parse(repoURL)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
@@ -335,7 +335,7 @@ func checkoutCommit(ctx context.Context, dir, commit string) error {
 	git := func(args ...string) error {
 		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
 		cmd.WaitDelay = commandWaitDelay
-		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		cmd.Env = gitEnv(ctx)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("%s (%w)", strings.TrimSpace(string(out)), err)
 		}
@@ -358,17 +358,17 @@ func checkoutCommit(ctx context.Context, dir, commit string) error {
 // server parses to record the commit on the deployment, and returns its hash.
 func logHeadCommit(ctx context.Context, dir string, sendLog func(step, msg string, isError bool)) string {
 	headCommitCmd := exec.CommandContext(ctx, "git", "-C", dir, "rev-parse", "HEAD")
-	headCommitCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	headCommitCmd.Env = gitEnv(ctx)
 	headCommitOut, _ := headCommitCmd.Output()
 	actualHash := strings.TrimSpace(string(headCommitOut))
 
 	msgCmd := exec.CommandContext(ctx, "git", "-C", dir, "log", "-1", "--format=%s")
-	msgCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	msgCmd.Env = gitEnv(ctx)
 	msgOut, _ := msgCmd.Output()
 	actualMsg := strings.TrimSpace(string(msgOut))
 
 	authorCmd := exec.CommandContext(ctx, "git", "-C", dir, "log", "-1", "--format=%an")
-	authorCmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	authorCmd.Env = gitEnv(ctx)
 	authorOut, _ := authorCmd.Output()
 	actualAuthor := strings.TrimSpace(string(authorOut))
 

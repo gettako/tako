@@ -8,6 +8,8 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react"
 
+import { DeployKey } from "@/components/services/deploy-key"
+import { isSshRepository } from "@/lib/git"
 import { Button } from "@/components/ui/button"
 import { Meter } from "@/components/nodes/node-load"
 import { ComposeVolumes } from "@/components/services/compose-volumes"
@@ -22,7 +24,12 @@ import {
   domainUrl,
   normalizePath,
 } from "@/lib/domain"
-import { ClusterNode, Project, ProjectService } from "@/types/platform"
+import {
+  ClusterNode,
+  Project,
+  ProjectService,
+  SERVICE_STATUS,
+} from "@/types/platform"
 import { copyToClipboard } from "@/lib/clipboard"
 import {
   formatRelativeTime,
@@ -141,6 +148,15 @@ export function ServiceOverviewTab({
 
   return (
     <div className="space-y-6">
+      {service.status === SERVICE_STATUS.NOT_DEPLOYED &&
+        isSshRepository(service.gitRepo) && (
+          <section
+            aria-label="Deploy key"
+            className="tk-enter border border-border bg-card px-4 py-3"
+          >
+            <DeployKey serviceId={service.id} />
+          </section>
+        )}
       {(service.databaseType || service.connectionString) && (
         <section
           aria-labelledby="db-heading"

@@ -42,7 +42,7 @@ func syncComposeRepo(ctx context.Context, repoURL, branch, commitHash, dir strin
 	} {
 		cmd := exec.CommandContext(ctx, "git", args...)
 		cmd.WaitDelay = commandWaitDelay
-		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		cmd.Env = gitEnv(ctx)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			msg := redactCredentials(strings.TrimSpace(string(out)), repoURL)
 			sendLog("Clone", fmt.Sprintf("Git update failed: %s (%v)", msg, err), true)

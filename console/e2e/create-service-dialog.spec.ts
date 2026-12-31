@@ -75,10 +75,7 @@ test.describe("Create Service dialog", () => {
     await dialog.getByRole("tab", { name: "Compose" }).click()
     await expect(dialog.getByText("Create Docker Compose stack")).toBeVisible()
     const sources = dialog.getByRole("group", { name: "Source method" })
-    await expect(sources.getByRole("button")).toHaveText([
-      "GitHub",
-      "Public URL",
-    ])
+    await expect(sources.getByRole("button")).toHaveText(["GitHub", "Git URL"])
     await expect(dialog.getByText(/template/i)).toHaveCount(0)
   })
 
