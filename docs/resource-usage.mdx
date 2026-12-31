@@ -138,7 +138,13 @@ console do not touch requests and stayed under 1% together.
 </div>
 
 With Strict, 2 of 22,095 honest requests were refused with a 503 while the
-server was at its limit. We did not find out why for each one.
+server was at its limit. These requests were not logged one by one. In a later
+test on a slowed-down computer with 2 CPUs, every 503 came from Fugu. In Block
+mode it refuses a request that waited 75 ms for its turn at CrowdSec, or that has
+no verdict after 150 ms. At about 270 requests per second, 12 of 16,399 were
+refused, all after the 75 ms. At 595 or more per second it was none of about
+632,000. If you see this often, use Standard for the service or a server with
+more CPU. See the [limits of Fugu](/fugu/reference).
 
 </Accordion>
 
