@@ -39,7 +39,7 @@ func newAvatarEnv(t *testing.T) avatarEnv {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if err := store.SeedDefaultAdmin(ctx, database, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(ctx, database, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(database, events.NewBus(), "test-master-token")

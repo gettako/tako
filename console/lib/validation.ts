@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 export function isValidHostname(value: string): boolean {
   const hostname = value.trim().replace(/\.$/, "")
   if (!hostname || hostname.length > 253) return false
@@ -55,3 +57,11 @@ export function isValidTime(value: string): boolean {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())) return false
   return true
 }
+
+/** A new password of an account. The server has the same rule, `CheckNewPassword`. */
+export const newPasswordSchema = z
+  .string()
+  .refine(
+    (value) => [...value].length >= 10,
+    "Password must be at least 10 characters."
+  )

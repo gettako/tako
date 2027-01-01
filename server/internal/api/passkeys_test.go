@@ -119,9 +119,9 @@ func (s *softKey) assert(t *testing.T, challenge string) json.RawMessage {
 	return out
 }
 
-// passkeyTestHash is that of "secret123", which every user of these tests has.
+// passkeyTestHash is that of "secret12345", which every user of these tests has.
 var passkeyTestHash = func() string {
-	hash, _ := bcrypt.GenerateFromPassword([]byte("secret123"), bcrypt.MinCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("secret12345"), bcrypt.MinCost)
 	return string(hash)
 }()
 
@@ -141,7 +141,7 @@ func newPasskeyEnv(t *testing.T) *passkeyEnv {
 	if err := storetest.Migrate(sqlDB); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SeedDefaultAdmin(context.Background(), sqlDB, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(context.Background(), sqlDB, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatal(err)
 	}
 	orch := orchestrator.New(sqlDB, events.NewBus(), "test-secret")
@@ -195,7 +195,7 @@ type optionsResp struct {
 
 func (e *passkeyEnv) options(path, token string) optionsResp {
 	e.t.Helper()
-	w := e.do(http.MethodPost, path, token, map[string]any{"password": "secret123"}, passkeyTestOrigin)
+	w := e.do(http.MethodPost, path, token, map[string]any{"password": "secret12345"}, passkeyTestOrigin)
 	if w.Code != http.StatusOK {
 		e.t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
 	}
@@ -496,11 +496,11 @@ func TestAWayToSignInIsOnlyAddedWithThePassword(t *testing.T) {
 	for _, path := range []string{passkey, setup} {
 		want(http.StatusBadRequest, path, map[string]any{})
 		want(http.StatusForbidden, path, map[string]any{"password": "guess"})
-		want(http.StatusOK, path, map[string]any{"password": "secret123"})
+		want(http.StatusOK, path, map[string]any{"password": "secret12345"})
 	}
 
 	var answer struct{ Secret string }
-	_ = json.Unmarshal([]byte(want(http.StatusOK, setup, map[string]any{"password": "secret123"})), &answer)
+	_ = json.Unmarshal([]byte(want(http.StatusOK, setup, map[string]any{"password": "secret12345"})), &answer)
 	code := func(step int) string {
 		c, err := security.GenerateTOTPCode(answer.Secret, time.Now().Add(time.Duration(step)*30*time.Second))
 		if err != nil {
@@ -512,13 +512,13 @@ func TestAWayToSignInIsOnlyAddedWithThePassword(t *testing.T) {
 		t.Fatalf("enable = %d %s", w.Code, w.Body)
 	}
 	for _, path := range []string{passkey, setup} {
-		want(http.StatusBadRequest, path, map[string]any{"password": "secret123"})
-		want(http.StatusForbidden, path, map[string]any{"password": "secret123", "code": "000000"})
+		want(http.StatusBadRequest, path, map[string]any{"password": "secret12345"})
+		want(http.StatusForbidden, path, map[string]any{"password": "secret12345", "code": "000000"})
 	}
-	want(http.StatusOK, passkey, map[string]any{"password": "secret123", "code": code(1)})
+	want(http.StatusOK, passkey, map[string]any{"password": "secret12345", "code": code(1)})
 
 	for range 10 {
 		want(http.StatusForbidden, passkey, map[string]any{"password": "guess"})
 	}
-	want(http.StatusTooManyRequests, passkey, map[string]any{"password": "secret123"})
+	want(http.StatusTooManyRequests, passkey, map[string]any{"password": "secret12345"})
 }

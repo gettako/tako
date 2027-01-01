@@ -611,3 +611,39 @@ func TestExecuteVolumeRestore_LocalFallbackResolvesFromAgentDir(t *testing.T) {
 		t.Fatalf("extracted bytes mismatch")
 	}
 }
+
+// #685: the master deletes the files that its plans no longer keep.
+func TestDeleteVolumeBackup(t *testing.T) {
+	const name = "vol-web-app-20261220-030000-a1b2c3.tar.gz"
+	dir := t.TempDir()
+	t.Setenv("TAKO_VOLUME_BACKUP_DIR", dir)
+	files := []string{name, "vol-web-app-20261221-030000-a1b2c3.tar.gz", "mine.tar.gz", "vol-mine.tar.gz"}
+	for _, f := range files {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	outside := filepath.Join(filepath.Dir(dir), name)
+	if err := os.WriteFile(outside, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, bad := range []string{"", "mine.tar.gz", "vol-mine.tar.gz", "../" + name, outside, name + "/..", "vol-*-20261220-030000-a1b2c3.tar.gz"} {
+		if err := DeleteVolumeBackup(VolumeBackupDeletePayload{Filename: bad}); err == nil {
+			t.Errorf("%q is not the name of a backup of Tako", bad)
+		}
+	}
+	for range 2 { // a file that is already gone is fine
+		if err := DeleteVolumeBackup(VolumeBackupDeletePayload{Filename: name}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(outside); err != nil {
+		t.Errorf("a file outside of the folder is gone: %v", err)
+	}
+	for i, f := range files {
+		if _, err := os.Stat(filepath.Join(dir, f)); (err == nil) != (i > 0) {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+}

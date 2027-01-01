@@ -33,7 +33,7 @@ func TestChangePassword_RevokesOtherSessionsKeepsCurrent(t *testing.T) {
 	orch.RegisterUserSession("current-token", user)
 	orch.RegisterUserSession("stolen-token", user)
 
-	body, _ := json.Marshal(ChangePasswordRequest{CurrentPassword: "secret123", NewPassword: "brand-new-pass"})
+	body, _ := json.Marshal(ChangePasswordRequest{CurrentPassword: "secret12345", NewPassword: "brand-new-pass"})
 	req := httptest.NewRequest(http.MethodPut, "/api/v1/auth/password", bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer current-token")
 	rec := httptest.NewRecorder()

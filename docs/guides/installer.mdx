@@ -53,7 +53,8 @@ check the spelling.
 
 ## Install without questions
 
-Set these as environment variables for `bash`, not for `curl`:
+Set these as environment variables for `bash`, not for `curl`. The password needs
+at least 10 characters:
 
 ```bash
 curl -fsSL https://gettako.dev/install.sh |
@@ -98,7 +99,7 @@ The installer adds one command on the master:
 tako user reset-password you@example.com
 ```
 
-It asks for a new password, signs the account out everywhere and removes its
+It asks for a new password of at least 10 characters, signs the account out everywhere and removes its
 passkeys. With `--generate` it makes a random password and shows it once.
 
 There is no other command. Everything else is in the console and the
