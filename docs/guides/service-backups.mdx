@@ -47,8 +47,8 @@ A dump that fails or is empty counts as a failed backup and sends an
 
 Without a bucket, the files stay on the node, in
 `/opt/tako/data/agent/volume-backups`. That does not help when you lose the
-node. Tako does not delete these files, also not when it takes an old backup off
-the list, so clean up the folder yourself.
+node. When there are more backups than the plan keeps, Tako deletes the oldest
+file.
 
 The service keeps running while its files are copied. For files that change all
 the time, such as those of a database, a copy taken in that moment can be
@@ -66,5 +66,4 @@ Five fields, in UTC, as for a [cron job](/guides/cron#schedules). `0 2 * * *` is
 every day at 02:00.
 
 If the master is down at that time, the backup runs once it is back. If only the
-node is down, a database backup waits for it. A volume backup fails, and runs
-again at its next time.
+node is down, the backup waits for it.
