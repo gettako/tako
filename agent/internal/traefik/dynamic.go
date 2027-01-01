@@ -103,6 +103,9 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			if cfg.MaintenanceMode {
 				middlewares = append([]string{configName + "_maintenance_gate"}, middlewares...)
 			}
+			if cfg.Upstream != "" {
+				middlewares = append(slices.Clone(middlewares), configName+"_external")
+			}
 			service, middlewares = fugu.target(service), fugu.middlewares(service, middlewares)
 		}
 		return service, cfg.RateLimit.middlewares(configName, middlewares)
@@ -126,7 +129,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		// HTTPS router
 		for _, p := range ports.split(tlsDomains) {
 			for _, g := range auth.split(p.domains, cfg.Middlewares) {
-				for _, r := range auth.routes(BuildHostRule(g.domains, cfg.PathPrefix), g.middlewares, g.locked) {
+				for _, r := range auth.routes(once(cfg, BuildHostRule(g.domains, cfg.PathPrefix)), g.middlewares, g.locked) {
 					b.WriteString(fmt.Sprintf("    %s-secure%s%s:\n", p.service, g.suffix, r.suffix))
 					b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", r.rule))
 					b.WriteString("      entryPoints:\n        - websecure\n")
@@ -155,7 +158,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			if priority <= 0 {
 				priority = DefaultPriority
 			}
-			for _, r := range auth.routes(BuildHostRule(g.domains, cfg.PathPrefix), g.middlewares, g.locked) {
+			for _, r := range auth.routes(once(cfg, BuildHostRule(g.domains, cfg.PathPrefix)), g.middlewares, g.locked) {
 				b.WriteString(fmt.Sprintf("    %s-preview%s%s:\n", p.service, g.suffix, r.suffix))
 				b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", r.rule))
 				b.WriteString("      entryPoints:\n        - web\n")
@@ -194,7 +197,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		}
 		writeRouter := func(name string, entry string, tls bool, extra []string) {
 			service := ports.service(pr.Port)
-			for _, r := range auth.routes(rule, append(append([]string{}, extra...), cfg.Middlewares...), mw != "") {
+			for _, r := range auth.routes(once(cfg, rule), append(append([]string{}, extra...), cfg.Middlewares...), mw != "") {
 				b.WriteString(fmt.Sprintf("    %s%s:\n      rule: \"%s\"\n      entryPoints:\n        - %s\n      priority: %d\n", name, r.suffix, r.rule, entry, priority))
 				if tls {
 					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
@@ -214,7 +217,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 	}
 
 	// Middleware definitions (must be after all routers)
-	if needsRedirect || pathMiddlewares.Len() > 0 || auth.yaml.Len() > 0 || fugu.on || cfg.MaintenanceMode || cfg.RateLimit.on() {
+	if needsRedirect || pathMiddlewares.Len() > 0 || auth.yaml.Len() > 0 || fugu.on || cfg.MaintenanceMode || cfg.RateLimit.on() || cfg.Upstream != "" {
 		b.WriteString("  middlewares:\n")
 		if needsRedirect {
 			b.WriteString(fmt.Sprintf("    %s-redirect-ssl:\n", configName))
@@ -223,6 +226,9 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		b.WriteString(auth.yaml.String())
 		auth.writeAsk(&b)
 		cfg.RateLimit.write(&b, configName)
+		if cfg.Upstream != "" {
+			fmt.Fprintf(&b, "    %s_external:\n      headers:\n        customRequestHeaders:\n          %s: \"1\"\n", configName, externalHeader)
+		}
 		if cfg.MaintenanceMode {
 			b.WriteString(fmt.Sprintf("    %s_maintenance:\n      headers:\n        customRequestHeaders:\n          %s: maintenance\n", configName, PlaceholderStateHeader))
 		}
@@ -293,6 +299,18 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 
 	// Replace in one step: a failed write must leave the route that was there working.
 	return replaceFile(filepath.Join(dir, fmt.Sprintf("%s.yml", configName)), []byte(b.String()))
+}
+
+// externalHeader marks a request that an external service sends on.
+const externalHeader = "X-Tako-External"
+
+// once keeps a request that already came through an external service out of this one. Its address can
+// lead back here, whatever the last check found, and the request would go round without an end.
+func once(cfg RouteConfig, rule string) string {
+	if cfg.Upstream == "" {
+		return rule
+	}
+	return "(" + rule + ") && !HeaderRegexp(`" + externalHeader + "`, `.`)"
 }
 
 // upstreamHost is the name that a service outside Tako knows itself by, and empty for one that is only
