@@ -16,11 +16,11 @@ bucket](/guides/backups#add-an-s3-bucket) first.
 ## Databases
 
 1. Open the database service and choose **Service settings → Backups & S3
-   Storage → Add Backup Plan**.
+   storage → Add Backup Plan**.
 2. Leave **Database dump type** on **Auto-detect**, or choose the type.
 3. Choose the bucket, the schedule and how many days to keep backups. The
    default is 14 days.
-4. Save, then choose **Run** to try it.
+4. Save, then choose **Run Backup Now** in the row of the plan to try it.
 
 Leave the name and the user of the database empty to take them from the
 environment variables of the service.
@@ -42,17 +42,20 @@ A dump that fails or is empty counts as a failed backup and sends an
 
 1. Open the service and choose **Volume backups → Add Backup Plan**.
 2. Pick a volume of the service.
-3. Choose the schedule, the bucket and how many backups to keep.
+3. Choose the schedule, the bucket and how many backups to keep. The default is 7.
 4. Save, then choose **Backup Now** to try it.
 
 Without a bucket, the files stay on the node, in
 `/opt/tako/data/agent/volume-backups`. That does not help when you lose the
-node.
+node. Tako does not delete these files, also not when it takes an old backup off
+the list, so clean up the folder yourself.
 
 The service keeps running while its files are copied. For files that change all
 the time, such as those of a database, a copy taken in that moment can be
 damaged. Stop the service before you back up the volume of a database, or use a
 database backup.
+
+A volume backup can take up to 6 hours.
 
 Volume backups are **not encrypted**. Use a private bucket. Each one has a
 SHA-256 checksum that Tako checks before a restore.
@@ -62,4 +65,6 @@ SHA-256 checksum that Tako checks before a restore.
 Five fields, in UTC, as for a [cron job](/guides/cron#schedules). `0 2 * * *` is
 every day at 02:00.
 
-If the node or the master is down at that time, the backup runs once it is back.
+If the master is down at that time, the backup runs once it is back. If only the
+node is down, a database backup waits for it. A volume backup fails, and runs
+again at its next time.

@@ -20,7 +20,8 @@ can load it into:
 
 - **A new service.** A copy of the service with the same image and variables
   gets the backup. The original is not touched. Use this to check a backup, or
-  to take single rows out of it. Volumes, ports and domains are not copied.
+  to take single rows out of it. Volumes, ports and domains are not copied. This
+  choice is not there for a Compose stack or a dump of a whole MySQL server.
 - **This service.** The backup replaces the data. You type the name of the
   service to confirm. Stop everything that writes to the database first.
 

@@ -16,8 +16,8 @@ import { Nightly } from "/snippets/nightly.jsx";
 with your name and the time it stops working. Without one, or when the email does not go out, copy
 the link as before.
 
-They open the link, enter the same email address and choose a password. The link
-works once. Under **Pending invite links** you can copy it again or
+They open the link, enter the same email address and choose a password of at
+least 8 characters. The link works once. Under **Pending invite links** you can copy it again or
 revoke it. <Nightly /> You can also email it again there.
 
 **An invite makes a member.** An admin can change the role later in the list of
@@ -33,6 +33,8 @@ members.
 | Terminal                                                      |   No   |  Yes  |
 | Passwords and rate limits of domains, Fugu, maintenance links |   No   |  Yes  |
 | Backups and restores                                          |   No   |  Yes  |
+| Change the shared variables of a project                      |   No   |  Yes  |
+| Connect an external service                                   |   No   |  Yes  |
 | Change nodes, settings, registries and users, and update Tako |   No   |  Yes  |
 | Move a service to another node or project                     |   No   |  Yes  |
 
@@ -49,7 +51,7 @@ The last admin cannot be removed or become a member.
 
 ## Remove someone
 
-Choose **Deactivate user** in the list. The account is deleted and signed out at
+Choose **Deactivate User** in the list. The account is deleted and signed out at
 once. If they knew secrets, such as passwords in environment variables, change
 those too.
 
@@ -71,8 +73,8 @@ Passkeys need the console to have a domain with HTTPS.
 **Active sessions** lists where you are signed in. A session lasts 24 hours. End
 one, or all others at once.
 
-After 10 wrong passwords within 15 minutes, an account cannot sign in for a
-while. If you lost your password, another admin cannot see or reset it. Use the
+After 10 wrong passwords within 15 minutes, an account cannot sign in from that
+address for a while. If you lost your password, another admin cannot see or reset it. Use the
 [command on the server](/guides/troubleshooting#you-forgot-the-admin-password).
 
 ## Audit log

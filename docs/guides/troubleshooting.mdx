@@ -29,8 +29,9 @@ reasons:
   its database. The output in the log tells.
 - **It needs longer to start.** Raise the interval or the number of retries
   under [Health Checks](/guides/health-checks).
-- **The path does not answer with 200.** Some applications send a redirect or
-  ask for a sign-in there.
+- **The path answers with an error.** Without a path of your own, Tako asks for
+  `/`. An application that has no page there answers 404, and one that asks for a
+  sign-in may answer 401.
 
 ### The build fails or gets killed
 
