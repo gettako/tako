@@ -23,7 +23,8 @@ get support, and it helps to pay for the development.
 | Statistics for 13 months, without addresses                |      | Yes |   Yes    |
 | Skipping a rule for many services at once                  |      | Yes |   Yes    |
 | Denying countries and networks for a service               |      | Yes |   Yes    |
-| Public status pages, with emails to subscribers            |      | Yes |   Yes    |
+| Public status pages, with past outages and emails          |      | Yes |   Yes    |
+| A message when a service becomes slow                      |      | Yes |   Yes    |
 | Support by a person, for Tako and Fugu                     |      |     |   Yes    |
 
 ## Prices
@@ -163,6 +164,12 @@ an address or an error. The history begins on the day Tako Pro is activated.
 | Does not run, keeps restarting, fails its health check, or is stopped | Down        |
 | Is in [maintenance](/guides/maintenance)                              | Maintenance |
 
+Below the services the page lists the **Outages**: each service that was down for two
+minutes or more, when that began and how long it took. You write nothing for it. A
+short restart, a deploy and maintenance are not in the list. An outage leaves it after
+90 days. The list begins when you update to a Tako Pro that has it, so the bars can
+show older ones.
+
 The megaphone in the list opens the **Announcements** of a page. Post a problem,
 and add updates until it is fixed, or plan maintenance with a start and an end in
 UTC. They stand above the services, and move to the past announcements at the
@@ -178,6 +185,21 @@ status or the uptime of a service.
   shows the last time and a chart of 24 hours. These requests also show up in the
   traffic of the service.
 - **The page runs on the master.** When that server is down, so is the page.
+
+### When a service becomes slow
+
+A service that still answers, but far slower than usual, is not down. Tako Pro sends
+you a message through your [notification channels](/guides/alerts) when that begins
+and one when it is over. Subscribers do not get it.
+
+- It looks at the services on your status pages that have a domain, with the same
+  measurements every five minutes.
+- A service is slow when three measurements in a row take at least three times as
+  long as usual, and at least half a second. No answer within five seconds counts as
+  slow too. Usual is the middle value of the last 24 hours.
+- One slow answer sends nothing, and neither does a service that is always slow or
+  has fewer than 12 measurements.
+- An admin turns it off under **Settings → Tako Pro**.
 
 ### Emails to subscribers
 
