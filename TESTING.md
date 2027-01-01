@@ -19,11 +19,11 @@ What that testing covers, in practice:
 - The Fugu WAF addon in its Standard and Strict profiles: blocking attacks,
   bans that survive restarts, allowlists, and what each profile does and
   does not stop.
-- The status pages of Tako Pro, so far on one computer with Traefik and a mail
-  server for tests: the page on its own domain, services that are not chosen
-  stay hidden, and subscribers get an email when a service goes down and when it
-  is up again. A certificate from Let's Encrypt and a real cluster are still to
-  be proven.
+- The status pages of Tako Pro, on one computer with Traefik and a mail server
+  for tests: the page on its own domain, services that are not chosen stay
+  hidden, and subscribers get an email when a service goes down and when it is up
+  again. The maintainer has also tried them on a real cluster, where they work.
+  The build and the date of that test were not recorded.
 - Alerts by email, so far only against a mail server for tests. An account of a
   real mail provider is still to be proven.
 - Where a rare `503` comes from when the CPU is full, so far on one computer
