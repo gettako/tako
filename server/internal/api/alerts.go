@@ -23,6 +23,8 @@ const (
 	ruleMemory        = "node_memory"
 	ruleNodeOffline   = "node_offline"
 	ruleServiceDown   = "service_down"
+	ruleServiceOOM    = "service_oom"
+	ruleCronFailed    = "cron_failed"
 	ruleFuguDown      = "fugu_down"
 	ruleDomainDNS     = "domain_dns"
 	ruleBackupFailed  = "backup_failed"
@@ -47,6 +49,8 @@ var defaultAlertRules = []AlertRule{
 	{ID: ruleMemory, Enabled: true, Threshold: 90, Minutes: 10},
 	{ID: ruleNodeOffline, Enabled: true, Minutes: 5},
 	{ID: ruleServiceDown, Enabled: true, Minutes: 5},
+	{ID: ruleServiceOOM, Enabled: true},
+	{ID: ruleCronFailed, Enabled: true},
 	{ID: ruleFuguDown, Enabled: true, Minutes: 5},
 	{ID: ruleDomainDNS, Enabled: true, Minutes: 15},
 	{ID: ruleBackupFailed, Enabled: true},
@@ -157,13 +161,43 @@ func collectAlertSamples(ctx context.Context, orch *orchestrator.Orchestrator, r
 		})
 	}
 
+	cronRuns, err := lastCronRuns(ctx, orch)
+	if err != nil {
+		return nil, nil, err
+	}
+	oomKills := orch.OOMSummaries(ctx)
 	for _, s := range services {
 		if offline[s.NodeID] {
-			unknown[[2]string{ruleServiceDown, s.ID}] = true // the node's own alert covers it
+			// The node's own alert covers its services.
+			unknown[[2]string{ruleServiceDown, s.ID}] = true
+			unknown[[2]string{ruleServiceOOM, s.ID}] = true
+			for _, run := range cronRuns[s.ID] {
+				unknown[[2]string{ruleCronFailed, run.target}] = true
+			}
 			continue
 		}
 		if s.Status == "stopped" || s.Status == "maintenance" || s.MaintenanceMode != 0 {
 			continue // down on purpose
+		}
+		for _, run := range cronRuns[s.ID] {
+			if run.outdated {
+				unknown[[2]string{ruleCronFailed, run.target}] = true
+				continue
+			}
+			samples = append(samples, alertSample{
+				rule: ruleCronFailed, target: run.target, name: fmt.Sprintf("%s (%s)", run.job, s.Name), bad: run.failed,
+				fired:     fmt.Sprintf("Cron job %s of service %s failed", run.job, s.Name),
+				recovered: fmt.Sprintf("Cron job %s of service %s works again", run.job, s.Name),
+				detail:    fmt.Sprintf("Exit code: %d. The output is in the past runs of the job.", run.exitCode),
+			})
+		}
+		// Without a kill in the last hour there is no sample, so the alert ends without a message.
+		if oom := oomKills[s.ID]; now.Sub(oom.Last) < alertCooldown {
+			samples = append(samples, alertSample{
+				rule: ruleServiceOOM, target: s.ID, name: s.Name, bad: true,
+				fired:  fmt.Sprintf("Service %s ran out of memory", s.Name),
+				detail: fmt.Sprintf("It was ended at its memory limit on node %s. Times in the last 24 hours: %d.", nodeName[s.NodeID], oom.Kills),
+			})
 		}
 		problem := ""
 		if s.Type == orchestrator.TypeExternal {
@@ -265,8 +299,9 @@ const (
 // advance feeds one sample into the state and says which message is due.
 func (s *alertState) advance(rule AlertRule, bad bool, now time.Time) alertMessage {
 	needed := alertSamples
-	if rule.ID == ruleBackupFailed || rule.ID == ruleBackupOverdue {
-		needed = 1 // a backup record is a fact, not a reading that can spike
+	switch rule.ID {
+	case ruleBackupFailed, ruleBackupOverdue, ruleCronFailed, ruleServiceOOM:
+		needed = 1 // a record is a fact, not a reading that can spike
 	}
 	if bad {
 		s.good = 0
@@ -523,7 +558,7 @@ func firingAlerts(ctx context.Context, orch *orchestrator.Orchestrator, states m
 		case ruleDisk, ruleMemory, ruleNodeOffline, ruleFuguDown:
 			alert.NodeID = key[1]
 		default:
-			// The target of a domain is its service and its name, that of a database backup has a prefix.
+			// The target of a domain or a cron job starts with its service, that of a database backup has a prefix.
 			target, database := strings.CutPrefix(key[1], databaseAlertTarget(""))
 			id, _, _ := strings.Cut(target, " ")
 			alert.Database = database

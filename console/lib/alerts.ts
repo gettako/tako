@@ -7,6 +7,8 @@ export const ALERT_NAMES: Record<ApiFiringAlert["rule"], string> = {
   node_memory: "Node memory is full",
   node_offline: "Node is offline",
   service_down: "Service is down",
+  service_oom: "Service ran out of memory",
+  cron_failed: "Cron job failed",
   fugu_down: "Fugu does not protect",
   domain_dns: "Domain points elsewhere",
   backup_failed: "Backup failed",
@@ -24,6 +26,8 @@ export function alertHref(alert: ApiFiringAlert): Route {
     let tab = ""
     if (alert.rule === "domain_dns" || alert.rule === "certificate") {
       tab = "?tab=settings&section=domains"
+    } else if (alert.rule === "cron_failed") {
+      tab = "?tab=crons"
     } else if (alert.database) {
       tab = "?tab=settings&section=backups"
     } else if (alert.rule.startsWith("backup_")) {

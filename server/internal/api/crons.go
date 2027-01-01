@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -290,6 +291,46 @@ func registerCronRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			RespondJSON(w, http.StatusOK, result)
 		})
 	})
+}
+
+// lastCronRun is the latest run of an active cron job, for the alerts.
+type lastCronRun struct {
+	target, job string
+	failed      bool
+	exitCode    int64
+	// outdated means that the run says nothing about now: the job was changed or resumed since, or
+	// the service was down on purpose at that time.
+	outdated bool
+}
+
+// lastCronRuns returns the latest run of every active cron job that ran, by service.
+func lastCronRuns(ctx context.Context, orch *orchestrator.Orchestrator) (map[string][]lastCronRun, error) {
+	// MAX(rowid) comes from the index. Sorting by date would read every run of the job each minute.
+	rows, err := orch.DB().QueryContext(ctx, `
+		SELECT j.id, j.service_id, j.name, j.updated_at, r.status, r.exit_code, r.started_at,
+			COALESCE((SELECT state FROM service_health WHERE service_id = j.service_id
+				AND at < (unixepoch(r.started_at) + 1) * 1000 ORDER BY id DESC LIMIT 1), '')
+		FROM cron_jobs j
+		JOIN cron_job_runs r ON r.rowid = (SELECT MAX(rowid) FROM cron_job_runs WHERE cron_job_id = j.id)
+		WHERE j.status = 'active'`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]lastCronRun{}
+	for rows.Next() {
+		var id, serviceID, status, health string
+		var changedAt, ranAt time.Time
+		var run lastCronRun
+		if err := rows.Scan(&id, &serviceID, &run.job, &changedAt, &status, &run.exitCode, &ranAt, &health); err != nil {
+			return nil, err
+		}
+		run.target = serviceID + " " + id
+		run.failed = status == "failed"
+		run.outdated = ranAt.Before(changedAt) || health == orchestrator.HealthStopped || health == orchestrator.HealthMaintenance
+		out[serviceID] = append(out[serviceID], run)
+	}
+	return out, rows.Err()
 }
 
 // cronJobOfService returns the cron job in the URL, or answers 404 when the service there has no such job.
