@@ -1,10 +1,9 @@
 # Security Policy
 
-The Tako team takes the security and integrity of our self-hosted PaaS platform, user data, and infrastructure very seriously. We appreciate the efforts of security researchers and community members who identify and responsibly report vulnerabilities.
+Tako controls the servers it runs on, so a flaw in it can reach everything on them. Thank you for
+reporting one privately.
 
----
-
-## Supported Versions
+## Supported versions
 
 Tako is pre-1.0. Only the latest release and the current `main` branch receive security fixes; there are no backports.
 
@@ -16,38 +15,75 @@ Tako is pre-1.0. Only the latest release and the current `main` branch receive s
 
 Operators running Tako in production should update regularly (**Settings → Update Platform** in the console) and take a snapshot first.
 
----
+## Report a vulnerability
 
-## Reporting a Vulnerability
+**Please do not open a public issue, pull request or discussion.**
 
-If you discover a security vulnerability in Tako, **please do not open a public GitHub issue, pull request, or discussion**.
+1. **GitHub (preferred):** [report it privately](https://github.com/gettako/tako/security/advisories/new).
+   The same form is under **Security → Report a vulnerability** in this repository. Only you and the
+   maintainer can read the report.
+2. **Email,** if you cannot use GitHub: [security@octopy.dev](mailto:security@octopy.dev)
 
-Instead, please report the vulnerability privately through one of the following channels:
+A good report contains:
 
-1. **GitHub Security Advisory (Preferred)**:
-   - Go to the repository's **Security** tab.
-   - Click on **Advisories** and select **Report a vulnerability**.
-   - Fill in the details of the issue and submit.
+- The affected part (`server`, `agent`, `console`, an image or the installer) and its version or commit.
+- The steps to reproduce it, or a minimal proof of concept.
+- The impact: what an attacker can do, and what access they need first.
+- A fix or a workaround, if you know one.
 
-2. **Security Email**:
-   - Send an email to **[security@octopy.dev](mailto:security@octopy.dev)**.
+Leave out real secrets and personal data. If you came across some, say so without sending them.
 
-### What to Include in Your Report
+## Scope
 
-To help us triage and investigate the issue quickly, please include:
+In scope:
 
-- A clear description of the vulnerability and its potential impact.
-- Step-by-step reproduction instructions or a minimal Proof of Concept (PoC).
-- The affected component (`server`, `agent`, `console`, or `deploy`).
-- The Tako version or commit hash where the vulnerability was identified.
-- Any suggested mitigations or patches (if available).
+- The master server, the agent and the console in this repository.
+- The installer (`install.sh`) and the official images, `ghcr.io/gettako/tako-*`.
+- [Fugu](https://github.com/gettako/fugu), the optional firewall. It has [its own
+  policy](https://github.com/gettako/fugu/blob/main/SECURITY.md), and a report that reaches the
+  wrong repository is still welcome.
 
-### Response SLA & Disclosure Timeline
+Out of scope:
 
-- **Initial Acknowledgement**: Within **48 hours** of receiving the report.
-- **Triage & Assessment**: Within **5 business days**, we will confirm the finding, assign a severity rating, and keep you informed.
-- **Fix & Advisory Release**: We aim to release a patch and coordinated security advisory within **30 days** of triage.
-- **Public Disclosure**: We practice **Coordinated Vulnerability Disclosure (CVD)**. We request that you refrain from publicly discussing or disclosing the vulnerability until a patch has been released.
+- CrowdSec, Traefik, Docker and other third-party software and services. Report those to their own
+  projects. How Tako uses or configures them is in scope.
+- The applications that people deploy with Tako.
+- Social engineering, phishing and physical access.
+- Denial of service against our websites and servers, and any other flood of traffic.
+- Output of a scanner without a way to use it against Tako.
+- Limits that the documentation already describes, such as [what a member can
+  reach](https://docs.gettako.dev/guides/security#what-a-member-can-reach) and [what Tako cannot
+  protect](https://docs.gettako.dev/guides/security#what-tako-cannot-protect).
+
+If you notice a problem in Tako Pro, gettako.dev or our license server, please report it in the
+same way. Do not run tests against our servers: the safe harbor below does not cover them.
+
+## What you can expect
+
+One person maintains Tako. These are targets and not guarantees, and there is no SLA.
+
+- **First reply:** within 7 days. If you hear nothing by then, please send a reminder.
+- **Assessment:** within 14 days after that reply, whether we can confirm it and how severe it is.
+- **Updates:** at least every 2 weeks until the report is closed.
+- **Fix:** the more severe, the sooner. We do not promise a date in advance.
+- **Disclosure:** please keep the details private until a fix is released, or until 90 days after
+  your report, whichever comes first. If either of us needs another date, we agree on it together. If
+  attackers already use the problem, we warn users sooner.
+- **Credit:** we name you in the advisory and the release notes, unless you ask us not to.
+
+There is no bug bounty. We do not pay for reports.
+
+## Safe harbor
+
+We consider research in good faith under this policy to be authorized, and we will not take legal
+action over it. That means you:
+
+- Test only installations of your own, with accounts and data of your own.
+- Avoid harm to the privacy, the data and the services of others.
+- Go no further than it takes to show that the problem exists.
+- Report it privately and follow the disclosure dates above.
+
+We can only speak for ourselves. Your hosting provider and other third parties have rules of their own.
 
 ---
 
@@ -99,16 +135,3 @@ Its successor for clients, `github.com/moby/moby/client`, is still at v0. Move t
 ```bash
 docker version --format '{{.Server.Version}}'
 ```
-
----
-
-## Safe Harbor
-
-We consider security research conducted in good faith under this policy to be authorized. We will not pursue legal action against researchers who:
-
-- Make a good faith effort to avoid privacy violations, destruction of data, and service interruptions.
-- Only interact with test environments or accounts they own.
-- Do not exploit a vulnerability beyond what is needed to prove its existence.
-- Adhere to the responsible disclosure process outlined above.
-
-Thank you for helping keep Tako and its users safe!

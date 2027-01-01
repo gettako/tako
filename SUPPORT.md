@@ -30,10 +30,12 @@ Fugu itself belong in the [Fugu repository](https://github.com/gettako/fugu/issu
 
 ## Security vulnerabilities
 
-Never report a vulnerability in a public issue. Follow
-[SECURITY.md](SECURITY.md) instead.
+Never report a vulnerability in a public issue. Follow the
+[security policy](SECURITY.md) instead. It also says when you can expect a
+reply.
 
 ## What support does not cover
 
 - Debugging your own applications or Compose files beyond Tako's behavior.
 - Guaranteed response times. Issues are read, but fixes land when they land.
+  The times in the security policy are targets, not guarantees.
