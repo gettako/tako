@@ -3,8 +3,6 @@ title: "Nodes"
 description: "Add servers to the cluster, look after them and remove them."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 One server is a complete setup. Add another when you need more room, another
 location, or a separate machine for a client.
 
@@ -85,20 +83,20 @@ Open a node for its load, containers, [Traefik files](/guides/traefik) and
 **Edit** changes the name the console shows and the place on the map. An empty
 name gives the hostname back. The **⋯** menu beside it has:
 
-| Action                    | What it does                                                                                   |
-| :------------------------ | :--------------------------------------------------------------------------------------------- |
-| Deploy limits <Nightly /> | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
-| Diagnostics <Nightly />   | A report to paste into an issue, without secrets or logs                                       |
-| Prune Docker cache        | Deletes images without a name and the build cache. Volumes and containers stay                 |
-| Restart Traefik           | Applies a change of [`traefik.yml`](/guides/traefik). Its sites are away for a few seconds     |
-| Drain node                | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys            |
-| Update agent              | [Updates Tako](/guides/upgrading) on this node only                                            |
-| Enroll again              | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect  |
-| Remove node               | See [below](#remove-a-node)                                                                    |
+| Action             | What it does                                                                                   |
+| :----------------- | :--------------------------------------------------------------------------------------------- |
+| Deploy limits      | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
+| Diagnostics        | A report to paste into an issue, without secrets or logs                                       |
+| Prune Docker cache | Deletes images without a name and the build cache. Volumes and containers stay                 |
+| Restart Traefik    | Applies a change of [`traefik.yml`](/guides/traefik). Its sites are away for a few seconds     |
+| Drain node         | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys            |
+| Update agent       | [Updates Tako](/guides/upgrading) on this node only                                            |
+| Enroll again       | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect  |
+| Remove node        | See [below](#remove-a-node)                                                                    |
 
 ### What fills the disk
 
-<Nightly /> The disk of a node is split into images, containers, volumes, build cache and container
+The disk of a node is split into images, containers, volumes, build cache and container
 logs, measured when you open the page. The numbers are those of `docker system df`, in units of 1024
 as everywhere in the console, so Docker shows them about 7% higher in GB. The rest of the disk is
 the system and your own files.

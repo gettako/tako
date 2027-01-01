@@ -54,7 +54,7 @@
   encrypted secrets and backups to S3-compatible storage.
 - **Works for a team:** roles, invites, passkeys, 2FA and an audit log.
 - **Blocks attacks, if you want it:** [Fugu](https://github.com/gettako/fugu), an
-  optional web application firewall. Experimental, on the nightly channel.
+  optional web application firewall. Experimental.
 
 ## The console
 

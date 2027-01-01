@@ -3,8 +3,6 @@ title: "Domains and HTTPS"
 description: "Send a domain to a service, with a certificate that renews itself."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 ## Add a domain
 
 <Steps>
@@ -66,7 +64,7 @@ The usual reasons:
 - A proxy such as Cloudflare stands in front of the domain.
 - Let's Encrypt refuses more tries for now, after too many failed ones.
 
-<Nightly /> The **Overview** names the reason, with the message from Traefik. Once you fixed it,
+The **Overview** names the reason, with the message from Traefik. Once you fixed it,
 choose **Try Again**. A missing certificate is asked for at once. For one that was not renewed,
 Traefik has to restart, and all sites on the node are offline for a few seconds.
 

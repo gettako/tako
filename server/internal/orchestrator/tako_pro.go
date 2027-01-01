@@ -33,7 +33,7 @@ import (
 
 const (
 	takoProName         = "tako-pro"
-	defaultTakoProImage = "ghcr.io/gettako/tako-pro:0.1.1@sha256:5c9ed67fe16ad1a0653bbc3991edab2bc6fbd2ad89b6960832006885634bfa7f"
+	defaultTakoProImage = "ghcr.io/gettako/tako-pro:0.2.0@sha256:8e1189bea0cd2d76da8895d448f6ade58b7c857c4fee60aa35ea41c5be821d04"
 	nightlyTakoProImage = "ghcr.io/gettako/tako-pro:nightly"
 	takoProPublished    = true             // whether that image can be downloaded
 	takoProKey          = "tako_pro"       // that it is installed, and the token
