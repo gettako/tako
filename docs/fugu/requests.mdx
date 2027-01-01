@@ -114,6 +114,8 @@ ban, until that address gets another answer.
 | Passed, CrowdSec not reachable  | Yes                 |
 | Refused, Fugu was full          | No                  |
 | Passed, Fugu was full           | Yes, Monitor mode   |
+| Refused, text too long          | No                  |
+| Passed, text too long to check  | Yes, Monitor mode   |
 | Passed, body checked in part    | Yes                 |
 
 A ban is listed once, when it begins. The requests it refuses are not.
@@ -125,11 +127,13 @@ During an outage of CrowdSec only the first requests are listed, not each one.
 A short page that says the request was blocked, or could not be checked. It
 shows the status, the visitor's address and a code, which is the ID of the
 entry in the log of Fugu. It never says which rule matched. A link on it leads
-to the website of Tako.
+to the website of Tako. To leave that out, switch off **Show Tako on the pages for
+visitors** under **Settings → Cluster domain**.
 
 ## Skip a rule
 
-When a rule matches an honest request, choose **Not an Attack** at that request.
+When a rule matches an honest request, open the **Fugu** tab of its service and
+choose **Not an Attack** at that request.
 
 1. Choose where. **Only where it matched** skips the rule in the fields it
    matched, such as the text of an editor, and still protects the rest of the
@@ -143,7 +147,8 @@ When a rule matches an honest request, choose **Not an Attack** at that request.
 
 All other rules still apply to the path, and the rule still applies to all
 other paths. CrowdSec cannot skip a rule for one field, so Fugu asks it a
-second time for such a request. You can take it back in the **Fugu** tab of the service.
+second time for such a request. To take it back, choose **Use Again**
+under **Skipped rules** in the same tab.
 
 Refusals by CrowdSec itself, named `protocol error`, are not rules and cannot
 be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
@@ -159,8 +164,8 @@ be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
 
 This is personal data: an address, and a path and query that can contain a name
 or an email address, also of an honest visitor who was stopped by mistake. The
-master deletes it after 14 days. An admin can change the number of days below
-the list on the **Fugu WAF** page.
+master deletes it after 14 days. An admin can choose another time, from
+1 to 90 days, under **Settings** on the **Fugu WAF** page.
 
 CrowdSec keeps alerts of its own on the node for 7 days. Those hold the whole
 query and the text that matched.

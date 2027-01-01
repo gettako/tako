@@ -16,8 +16,8 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx";
 - Tako is 0.9.0 or newer.
 
 - **Free memory:** 512 MB at least, 2 GB recommended.
-- **Free disk:** 2.5 GB. The image of CrowdSec takes about 600 MB, and building
-  Fugu about 1.5 GB.
+- **Free disk:** 1.5 GB. The image of CrowdSec takes about 470 MB and the one of
+  Fugu 5 MB. During an update, the old and the new ones are there together.
 
 Free means what is left while your services run, not the size of the server.
 Tako warns you before the installation when less than 512 MB of memory is
@@ -58,8 +58,10 @@ service you want to protect.
 
 Updating Tako also updates Fugu, on the nodes where it is installed. After the
 agent of a node has started again, it downloads the newest Fugu. The old version
-keeps running until the new one is here, and stays when the download fails: the reason is then in the log of `tako-agent`, and the agent tries again
-after an hour. Bans hold, except one that began in the last minute.
+keeps running until the new one is here, and stays when the download fails. Tako
+then tries again: on the stable channel the **Fugu** tab of the node says why, and
+on nightly the log of `tako-agent` does. Bans hold, except one that began in the
+last minute.
 
 If Fugu has not changed since, it is not touched.
 
@@ -97,8 +99,10 @@ uninstalls CrowdSec. Your services stay online, but their requests are no
 longer checked.
 
 This can take a minute, also when you close the page. Until the tab says **Not
-installed**, requests are still checked and bans hold. Bans end with it and do
-not come back with a new installation.
+installed**, requests are still checked and bans hold. The bans that Fugu began end
+with it and do not come back with a new installation. [Your own
+rules](/fugu/protect#your-own-rules) stay in both cases, and count again once a node
+has Fugu.
 
 | Option                     | What happens                                                                                                       |
 | :------------------------- | :----------------------------------------------------------------------------------------------------------------- |

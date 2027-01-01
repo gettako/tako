@@ -64,6 +64,8 @@ that runs on your server.
 - **Can be corrected.** You can switch a single rule off for one path of one
   service.
 - **Shuts out repeat attackers,** if you turn that on for a service.
+- **Follows your own rules.** Allow or deny requests by address, path, host and
+  more, before they are checked.
 - **Shows the attack.** You see the full address of a caught request, without
   passwords and tokens. Bodies, cookies and auth headers are never stored.
 
@@ -91,7 +93,7 @@ Fugu stays optional. Tako works the same without it.
 | Part                                           | State               |
 | :--------------------------------------------- | :------------------ |
 | Checking, blocking and logging requests        | Works, experimental |
-| Skipping rules and shutting out attackers      | Works, experimental |
+| Your own rules, skipped rules and bans         | Works, experimental |
 | Installing it and setting it up in the console | Works, experimental |
 
 What it costs in CPU and memory is in [Resource usage](/resource-usage).

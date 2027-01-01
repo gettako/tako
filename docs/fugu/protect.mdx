@@ -8,13 +8,15 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx";
 <FuguExperimental />
 
 Open the service and choose the **Fugu** tab. Every service has its own
-settings, and only admins can change them. This works for single containers
-and for the web services of a Compose stack.
+settings, and only admins can change them. This works for single containers, for
+the web services of a Compose stack and for [external
+services](/guides/external-services), but not for a database. The tab is there once
+the node has Fugu.
 
 The **Services** tab of the **Fugu WAF** page lists the mode of every service, its
 attacks in the last 24 hours and the last one. Click a figure above the list to
 see only the services that block, those that do not, or those on a node without
-Fugu. Choose several to change their mode at once.
+Fugu. To change several at once, choose them and then **Change Mode**.
 
 An attack is a request that matched a detection rule, blocked or not. Requests
 that [your own rules](#your-own-rules) denied do not count, and neither do those
@@ -60,7 +62,7 @@ Strict does not suit services that receive long texts or large JSON.
 ## Bans
 
 An address whose requests match a rule 10 times within a minute can be shut
-out from the service for a time you choose. This is off at first.
+out from the service for 30 minutes or 4 hours. This is off at first.
 
 - **An address can belong to many people,** such as an office or a mobile
   network. A ban shuts out all of them.
@@ -87,9 +89,13 @@ Choose **Add Rule**, then:
 
 1. **Allow** or **Deny**. An allowed request is not checked, unless you turn on
    **Keep checking, and log attacks**.
-2. The position, first or last, the service, and how long the rule lasts.
+2. A name, the position, first or last, the service, and how long the rule lasts:
+   from an hour to 30 days, or for good.
 3. The conditions. All conditions in one box have to hold (AND). With **Add OR
    Condition**, one of the boxes is enough.
+
+The icons at a rule edit it, switch it off and on, or delete it. There can be 200
+rules.
 
 To change the order, drag a rule by its handle, or use the arrow keys on it. While
 the list shows only **Allow** or **Deny**, the order stays as it is. When someone
@@ -122,7 +128,8 @@ IP** not in CIDR `203.0.113.0/24`.
   under **Requests**, or a banned address could fill the list.
 
 To ban the sender of a request, open **Inspect** on it, then **Ban This
-Address**. That adds a rule for all services.
+Address**, and choose for how long. That adds a rule for all services, which counts
+for those in Block mode.
 
 ### Countries and networks
 
