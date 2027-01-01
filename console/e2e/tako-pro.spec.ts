@@ -20,6 +20,7 @@ async function mockPro(
     license = false,
     path = "/settings#tako-pro",
     heading = "Tako Pro",
+    features = undefined as string[] | undefined,
   } = {}
 ) {
   await mockApi(page, { authenticated: true })
@@ -42,6 +43,7 @@ async function mockPro(
           plan: "pro",
           maxNodes: 3,
           expiresAt: "2099-01-15",
+          ...(features && { features }),
         }
       : STATUS
   await page.route("**/api/v1/fugu/pro*", (route) => {
@@ -97,6 +99,8 @@ test("a license installs Tako Pro and is then checked", async ({ page }) => {
   await expect(page.getByText("1 of 3")).toBeVisible()
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page.getByLabel("Your name on reports")).toBeVisible()
+  // This Tako Pro does not list that it can do this.
+  await expect(page.getByText("becomes slow")).toHaveCount(0)
   expect(calls).toEqual(["POST ", "PUT good"])
 })
 
@@ -164,7 +168,7 @@ test("a member cannot ask for or add a license", async ({ page }) => {
 })
 
 test("the settings are saved together", async ({ page }) => {
-  await mockPro(page)
+  await mockPro(page, { features: ["reports", "slow-alerts"] })
   await page.getByRole("button", { name: "I Have a License" }).click()
   await page.getByLabel("Paste your license").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
@@ -188,11 +192,17 @@ test("the settings are saved together", async ({ page }) => {
 
   await page.getByLabel("Your name on reports").fill("Example Studio")
   await page.getByText("Send a summary every Monday").click()
+  await page.getByText("becomes slow").click()
   await page.getByLabel("No contact").check()
   await page.getByRole("button", { name: "Save" }).click()
   await expect
     .poll(() => saved)
-    .toEqual({ reportName: "Example Studio", weeklyOff: true, online: "off" })
+    .toEqual({
+      reportName: "Example Studio",
+      weeklyOff: true,
+      slowOff: true,
+      online: "off",
+    })
 })
 
 test("a failed check-in says so and shows what was sent", async ({ page }) => {

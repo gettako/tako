@@ -11,6 +11,8 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
+- **Past outages on a status page.** A page of Tako Pro lists each outage of two minutes or more with its start and its length, without any work of yours. The list begins with the update and keeps 90 days. It needs a new Tako Pro. (#667)
+- **A message when a service becomes slow.** Tako Pro tells your notification channels when a service on a status page answers at least three times slower than usual three times in a row, and when that is over. Turn it off under **Settings → Tako Pro**. It needs a new Tako Pro. (#667)
 - **Choose which variables are secrets.** Each variable in **Key-value** has a **Secret** switch. It turns on by itself for a new one that looks like a secret, and an address with a password in it, such as a `DATABASE_URL`, now counts as one in **Raw .env** and **Paste .env** too. A stored variable becomes a secret without typing its value again. What is stored today stays as it is. (#664)
 - **Alerts for cron jobs and memory.** Tako sends a message when a cron job begins to fail and when it works again, and when a service was ended at its memory limit, at most once an hour. Both are rules under **Settings → Notifications** and are on by default. (#663)
 - **Invites by email.** With a mail server set, **Invite Member** emails the link to the person it is for, and **Pending invite links** can send it again. When the email does not go out, the dialog says why and you copy the link as before. The token now comes after a `#` in the link, which keeps it out of the access log. Links you already sent still work. (#665)

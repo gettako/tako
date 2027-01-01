@@ -38,6 +38,7 @@ import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
 import {
   describeLicense,
+  hasFeature,
   orderUrl,
   prettyJson,
   trialUrl,
@@ -53,12 +54,12 @@ const FEATURES = [
     "A weekly and monthly PDF report for each project, with your own name on it",
   ],
   [UserCheckIcon, "Rules that stop honest visitors by mistake, found for you"],
-  [BellIcon, "A message when attacks peak"],
+  [BellIcon, "A message when attacks peak or a service becomes slow"],
   [ChartBarIcon, "Statistics for 13 months, without visitor addresses"],
   [ListChecksIcon, "One skipped rule for many services at once"],
   [
     BrowserIcon,
-    "Public status pages with your own name, logo and domain, and emails to subscribers",
+    "Public status pages with your own name, logo and domain, past outages, and emails to subscribers",
   ],
 ] as const
 
@@ -284,6 +285,7 @@ export function TakoProPanel() {
           key={JSON.stringify([
             status.reportName,
             status.weeklyOff,
+            status.slowOff,
             status.online,
           ])}
           status={status}
@@ -354,12 +356,14 @@ function Settings({
   const list = usePasteLicenseList()
   const [name, setName] = React.useState(status.reportName)
   const [weekly, setWeekly] = React.useState(!status.weeklyOff)
+  const [slow, setSlow] = React.useState(!status.slowOff)
   const [online, setOnline] = React.useState(status.online)
   const [pasting, setPasting] = React.useState(false)
   const id = React.useId()
   const changed =
     name.trim() !== status.reportName ||
     weekly === status.weeklyOff ||
+    slow === Boolean(status.slowOff) ||
     online !== status.online
   const checkError = check.error?.message ?? status.checkError
   const row =
@@ -376,6 +380,7 @@ function Settings({
           save.mutate({
             reportName: name.trim(),
             weeklyOff: !weekly,
+            slowOff: !slow,
             online,
           })
         }}
@@ -400,6 +405,16 @@ function Settings({
             onChange={(e) => setWeekly(e.target.checked)}
           />
         </label>
+
+        {hasFeature(status, "slow-alerts") && (
+          <label className={cn(row, "cursor-pointer flex-nowrap")}>
+            Send a message when a service on a status page becomes slow
+            <Checkbox
+              checked={slow}
+              onChange={(e) => setSlow(e.target.checked)}
+            />
+          </label>
+        )}
 
         <div className="space-y-4 py-4">
           <fieldset className="space-y-3">
