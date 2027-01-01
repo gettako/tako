@@ -52,6 +52,17 @@ list and in the chart.
 - the kind of attack, the rules that matched and the profile they belong to
 - how long the check took
 
+<img
+  className="block dark:hidden"
+  src="/images/fugu-inspect-light.png"
+  alt="Inspect of a blocked SQL injection: the address, the request with the matched part marked, and the decision"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/fugu-inspect-dark.png"
+  alt="Inspect of a blocked SQL injection: the address, the request with the matched part marked, and the decision"
+/>
+
 The country and the network come from databases inside Tako
 ([IP geolocation by DB-IP](https://db-ip.com), CC BY 4.0). They are looked up on
 the master and not stored. They say where the address is registered, which can
@@ -152,6 +163,17 @@ under **Skipped rules** in the same tab.
 
 Refusals by CrowdSec itself, named `protocol error`, are not rules and cannot
 be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).
+
+<img
+  className="block dark:hidden"
+  src="/images/fugu-skip-rule-light.png"
+  alt="The dialog that skips one rule in one field of the path /search"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/fugu-skip-rule-dark.png"
+  alt="The dialog that skips one rule in one field of the path /search"
+/>
 
 ## What is stored
 

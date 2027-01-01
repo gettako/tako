@@ -10,7 +10,12 @@ import type {
   ApiProject,
   ApiService,
 } from "@/lib/api"
-import type { FuguCountry, FuguEvent, FuguHour } from "@/services/fugu.service"
+import type {
+  FuguCountry,
+  FuguEvent,
+  FuguHour,
+  FuguNode,
+} from "@/services/fugu.service"
 
 const VERSION = "nightly+7706a53"
 const NOW = Date.now()
@@ -484,6 +489,17 @@ export function fuguHours(days: number): FuguHour[] {
   })
 }
 
+export const FUGU_NODE: FuguNode = {
+  installed: true,
+  applying: false,
+  queued: false,
+  removing: false,
+  error: "",
+  health: "running",
+  usage: {},
+  rules: { checkedAt: ago(5 * HOUR) },
+}
+
 export const FUGU_COUNTRIES: FuguCountry[] = [
   { country: "NL", events: 64, addresses: 9 },
   { country: "US", events: 41, addresses: 17 },
@@ -584,7 +600,10 @@ export const FUGU_EVENTS: FuguEvent[] = [
     "native_rule:913100",
     2,
     [STOREFRONT, SHOP, "GET", "/wp-login.php"],
-    { count: 41, minutes: 30 }
+    {
+      count: 41,
+      minutes: 30,
+    }
   ),
   caught(
     5,
