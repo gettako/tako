@@ -13,6 +13,17 @@ the web services of a Compose stack and for [external
 services](/guides/external-services), but not for a database. The tab is there once
 the node has Fugu.
 
+<img
+  className="block dark:hidden"
+  src="/images/fugu-service-light.png"
+  alt="The Fugu tab of a service: mode, detection, outages, bans and rules"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/fugu-service-dark.png"
+  alt="The Fugu tab of a service: mode, detection, outages, bans and rules"
+/>
+
 The **Services** tab of the **Fugu WAF** page lists the mode of every service, its
 attacks in the last 24 hours and the last one. Click a figure above the list to
 see only the services that block, those that do not, or those on a node without
@@ -130,6 +141,17 @@ IP** not in CIDR `203.0.113.0/24`.
 To ban the sender of a request, open **Inspect** on it, then **Ban This
 Address**, and choose for how long. That adds a rule for all services, which counts
 for those in Block mode.
+
+<img
+  className="block dark:hidden"
+  src="/images/fugu-rules-light.png"
+  alt="Four rules on the Fugu WAF page, with their conditions, action, service and end"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/fugu-rules-dark.png"
+  alt="Four rules on the Fugu WAF page, with their conditions, action, service and end"
+/>
 
 ### Countries and networks
 
