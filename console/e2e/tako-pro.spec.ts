@@ -601,6 +601,42 @@ test("after the end of a license the pages say they are offline", async ({
   await expect(page.getByRole("button", { name: "Add Page" })).toBeDisabled()
 })
 
+test("only what Tako Pro lists is shown, and old reports stay", async ({
+  page,
+}) => {
+  await mockPro(page, { license: true })
+  let status: object = {
+    phase: "active",
+    pro: true,
+    features: ["reports", "a-new-one"],
+  }
+  await page.route("**/api/v1/fugu/pro", (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        installed: true,
+        applying: false,
+        error: "",
+        installationId: "0123456789abcdef0123456789abcdef",
+        status: { ...STATUS, licenseId: "l1", ...status },
+      },
+    })
+  )
+  const tab = (name: string) =>
+    page.getByRole("navigation", { name: "Fugu" }).getByRole("button", { name })
+  const pages = page.getByRole("link", { name: "Status pages" })
+  await page.goto("/fugu?tab=rules")
+  await expect(tab("Reports")).toBeVisible()
+  await expect(tab("Review")).toHaveCount(0)
+  await expect(pages).toHaveCount(0)
+
+  status = { phase: "ended", pro: false, features: [] }
+  await page.reload()
+  await expect(tab("Reports")).toBeVisible()
+  await expect(pages).toBeVisible()
+  await expect(tab("Review")).toHaveCount(0)
+})
+
 test("announcements tell visitors about problems and maintenance", async ({
   page,
 }) => {

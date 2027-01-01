@@ -26,6 +26,7 @@ import {
 import { useMailServer } from "@/hooks/use-mail-server"
 import { confirmAction } from "@/lib/confirm"
 import { isAdminRole } from "@/lib/roles"
+import { canOpenFeature, hasFeature } from "@/lib/tako-pro"
 import type { StatusPage } from "@/services/tako-pro.service"
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`
@@ -36,14 +37,15 @@ export function StatusPagesView() {
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const pro = useTakoPro()
   const status = pro.data?.installed ? pro.data.status : undefined
-  const query = useStatusPages(isAdmin && Boolean(status?.licenseId))
+  const canOpen = isAdmin && canOpenFeature(status, "status-pages")
+  const query = useStatusPages(canOpen)
   const remove = useDeleteStatusPage()
   const [isMailOpen, setMailOpen] = React.useState(false)
   const mail = useMailServer(isAdmin).data
   const { data } = query
-  const canEdit = Boolean(status?.pro && data)
+  const canEdit = hasFeature(status, "status-pages") && Boolean(data)
 
-  if (pro.data && !(isAdmin && status?.licenseId)) {
+  if (pro.data && !canOpen) {
     return (
       <div className="space-y-6">
         <PageHeader title="Status pages" />
@@ -158,7 +160,8 @@ export function StatusPagesView() {
                 <RowActions
                   name={page.name}
                   actions={[
-                    ...(page.announcements
+                    ...(page.announcements &&
+                    canOpenFeature(status, "announcements")
                       ? [
                           {
                             label: "Announcements",

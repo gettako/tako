@@ -9821,6 +9821,15 @@ components:
           type: object
           additionalProperties: true
           description: Its own report, with the license. Missing until the first one.
+          properties:
+            features:
+              type: array
+              description: |
+                What it can do here, empty without a valid license. Ignore a name you do not know, because a newer Tako Pro
+                adds more. Today these are `reports`, `report-mail`, `review`, `status-pages`, `announcements` and
+                `network-rules`. Missing from Tako Pro 0.2.0, which has all six while `pro` is true.
+              items:
+                type: string
         update:
           $ref: "#/components/schemas/AddonUpdate"
     FuguUsage:

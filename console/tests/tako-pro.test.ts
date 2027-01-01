@@ -2,8 +2,10 @@ import { describe, expect, it } from "bun:test"
 
 import { withoutRules } from "@/lib/fugu"
 import {
+  canOpenFeature,
   describeLicense,
   describePeriod,
+  hasFeature,
   orderUrl,
   trialUrl,
 } from "@/lib/tako-pro"
@@ -28,6 +30,37 @@ it("orders and tries a license for this installation", () => {
   expect(trialUrl("0123abcd")).toBe(
     "https://lic.gettako.dev/trial?installation=0123abcd"
   )
+})
+
+describe("the features of Tako Pro", () => {
+  const ended = {
+    ...status,
+    phase: "ended" as const,
+    pro: false,
+    licenseId: "l1",
+  }
+
+  it("are those it lists, and a new name changes nothing", () => {
+    const some = { ...status, features: ["reports", "a-new-one"] }
+    expect(hasFeature(some, "reports")).toBe(true)
+    expect(hasFeature(some, "review")).toBe(false)
+    expect(canOpenFeature(some, "status-pages")).toBe(false)
+  })
+
+  it("are all of its time when it sends no list", () => {
+    expect(hasFeature(status, "review")).toBe(true)
+    expect(hasFeature(status, "network-rules")).toBe(true)
+    expect(hasFeature(undefined, "review")).toBe(false)
+  })
+
+  it("end with the license, but what is there can be opened", () => {
+    for (const it of [ended, { ...ended, features: [] }]) {
+      expect(hasFeature(it, "reports")).toBe(false)
+      expect(canOpenFeature(it, "reports")).toBe(true)
+    }
+    const never = { ...status, phase: "none" as const, pro: false }
+    expect(canOpenFeature(never, "reports")).toBe(false)
+  })
 })
 
 describe("a license", () => {

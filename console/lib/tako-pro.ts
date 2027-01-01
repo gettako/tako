@@ -79,6 +79,34 @@ export function describeLicense(
   }
 }
 
+/** What every Tako Pro has that sends no list. A feature that is newer does not belong here. */
+const BEFORE_THE_LIST = [
+  "reports",
+  "report-mail",
+  "review",
+  "status-pages",
+  "announcements",
+  "network-rules",
+] as const
+
+export type TakoProFeature = (typeof BEFORE_THE_LIST)[number]
+
+/** Whether Tako Pro can do this now. */
+export function hasFeature(
+  status: TakoProStatus | undefined,
+  feature: TakoProFeature
+): boolean {
+  if (!status?.pro) return false
+  return (status.features ?? BEFORE_THE_LIST).includes(feature)
+}
+
+/** Also true after the end of a license, when what is there can still be read. */
+export const canOpenFeature = (
+  status: TakoProStatus | undefined,
+  feature: TakoProFeature
+): boolean =>
+  hasFeature(status, feature) || Boolean(status?.licenseId && !status.pro)
+
 /** Spreads JSON over several lines. Other text stays as it is. */
 export function prettyJson(text: string) {
   try {
