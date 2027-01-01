@@ -6079,7 +6079,7 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
     post:
       summary: Create user
-      description: Creates an account at once with the given password. Without a role it is a member. Requires the admin role.
+      description: Creates an account at once with the given password of at least 10 characters. Without a role it is a member. Requires the admin role.
       operationId: createUser
       tags:
         - Users
@@ -6320,6 +6320,7 @@ paths:
                   type: string
                 password:
                   type: string
+                  minLength: 10
                 role:
                   type: string
       responses:

@@ -6,12 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
-// MinPasswordLength is the shortest password the console and the CLI accept.
-const MinPasswordLength = 8
+// MinPasswordLength is the shortest new password of an account. The console and install.sh have the same.
+const MinPasswordLength = 10
 
 // PasswordCost is the bcrypt cost of the passwords of accounts. Only tests lower it.
 var PasswordCost = bcrypt.DefaultCost
@@ -19,15 +20,24 @@ var PasswordCost = bcrypt.DefaultCost
 // ErrUserNotFound is returned when no account has the given email.
 var ErrUserNotFound = errors.New("no user with that email")
 
+// CheckNewPassword refuses a password that is too short or public. Signing in does not ask it, so that
+// an older, shorter password keeps working.
+func CheckNewPassword(password string) error {
+	if utf8.RuneCountInString(password) < MinPasswordLength {
+		return fmt.Errorf("the password needs at least %d characters", MinPasswordLength)
+	}
+	if IsPublicPassword(password) {
+		return ErrPublicPassword
+	}
+	return nil
+}
+
 // ResetUserPassword sets a new password for the account with email, signs it out everywhere by
 // deleting all its sessions and passkeys, and records the reset in the audit log. It returns how many sessions
 // were revoked. It talks to the database directly, so it works while the server is stopped or running.
 func ResetUserPassword(ctx context.Context, database *sql.DB, email, password string) (int64, error) {
-	if len(password) < MinPasswordLength {
-		return 0, fmt.Errorf("password must be at least %d characters", MinPasswordLength)
-	}
-	if IsPublicPassword(password) {
-		return 0, ErrPublicPassword
+	if err := CheckNewPassword(password); err != nil {
+		return 0, err
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), PasswordCost)
 	if err != nil {

@@ -61,7 +61,7 @@ func TestProfileFieldsArePerUser(t *testing.T) {
 	expect("bob", "Robert", "bobby", "Asia/Tokyo")
 
 	// Refused as a whole: the address is taken.
-	if code, _ := call("bob", http.MethodPut, "/auth/profile", `{"name":"X","email":"ann@example.com","handle":"x","password":"secret123"}`); code < 400 {
+	if code, _ := call("bob", http.MethodPut, "/auth/profile", `{"name":"X","email":"ann@example.com","handle":"x","password":"secret12345"}`); code < 400 {
 		t.Fatalf("a taken address = %d", code)
 	}
 	expect("bob", "Robert", "bobby", "Asia/Tokyo")
