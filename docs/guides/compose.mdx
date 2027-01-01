@@ -3,8 +3,6 @@ title: "Compose stacks"
 description: "Deploy several containers from one Compose file."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 A **Compose** service runs all containers of a Compose file as one stack, on one
 node. Only an admin can create or change one, because a Compose file can mount
 any folder of the node.
@@ -19,7 +17,7 @@ General**. Always set it when the repository holds more than one stack.
 **From the console.** Write or paste it in the **Docker Compose** tab of the
 service. A service with a repository has that tab once you choose **Write the
 file here instead** in **Service settings**. Paths in the stored file then start
-in the root of the repository, and the file in the repository is not used. <Nightly /> **Validate**
+in the root of the repository, and the file in the repository is not used. **Validate**
 checks the YAML without saving.
 
 If the file that Tako finds belongs to a different stack than the one that runs,
@@ -99,7 +97,7 @@ Folders are kept in `/opt/tako/data/agent/compose/tako-app-<service>/`, also
 when the service is deleted. If your Dockerfile copies the whole repository, add
 such a folder to `.dockerignore`.
 
-<Nightly /> The **Overview** lists the volumes that the containers really mount, with their size. If
+The **Overview** lists the volumes that the containers really mount, with their size. If
 one is unexpectedly empty after you changed the file, the data is still in the volume with the old
 name.
 

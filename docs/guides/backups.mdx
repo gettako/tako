@@ -3,8 +3,6 @@ title: "Backups"
 description: "What to back up, how to send it to S3, and how cluster snapshots work."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 ## What you need to back up
 
 | What                                                 | How                                                  | Where to set it                               |
@@ -82,7 +80,7 @@ is off. These always stay:
 
 ### Encrypt them
 
-<Nightly /> Under **Snapshot encryption**, choose **Generate Private Key**, save the key **outside
+Under **Snapshot encryption**, choose **Generate Private Key**, save the key **outside
 the cluster**, confirm that you did, and turn it on. New snapshots then end in `.tar.gz.age`. Tako
 keeps only the public half of the key, so it can write snapshots but not read them.
 
