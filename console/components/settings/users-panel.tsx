@@ -6,6 +6,7 @@ import {
   CheckIcon,
   CopyIcon,
   EnvelopeIcon,
+  PaperPlaneTiltIcon,
   ProhibitIcon,
   ShieldIcon,
   ShieldWarningIcon,
@@ -16,6 +17,7 @@ import {
 import { formatDate } from "@/lib/adapters"
 import { z } from "zod"
 
+import { MailServerDialog } from "@/components/settings/mail-server-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
 import {
@@ -42,13 +44,17 @@ import {
   useUserInvites,
   useAddUserInvite,
   useRevokeUserInvite,
+  useSendUserInvite,
   useUpdateUserRole,
   useDeleteUser,
 } from "@/hooks/use-settings"
+import { useMailServer } from "@/hooks/use-mail-server"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { confirmAction } from "@/lib/confirm"
+import { isAdminRole } from "@/lib/roles"
+import { inviteUrl } from "@/services/settings.service"
 import { failureMessage } from "@/lib/failure"
 import { LoadError } from "@/components/ui/load-error"
 import { UserAvatar } from "@/components/ui/user-avatar"
@@ -121,6 +127,10 @@ export function UsersPanel() {
   const { data: invites = [] } = invitesQuery
   const addUserInviteMutation = useAddUserInvite()
   const revokeUserInviteMutation = useRevokeUserInvite()
+  const mail = useMailServer(isAdminRole(currentUser.role)).data
+  const [isMailOpen, setMailOpen] = React.useState(false)
+  const sendNewInvite = useSendUserInvite()
+  const sendPendingInvite = useSendUserInvite()
   const updateUserRoleMutation = useUpdateUserRole()
   const deleteUserMutation = useDeleteUser()
 
@@ -178,6 +188,7 @@ export function UsersPanel() {
     setErrors({})
     setGeneratedInvite(null)
     addUserInviteMutation.reset()
+    sendNewInvite.reset()
     setInviteModalOpen(true)
   }
 
@@ -199,7 +210,12 @@ export function UsersPanel() {
         role: inviteRole,
         expiryDays: inviteExpiryDays,
       },
-      { onSuccess: setGeneratedInvite }
+      {
+        onSuccess: (invite) => {
+          setGeneratedInvite(invite)
+          if (mail?.host) sendNewInvite.mutate(invite)
+        },
+      }
     )
   }
 
@@ -208,15 +224,8 @@ export function UsersPanel() {
     setUserToDelete(null)
   }
 
-  const getInviteUrl = (token: string) => {
-    if (typeof window !== "undefined") {
-      return `${window.location.origin}/invite?token=${token}`
-    }
-    return `https://console.gettako.dev/invite?token=${token}`
-  }
-
   const handleCopyLink = async (id: string, token: string) => {
-    if (await copyToClipboard(getInviteUrl(token))) {
+    if (await copyToClipboard(inviteUrl(token))) {
       setCopiedTokenId(id)
       setTimeout(() => setCopiedTokenId(null), 2000)
     }
@@ -399,6 +408,14 @@ export function UsersPanel() {
               )}
             </p>
           )}
+          {sendPendingInvite.error && (
+            <p role="alert" className="text-xs wrap-anywhere text-destructive">
+              {failureMessage(
+                `email the invite to ${sendPendingInvite.variables.email}`,
+                sendPendingInvite.error
+              )}
+            </p>
+          )}
 
           <div
             data-slot="panel-table"
@@ -423,7 +440,7 @@ export function UsersPanel() {
                 <tbody className="divide-y divide-border font-mono text-xs">
                   {invites.map((inv) => (
                     <tr key={inv.id} className="hover:bg-muted/20">
-                      <td className="px-4 py-3 font-medium text-foreground">
+                      <td className="px-4 py-3 font-medium wrap-anywhere text-foreground">
                         {inv.email}
                       </td>
                       <td className="hidden px-4 py-3 sm:table-cell">
@@ -435,7 +452,21 @@ export function UsersPanel() {
                         {formatDate(inv.expiresAt)}
                       </td>
                       <td className="px-4 py-3 text-right" aria-label="Actions">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-2 max-sm:gap-0">
+                          {mail?.host && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-muted-foreground"
+                              title="Send by Email"
+                              aria-label="Send by Email"
+                              disabled={sendPendingInvite.isPending}
+                              onClick={() => sendPendingInvite.mutate(inv)}
+                            >
+                              <PaperPlaneTiltIcon />
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="ghost"
@@ -500,9 +531,21 @@ export function UsersPanel() {
               <div className="flex items-center gap-2 border border-emerald-500/30 bg-emerald-500/10 p-3 font-medium text-emerald-500">
                 <CheckCircleIcon className="size-4 shrink-0" />
                 <span>
-                  Invitation link generated for {generatedInvite.email}!
+                  {sendNewInvite.isPending
+                    ? `Sending the invite to ${generatedInvite.email}...`
+                    : sendNewInvite.isSuccess
+                      ? `Invite sent to ${generatedInvite.email}.`
+                      : `Invite link created for ${generatedInvite.email}.`}
                 </span>
               </div>
+              {sendNewInvite.error && (
+                <div role="alert" className="space-y-1">
+                  <p className="wrap-anywhere text-destructive">
+                    {failureMessage("send the email", sendNewInvite.error)}
+                  </p>
+                  <p>The link works. Copy it and send it yourself.</p>
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-muted-foreground">
@@ -511,7 +554,7 @@ export function UsersPanel() {
                 <div className="flex gap-2">
                   <Input
                     readOnly
-                    value={getInviteUrl(generatedInvite.token)}
+                    value={inviteUrl(generatedInvite.token)}
                     className="bg-muted/40 font-mono"
                   />
                   <Button
@@ -623,19 +666,41 @@ export function UsersPanel() {
                 </p>
               )}
 
+              {mail && !mail.host && (
+                <p className="text-xs text-muted-foreground">
+                  <button
+                    type="button"
+                    className="text-primary underline-offset-4 hover:underline"
+                    onClick={() => {
+                      setInviteModalOpen(false)
+                      setMailOpen(true)
+                    }}
+                  >
+                    Set up a mail server
+                  </button>{" "}
+                  to send invites by email.
+                </p>
+              )}
+
               <DialogFooter className="gap-2 pt-2 sm:gap-2.5">
                 <Button
                   type="submit"
 
                   disabled={addUserInviteMutation.isPending}
                 >
-                  <span>Generate Invite Link</span>
+                  <span>
+                    {mail?.host ? "Send Invite" : "Generate Invite Link"}
+                  </span>
                 </Button>
               </DialogFooter>
             </form>
           )}
         </DialogContent>
       </Dialog>
+
+      {isMailOpen && mail && (
+        <MailServerDialog mail={mail} onClose={() => setMailOpen(false)} />
+      )}
 
       {/* Deactivate User Confirmation Dialog */}
       <Dialog

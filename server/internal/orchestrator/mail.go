@@ -29,7 +29,7 @@ const mailServerKey = "mail_server"
 
 const mailTimeout = 10 * time.Second
 
-// MailServer is where email goes out, for alerts and the status pages of Tako Pro.
+// MailServer is where email goes out, for alerts, invites and the status pages of Tako Pro.
 type MailServer struct {
 	Host     string `json:"host"` // empty when email is turned off
 	Port     int    `json:"port"`

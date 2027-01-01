@@ -197,6 +197,15 @@ export async function addUserInvite(
   return newInvite
 }
 
+/** The part after # never reaches a server, so the token is in no access log. */
+export const inviteUrl = (token: string) =>
+  `${window.location.origin}/invite#token=${token}`
+
+export const sendUserInvite = (id: string) =>
+  apiPost<void>(`/auth/invites/${encodeURIComponent(id)}/email`, {
+    consoleUrl: window.location.origin,
+  })
+
 export async function revokeUserInvite(id: string): Promise<void> {
   const invites = await getUserInvites()
   await persistSetting(

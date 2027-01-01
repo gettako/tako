@@ -96,6 +96,7 @@ const MESSAGES: [method: string, path: RegExp, message: string][] = [
   ["DELETE", /^\/auth\/sessions\/[^/]+$/, "Session signed out"],
   ["PUT", /^\/auth\/users\/[^/]+\/role$/, "Role saved"],
   ["DELETE", /^\/auth\/users\/[^/]+$/, "User removed"],
+  ["POST", /^\/auth\/invites\/[^/]+\/email$/, "Invite sent"],
 ]
 
 /** Undefined for reads, checks and sign-in, which show their own result. */

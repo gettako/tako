@@ -197,3 +197,25 @@ func TestTheEmailOnlyChangesWithThePassword(t *testing.T) {
 		t.Error("the session that made the change was signed out")
 	}
 }
+
+// #665
+func TestOnlyAnAdminSendsAnInvite(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.set("user_invites", []map[string]string{{"id": "inv-1", "email": "sam@example.com", "token": "tok-secret"}})
+	const path, body = "/auth/invites/inv-1/email", `{"consoleUrl":"https://tako.example.com"}`
+	if code, _ := rig.as("member")(http.MethodPost, path, body); code != http.StatusForbidden {
+		t.Errorf("as a member = %d", code)
+	}
+	admin := rig.as("admin")
+	code, answer := admin(http.MethodPost, path, body)
+	if code != http.StatusBadGateway || !strings.Contains(answer, "no mail server is set") || strings.Contains(answer, "tok-secret") {
+		t.Errorf("without a mail server = %d %s", code, answer)
+	}
+	if code, answer := admin(http.MethodPost, "/auth/invites/gone/email", body); code != http.StatusBadRequest {
+		t.Errorf("an unknown invite = %d %s", code, answer)
+	}
+	// The invite is still there, so its link works.
+	if code, answer := admin(http.MethodGet, "/settings/user_invites", ""); code != http.StatusOK || !strings.Contains(answer, "tok-secret") {
+		t.Errorf("the invites = %d %s", code, answer)
+	}
+}

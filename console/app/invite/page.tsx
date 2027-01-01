@@ -34,12 +34,17 @@ const acceptInviteSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters."),
 })
 
+function getHashToken(): string | null {
+  if (typeof window === "undefined") return null
+  return new URLSearchParams(window.location.hash.slice(1)).get("token")
+}
+
 function InviteFormContent() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const initialToken = searchParams.get("token") || ""
+  // Older links have the token in the query, which the access log keeps. (#665)
+  const queryToken = useSearchParams().get("token") || ""
 
-  const [token, setToken] = React.useState(initialToken)
+  const [token, setToken] = React.useState(() => getHashToken() || queryToken)
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
