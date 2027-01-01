@@ -32,6 +32,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Fixed
 
 - **A rollback no longer makes a secret readable.** Going back to a version from before a variable became a secret stored it in plain text again. The API also refuses an encrypted value, which it would have decrypted when read. (#664)
+- **Uninstalling removes the images of a stable install too.** `install.sh --uninstall` only removed those of nightly. It now lists each image before it asks, also with `--dry-run`. (#687)
 - **A volume backup waits for its node.** One that was due while the node was offline failed at once and was not made up for. It now runs once when the node is back, and does not count as failed until then. (#686)
 
 ## [0.9.0] - 2027-01-01

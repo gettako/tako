@@ -48,6 +48,9 @@ func newUninstallEnv(t *testing.T, composeMarker string) *uninstallEnv {
 	shim := `#!/usr/bin/env bash
 echo "$*" >> "$DOCKER_LOG"
 case "$1" in
+  image)
+    [[ "$*" == "image ls --format {{.Repository}}:{{.Tag}}" ]] || exit 64
+    printf '%s\n' $DOCKER_IMAGES ;;
   ps)
     if [[ "$*" == *"label=tako.service.id"* ]]; then echo tako-app-web-1; fi ;;
   inspect)
@@ -68,6 +71,7 @@ func (e *uninstallEnv) env() []string {
 		"INSTALL_SH="+filepath.Join(e.root, "install.sh"),
 		"T_DIR="+e.tako, "T_TRAEFIK="+e.traefik,
 		"DOCKER_LOG="+e.log, "DOCKER_PRESENT=tako-server tako-agent",
+		"DOCKER_IMAGES="+strings.Join(append(takoImages, foreignImages...), " "),
 	)
 }
 
@@ -82,6 +86,54 @@ func (e *uninstallEnv) run(vars, call string) (string, error) {
 func (e *uninstallEnv) dockerCalls() string {
 	b, _ := os.ReadFile(e.log)
 	return string(b)
+}
+
+var (
+	takoImages = []string{
+		"ghcr.io/gettako/tako-server:v0.9.0", "ghcr.io/gettako/tako-console:v0.9.0",
+		"ghcr.io/gettako/tako-agent:v0.9.0", "ghcr.io/gettako/tako-agent:v0.8.0",
+		"tako-server:local", "tako-console:local", "tako-agent:local", "tako-agent:rollback",
+	}
+	foreignImages = []string{
+		"postgres:17", "tako-agent-test:dev", "my-tako-server:local",
+		"ghcr.io/someone/tako-server:v1", "tako-app-web:latest",
+	}
+)
+
+// #687: the images of a release are named after the registry, not tako-<name>:local.
+func TestUninstallRemovesTheImagesOfBothChannels(t *testing.T) {
+	e := newUninstallEnv(t, "tako-server")
+	out, err := e.run("ASSUME_YES=1", "tako_uninstall")
+	if err != nil {
+		t.Fatalf("uninstall failed: %v\n%s", err, out)
+	}
+	calls := e.dockerCalls()
+	for _, img := range takoImages {
+		if !strings.Contains(calls, "rmi -f "+img+"\n") {
+			t.Errorf("%s was left behind:\n%s", img, calls)
+		}
+	}
+	for _, img := range foreignImages {
+		if strings.Contains(calls, "rmi -f "+img+"\n") {
+			t.Errorf("%s is not an image of Tako:\n%s", img, calls)
+		}
+	}
+}
+
+func TestUninstallDryRunListsTheImages(t *testing.T) {
+	e := newUninstallEnv(t, "tako-agent")
+	out, err := e.run("DRY_RUN=1", "tako_uninstall")
+	if err != nil {
+		t.Fatalf("dry run failed: %v\n%s", err, out)
+	}
+	for _, img := range takoImages {
+		if !strings.Contains(out, img) {
+			t.Errorf("the dry run does not show %s:\n%s", img, out)
+		}
+	}
+	if strings.Contains(e.dockerCalls(), "rmi") {
+		t.Errorf("the dry run removed an image:\n%s", e.dockerCalls())
+	}
 }
 
 func exists(p string) bool { _, err := os.Stat(p); return err == nil }
