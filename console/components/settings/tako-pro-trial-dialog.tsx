@@ -28,11 +28,10 @@ export function TakoProTrialDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <KeyIcon className="size-4 shrink-0" />
-            Tako Pro is not available to everyone yet
+            Try Tako Pro
           </DialogTitle>
           <DialogDescription>
-            Prices are to be announced. Until then you can ask for a trial
-            license: all Pro features for 14 days, without support.
+            All Pro features for 14 days, without support.
           </DialogDescription>
         </DialogHeader>
 

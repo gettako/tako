@@ -4,6 +4,7 @@ import { withoutRules } from "@/lib/fugu"
 import {
   describeLicense,
   describePeriod,
+  orderUrl,
   trialRequestUrl,
 } from "@/lib/tako-pro"
 import { fuguReportUrl, type TakoProStatus } from "@/services/tako-pro.service"
@@ -19,6 +20,12 @@ const status: TakoProStatus = {
   weeklyOff: false,
   online: "check-in",
 }
+
+it("orders a license for this installation", () => {
+  expect(orderUrl("0123abcd")).toBe(
+    "https://lic.gettako.dev/order?installation=0123abcd"
+  )
+})
 
 describe("a trial request", () => {
   it("is an email with the subject and the installation", () => {

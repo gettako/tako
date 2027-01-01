@@ -248,14 +248,17 @@ test("without an image the form says why it cannot activate", async ({
   expect(calls).toEqual([])
 })
 
-test("an admin can ask for a trial while there is nothing to buy", async ({
-  page,
-}) => {
+test("an admin can order a license or ask for a trial", async ({ page }) => {
   const calls = await mockPro(page, { available: false })
-  await page.getByRole("button", { name: "Get a License" }).click()
+  await expect(
+    page.getByRole("link", { name: "Get a License" })
+  ).toHaveAttribute(
+    "href",
+    "https://lic.gettako.dev/order?installation=0123456789abcdef0123456789abcdef"
+  )
+  await page.getByRole("button", { name: "Request a Trial" }).click()
 
   const dialog = page.getByRole("dialog")
-  await expect(dialog.getByText("not available to everyone yet")).toBeVisible()
   await expect(dialog.getByText("license@octopy.dev")).toBeVisible()
   await expect(
     dialog.getByRole("link", { name: "Request a Trial by Email" })

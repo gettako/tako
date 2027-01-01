@@ -24,6 +24,11 @@ export function describePeriod({ first, end }: FuguPeriod): string {
 
 export const LICENSE_EMAIL = "license@octopy.dev"
 
+/** The page where a license for this installation is ordered. */
+export function orderUrl(installationId: string): string {
+  return `https://lic.gettako.dev/order?installation=${encodeURIComponent(installationId)}`
+}
+
 /** Opens an email that the person completes and sends. */
 export function trialRequestUrl(installationId: string): string {
   const body = [
