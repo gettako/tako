@@ -10,6 +10,7 @@ import {
   type FuguPeriod,
 } from "@/components/fugu/fugu-hours-chart"
 import { GeoCredit } from "@/components/fugu/geo-credit"
+import { ReportHint } from "@/components/fugu/report-hint"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FilterBar } from "@/components/ui/filter-bar"
@@ -113,6 +114,8 @@ export function FuguEventsView() {
           )}
         </div>
       )}
+
+      <ReportHint />
 
       <FilterBar
         searchLabel="Search by IP, address or rule"

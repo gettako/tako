@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   NODES_LAYOUT: "tako_nodes_layout",
   GITHUB_RETURN_NOTE: "tako_github_setup_url_note",
   SETUP_CARD: "tako_setup_card",
+  REPORT_HINT: "tako_report_hint",
   PROJECTS_VIEW_MODE: "tako_view_mode_projects",
   SERVICES_VIEW_MODE: "tako_view_mode_services",
 } as const

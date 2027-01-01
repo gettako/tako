@@ -5,6 +5,7 @@ import {
   canOpenFeature,
   describeDowntime,
   describeLicense,
+  describeStopped,
   describePeriod,
   hasFeature,
   mainBrand,
@@ -87,6 +88,7 @@ describe("a license", () => {
       date: "15 Jan 2028",
       nodes: "3 of 3",
       warn: false,
+      hasNoGrace: false,
       notes: [],
     })
     expect(at("2027-12-20")).toMatchObject({ dateLabel: "Ends on", warn: true })
@@ -99,7 +101,7 @@ describe("a license", () => {
     })
     expect(
       at("2028-03-01", { phase: "ended", pro: false })?.notes[0]
-    ).toContain("Fugu settings stay")
+    ).toContain("the old ones can still be read.")
   })
 
   it("has no figures when it does not count", () => {
@@ -108,6 +110,51 @@ describe("a license", () => {
     expect(
       at("2027-06-01", { phase: "none", expiresAt: undefined })
     ).toBeUndefined()
+  })
+
+  it("says shortly before that Pro ends without grace", () => {
+    const trial = { expiresAt: "2027-06-14", until: "2027-06-15T00:00:00Z" }
+    expect(at("2027-06-01", trial)).toMatchObject({
+      warn: false,
+      hasNoGrace: true,
+      notes: [],
+    })
+    const note = (now: string) => at(now, trial)?.notes[0]
+    expect(note("2027-06-12T09:00:00Z")).toStartWith("Tako Pro ends in 3 days.")
+    expect(note("2027-06-14T09:00:00Z")).toContain("in less than a day.")
+    // With days of grace nothing stops yet.
+    const paid = { ...trial, until: "2027-07-15T00:00:00Z" }
+    expect(at("2027-06-12", paid)).toMatchObject({ warn: true, notes: [] })
+  })
+
+  it("names what stopped with its end", () => {
+    const rule = (...is: ("country" | "path")[]) => ({
+      action: "deny" as const,
+      enabled: true,
+      any: is.map((is) => [
+        is === "path"
+          ? { field: "path" as const, is: "below" as const, value: "/a" }
+          : { field: "ip" as const, is, value: "ID" },
+      ]),
+    })
+    expect(
+      describeStopped({
+        pages: 2,
+        mailings: 1,
+        rules: [
+          rule("country"),
+          rule("country", "path"),
+          rule("path"),
+          { ...rule("country"), enabled: false },
+          { ...rule("country"), action: "allow" },
+        ],
+      })
+    ).toEqual([
+      "2 status pages are offline.",
+      "1 report is no longer sent by email.",
+      "1 rule on countries or networks stops nobody.",
+    ])
+    expect(describeStopped({})).toEqual([])
   })
 
   it("never threatens over nodes", () => {
