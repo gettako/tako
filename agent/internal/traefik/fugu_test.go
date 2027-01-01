@@ -312,3 +312,15 @@ func TestARequestPassesOneExternalService(t *testing.T) {
 		t.Errorf("a service of Tako is marked:\n%s", text)
 	}
 }
+
+// A service may take as long to begin its answer as it does without Fugu. The health check alone
+// notices a Fugu that hangs. (#690)
+func TestFuguDoesNotLimitHowLongAServiceTakes(t *testing.T) {
+	dir := t.TempDir()
+	if err := WriteFuguConfig(dir, "http://tako-fugu:8480"); err != nil {
+		t.Fatal(err)
+	}
+	if _, text := readRoute(t, dir, FuguFile); strings.Contains(text, "responseHeaderTimeout") || !strings.Contains(text, "timeout: 10s") {
+		t.Errorf("got:\n%s", text)
+	}
+}

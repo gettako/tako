@@ -142,7 +142,6 @@ http:
       maxIdleConnsPerHost: 200
       forwardingTimeouts:
         dialTimeout: 5s
-        responseHeaderTimeout: 60s
 `, backend))
 }
 

@@ -37,6 +37,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Uninstalling removes the images of a stable install too.** `install.sh --uninstall` only removed those of nightly. It now lists each image before it asks, also with `--dry-run`. (#687)
 - **Old volume backups are deleted from the node.** Without a bucket, only the entry in the list went, and the file stayed in `/opt/tako/data/agent/volume-backups`. Now the file goes first, and the entry stays as long as the file could not be deleted. Files left there by earlier versions are not in the list, so Tako does not touch them: delete those you no longer need by hand. Nodes need the agent of this release. (#685)
 - **A volume backup waits for its node.** One that was due while the node was offline failed at once and was not made up for. It now runs once when the node is back, and does not count as failed until then. (#686)
+- **A slow service behind Fugu no longer gets `504` after 60 seconds.** An export or a report may take as long to begin its answer as it does without Fugu. Nodes need the agent of this release. (#690)
 
 ## [0.9.0] - 2027-01-01
 
