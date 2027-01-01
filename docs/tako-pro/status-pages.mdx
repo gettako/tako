@@ -62,12 +62,18 @@ an address or an error. The history begins on the day Tako Pro is activated.
 
 - **Set a [health check](/guides/health-checks).** Without one, a service counts
   as up as soon as its container runs.
+- **Up does not mean that visitors reach the site.** Tako goes by the container and its
+  health check, or by the address of an [external service](/guides/external-services#is-it-up),
+  and not by the domain. It can stay up while a wrong DNS record, a firewall or a network
+  problem keeps visitors out. To find that too, let a monitor outside your servers open
+  the domain.
 - **Maintenance does not count** against the uptime. A stopped service does.
 - **Response times are measured on the master**, not where your visitors are. Tako
   Pro opens the primary domain of the service every five minutes, and the page
   shows the last time and a chart of 24 hours. These requests also show up in the
   traffic of the service.
-- **The page runs on the master.** When that server is down, so is the page.
+- **The page runs on the master.** When that server is down, so is the page. A monitor
+  outside your servers notices that too.
 
 ## Past outages
 
