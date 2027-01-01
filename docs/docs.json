@@ -146,6 +146,22 @@
         ]
       },
       {
+        "tab": "Tako Pro",
+        "groups": [
+          {
+            "group": "Tako Pro",
+            "icon": "briefcase",
+            "pages": [
+              "tako-pro",
+              "tako-pro/license",
+              "tako-pro/reports",
+              "tako-pro/status-pages",
+              "tako-pro/review"
+            ]
+          }
+        ]
+      },
+      {
         "tab": "Reference",
         "groups": [
           {
@@ -161,7 +177,7 @@
           {
             "group": "Choosing Tako",
             "icon": "compass",
-            "pages": ["limitations", "comparison", "faq", "tako-pro"]
+            "pages": ["limitations", "comparison", "faq"]
           }
         ]
       },

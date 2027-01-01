@@ -1,0 +1,134 @@
+---
+title: "License"
+description: "Try Tako Pro, activate a license, renew it, add nodes, and move it to another server."
+---
+
+import { Nightly } from "/snippets/nightly.jsx";
+
+Everything about the license is under **Settings → Tako Pro**. Only an admin can
+change it.
+
+## Trial
+
+1. Choose **Start a Trial**. The [form](https://lic.gettako.dev/trial) opens with
+   the ID of your installation filled in.
+2. Open the link that arrives by email, and choose **Start Trial**.
+3. [Activate](#activate-a-license) the license in Tako.
+
+- It has all Pro features for 14 days, without support.
+- There is one for each installation and each email address.
+- It ends by itself and without a grace period. Your settings and old reports stay,
+  and Fugu goes on protecting your services.
+
+Turn Fugu on for your services about a week before. Reports and the review need
+caught requests to work with.
+
+<Nightly /> In the last week, the page says in how many days the trial ends and what stops then.
+**Start a Trial** is gone once this installation had a license.
+
+## Activate a license
+
+1. Choose **Get a License**, and order it for your number of nodes. The ID of your
+   installation is filled in.
+2. Choose **I Have a License**, and paste the whole text from `fugu1.` to the end.
+3. Choose **Activate**. Tako downloads Tako Pro and checks the license on your
+   server.
+
+A license is for one Tako installation. If Tako says that it belongs to another
+one, see [Move to another server](#move-to-another-server).
+
+## Renew or add nodes
+
+Order on the same page again. <Nightly /> With a license, the button to it is called
+**Renew or Add Nodes**.
+
+The new license arrives with the next [check-in](#the-daily-check-in). **Refresh
+License** gets it at once. If you turned the check-in off, choose **Replace
+License** and paste it.
+
+## Which nodes count
+
+A node counts when Fugu monitors or protects a service on it. The master counts
+only if that is so there too. You assign nothing: the license is for your whole
+Tako, and you can add, remove or swap nodes at any time.
+
+With more nodes in use than licensed, Tako shows a notice and nothing stops. Add
+them at your next renewal.
+
+## Move to another server
+
+If you [restore the master](/guides/restore#a-lost-master) from a snapshot, there
+is nothing to do. It keeps its installation ID and its license.
+
+A new installation has another ID, so the license has to move:
+
+1. On the new server, open **Settings → Tako Pro** and copy the ID. It is in the
+   dialog of **I Have a License**.
+2. Open [Move your license](https://lic.gettako.dev/move). Enter the address the
+   license was sent to, and the new ID.
+3. Open the link that arrives by email, and follow it.
+4. Paste the new license on the new server.
+
+The license ends on the old server. Reports, statistics and status pages do not
+move with it.
+
+## When it ends
+
+Tako Pro tells your [notification channels](/guides/alerts) a month and a week
+before, and again when it ends. For a trial or a license of one month it is only
+the week.
+
+A license works until the end of its last day in UTC, and then for a grace period.
+A trial has none. After that, your applications go on as before, and so does
+everything that is free in Fugu. This stops:
+
+- new reports, and sending them by email. You can still read and download the old
+  ones
+- the review and the messages of Tako Pro
+- status pages, which are offline until you have a license again
+- [rules on countries and networks](/fugu/protect#countries-and-networks). A rule
+  that stops lets visitors in and never locks one out
+
+<Nightly /> The page then counts the status pages, emails and rules that stopped.
+
+## The daily check-in
+
+The license is checked on your own server. It works without internet until its
+last day, and an outage on our side changes nothing.
+
+Once a day Tako Pro also checks in with gettako.dev, to hear about a renewal or a
+revoked license. An admin can turn that off under **License updates → Change**.
+
+| Choice                             | What leaves your server                               | What you do yourself                                               |
+| :--------------------------------- | :---------------------------------------------------- | :----------------------------------------------------------------- |
+| Automatic, once a day              | The values below                                      | Nothing                                                            |
+| Only revoked licenses, once a week | A plain request each week, without a license or an ID | Paste a renewed license                                            |
+| Never, this server works offline   | Nothing                                               | Paste a renewed license and, if you like, the list of revoked ones |
+
+These are the names in <Nightly />. In v0.9.0 the setting is called **Contact with
+gettako.dev**, with **Check in once a day**, **Only load the list of revoked
+licenses, once a week** and **No contact**.
+
+A check-in sends exactly this:
+
+- the ID of the license and which issue of it you have
+- the ID of the installation
+- the number of nodes in use
+- the versions of Tako, Fugu and Tako Pro
+- a random number for this copy of Tako Pro, and one for the request
+
+It sends no domains, names of services or projects, logs, visitors or addresses.
+**What was sent last** in the same place shows the exact text. Our server uses the
+address your request comes from to limit requests and does not store it. It keeps
+check-ins for 13 months.
+
+If you use more nodes than you bought, you and we see that. Nothing stops.
+
+## Uninstall Tako Pro
+
+Choose **Uninstall Tako Pro**. Status pages go offline, reports and messages end, and
+Fugu keeps its rules and settings. What Tako Pro stored stays on the server, and is
+back when you activate a license again.
+
+You can also have everything deleted: the license, the reports, the statistics, and
+the status pages with their subscribers. That cannot be undone.

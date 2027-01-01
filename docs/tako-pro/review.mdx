@@ -1,0 +1,57 @@
+---
+title: "Review and alerts"
+description: "Find rules that stop honest visitors, and get a message about attacks and slow services."
+---
+
+import { Nightly } from "/snippets/nightly.jsx";
+
+## Find false alarms
+
+Fugu sometimes takes an honest request for an attack, such as a form in which
+somebody writes about code. **Fugu WAF → Review** lists the places where that seems
+to happen: the service, the path, the rules that matched, and how many visitors and
+requests.
+
+A place is listed when at least three visitors matched a rule there in the last 14
+days and did nothing else suspicious, and when they are most of those who matched
+it. This is a guess, so look at the path before you decide:
+
+- **Skip Rule** switches the rule off for this path. All other rules still apply.
+- **Not a False Alarm** takes the place off the list for good.
+
+Only an admin can choose. The list needs a few days with [Fugu](/fugu/protect) in
+Monitor or Block mode before it can find anything.
+
+## Skip a rule for several services
+
+With Tako Pro, the dialog of **Skip Rule** also has **Also for**. Choose the other
+services there, and the rule is skipped for the same path in all of them. It is the
+same dialog in the review and for a [caught request](/fugu/requests).
+
+## Messages about attacks
+
+These go to your [notification channels](/guides/alerts).
+
+| Message                                    | When                                                                                                                         |
+| :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| Attack on a service                        | Fugu catches far more requests than usual, and at least 100 in about ten minutes. At most once in six hours for each service |
+| Fugu may stop honest visitors              | The review finds a place where requests were blocked. In Monitor mode it waits in the list without a message                 |
+| The week before, every Monday at 06:00 UTC | How many requests were stopped and passed, and how many addresses were banned                                                |
+
+An admin turns the Monday summary off under **Settings → Tako Pro**. <Nightly /> It has
+moved to **Settings → Notifications → Alert rules**.
+
+## When a service becomes slow
+
+<Nightly /> A service that still answers, but far slower than usual, is not down. Tako Pro sends you
+a message through your [notification channels](/guides/alerts) when that begins and one when it is
+over. Subscribers do not get it.
+
+- It looks at the services on your [status pages](/tako-pro/status-pages) that have a domain, with the same
+  measurements every five minutes.
+- A service is slow when three measurements in a row take at least three times as
+  long as usual, and at least half a second. No answer within five seconds counts as
+  slow too. Usual is the middle value of the last 24 hours.
+- One slow answer sends nothing, and neither does a service that is always slow or
+  has fewer than 12 measurements.
+- An admin turns it off under **Settings → Notifications → Alert rules**.
