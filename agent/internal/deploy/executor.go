@@ -664,6 +664,9 @@ func (e *Executor) ExecuteDeployWithCallback(
 					if inspect.State.Health != nil {
 						switch inspect.State.Health.Status {
 						case "unhealthy":
+							if inspect.State.Restarting {
+								break // Docker sets this at every exit; it may still come up
+							}
 							e.sendLastOutput(ctx, rName, sendLog)
 							cleanupReplicas(startedReplicas)
 							errMsg := fmt.Sprintf("Health check FAILED: container %s reported unhealthy status", rName)
