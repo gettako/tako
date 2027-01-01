@@ -1079,8 +1079,8 @@ func enabledVolumeBackupConfigs(ctx context.Context, orch *orchestrator.Orchestr
 	return configs, rows.Err()
 }
 
-// checkAndRunScheduledVolumeBackups starts the plans due at nowUTC, and those in missed as soon as
-// their node is connected.
+// checkAndRunScheduledVolumeBackups starts the plans due at nowUTC and those in missed. A plan whose
+// node is offline goes into missed and runs once the node is connected.
 func checkAndRunScheduledVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, nowUTC time.Time, missed map[string]bool) {
 	configs, err := enabledVolumeBackupConfigs(ctx, orch)
 	if err != nil {
@@ -1101,7 +1101,11 @@ func checkAndRunScheduledVolumeBackups(ctx context.Context, orch *orchestrator.O
 			}
 		}
 		srv, err := orch.Queries().GetServiceByID(ctx, cfg.ServiceID)
-		if err != nil || (!due && orch.GetAgentSession(srv.NodeID) == nil) {
+		if err != nil {
+			continue
+		}
+		if orch.GetAgentSession(srv.NodeID) == nil {
+			missed[cfg.ID] = true
 			continue
 		}
 		delete(missed, cfg.ID)

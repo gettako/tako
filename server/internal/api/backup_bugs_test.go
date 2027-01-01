@@ -393,6 +393,43 @@ func TestMissedVolumeBackupsRunOnceTheNodeIsBack(t *testing.T) {
 	}
 }
 
+// #686: a plan due while its node was offline failed and waited for its next regular time.
+func TestAVolumeBackupThatIsDueWaitsForItsNode(t *testing.T) {
+	rig := newSnapshotRig(t)
+	srv := rig.service("")
+	ctx := context.Background()
+	rig.volumePlan(srv, `{"enabled":true,"volumeSource":"data","cronSchedule":"0 3 * * *"}`)
+	due := time.Date(2026, 12, 20, 3, 0, 0, 0, time.UTC)
+	missed := map[string]bool{}
+	count := func(status string) string {
+		return rig.text(`SELECT COUNT(*) FROM service_volume_backups WHERE status LIKE '` + status + `'`)
+	}
+
+	for _, at := range []time.Duration{0, time.Minute, 24 * time.Hour} { // it misses two regular times
+		checkAndRunScheduledVolumeBackups(ctx, rig.orch, due.Add(at), missed)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if n, last := count("%"), rig.text(`SELECT last_backup_status FROM service_volume_backup_configs`); n != "0" || last != "idle" {
+		t.Fatalf("%s backups and the plan is %q while the node is offline, want none and idle", n, last)
+	}
+
+	rig.agent(func(*takov1.MasterTask) *takov1.AgentTaskResult {
+		return actionResult(true, `{"storageSource":"local"}`)
+	})
+	for i := range 3 {
+		checkAndRunScheduledVolumeBackups(ctx, rig.orch, due.Add(25*time.Hour+time.Duration(i)*time.Minute), missed)
+		for deadline := time.Now().Add(5 * time.Second); count("completed") != "1"; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatal("the backup did not run when the node was back")
+			}
+		}
+	}
+	time.Sleep(100 * time.Millisecond)
+	if n := count("%"); n != "1" {
+		t.Errorf("%s backups after the node was back, want 1", n)
+	}
+}
+
 func TestInterruptedVolumeBackupDoesNotBlockTheNext(t *testing.T) {
 	rig := newSnapshotRig(t)
 	srv := rig.service("")
