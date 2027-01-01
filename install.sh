@@ -605,6 +605,12 @@ prompt_secret() {
   printf -v "$var_name" '%s' "$input"
 }
 
+# The server takes no shorter password for the first admin, MinPasswordLength there. With a database it
+# has its admin already and does not use this one.
+admin_password_ok() {
+  [[ ${#1} -ge 10 || (-n "$1" && -f "${TAKO_DIR}/data/sqlite/tako.db") ]]
+}
+
 # One line of a .env file. Compose expands $ and ends a value at " or # unless they are escaped.
 env_line() {
   local value="$2"
@@ -882,8 +888,7 @@ if [[ "$NO_TRAEFIK" == "1" && $IS_AGENT -ne 1 ]]; then
   echo -e "${RED}[ERROR] --no-traefik is only for worker nodes (--agent). The master always runs Traefik.${NC}" >&2
   exit 1
 fi
-# The shortest password that the server takes, MinPasswordLength there.
-if [[ $IS_AGENT -ne 1 && -n "$ADMIN_PASSWORD" && ${#ADMIN_PASSWORD} -lt 10 ]]; then
+if [[ $IS_AGENT -ne 1 && -n "$ADMIN_PASSWORD" ]] && ! admin_password_ok "$ADMIN_PASSWORD"; then
   echo -e "${RED}[ERROR] The admin password needs at least 10 characters.${NC}" >&2
   exit 1
 fi
@@ -1311,7 +1316,7 @@ if [[ -z "$ADMIN_EMAIL" ]]; then
   prompt_input "Enter Admin Email" "admin@gettako.dev" ADMIN_EMAIL
 fi
 
-while [[ ${#ADMIN_PASSWORD} -lt 10 ]]; do
+while ! admin_password_ok "$ADMIN_PASSWORD"; do
   prompt_secret "Enter Admin Password, at least 10 characters (Press Enter to use secure random password)" "$DEFAULT_ADMIN_PASS" ADMIN_PASSWORD
 done
 

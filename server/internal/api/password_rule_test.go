@@ -2,7 +2,10 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -63,5 +66,22 @@ func TestTheInstallerRefusesAShortPassword(t *testing.T) {
 	}
 	if out, _ := runInstaller(t, t.TempDir(), "--password", "tenletters"); strings.Contains(out, "at least 10 characters") {
 		t.Errorf("ten letters were refused:\n%s", out)
+	}
+
+	// With a database the password is not used, so a script that updates or repairs goes on.
+	installed := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(installed, "data", "sqlite"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(installed, "data", "sqlite", "tako.db"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := runInstaller(t, installed, "--password", "ninechars"); strings.Contains(out, "at least 10 characters") {
+		t.Errorf("an installed server was refused:\n%s", out)
+	}
+	for password, want := range map[string]string{"": "no", "ninechars": "yes"} {
+		if out, err := installerLib(t, fmt.Sprintf(`TAKO_DIR=%q; admin_password_ok %q && echo yes || echo no`, installed, password)); err != nil || strings.TrimSpace(out) != want {
+			t.Errorf("installed server with %q = %q (%v), want %s", password, out, err, want)
+		}
 	}
 }
