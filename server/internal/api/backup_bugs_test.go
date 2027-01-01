@@ -443,3 +443,46 @@ func TestInterruptedVolumeBackupDoesNotBlockTheNext(t *testing.T) {
 		t.Fatalf("interrupted backup = %+v, %v", b, err)
 	}
 }
+
+// #706
+func TestBackupOfADatabaseSetUpAsInTheDocs(t *testing.T) {
+	for _, c := range []struct {
+		name, image, want string
+		env               map[string]string
+	}{
+		{"MariaDB", "mariadb:11", `"$d" --no-tablespaces $g -u 'shop' -p'user pass' 'shop'`,
+			map[string]string{"MARIADB_ROOT_PASSWORD": "root pass", "MARIADB_DATABASE": "shop", "MARIADB_USER": "shop", "MARIADB_PASSWORD": "user pass"}},
+		{"MariaDB with root only", "mariadb:11", `-u 'root' -p'root pass' 'shop'`,
+			map[string]string{"MARIADB_ROOT_PASSWORD": "root pass", "MARIADB_DATABASE": "shop"}},
+		{"MariaDB in a stack", "", `-u 'root' -p'root pass' --all-databases`, map[string]string{"MARIADB_ROOT_PASSWORD": "root pass"}},
+		{"Valkey without a password", "valkey/valkey:8-alpine", "redis-cli --rdb", nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rig := newSnapshotRig(t)
+			srv := rig.service("")
+			rig.exec("UPDATE services SET image = ? WHERE id = ?", c.image, srv.ID)
+			for k, v := range c.env {
+				rig.exec("INSERT INTO service_env_vars (id, service_id, key, value) VALUES (?1, ?2, ?1, ?3)", k, srv.ID, v)
+			}
+			commands := make(chan string, 1)
+			rig.agent(func(task *takov1.MasterTask) *takov1.AgentTaskResult {
+				commands <- task.GetExec().GetCommand()
+				return dumpResult("-- dump")
+			})
+			code, body := rig.request(http.MethodPost, "/api/v1/services/"+srv.ID+"/backup", `{}`)
+			if code != http.StatusOK || !strings.Contains(body, `"hasDbDump":true`) {
+				t.Fatalf("backup = %d %s", code, body)
+			}
+			if got := <-commands; !strings.Contains(got, c.want) {
+				t.Errorf("the dump does not use the variables of the service: %s", got)
+			}
+		})
+	}
+}
+
+func TestRestoreOfMariaDBUsesItsRootPassword(t *testing.T) {
+	env := []db.ServiceEnvVar{{Key: "MARIADB_ROOT_PASSWORD", Value: "root pass"}, {Key: "MARIADB_PASSWORD", Value: "user pass"}}
+	if got := restoreScript("/tmp/f", "mariadb", "shop", "shop", env); !strings.Contains(got, "MYSQL_PWD='root pass'") || !strings.Contains(got, "-u 'root'") {
+		t.Errorf("restore script: %s", got)
+	}
+}
