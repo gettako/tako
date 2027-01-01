@@ -13,6 +13,8 @@ export interface TakoProSettings {
   /** Stands above each report, such as the name of an agency. */
   reportName: string
   weeklyOff: boolean
+  /** No message when a service becomes slow. Missing from a Tako Pro that sends none. */
+  slowOff?: boolean
   /** What the server tells the seller: the nodes in use, nothing but a look at the list, or nothing. */
   online: "check-in" | "file" | "off"
 }

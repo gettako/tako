@@ -56,6 +56,7 @@ describe("the features of Tako Pro", () => {
     expect(hasFeature(status, "review")).toBe(true)
     expect(hasFeature(status, "network-rules")).toBe(true)
     expect(hasFeature(undefined, "review")).toBe(false)
+    expect(hasFeature(status, "slow-alerts")).toBe(false)
   })
 
   it("end with the license, but what is there can be opened", () => {

@@ -9876,7 +9876,8 @@ components:
               description: |
                 What it can do here, empty without a valid license. Ignore a name you do not know, because a newer Tako Pro
                 adds more. Today these are `reports`, `report-mail`, `review`, `status-pages`, `announcements`,
-                `network-rules` and `report-year`. Missing from Tako Pro 0.2.0, which has all but the last while `pro` is true.
+                `network-rules`, `report-year`, `outages` and `slow-alerts`. Missing from Tako Pro 0.2.0, which has the
+                first six while `pro` is true.
               items:
                 type: string
         update:

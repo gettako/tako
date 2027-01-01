@@ -112,6 +112,7 @@ export type TakoProFeature =
   | "status-pages"
   | "announcements"
   | "network-rules"
+  | "slow-alerts"
 
 /** Whether Tako Pro can do this now. */
 export function hasFeature(
@@ -119,7 +120,8 @@ export function hasFeature(
   feature: TakoProFeature
 ): boolean {
   if (!status?.pro) return false
-  return (status.features ?? BEFORE_THE_LIST).includes(feature)
+  const features: readonly string[] = status.features ?? BEFORE_THE_LIST
+  return features.includes(feature)
 }
 
 /** Also true after the end of a license, when what is there can still be read. */
