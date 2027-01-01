@@ -168,3 +168,44 @@ func TestDeployWithoutAPathFailsWhenTheContainerKeepsRestarting(t *testing.T) {
 		})
 	}
 }
+
+// #624: Docker calls a container unhealthy as soon as it exits, before any check ran.
+func TestDeployWithAPathNamesTheCrash(t *testing.T) {
+	state := func(health string, restarting bool) types.ContainerState {
+		return types.ContainerState{Running: true, Restarting: restarting, Health: &types.Health{Status: health}}
+	}
+	for _, tc := range []struct {
+		name    string
+		inspect func(call int) (restarts int, state types.ContainerState)
+		want    string // "" when the deploy passes
+	}{
+		{"keeps crashing", func(call int) (int, types.ContainerState) {
+			return call + 1, state("unhealthy", true)
+		}, "exited during the health check (restart count 35)"},
+		{"restarts until its database answers", func(call int) (int, types.ContainerState) {
+			if call < 5 {
+				return call + 1, state("unhealthy", true)
+			}
+			return 5, state("healthy", false)
+		}, ""},
+		{"stays up and fails the check", func(int) (int, types.ContainerState) {
+			return 0, state("unhealthy", false)
+		}, "reported unhealthy status"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TAKO_TRAEFIK_DYNAMIC_DIR", t.TempDir())
+			eng := newFakeDockerEngine()
+			eng.inspectFn = func(id string, call int) (types.ContainerJSON, error) {
+				restarts, state := tc.inspect(call)
+				return types.ContainerJSON{ContainerJSONBase: &types.ContainerJSONBase{ID: id, RestartCount: restarts, State: &state}}, nil
+			}
+			err := newTestExecutor(eng).ExecuteDeployWithCallback(context.Background(), &takov1.DeployRequest{
+				DeploymentId: "dep-1", ServiceId: "srv-1", ServiceName: "web", CommitHash: "11223344",
+				Image: "traefik/whoami", Ports: []int32{80}, EnvVars: map[string]string{"TAKO_HEALTHCHECK_PATH": "/up", "TAKO_HEALTHCHECK_INTERVAL": "1", "TAKO_HEALTHCHECK_RETRIES": "1"},
+			}, nil)
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("err = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
