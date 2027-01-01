@@ -20,9 +20,9 @@ import (
 )
 
 const (
-	volumeBackupActionPrefix  = "volume-backup:"
-	volumeRestoreActionPrefix = "volume-restore:"
-	localVolumeBackupDir      = "/var/lib/tako/volume-backups"
+	volumeBackupActionPrefix       = "volume-backup:"
+	volumeBackupDeleteActionPrefix = "volume-backup-delete:"
+	volumeRestoreActionPrefix      = "volume-restore:"
 )
 
 // VolumeBackupConfigResponse describes a scheduled/configured per-service volume backup rule.
@@ -793,14 +793,31 @@ func pruneVolumeBackups(ctx context.Context, orch *orchestrator.Orchestrator, se
 	}
 }
 
+// deleteVolumeBackupArtifact deletes the file of a backup from the bucket or from the node. A file
+// that is already gone is no error.
 func deleteVolumeBackupArtifact(ctx context.Context, orch *orchestrator.Orchestrator, b VolumeBackupResponse) error {
 	if b.StorageSource == "s3" && b.S3Key != "" {
 		return deleteS3Object(ctx, selectTargetS3Bucket(ctx, orch, b.DestinationBucketID), b.S3Key)
 	}
-	if b.Filename != "" && !strings.Contains(b.Filename, "..") && !strings.Contains(b.Filename, "/") {
-		_ = os.Remove(filepath.Join(localVolumeBackupDir, b.Filename))
+	srv, err := orch.Queries().GetServiceByID(ctx, b.ServiceID)
+	if err != nil {
+		return fmt.Errorf("find the node of the backup: %w", err)
 	}
-	return nil
+	if orch.GetAgentSession(srv.NodeID) == nil {
+		return errNodeOffline
+	}
+	payload, err := json.Marshal(map[string]string{
+		"filename": b.Filename,
+		"localDir": strings.TrimSpace(os.Getenv("TAKO_VOLUME_BACKUP_DIR")),
+	})
+	if err != nil {
+		return err
+	}
+	_, err = orch.DispatchContainerActionWithResult(ctx, srv.NodeID, "tako-app-"+srv.Slug, volumeBackupDeleteActionPrefix+string(payload), 0)
+	if err != nil && strings.HasPrefix(err.Error(), "unsupported action") {
+		return errors.New("the agent on this node is too old to delete backups. Update the agent first")
+	}
+	return err
 }
 
 // volumeRestoreStopWait leaves room for a container that takes its time to stop.
@@ -956,8 +973,12 @@ func handleDeleteVolumeBackup(orch *orchestrator.Orchestrator) http.HandlerFunc 
 			return
 		}
 
+		if backup.Status == "running" {
+			RespondError(w, http.StatusConflict, "the backup is still running, wait for it to end")
+			return
+		}
 		if err := deleteVolumeBackupArtifact(r.Context(), orch, backup); err != nil {
-			RespondError(w, http.StatusBadGateway, "the S3 copy could not be deleted, so the backup stays in the list: "+err.Error())
+			RespondError(w, http.StatusBadGateway, "the file could not be deleted, so the backup stays in the list: "+err.Error())
 			return
 		}
 		if _, err := orch.DB().ExecContext(r.Context(), "DELETE FROM service_volume_backups WHERE id = ? AND service_id = ?", backupID, serviceID); err != nil {

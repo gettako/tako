@@ -4876,7 +4876,7 @@ paths:
   /api/v1/services/{id}/volume-backups/{backupId}:
     delete:
       summary: Delete a per-service volume backup
-      description: Deletes the archive of a volume backup and its record. Requires the admin role.
+      description: Deletes the archive of a volume backup, in the bucket or on the node, and then its record. Requires the admin role.
       operationId: deleteServiceVolumeBackup
       tags:
         - Services
@@ -4904,6 +4904,10 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: The backup is still running
+        "502":
+          description: The file could not be deleted from the bucket or the node, for example because the node is offline. The record stays
   /api/v1/services/{id}/crons:
     get:
       summary: List service cron jobs

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -22,6 +23,8 @@ import (
 const (
 	// VolumeBackupActionPrefix identifies a JSON-encoded volume backup ContainerAction from master.
 	VolumeBackupActionPrefix = "volume-backup:"
+	// VolumeBackupDeleteActionPrefix identifies a JSON-encoded VolumeBackupDeletePayload from master.
+	VolumeBackupDeleteActionPrefix = "volume-backup-delete:"
 	// VolumeRestoreActionPrefix identifies a JSON-encoded volume restore ContainerAction from master.
 	VolumeRestoreActionPrefix = "volume-restore:"
 
@@ -47,6 +50,12 @@ type VolumeBackupResult struct {
 	LocalPath     string `json:"localPath,omitempty"`
 }
 
+// VolumeBackupDeletePayload is serialized by master after VolumeBackupDeleteActionPrefix.
+type VolumeBackupDeletePayload struct {
+	Filename string `json:"filename"`
+	LocalDir string `json:"localDir,omitempty"`
+}
+
 // VolumeRestorePayload is serialized by master after VolumeRestoreActionPrefix.
 type VolumeRestorePayload struct {
 	BackupID         string `json:"backupId"`
@@ -62,6 +71,9 @@ type VolumeRestorePayload struct {
 var (
 	safeVolumeNameRe     = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 	safeBackupFilenameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*\.tar\.gz$`)
+
+	// The name that the master gives to a backup, so that no other file in the folder is ever deleted.
+	takoBackupFilenameRe = regexp.MustCompile(`^vol-[a-zA-Z0-9._-]+-\d{8}-\d{6}-[0-9a-f]{6}\.tar\.gz$`)
 
 	blockedBindExactPaths = map[string]bool{
 		"/":                    true,
@@ -205,6 +217,18 @@ func ExecuteVolumeBackup(ctx context.Context, dockerCli *Client, payload VolumeB
 		StorageSource: "local",
 		LocalPath:     archivePath,
 	}, nil
+}
+
+// DeleteVolumeBackup deletes a backup that is stored on this node. One that is already gone is no error.
+func DeleteVolumeBackup(payload VolumeBackupDeletePayload) error {
+	if !takoBackupFilenameRe.MatchString(payload.Filename) {
+		return fmt.Errorf("invalid backup filename %q", payload.Filename)
+	}
+	err := os.Remove(filepath.Join(resolveLocalVolumeBackupDir(payload.LocalDir), payload.Filename))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("delete the backup: %w", err)
+	}
+	return nil
 }
 
 // ExecuteVolumeRestore downloads a backup archive (or reads it locally), verifies its SHA-256
