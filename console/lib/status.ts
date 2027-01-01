@@ -133,7 +133,7 @@ export function getDeploymentStatusMeta(
         tone: "warning",
         badgeClass: "border-amber-500/40 bg-amber-500/10 text-amber-500",
         dotClass: "bg-amber-500",
-        isRollbackEligible: true,
+        isRollbackEligible: false,
       }
     case DEPLOYMENT_STATUS.CANCELLED:
       return {
