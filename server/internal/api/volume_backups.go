@@ -804,7 +804,7 @@ func deleteVolumeBackupArtifact(ctx context.Context, orch *orchestrator.Orchestr
 		return fmt.Errorf("find the node of the backup: %w", err)
 	}
 	if orch.GetAgentSession(srv.NodeID) == nil {
-		return errNodeOffline
+		return errors.New("the node is offline")
 	}
 	payload, err := json.Marshal(map[string]string{
 		"filename": b.Filename,

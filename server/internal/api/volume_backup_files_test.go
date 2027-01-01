@@ -153,7 +153,7 @@ func TestDeletingABackupDeletesItsFileOnTheNode(t *testing.T) {
 	path := "/api/v1/services/srv-b/volume-backups/" + b.ID
 
 	rig.orch.UnregisterAgentSession("node-b")
-	if code, body := rig.request(http.MethodDelete, path, ""); code != http.StatusBadGateway || !strings.Contains(body, "stays in the list") {
+	if code, body := rig.request(http.MethodDelete, path, ""); code != http.StatusBadGateway || !strings.Contains(body, "stays in the list: the node is offline") {
 		t.Fatalf("offline: %d %s", code, body)
 	}
 	if got := rig.volumeBackupNames(); len(got) != 1 {
