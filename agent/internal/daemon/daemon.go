@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1271,12 +1272,17 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 		}
 
 		if address, ok := strings.CutPrefix(action, upstream.ActionPrefix); ok {
-			found, _ := json.Marshal(upstream.Check(ctx, address))
+			own, err := d.ownNetworks(ctx)
+			msg := fmt.Sprintf("the addresses of this node are unknown: %v", err)
+			if err == nil {
+				found, _ := json.Marshal(upstream.Check(ctx, address, own))
+				msg = string(found)
+			}
 			_ = d.sendTaskResult(stream, &takov1.AgentTaskResult{
 				TaskId: taskID,
 				NodeId: nodeID,
 				Result: &takov1.AgentTaskResult_ContainerActionResult{
-					ContainerActionResult: &takov1.ContainerActionResponse{Success: true, Message: string(found)},
+					ContainerActionResult: &takov1.ContainerActionResponse{Success: err == nil, Message: msg},
 				},
 			})
 			return
@@ -1610,6 +1616,30 @@ type routeSyncPayload struct {
 	Hosts     map[string]traefik.HostRoute `json:"hosts,omitempty"`
 	Auth      traefik.DomainAuth           `json:"auth,omitempty"`
 	RateLimit traefik.RateLimit            `json:"rateLimit,omitzero"`
+}
+
+// ownNetworks returns what an external service must not lead to. Behind NAT the public address is on
+// no interface of the node, only in its settings.
+func (d *Daemon) ownNetworks(ctx context.Context) ([]netip.Prefix, error) {
+	// The master waits 15 seconds, and looking at the address takes up to 8 of them.
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	own, err := d.dockerCli.NodeNetworks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return append(own, settingsAddresses(d.cfg)...), nil
+}
+
+func settingsAddresses(cfg Config) []netip.Prefix {
+	var out []netip.Prefix
+	for _, address := range []string{cfg.PublicIP, cfg.IPAddress} {
+		if ip, err := netip.ParseAddr(strings.TrimSpace(address)); err == nil {
+			ip = ip.Unmap()
+			out = append(out, netip.PrefixFrom(ip, ip.BitLen()))
+		}
+	}
+	return out
 }
 
 // ApplyRouteSyncAction decodes a sync-routes action payload and writes or removes the

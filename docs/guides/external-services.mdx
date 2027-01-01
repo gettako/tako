@@ -30,9 +30,12 @@ Nothing is deployed. The domain works as soon as its DNS does.
 - It has a host and maybe a port, but no path. A path belongs to the [domain](/guides/domains).
 - `https://` needs a name with a valid certificate. One you signed yourself is refused, as anybody between
   the node and the address could replace it. Use `http://` only in a network that you trust.
-- The node looks the address up and refuses one that leads to itself, to Docker on it or to the metadata
-  of a cloud. An application on the node itself belongs in Tako, as an [image](/guides/images) or a
+- The node looks the address up and refuses one that leads to itself, with its public address too, to
+  Docker on it or to the metadata of a cloud. An application on the node itself belongs in Tako, as an [image](/guides/images) or a
   [Compose file](/guides/compose).
+
+- It cannot be the domain of another external service in Tako. A request goes through one of them at most,
+  so that it never goes in circles.
 
 An address that only does not answer yet can be saved.
 

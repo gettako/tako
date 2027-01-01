@@ -13,6 +13,7 @@ import (
 type fuguRoutes struct {
 	HTTP struct {
 		Routers map[string]struct {
+			Rule        string
 			Service     string
 			Middlewares []string
 		}
@@ -272,5 +273,42 @@ func TestARouteToAnotherServer(t *testing.T) {
 		if hosts := ServerHosts(dir, "panel"); len(hosts) != 0 {
 			t.Errorf("taken for containers: %v", hosts)
 		}
+	}
+}
+
+// Whatever the address of an external service leads to, a request passes one only once.
+func TestARequestPassesOneExternalService(t *testing.T) {
+	cfg := RouteConfig{ServiceName: "panel", TargetPort: 80, Upstream: "http://192.168.1.20", EnableTLS: true,
+		Domains: []string{"panel.test", "plain.test", "locked.test"}, Hosts: map[string]HostRoute{"plain.test": {Plain: true}},
+		PathRoutes: []PathRoute{{Domain: "other.test", Path: "/panel", EnableTLS: true}, {Domain: "other.test", Path: "/open"}},
+		Auth:       DomainAuth{"locked.test": {"me:$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234"}}}
+	for _, protected := range []bool{false, true} {
+		dir := t.TempDir()
+		if protected {
+			protect(t, dir, Protection{"panel": false})
+		}
+		if err := WriteDynamicConfig(dir, cfg); err != nil {
+			t.Fatal(err)
+		}
+		route, text := readRoute(t, dir, "panel.yml")
+		if got := route.HTTP.Middlewares["panel_external"].Headers.CustomRequestHeaders["X-Tako-External"]; got != "1" {
+			t.Errorf("the mark is %q:\n%s", got, text)
+		}
+		for name, r := range route.HTTP.Routers {
+			if slices.Contains(r.Middlewares, "panel-redirect-ssl") {
+				continue // it answers by itself
+			}
+			if !strings.Contains(r.Rule, "!HeaderRegexp(`X-Tako-External`, `.`)") || !slices.Contains(r.Middlewares, "panel_external") {
+				t.Errorf("%s can go round: %s %v", name, r.Rule, r.Middlewares)
+			}
+		}
+	}
+	dir := t.TempDir()
+	cfg.Upstream = ""
+	if err := WriteDynamicConfig(dir, cfg); err != nil {
+		t.Fatal(err)
+	}
+	if _, text := readRoute(t, dir, "panel.yml"); strings.Contains(text, "X-Tako-External") {
+		t.Errorf("a service of Tako is marked:\n%s", text)
 	}
 }

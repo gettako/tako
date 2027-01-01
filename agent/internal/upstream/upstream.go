@@ -11,7 +11,6 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
-	"strings"
 	"time"
 )
 
@@ -28,12 +27,9 @@ type Result struct {
 
 const timeout = 8 * time.Second
 
-// Check looks the address up as Traefik on this node would, and asks it for its first page.
-func Check(ctx context.Context, address string) Result {
-	return check(ctx, address, nodeNetworks)
-}
-
-func check(ctx context.Context, address string, own func() ([]netip.Prefix, error)) Result {
+// Check looks the address up as Traefik on this node would, and asks it for its first page. The
+// networks are the addresses of this node and the networks of Docker on it.
+func Check(ctx context.Context, address string, networks []netip.Prefix) Result {
 	u, err := url.Parse(address)
 	if err != nil || u.Hostname() == "" {
 		return Result{Refused: "this is not an address"}
@@ -43,10 +39,6 @@ func check(ctx context.Context, address string, own func() ([]netip.Prefix, erro
 	ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", u.Hostname())
 	if err != nil {
 		return Result{Down: "The DNS does not know " + u.Hostname()}
-	}
-	networks, err := own()
-	if err != nil {
-		return Result{Refused: "the networks of this node are unknown: " + err.Error()}
 	}
 	for _, ip := range ips {
 		if why := refused(ip.Unmap(), networks); why != "" {
@@ -100,14 +92,25 @@ func explain(err error) string {
 	return "It cannot be reached: " + err.Error()
 }
 
-// The addresses where clouds without a link-local one keep the secrets of a server.
-var metadata = []netip.Addr{netip.MustParseAddr("100.100.100.200"), netip.MustParseAddr("fd00:ec2::254")}
+// The addresses that are not link-local where clouds keep the secrets of a server: Alibaba, Azure,
+// Oracle and AWS.
+var metadata = []netip.Addr{
+	netip.MustParseAddr("100.100.100.200"), netip.MustParseAddr("168.63.129.16"), netip.MustParseAddr("192.0.0.192"),
+	netip.MustParseAddr("fd00:ec2::254"),
+}
+
+// nat64 holds an IPv4 address in its last 4 bytes, and a gateway sends it there.
+var nat64 = netip.MustParsePrefix("64:ff9b::/96")
 
 // loopback is a variable for the tests, whose servers are on this machine.
 var loopback = netip.Addr.IsLoopback
 
 // refused says why no route may lead to an address. The networks are those of the node itself.
 func refused(ip netip.Addr, networks []netip.Prefix) string {
+	if nat64.Contains(ip) {
+		b := ip.As16()
+		ip = netip.AddrFrom4([4]byte(b[12:]))
+	}
 	switch {
 	case loopback(ip), ip.IsUnspecified():
 		return "the node itself"
@@ -125,32 +128,4 @@ func refused(ip netip.Addr, networks []netip.Prefix) string {
 		}
 	}
 	return ""
-}
-
-// nodeNetworks returns the addresses of this node, and the whole networks of Docker.
-func nodeNetworks() ([]netip.Prefix, error) {
-	interfaces, err := net.Interfaces()
-	if err != nil {
-		return nil, err
-	}
-	var out []netip.Prefix
-	for _, i := range interfaces {
-		addresses, err := i.Addrs()
-		if err != nil {
-			return nil, err
-		}
-		docker := strings.HasPrefix(i.Name, "docker") || strings.HasPrefix(i.Name, "br-")
-		for _, a := range addresses {
-			p, err := netip.ParsePrefix(a.String())
-			if err != nil {
-				continue
-			}
-			ip := p.Addr().Unmap()
-			if !docker {
-				p = netip.PrefixFrom(ip, ip.BitLen())
-			}
-			out = append(out, p.Masked())
-		}
-	}
-	return out, nil
 }

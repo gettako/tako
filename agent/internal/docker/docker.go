@@ -45,6 +45,7 @@ type Client struct {
 	prevMetrics       map[string]containerMetricSample
 	cachedTelemetryMu sync.RWMutex
 	cachedTelemetry   []*takov1.ContainerTelemetry
+	host              hostAddresses
 }
 
 // New creates a Docker engine client connected via environment or local socket.
