@@ -325,22 +325,14 @@ func handleTriggerServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFun
 	}
 }
 
-func detectDatabaseTypeFromEnv(envVars []db.ServiceEnvVar, containerName string) string {
-	lowerContainer := strings.ToLower(containerName)
-	if strings.Contains(lowerContainer, "postgres") || strings.Contains(lowerContainer, "pgsql") {
-		return "postgres"
+// detectDatabaseType looks at the image first. A Compose stack has none, so there the name of the
+// container and the variables have to tell.
+func detectDatabaseType(image string, envVars []db.ServiceEnvVar, containerName string) string {
+	if t := databaseTypeNamed(image); t != "" {
+		return t
 	}
-	if strings.Contains(lowerContainer, "mysql") {
-		return "mysql"
-	}
-	if strings.Contains(lowerContainer, "mariadb") {
-		return "mariadb"
-	}
-	if strings.Contains(lowerContainer, "redis") || strings.Contains(lowerContainer, "valkey") {
-		return "redis"
-	}
-	if strings.Contains(lowerContainer, "mongo") {
-		return "mongodb"
+	if t := databaseTypeNamed(containerName); t != "" {
+		return t
 	}
 
 	for _, ev := range envVars {
@@ -351,6 +343,9 @@ func detectDatabaseTypeFromEnv(envVars []db.ServiceEnvVar, containerName string)
 		if strings.Contains(k, "MYSQL") {
 			return "mysql"
 		}
+		if strings.Contains(k, "MARIADB") {
+			return "mariadb"
+		}
 		if strings.Contains(k, "MONGO") {
 			return "mongodb"
 		}
@@ -360,6 +355,26 @@ func detectDatabaseTypeFromEnv(envVars []db.ServiceEnvVar, containerName string)
 	}
 
 	return "none"
+}
+
+func databaseTypeNamed(name string) string {
+	name = strings.ToLower(name)
+	if strings.Contains(name, "postgres") || strings.Contains(name, "pgsql") {
+		return "postgres"
+	}
+	if strings.Contains(name, "mysql") {
+		return "mysql"
+	}
+	if strings.Contains(name, "mariadb") {
+		return "mariadb"
+	}
+	if strings.Contains(name, "redis") || strings.Contains(name, "valkey") {
+		return "redis"
+	}
+	if strings.Contains(name, "mongo") {
+		return "mongodb"
+	}
+	return ""
 }
 
 func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, nodeID, containerName, dbType, dbName, dbUser string, envVars []db.ServiceEnvVar) ([]byte, string, error) {
@@ -422,6 +437,7 @@ func performDatabaseDump(ctx context.Context, orch *orchestrator.Orchestrator, n
 	return dump, filename, nil
 }
 
+// findEnvValue also finds a MYSQL_ variable under the MARIADB_ name that the image of MariaDB has for it.
 func findEnvValue(envVars []db.ServiceEnvVar, key, fallback string) string {
 	for _, ev := range envVars {
 		if strings.EqualFold(ev.Key, key) && ev.Value != "" {
@@ -432,6 +448,9 @@ func findEnvValue(envVars []db.ServiceEnvVar, key, fallback string) string {
 			}
 			return ev.Value
 		}
+	}
+	if name, ok := strings.CutPrefix(key, "MYSQL_"); ok {
+		return findEnvValue(envVars, "MARIADB_"+name, fallback)
 	}
 	return fallback
 }

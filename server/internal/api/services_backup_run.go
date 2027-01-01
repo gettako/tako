@@ -424,7 +424,7 @@ func backupDatabaseType(cfg ServiceBackupConfig, srv db.Service, envVars []db.Se
 	dbType := strings.ToLower(cfg.DatabaseType)
 	if dbType == "" || dbType == "auto" {
 		if dbType = strings.ToLower(srv.DatabaseType); dbType == "" {
-			dbType = detectDatabaseTypeFromEnv(envVars, cfg.TargetContainer)
+			dbType = detectDatabaseType(srv.Image, envVars, cfg.TargetContainer)
 		}
 	}
 	switch dbType {
