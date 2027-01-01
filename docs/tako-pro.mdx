@@ -1,15 +1,14 @@
 ---
 title: "Tako Pro"
+sidebarTitle: "Overview"
 description: "A paid license that adds client reports, public status pages and support to Tako and Fugu."
 ---
 
 import { Nightly } from "/snippets/nightly.jsx";
 
-Tako stays completely free. Tako Pro is an extra license. Today it adds advanced
-features of [Fugu](/fugu) and public [status pages](#status-pages), and its Business plan adds support for Tako and Fugu.
-
-It is not a fuller version of Tako. It is for people who want to save work or
-get support, and it helps to pay for the development.
+Tako stays completely free. Tako Pro is an extra license for people who want to
+save work or get support, and it helps to pay for the development. It is not a
+fuller version of Tako.
 
 ## What each has
 
@@ -23,7 +22,7 @@ get support, and it helps to pay for the development.
 | Uptime of each service in the reports <Nightly />          |      | Yes |   Yes    |
 | The last 12 months as a chart and a CSV file <Nightly />   |      | Yes |   Yes    |
 | Finding rules that stop honest visitors                    |      | Yes |   Yes    |
-| A message when attacks peak                                |      | Yes |   Yes    |
+| A message when attacks peak, and a summary every Monday    |      | Yes |   Yes    |
 | Statistics for 13 months, without addresses                |      | Yes |   Yes    |
 | Skipping a rule for many services at once                  |      | Yes |   Yes    |
 | Denying countries and networks for a service               |      | Yes |   Yes    |
@@ -32,12 +31,34 @@ get support, and it helps to pay for the development.
 | One name and logo for reports and status pages <Nightly /> |      | Yes |   Yes    |
 | Support by a person, for Tako and Fugu                     |      |     |   Yes    |
 
+## Reports
+
+A PDF for each client every week and month, with your name on it. See
+[Reports](/tako-pro/reports).
+
+## Status pages
+
+A public page on your own domain that shows your clients whether their site is
+up. See [Status pages](/tako-pro/status-pages).
+
+## Review and alerts
+
+Tako Pro finds rules that stop honest visitors, and tells you when attacks peak.
+See [Review and alerts](/tako-pro/review).
+
+## Countries and networks
+
+A rule of Fugu can deny visitors by country or by the network they come from. See
+[Protect a service](/fugu/protect#countries-and-networks).
+
 ## Prices
 
-The [order page](https://lic.gettako.dev/order) shows the price for your number of nodes. An admin
-opens it with **Settings → Tako Pro → Get a License**, and the ID of the installation is filled in.
+The [order page](https://lic.gettako.dev/order) shows the price for your number of
+nodes, in rupiah or US dollars, for a month, a year or two years. It is the final
+price.
 
-<Nightly /> With a license, **Renew or Add Nodes** on the same page opens it with your license.
+[Which nodes count](/tako-pro/license#which-nodes-count) depends on Fugu. You can
+[try everything for 14 days](/tako-pro/license#trial) first.
 
 ## What the license covers
 
@@ -81,9 +102,9 @@ The use of Tako and Fugu on the installation your license is for.
 
 ## If you do not use Fugu
 
-Then status pages are what Pro adds for you today, and <Nightly /> [reports](#reports)
-on the uptime. All its other features are for Fugu.
-Business also gives you support for Tako itself.
+Then status pages are what Pro adds for you, and <Nightly /> [reports](/tako-pro/reports)
+on the uptime. All its other features are for Fugu. Business also gives you
+support for Tako itself.
 
 ## What will never be paid
 
@@ -99,216 +120,15 @@ Business also gives you support for Tako itself.
 A license does not limit how many nodes, services and domains you use for
 free. What you need to run, protect and restore an application is free.
 
-## Which nodes count
-
-A node counts when Fugu monitors or protects a service on it. The master counts
-only if that is so there too. You assign nothing: the license is for your whole
-Tako, and you can add, remove or swap nodes at any time.
-
-With more nodes in use than licensed, Tako shows a notice and nothing stops. Add
-them at your next renewal.
-
-## The license
-
-- **It is for one Tako installation.** An admin pastes it under **Settings → Tako Pro → I Have a License**, where the ID of the installation is too.
-- **It is checked on your server.** It works without internet until its last day, and an outage on our side changes
-  nothing.
-- **Once a day Tako Pro checks in** with gettako.dev. This is on at first, and an
-  admin can turn it off. [What it sends](#the-daily-check-in) is below.
-
-When it ends, your applications go on as before, and so does everything that is
-free in Fugu. Reports, the review, messages, status pages and [rules on countries
-and networks](/fugu/protect#countries-and-networks) stop after a grace period,
-which a trial does not have. A rule that stops lets visitors in and never locks
-one out. You can still read and download old reports.
-
-## Reports
-
-With a license, **Fugu WAF → Reports** has a report for each week and month, for all
-projects or one. Each one opens with what happened in a few sentences, compared with
-the week or month before when there is a full one. Below are the days, the services,
-the rules in words and the countries the requests came from.
-
-<Nightly /> **Reports** has its own place in the menu.
-
-<Nightly /> Each report also has the **uptime** of every service except databases, and how long it
-was down. It is counted like on a [status page](#status-pages), so maintenance does not count
-against it. Uptime is kept for 13 months and begins on the day Tako Pro is activated. A report says
-when it has data for a part of the time only, or none. A project without a caught request gets a
-report about the uptime alone, and so does a server without Fugu.
-
-**Download PDF** gives you the same report for a client. It names no address of a
-visitor. The page also lists the five addresses with the most requests, taken from the
-requests your master still has, so an old report may show none.
-
-<Nightly /> **Year** shows the last 12 months, for all projects or one: a chart of the requests that
-were stopped and that passed, the totals, and for each service its uptime and what was caught.
-**Download CSV** gives you a row for each month and service with a caught request, for a
-spreadsheet. It has no uptime and no address of a visitor. A name that a spreadsheet would read as a
-formula gets an apostrophe in front.
-
-**Email Reports** sends the PDF each week or month, for all projects or one, to the
-addresses an admin enters. It goes out at 06:00 UTC on Monday or on the first of the
-month, through the mail server under **Settings → Notifications**. Everybody gets
-their own email, and whoever you add gets the next report first. If the mail server
-does not answer, Tako Pro tries again for 5 days, and the page says why a report did
-not go out. The addresses stay on your server and are part of the backups of the
-master.
-
-## Your own name and logo
-
-<Nightly /> An admin sets a **main brand** under **Settings → Tako Pro → Brand**: a name, and a logo
-as a PNG, JPEG or WebP image of up to 256 KB and 4000 by 4000 pixels. A logo needs a name beside it.
-Everything that a client gets then carries them:
-
-| Where                 | What it shows                                                               |
-| :-------------------- | :-------------------------------------------------------------------------- |
-| PDF reports           | The logo or else the name at the top, and the name at the foot of each page |
-| Emails with a report  | The name as the sender                                                      |
-| Status pages          | The logo and the name, unless the page has its own                          |
-| Emails to subscribers | The name of the page as the sender                                          |
-
-With a name set, none of these says Tako or Fugu. The address that emails come from
-is the one of your mail server. The console keeps the look of Tako.
-
-A [status page](#status-pages) for one client can have a name and a logo of its own.
-Each falls back to the main brand when it is empty, and the editor says **From the
-main brand** then. A page with its own name under the main logo shows both. Reports
-always use the main brand.
-
-The name is part of the backups of the master. The logo is not: like the status
-pages, it is in the volume of Tako Pro.
-
-## Status pages
-
-A status page shows your clients whether their site is up, on a domain of your
-own. With a license, an admin has **Status pages** in the menu, and adds one there:
-
-1. Choose **Add Page**, and enter the domain, a name and a logo. <Nightly /> Without
-   a name or a logo the page shows your [main brand](#your-own-name-and-logo).
-2. Choose **Add Services**. Make one page for each client if they should not see
-   each other's services.
-3. Optionally give a service a label and a description with the pencil. Visitors
-   see the label instead of the name in Tako.
-4. Drag a service by its handle to sort the page, or use the arrow keys on the
-   handle.
-5. Optionally choose **Add Group**, and drag services into it. A group starts open
-   or folded, and a folded one opens by itself while one of its services is down.
-   A service without a group stands above the groups.
-6. Point an A record of the domain to the master. Tako gets the certificate by
-   itself.
-
-Everybody can open the page. It shows the label of each chosen service, whether it
-is up, down or in maintenance, and a bar for each of its last 90 days. Point at a
-bar to see how long the service was up and down that day. A service with a domain
-also shows how fast it answered in the last 24 hours. The page never shows a node,
-an address or an error. The history begins on the day Tako Pro is activated.
-
-| The service in Tako                                                   | On the page |
-| :-------------------------------------------------------------------- | :---------- |
-| Runs                                                                  | Up          |
-| Does not run, keeps restarting, fails its health check, or is stopped | Down        |
-| Is in [maintenance](/guides/maintenance)                              | Maintenance |
-
-<Nightly /> Below the services the page lists the **Outages**: each service that was down for two
-minutes or more, when that began and how long it took. You write nothing for it. A short restart, a
-deploy and maintenance are not in the list. An outage leaves it after 90 days. The list begins when
-you update to a Tako Pro that has it, so the bars can show older ones.
-
-The megaphone in the list opens the **Announcements** of a page. Post a problem,
-and add updates until it is fixed, or plan maintenance with a start and an end in
-UTC. They stand above the services, and move to the past announcements at the
-bottom when they are over. Tako Pro deletes them 90 days later. With a mail server
-you can also send each one to the subscribers. An announcement does not change the
-status or the uptime of a service.
-
-- **Set a [health check](/guides/health-checks).** Without one, a service counts
-  as up as soon as its container runs.
-- **Maintenance does not count** against the uptime. A stopped service does.
-- **Response times are measured on the master**, not where your visitors are. Tako
-  Pro opens the primary domain of the service every five minutes, and the page
-  shows the last time and a chart of 24 hours. These requests also show up in the
-  traffic of the service.
-- **The page runs on the master.** When that server is down, so is the page.
-
-### When a service becomes slow
-
-<Nightly /> A service that still answers, but far slower than usual, is not down. Tako Pro sends you
-a message through your [notification channels](/guides/alerts) when that begins and one when it is
-over. Subscribers do not get it.
-
-- It looks at the services on your status pages that have a domain, with the same
-  measurements every five minutes.
-- A service is slow when three measurements in a row take at least three times as
-  long as usual, and at least half a second. No answer within five seconds counts as
-  slow too. Usual is the middle value of the last 24 hours.
-- One slow answer sends nothing, and neither does a service that is always slow or
-  has fewer than 12 measurements.
-- An admin turns it off under **Settings → Notifications → Alert rules**.
-
-### Emails to subscribers
-
-Choose **Mail Server** and enter the SMTP account that sends. It is the same one that
-sends [alerts by email](/guides/alerts#email). Visitors can then
-subscribe with their address. They get an email when a service has been down for
-two minutes, and one when it is up again. A short restart sends none.
-
-An address counts only after its owner confirmed it, and each email has a link to
-stop them. The addresses stay on your server, in the volume of Tako Pro. They are
-not part of the snapshots of the master. The mail server is, with its password
-encrypted.
-
-## The daily check-in
-
-A renewal or more nodes arrive with the next check-in. **Refresh License** gets
-them at once.
-
-An admin chooses under **Settings → Tako Pro → Contact with gettako.dev**, or <Nightly />
-**License updates → Change**:
-
-| Choice                            | What leaves your server                               | What you do yourself                                  |
-| :-------------------------------- | :---------------------------------------------------- | :---------------------------------------------------- |
-| Check in once a day               | The values below                                      | Nothing. A renewal or more nodes arrive by themselves |
-| Only the list of revoked licenses | A plain request each week, without a license or an ID | Paste a renewed license                               |
-| No contact                        | Nothing                                               | Paste a renewed license and, if you like, the list    |
-
-A check-in sends exactly this:
-
-- the ID of the license and which issue of it you have
-- the ID of the installation
-- the number of nodes in use
-- the versions of Tako, Fugu and Tako Pro
-- a random number for this copy of Tako Pro, and one for the request
-
-It sends no domains, names of services or projects, logs, visitors or addresses.
-**What was sent last** in the same place shows the exact text. Our server uses the
-address your request comes from to limit requests and does not store it. It keeps
-check-ins for 13 months.
-
-If you use more nodes than you bought, you and we see that. Nothing stops.
-
-## Trial
-
-You can try Tako Pro before you buy it. An admin opens **Settings → Tako Pro →
-Start a Trial**, which leads to the [trial form](https://lic.gettako.dev/trial) with the
-ID of the installation filled in. Open the link that arrives by email, choose **Start Trial**,
-and paste the license in Tako.
-
-- It has all Pro features for 14 days, without support.
-- There is one for each installation and each email address.
-- It ends without a grace period. Your settings and old reports stay, and Fugu
-  goes on protecting your services.
-
-Turn Fugu on for your services about a week before. Reports and the review need
-caught requests to work with.
-
 ## How it runs
 
-Tako Pro is one container beside the Tako master, and unlike Tako it is not
-open source. Tako downloads it when you activate a license. It works on the caught requests the master already has, and never
-sees a request to your services. Fugu does not depend on it. While it is down,
-rules on countries and networks go on until the last day it reported.
+Tako Pro is one container beside the Tako master, and unlike Tako it is not open
+source. Tako downloads it when you activate a license. It works on the caught
+requests the master already has, and never sees a request to your services.
 
-It stores the number of requests for each day, service, rule, country and result for 13
-months, and for 14 days who matched what, with a code in place of the address.
-This stays on your server and is not part of the backups of the master.
+Fugu does not depend on it. While Tako Pro is down, rules on countries and
+networks go on until the last day it reported.
+
+It stores the number of requests for each day, service, rule, country and result
+for 13 months, and for 14 days who matched what, with a code in place of the
+address. This stays on your server and is not part of the backups of the master.
