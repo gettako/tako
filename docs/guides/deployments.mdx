@@ -5,18 +5,19 @@ description: "Create a service, deploy it, follow the log and stop or cancel it.
 
 ## Choose what to deploy
 
-| You have                             | Service type    | Read                               |
-| :----------------------------------- | :-------------- | :--------------------------------- |
-| Code on GitHub or another Git server | Application     | [Git repositories](/guides/git)    |
-| An image that is already built       | Container Image | [Container images](/guides/images) |
-| Several containers in a Compose file | Compose         | [Compose stacks](/guides/compose)  |
-| PostgreSQL, MySQL, Redis, MongoDB    | Container Image | [Databases](/guides/databases)     |
+| You have                             | Service type    | Read                                           |
+| :----------------------------------- | :-------------- | :--------------------------------------------- |
+| Code on GitHub or another Git server | Application     | [Git repositories](/guides/git)                |
+| An image that is already built       | Container image | [Container images](/guides/images)             |
+| Several containers in a Compose file | Compose         | [Compose stacks](/guides/compose)              |
+| PostgreSQL, MySQL, Redis, MongoDB    | Container image | [Databases](/guides/databases)                 |
+| Something that runs outside Tako     | External        | [External services](/guides/external-services) |
 
 ## Create a service
 
 1. Open **Projects**, choose a project, or create one with **Create Project**.
 2. Click **New Service** and choose the type. Only admins can create a Compose
-   service.
+   or an external service.
 3. Enter the source and a name, and choose the node.
 4. Click **Create Service**.
 
@@ -34,12 +35,12 @@ description: "Create a service, deploy it, follow the log and stop or cancel it.
 This only registers the service. It shows as **Not deployed** and has no
 container and no address yet. Set up what it needs under **Service settings**:
 
-- [App Port](/guides/ports#app-port): the port your application listens on. The
+- [App port](/guides/ports#app-port): the port your application listens on. The
   default is 80
 - [Environment variables](/guides/environment)
 - [Volumes](/guides/storage), if it keeps files
 - [Domains](/guides/domains)
-- [Health check](/guides/health-checks)
+- [Health check](/guides/health-checks): a new service has to answer at `/`
 - [CPU and memory limits](/guides/scaling)
 
 Until the first deploy, a push to GitHub does not start one, and you can still
@@ -74,6 +75,10 @@ Click **Deploy Now**. The **Deployments** tab shows the steps and the log:
 A deploy may take 15 minutes at most. A deploy that is still running can be
 cancelled in the **Deployments** tab, and the running version stays.
 
+**Deployments** in the menu shows the same for all services: what is building,
+what is queued, and what ran last. **Cancel All Queued** there clears the
+queue.
+
 ### When the old container stops first
 
 Two containers must not write to the same files. So Tako stops the running
@@ -93,7 +98,7 @@ does not matter how many deploys there were, because each deploy removes the
 version that is older than these two.
 
 The version before gets no visitors from your domains. It only answers at its
-preview address, `<commit>-<service>-<ip>.sslip.io`. But its program still runs,
+preview address, `<commit>-<service>.<ip>.sslip.io`. But its program still runs,
 and that has effects:
 
 - **It uses memory,** as much as your application needs.
@@ -153,7 +158,7 @@ A project can be deleted once no services are left in it.
 ## Keep order
 
 - **Pin and notes**, under **General**, keeps a service at the top of the lists
-  and shows a note to everyone who opens it.
+  and shows a note to everyone who opens it. Only an admin can change them.
 - **Move to another project** changes the group only. The containers keep
   running.
 - **The icon** is the favicon of the primary domain. Upload a PNG, JPEG or SVG

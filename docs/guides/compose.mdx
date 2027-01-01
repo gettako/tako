@@ -53,6 +53,14 @@ Set `DB_PASSWORD` under **Service settings → Environment & volumes**. The `app
 container reaches the database as `db`, because containers of one stack find
 each other by the name of their service.
 
+## When a deploy counts as live
+
+Every container has to stay up for about 10 seconds in a row, or to end with
+exit code 0. Where the file has a `healthcheck`, that has to pass too. A stack
+gets at least a minute for this, so a container may restart a few times while it
+waits for its database. Otherwise the deploy fails, and the log shows the last
+output of the container that caused it.
+
 ## Domains
 
 A domain needs to know which container it is for:
@@ -104,6 +112,6 @@ name.
 ## What a stack cannot do
 
 - [Limits and replicas](/guides/scaling) of the console do not apply. Set
-  `mem_limit` and `cpus` in the file.
+  `mem_limit`, `cpus` and `deploy.replicas` in the file.
 - It cannot be [moved to another node](/guides/move-services).
 - A path on a domain is not passed on. Give each container a domain of its own.

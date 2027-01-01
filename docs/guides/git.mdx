@@ -10,14 +10,14 @@ on the node and builds the image there, so no registry is needed.
 
 Put a `Dockerfile` in the root of the repository. The application has to listen
 on `0.0.0.0`, not only on `localhost`, and its port goes into [App
-Port](/guides/ports#app-port).
+port](/guides/ports#app-port).
 
 Without a Dockerfile, Tako writes a simple one for two cases:
 
 | Found in the root | What it does                                                            |
 | :---------------- | :---------------------------------------------------------------------- |
-| `package.json`    | Node.js 26: `npm install --production`, then `npm start`. App Port 3000 |
-| `go.mod`          | Go 1.27: builds the main package in the root. App Port 8080             |
+| `package.json`    | Node.js 26: `npm install --production`, then `npm start`. App port 3000 |
+| `go.mod`          | Go 1.27: builds the main package in the root. App port 8080             |
 
 These are meant for a first try. They have no build step for a frontend, for
 example. For anything else, add a Dockerfile. Tako does not detect other

@@ -12,6 +12,9 @@ a database:
 - it has a name on the node that stays the same over deploys
 - a deploy stops the old container before the new one starts
 
+Only the name counts. Tako also treats a tool such as `redis-commander` as a
+database.
+
 ## Create one
 
 This sets up PostgreSQL. The others work the same way.
@@ -34,7 +37,7 @@ only, where programs on the node reach it. Other services on the node use its
 [name](#connect-to-it). Do not add a port mapping without a **Host IP**, because
 that opens the port to [everyone](/guides/ports#what-is-open-to-everyone).
 
-| Image             | App Port | Variables                                                                       |
+| Image             | App port | Variables                                                                       |
 | :---------------- | :------- | :------------------------------------------------------------------------------ |
 | `postgres`        | 5432     | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`                             |
 | `mysql`           | 3306     | `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`         |

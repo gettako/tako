@@ -78,9 +78,10 @@ Click **Deploy Now**. The **Deployments** tab shows each step while it runs.
 When the last step, **Live**, is done, the service has an address that ends in
 `sslip.io`. Open it from the **Overview** tab.
 
-This image listens on port 80, which is what Tako expects unless you say
-otherwise. For your own application, set its port under **Service settings →
-Domains & ports → App port**.
+This image listens on port 80 and answers at `/`, which is what Tako expects
+unless you say otherwise. For your own application, set its port under **Service
+settings → Domains & ports → App port**, and the page to test under **Health
+checks**.
 
 </Step>
 <Step title="Add your domain">
