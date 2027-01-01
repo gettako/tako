@@ -798,19 +798,21 @@ test("only what Tako Pro lists is shown, and old reports stay", async ({
       },
     })
   )
-  const tab = (name: string) =>
-    page.getByRole("navigation", { name: "Fugu" }).getByRole("button", { name })
+  const review = page
+    .getByRole("navigation", { name: "Fugu" })
+    .getByRole("button", { name: "Review" })
+  const reports = page.getByRole("link", { name: "Reports" })
   const pages = page.getByRole("link", { name: "Status pages" })
   await page.goto("/fugu?tab=rules")
-  await expect(tab("Reports")).toBeVisible()
-  await expect(tab("Review")).toHaveCount(0)
+  await expect(reports).toBeVisible()
+  await expect(review).toHaveCount(0)
   await expect(pages).toHaveCount(0)
 
   status = { phase: "ended", pro: false, features: [] }
   await page.reload()
-  await expect(tab("Reports")).toBeVisible()
+  await expect(reports).toBeVisible()
   await expect(pages).toBeVisible()
-  await expect(tab("Review")).toHaveCount(0)
+  await expect(review).toHaveCount(0)
 })
 
 test("announcements tell visitors about problems and maintenance", async ({

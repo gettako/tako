@@ -3651,7 +3651,9 @@ paths:
           then, so the report is only about the uptime.
         - `year` and `year.csv`, optionally with `project`: the last 12 months, for a Tako Pro with the feature
           `report-year`. Each of the `months` has its `period`, the requests `stopped`, `passed` and `banned`, and
-          `counted`, which is false before the first count. The CSV has a row for each month and service with a request.
+          `counted`, which is false before the first count. `uptime`, `services` and `hasRequests` are as in a report,
+          for all 12 months, and an older Tako Pro leaves them out. The CSV has a row for each month and service with
+          a request.
         - `logo`: the logo of the status page `id`, or of the main brand without one.
       operationId: readTakoPro
       tags:

@@ -38,13 +38,15 @@ import { cn } from "@/lib/utils"
 import {
   fuguReportUrl,
   fuguYearUrl,
+  type FuguCounts,
   type FuguReport,
   type FuguYear,
 } from "@/services/tako-pro.service"
 
 const number = (n: number) => n.toLocaleString("en-US")
 
-export function FuguReportsTab() {
+/** What Tako Pro knows about each week and month, and about the last twelve months. */
+export function Reports() {
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const status = useTakoPro().data?.status
   const canEmail = isAdmin && hasFeature(status, "report-mail")
@@ -163,33 +165,131 @@ export function FuguReportsTab() {
   )
 }
 
-function Year({ year: { months } }: { year: FuguYear }) {
+function Year({ year }: { year: FuguYear }) {
+  const { months, services = [], uptime, hasRequests = true } = year
+  const sum = (key: keyof FuguCounts) =>
+    months.reduce((total, month) => total + month[key], 0)
+
   return (
-    <div className="tk-enter border border-border bg-card p-5 sm:p-6">
-      <Bars
-        most="Most in one month"
-        bars={months.map(({ period, counted, stopped, passed }, i) => ({
-          name: describePeriod(period),
-          label: new Date(period.first).toLocaleDateString("en-GB", {
-            month: "short",
-            timeZone: "UTC",
-          }),
-          isMinor: i % 2 === 0,
-          isUnknown: !counted,
-          stopped,
-          passed,
-        }))}
-      />
+    <div className="tk-enter space-y-8 border border-border bg-card p-5 sm:p-6">
+      {hasRequests && (
+        <>
+          <Totals
+            counts={{
+              stopped: sum("stopped"),
+              passed: sum("passed"),
+              banned: sum("banned"),
+            }}
+          />
+          <Bars
+            most="Most in one month"
+            bars={months.map(({ period, counted, stopped, passed }, i) => ({
+              name: describePeriod(period),
+              label: new Date(period.first).toLocaleDateString("en-GB", {
+                month: "short",
+                timeZone: "UTC",
+              }),
+              isMinor: i % 2 === 0,
+              isUnknown: !counted,
+              stopped,
+              passed,
+            }))}
+          />
+        </>
+      )}
+      <div className="grid gap-8 empty:hidden lg:grid-cols-2">
+        <Services uptime={uptime} services={services} unit="year" />
+      </div>
     </div>
   )
 }
 
-function Report({ report }: { report: FuguReport }) {
+function Totals({
+  counts,
+  before,
+  unit,
+}: {
+  counts: FuguCounts
+  before?: FuguCounts
+  unit?: string
+}) {
   const totals = [
-    ["Requests stopped", report.stopped, report.before.stopped],
-    ["Passed with a match", report.passed, report.before.passed],
-    ["Addresses banned", report.banned, report.before.banned],
+    ["Requests stopped", "stopped"],
+    ["Passed with a match", "passed"],
+    ["Addresses banned", "banned"],
   ] as const
+  return (
+    <dl className="grid gap-4 sm:grid-cols-3">
+      {totals.map(([label, key]) => (
+        <div key={key} className="flex flex-col-reverse">
+          <dt className="text-xs text-muted-foreground">
+            {label}
+            {before && (
+              <span className="block">
+                {number(before[key])} in the {unit} before
+              </span>
+            )}
+          </dt>
+          <dd className="text-2xl font-semibold text-foreground tabular-nums">
+            {number(counts[key])}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** The uptime of each service, and what was caught for it. */
+function Services({
+  uptime,
+  services,
+  unit,
+}: Pick<FuguReport, "uptime" | "services"> & { unit: string }) {
+  return (
+    <>
+      {uptime?.length === 0 && (
+        <p className="text-sm text-foreground lg:col-span-2">
+          There is no uptime data for this {unit}.
+        </p>
+      )}
+      <Table
+        head={["Service", "Uptime", "Downtime"]}
+        rows={(uptime ?? []).map(({ name, percent, down, since }, i) => ({
+          key: String(i),
+          name: (
+            <>
+              {name}
+              {since && (
+                <span className="block text-xs text-muted-foreground">
+                  Since{" "}
+                  {new Date(since).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "long",
+                    timeZone: "UTC",
+                  })}
+                </span>
+              )}
+            </>
+          ),
+          values:
+            percent === null
+              ? ["No data", ""]
+              : [`${percent.toFixed(2)}%`, describeDowntime(down)],
+        }))}
+      />
+      <Table
+        head={["Service", "Stopped", "Passed", "Bans"]}
+        rows={services.map((s, i) => ({
+          key: String(i),
+          name: s.name,
+          values: [s.stopped, s.passed, s.banned],
+        }))}
+      />
+    </>
+  )
+}
+
+function Report({ report }: { report: FuguReport }) {
   const { uptime, hasRequests = true } = report
   const unit = report.days.length === 7 ? "week" : "month"
 
@@ -201,66 +301,17 @@ function Report({ report }: { report: FuguReport }) {
         </p>
       )}
       {hasRequests && (
-        <dl className="grid gap-4 sm:grid-cols-3">
-          {totals.map(([label, now, before]) => (
-            <div key={label} className="flex flex-col-reverse">
-              <dt className="text-xs text-muted-foreground">
-                {label}
-                {report.hasBefore && (
-                  <span className="block">
-                    {number(before)} in the {unit} before
-                  </span>
-                )}
-              </dt>
-              <dd className="text-2xl font-semibold text-foreground tabular-nums">
-                {number(now)}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Totals
+          counts={report}
+          before={report.hasBefore ? report.before : undefined}
+          unit={unit}
+        />
       )}
 
       {hasRequests && <Days report={report} />}
 
       <div className="grid gap-8 lg:grid-cols-2">
-        {uptime?.length === 0 && (
-          <p className="text-sm text-foreground lg:col-span-2">
-            There is no uptime data for this {unit}.
-          </p>
-        )}
-        <Table
-          head={["Service", "Uptime", "Downtime"]}
-          rows={(uptime ?? []).map(({ name, percent, down, since }, i) => ({
-            key: String(i),
-            name: (
-              <>
-                {name}
-                {since && (
-                  <span className="block text-xs text-muted-foreground">
-                    Since{" "}
-                    {new Date(since).toLocaleDateString("en-GB", {
-                      day: "numeric",
-                      month: "long",
-                      timeZone: "UTC",
-                    })}
-                  </span>
-                )}
-              </>
-            ),
-            values:
-              percent === null
-                ? ["No data", ""]
-                : [`${percent.toFixed(2)}%`, describeDowntime(down)],
-          }))}
-        />
-        <Table
-          head={["Service", "Stopped", "Passed", "Bans"]}
-          rows={report.services.map((s) => ({
-            key: s.name,
-            name: s.name,
-            values: [s.stopped, s.passed, s.banned],
-          }))}
-        />
+        <Services uptime={uptime} services={report.services} unit={unit} />
         <Rules rules={report.rules.slice(0, 10)} />
         {report.stopped + report.passed > 0 && <Sources report={report} />}
       </div>

@@ -2,13 +2,13 @@
 
 import { ChartBarIcon } from "@phosphor-icons/react"
 
-import { FuguReportsTab } from "@/components/fugu/fugu-reports-tab"
+import { Reports } from "@/components/fugu/reports"
 import { PageHeader } from "@/components/layout/page-header"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useTakoPro } from "@/hooks/use-tako-pro"
 import { canOpenFeature } from "@/lib/tako-pro"
 
-/** The reports of Tako Pro for a cluster without Fugu. */
+/** The reports of Tako Pro, with or without Fugu. */
 export function ReportsView() {
   const { data: pro } = useTakoPro()
   return (
@@ -16,7 +16,7 @@ export function ReportsView() {
       <PageHeader title="Reports" />
       {pro &&
         (pro.installed && canOpenFeature(pro.status, "reports") ? (
-          <FuguReportsTab />
+          <Reports />
         ) : (
           <EmptyState
             icon={ChartBarIcon}

@@ -7,7 +7,6 @@ import { motion } from "motion/react"
 
 import { UpdateAvailable } from "@/components/fugu/addon-update"
 import { FuguEventsView } from "@/components/fugu/fugu-events-view"
-import { FuguReportsTab } from "@/components/fugu/fugu-reports-tab"
 import { FuguReviewTab } from "@/components/fugu/fugu-review-tab"
 import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
 import { FuguSettingsDialog } from "@/components/fugu/fugu-settings-dialog"
@@ -19,11 +18,11 @@ import { useNodesWithOldFugu } from "@/hooks/use-fugu"
 import { useTakoPro } from "@/hooks/use-tako-pro"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { isAdminRole } from "@/lib/roles"
-import { canOpenFeature, hasFeature } from "@/lib/tako-pro"
+import { hasFeature } from "@/lib/tako-pro"
 
-type Tab = "requests" | "services" | "rules" | "review" | "reports"
+type Tab = "requests" | "services" | "rules" | "review"
 
-/** Fugu for all services. Review and Reports need Tako Pro. */
+/** Fugu for all services. Review needs Tako Pro. */
 export function FuguView() {
   const { currentUser, nodes } = usePlatformData()
   const [isChangingSettings, setIsChangingSettings] = React.useState(false)
@@ -37,10 +36,6 @@ export function FuguView() {
     { id: "rules", label: "Rules" },
     ...(hasFeature(status, "review")
       ? [{ id: "review" as const, label: "Review" }]
-      : []),
-    // The old reports stay after the end of a license.
-    ...(canOpenFeature(status, "reports")
-      ? [{ id: "reports" as const, label: "Reports" }]
       : []),
   ]
   const [tab, setTab] = useUrlParam(
@@ -92,7 +87,6 @@ export function FuguView() {
         {tab === "services" && <FuguServicesTab />}
         {tab === "rules" && <FuguRulesPanel />}
         {tab === "review" && <FuguReviewTab />}
-        {tab === "reports" && <FuguReportsTab />}
       </motion.div>
 
       {isChangingSettings && (
