@@ -7,11 +7,12 @@ description: "Read what a service writes, and open a shell in its container."
 
 The **Deployments** tab has the log of every deploy, from the clone to the
 health check. While it runs, new lines appear by themselves. You can search it,
-filter by level, jump to the first error and download it. Times are in UTC.
+filter by level, jump to an error and download it. Times are in UTC.
 
 ## Logs of a service
 
-The **Logs** tab shows what the application writes to its standard output.
+The **Logs** tab shows what the application writes to its standard output and
+standard error. It loads the newest 500 lines.
 Choose the container when there are several, as in a Compose stack.
 
 Two things follow from this:

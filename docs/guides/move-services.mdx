@@ -30,11 +30,14 @@ address.
 - a database, a Compose stack, or a service with a volume. Their files would
   stay behind
 - a service that is stopped, not deployed, or being deployed
+- a service whose name is already taken on the new node
+- an [external service](/guides/external-services). Choose another node in its
+  settings instead
 - a service that needs [Fugu](/fugu) and refuses unchecked requests, when the
   new node has no Fugu
 
-Both nodes have to be online, and a service with domains needs a node with
-Traefik.
+Both nodes have to be online, and the new one must not be draining. A service
+with domains needs a node where Traefik runs.
 
 To move a database, create a new service on the other node and [restore a
 backup](/guides/restore#a-database) into it. For a volume, copy the files
@@ -46,13 +49,15 @@ Before you switch a server off, choose **Drain Node** in the **⋯** menu on its
 page.
 
 1. From now on nothing new is deployed to it, not even by a push.
-2. Pick the node its services should go to. Tako moves all that can be moved,
+2. Pick the node its services should go to and choose **Drain and Move
+   Services**. Tako moves all that can be moved,
    two at a time, and lists the others with the reason.
 3. Take care of the rest, then use **Move Services** again.
 
 What stays keeps running. The node shows **Drained** once no service is left and
 the old containers are gone. Now you can switch it off or [remove
-it](/guides/uninstall).
+it](/guides/uninstall). Switching off the master also stops the console and all
+deploys.
 
 **Stop Draining** returns it to normal. Moves that have started still finish.
 
