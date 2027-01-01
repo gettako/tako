@@ -3,13 +3,18 @@ import { describe, expect, it } from "bun:test"
 import { withoutRules } from "@/lib/fugu"
 import {
   canOpenFeature,
+  describeDowntime,
   describeLicense,
   describePeriod,
   hasFeature,
   orderUrl,
   trialUrl,
 } from "@/lib/tako-pro"
-import { fuguReportUrl, type TakoProStatus } from "@/services/tako-pro.service"
+import {
+  fuguReportUrl,
+  fuguYearUrl,
+  type TakoProStatus,
+} from "@/services/tako-pro.service"
 
 const status: TakoProStatus = {
   phase: "active",
@@ -58,6 +63,9 @@ describe("the features of Tako Pro", () => {
       expect(hasFeature(it, "reports")).toBe(false)
       expect(canOpenFeature(it, "reports")).toBe(true)
     }
+    // It was not there yet in one that sends no list.
+    expect(canOpenFeature(ended, "report-year")).toBe(false)
+    expect(canOpenFeature({ ...ended, features: [] }, "report-year")).toBe(true)
     const never = { ...status, phase: "none" as const, pro: false }
     expect(canOpenFeature(never, "reports")).toBe(false)
   })
@@ -104,6 +112,21 @@ describe("a license", () => {
   })
 })
 
+it("says how long a service was down", () => {
+  for (const [seconds, text] of [
+    [0, "None"],
+    [59, "Less than a minute"],
+    [60, "1 minute"],
+    [22 * 60 + 30, "22 minutes"],
+    [3600, "1 hour"],
+    [2 * 3600 + 60, "2 hours 1 minute"],
+    [27 * 3600 + 120, "1 day 3 hours"],
+    [48 * 3600 + 120, "2 days"],
+  ] as const) {
+    expect(describeDowntime(seconds)).toBe(text)
+  }
+})
+
 describe("a period", () => {
   const period = (first: string, end: string) =>
     describePeriod({
@@ -126,6 +149,8 @@ describe("a period", () => {
       "/api/v1/fugu/pro/api/report.pdf?period=2027-W10&project=Caf%C3%A9+%26+Co"
     )
     expect(fuguReportUrl("2027-03", "")).toEndWith("?period=2027-03")
+    expect(fuguYearUrl("")).toEndWith("/api/year.csv")
+    expect(fuguYearUrl("A & B")).toEndWith("/api/year.csv?project=A+%26+B")
   })
 })
 

@@ -3592,7 +3592,18 @@ paths:
   /api/v1/fugu/pro/api/{path}:
     get:
       summary: Read from Tako Pro
-      description: Experimental. The master passes the request on, so what is behind it belongs to Tako Pro and can change with it.
+      description: |
+        Experimental. The master passes the request on, so what is behind it belongs to Tako Pro and can change with it.
+
+        - `reports`: the weeks, months and projects with a report.
+        - `report` and `report.pdf`, with `period` (`2027-W05` or `2027-02`) and optionally `project`: one report. In
+          `uptime`, each service has its `name`, the `percent` with two decimals or null when nothing is known, the
+          seconds it was `down`, and `since`, the first day with data when that is not the first one of the period. The
+          list is empty when nothing is known about any. `hasRequests` is false when Fugu never caught anything until
+          then, so the report is only about the uptime.
+        - `year` and `year.csv`, optionally with `project`: the last 12 months, for a Tako Pro with the feature
+          `report-year`. Each of the `months` has its `period`, the requests `stopped`, `passed` and `banned`, and
+          `counted`, which is false before the first count. The CSV has a row for each month and service with a request.
       operationId: readTakoPro
       tags:
         - Services
@@ -3614,6 +3625,9 @@ paths:
               schema:
                 type: string
                 format: binary
+            text/csv:
+              schema:
+                type: string
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "404":
@@ -9861,8 +9875,8 @@ components:
               type: array
               description: |
                 What it can do here, empty without a valid license. Ignore a name you do not know, because a newer Tako Pro
-                adds more. Today these are `reports`, `report-mail`, `review`, `status-pages`, `announcements` and
-                `network-rules`. Missing from Tako Pro 0.2.0, which has all six while `pro` is true.
+                adds more. Today these are `reports`, `report-mail`, `review`, `status-pages`, `announcements`,
+                `network-rules` and `report-year`. Missing from Tako Pro 0.2.0, which has all but the last while `pro` is true.
               items:
                 type: string
         update:

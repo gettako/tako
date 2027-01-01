@@ -14,6 +14,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Choose which variables are secrets.** Each variable in **Key-value** has a **Secret** switch. It turns on by itself for a new one that looks like a secret, and an address with a password in it, such as a `DATABASE_URL`, now counts as one in **Raw .env** and **Paste .env** too. A stored variable becomes a secret without typing its value again. What is stored today stays as it is. (#664)
 - **Alerts for cron jobs and memory.** Tako sends a message when a cron job begins to fail and when it works again, and when a service was ended at its memory limit, at most once an hour. Both are rules under **Settings → Notifications** and are on by default. (#663)
 - **Invites by email.** With a mail server set, **Invite Member** emails the link to the person it is for, and **Pending invite links** can send it again. When the email does not go out, the dialog says why and you copy the link as before. The token now comes after a `#` in the link, which keeps it out of the access log. Links you already sent still work. (#665)
+- **Uptime in the reports, and a year at a glance.** With Tako Pro, each report says how long every service was up and down, also in the PDF and by email, counted like on a status page. A project without Fugu can have one too, and without Fugu on any node **Reports** is in the menu. **Year** in the reports shows the last 12 months in one chart, and **Download CSV** takes them into a spreadsheet. It needs a newer Tako Pro than 0.2.0. (#662)
 
 ### Changed
 

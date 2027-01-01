@@ -92,13 +92,7 @@ export function FuguView() {
         {tab === "services" && <FuguServicesTab />}
         {tab === "rules" && <FuguRulesPanel />}
         {tab === "review" && <FuguReviewTab />}
-        {tab === "reports" && (
-          <FuguReportsTab
-            canEmail={
-              isAdminRole(currentUser.role) && hasFeature(status, "report-mail")
-            }
-          />
-        )}
+        {tab === "reports" && <FuguReportsTab />}
       </motion.div>
 
       {isChangingSettings && (

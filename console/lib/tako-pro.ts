@@ -22,6 +22,21 @@ export function describePeriod({ first, end }: FuguPeriod): string {
   return `${from.slice(0, same).join(" ")} to ${to.join(" ")}`
 }
 
+/** "22 minutes" or "1 day 3 hours", in the words of the PDF. */
+export function describeDowntime(seconds: number): string {
+  if (seconds === 0) return "None"
+  const part = (n: number, unit: string) =>
+    n > 0 ? [`${n} ${unit}${n === 1 ? "" : "s"}`] : []
+  const minutes = Math.floor(seconds / 60)
+  const [days, hours] = [Math.floor(minutes / 1440), Math.floor(minutes / 60)]
+  const parts = [
+    ...part(days, "day"),
+    ...part(hours % 24, "hour"),
+    ...(days > 0 ? [] : part(minutes % 60, "minute")),
+  ]
+  return parts.join(" ") || "Less than a minute"
+}
+
 const page = (path: string, installationId: string) =>
   `https://lic.gettako.dev/${path}?installation=${encodeURIComponent(installationId)}`
 
@@ -80,16 +95,23 @@ export function describeLicense(
 }
 
 /** What every Tako Pro has that sends no list. A feature that is newer does not belong here. */
-const BEFORE_THE_LIST = [
+const BEFORE_THE_LIST: readonly string[] = [
   "reports",
   "report-mail",
   "review",
   "status-pages",
   "announcements",
   "network-rules",
-] as const
+]
 
-export type TakoProFeature = (typeof BEFORE_THE_LIST)[number]
+export type TakoProFeature =
+  | "reports"
+  | "report-mail"
+  | "report-year"
+  | "review"
+  | "status-pages"
+  | "announcements"
+  | "network-rules"
 
 /** Whether Tako Pro can do this now. */
 export function hasFeature(
@@ -105,7 +127,12 @@ export const canOpenFeature = (
   status: TakoProStatus | undefined,
   feature: TakoProFeature
 ): boolean =>
-  hasFeature(status, feature) || Boolean(status?.licenseId && !status.pro)
+  hasFeature(status, feature) ||
+  Boolean(
+    status?.licenseId &&
+    !status.pro &&
+    (status.features ?? BEFORE_THE_LIST.includes(feature))
+  )
 
 /** Spreads JSON over several lines. Other text stays as it is. */
 export function prettyJson(text: string) {
