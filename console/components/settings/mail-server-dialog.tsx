@@ -21,7 +21,7 @@ import type { ShownMailServer } from "@/services/settings.service"
 
 const BUTTON = "max-sm:min-h-11"
 
-/** The one mail server of Tako, for alerts and status pages. */
+/** The one mail server of Tako, for alerts, invites and status pages. */
 export function MailServerDialog({
   mail,
   onClose,
@@ -44,7 +44,7 @@ export function MailServerDialog({
     const confirmed = await confirmAction({
       title: "Turn email off?",
       description:
-        "Alerts and status pages send no email until you set a mail server again.",
+        "Alerts, invites and status pages send no email until you set a mail server again.",
       label: "Turn Off",
       destructive: true,
     })

@@ -271,6 +271,7 @@ func registerAuthRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 			r.Delete("/users/{id}/avatar", handleDeleteAvatar(orch))
 			r.Get("/users", handleListUsers(orch))
 			r.With(RequireAdmin).Post("/users", handleCreateUser(orch))
+			r.With(RequireAdmin).Post("/invites/{id}/email", handleSendInvite(orch))
 			r.With(RequireAdmin).Put("/users/{id}/role", handleUpdateUserRole(orch))
 			r.With(RequireAdmin).Delete("/users/{id}", handleDeleteUser(orch))
 		})
@@ -1152,6 +1153,36 @@ func handleDeleteUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]bool{"success": true})
+	}
+}
+
+func handleSendInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ConsoleURL string `json:"consoleUrl"`
+		}
+		if err := DecodeJSON(r, &req); err != nil {
+			RespondError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		id := chi.URLParam(r, "id")
+		user, _ := GetUserFromContext(r.Context())
+		email, err := orch.SendInvite(r.Context(), id, req.ConsoleURL, user)
+		if err != nil {
+			code := http.StatusBadGateway
+			if _, ok := errors.AsType[orchestrator.ErrInvite](err); ok {
+				code = http.StatusBadRequest
+			}
+			RespondError(w, code, err.Error())
+			return
+		}
+		_, _ = orch.RecordAudit(r.Context(), orchestrator.AuditLogInput{
+			Action:     "send_invite",
+			TargetType: "user",
+			TargetID:   id,
+			TargetName: email,
+		})
+		RespondNoContent(w)
 	}
 }
 

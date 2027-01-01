@@ -26,6 +26,7 @@ import {
   restoreSnapshot,
   revokeUserInvite,
   saveAlertRules,
+  sendUserInvite,
   syncGitRepos,
   testNotifications,
   toggleRepoAutoDeploy,
@@ -39,6 +40,7 @@ import type {
   BackupScheduleConfig,
   DockerRegistryConfig,
   PlatformSettings,
+  PlatformUserInvite,
 } from "@/types/platform"
 
 export const settingsKeys = {
@@ -203,6 +205,12 @@ export function useAddUserInvite() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.invites() })
     },
+  })
+}
+
+export function useSendUserInvite() {
+  return useMutation({
+    mutationFn: (invite: PlatformUserInvite) => sendUserInvite(invite.id),
   })
 }
 

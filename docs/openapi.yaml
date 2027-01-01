@@ -6116,6 +6116,41 @@ paths:
           description: This is the only admin. Make someone else an admin first.
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /api/v1/auth/invites/{id}/email:
+    post:
+      summary: Send an invite by email
+      description: Sends the link of a pending invite to the address it is for, through the mail server of `/api/v1/settings/mail-server`. For administrators. When it fails, the invite stays valid.
+      operationId: sendInvite
+      tags:
+        - Users
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [consoleUrl]
+              properties:
+                consoleUrl:
+                  type: string
+                  description: Address of the console for the link, such as `https://console.example.com`.
+      responses:
+        "204":
+          description: The mail server took the email
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "502":
+          description: There is no mail server, or it did not take the email. `error` says why.
   /api/v1/auth/invite/accept:
     post:
       summary: Accept team invitation
@@ -6437,7 +6472,7 @@ paths:
   /api/v1/settings/mail-server:
     get:
       summary: Get the mail server
-      description: Alerts and the status pages of Tako Pro send through it. For administrators.
+      description: Alerts, invites and the status pages of Tako Pro send through it. For administrators.
       operationId: getMailServer
       tags:
         - Settings
