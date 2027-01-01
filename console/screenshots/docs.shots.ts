@@ -468,8 +468,9 @@ shoot([
   {
     name: "audit-log",
     path: "/audit-logs",
+    // A phone hides the column of this text, so it only has to be in the table.
     ready: (page) =>
-      expect(page.getByText(/node: tokyo-1/).first()).toBeVisible(),
+      expect(page.getByText(/node: tokyo-1/).first()).toBeAttached(),
   },
   {
     name: "backups",
