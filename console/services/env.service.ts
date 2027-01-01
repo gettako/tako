@@ -78,12 +78,46 @@ export interface ParsedDotenv {
 
 const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_.-]*$/
 const SECRET_HINT = /secret|key|token|password/i
+/** An address with a password in it, such as postgres://user:password@host. */
+const URL_PASSWORD = /:\/\/[^\s/:@]*:[^\s@]+@/
 const DOUBLE_QUOTE_ESCAPES: Record<string, string> = {
   n: "\n",
   r: "\r",
   t: "\t",
   '"': '"',
   "\\": "\\",
+}
+
+function looksSecret(key: string, value: string): boolean {
+  return SECRET_HINT.test(`${key}=${value}`) || URL_PASSWORD.test(value)
+}
+
+/** A row of the key-value editor. */
+export interface EnvRow extends SaveEnvVarItem {
+  /** A new row follows looksSecret until the operator uses its switch. */
+  autoSecret?: boolean
+  /** A stored secret was made plain, so its value has to be entered again. */
+  retype?: boolean
+}
+
+export function editEnvRow(
+  row: EnvRow,
+  patch: { key?: string; value?: string }
+): EnvRow {
+  const next = { ...row, ...patch }
+  return next.autoSecret
+    ? { ...next, isSecret: looksSecret(next.key, next.value) }
+    : next
+}
+
+export function setEnvRowSecret(row: EnvRow, isSecret: boolean): EnvRow {
+  const { key, value, retype } = row
+  if (isSecret) {
+    return { key, isSecret, value: retype && !value ? SECRET_MASK : value }
+  }
+  return value === SECRET_MASK
+    ? { key, isSecret, value: "", retype: true }
+    : { key, isSecret, value, retype }
 }
 
 /** Index of the quote that closes a value opened just before `from`, or -1. */
@@ -97,15 +131,14 @@ function closingQuote(text: string, quote: string, from: number): number {
 
 /**
  * Parses a .env file. Quoted values may span lines, and a repeated key takes its
- * last value. A key `current` holds as a secret stays one, whatever it is called.
+ * last value. A secret in `current` stays one, and a plain variable stays plain
+ * as long as its value is the same.
  */
 export function parseDotenv(
   raw: string,
   current: SaveEnvVarItem[] = []
 ): ParsedDotenv {
-  const secretKeys = new Set(
-    current.filter((item) => item.isSecret).map((item) => item.key)
-  )
+  const currentByKey = new Map(current.map((item) => [item.key, item]))
   const items = new Map<string, SaveEnvVarItem>()
   const errors: DotenvError[] = []
   const lines = raw.split(/\r?\n/)
@@ -159,14 +192,17 @@ export function parseDotenv(
       value = value.replace(/(^|\s)#.*$/, "").trimEnd()
     }
 
-    if (value === SECRET_MASK && !secretKeys.has(key)) {
+    const existing = currentByKey.get(key)
+    const unchanged = existing?.value === value
+    if (value === SECRET_MASK && !existing?.isSecret && !unchanged) {
       errors.push({ line, message: "value is masked, paste the real one" })
       continue
     }
     items.set(key, {
       key,
       value,
-      isSecret: secretKeys.has(key) || SECRET_HINT.test(`${key}=${value}`),
+      isSecret:
+        Boolean(existing?.isSecret) || (!unchanged && looksSecret(key, value)),
     })
   }
   return { items: [...items.values()], errors }

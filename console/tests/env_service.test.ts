@@ -5,8 +5,11 @@ import {
   getServiceEnvVars,
   normalizeEnvVarsPayload,
   applyEnvPaste,
+  editEnvRow,
   parseDotenv,
   previewEnvPaste,
+  SECRET_MASK,
+  setEnvRowSecret,
   updateServiceEnvVars,
   type SaveEnvVarItem,
 } from "../services/env.service"
@@ -313,5 +316,79 @@ describe("variables missing from a paste", () => {
     expect(applyEnvPaste(current, preview, true).map((i) => i.key)).toEqual([
       "A",
     ])
+  })
+})
+
+describe("which variables are secrets", () => {
+  const isSecret = (line: string, current?: SaveEnvVarItem[]) =>
+    Boolean(parseDotenv(line, current).items[0].isSecret)
+
+  it("recognises an address with a password in it", () => {
+    for (const url of [
+      "postgres://user:hunter2@db:5432/app",
+      "redis://:hunter2@cache:6379",
+      "mongodb+srv://user:p/ss@cluster.example.com",
+      "https://user:hunter2@example.com/path",
+    ]) {
+      expect(isSecret(`DATABASE_URL=${url}`)).toBe(true)
+    }
+    for (const url of [
+      "postgres://user@db:5432/app",
+      "https://example.com:8443/path",
+      "admin@example.com",
+    ]) {
+      expect(isSecret(`DATABASE_URL=${url}`)).toBe(false)
+    }
+  })
+
+  it("leaves a plain variable plain until its value changes", () => {
+    const current = [{ key: "PUBLIC_KEY", value: "abc", isSecret: false }]
+    expect(isSecret("PUBLIC_KEY=abc", current)).toBe(false)
+    expect(isSecret("PUBLIC_KEY=def", current)).toBe(true)
+  })
+
+  it("accepts the mask of a plain variable that the server hides", () => {
+    const current = [
+      { key: "DB_PASSWORD", value: SECRET_MASK, isSecret: false },
+    ]
+    expect(isSecret(`DB_PASSWORD=${SECRET_MASK}`, current)).toBe(false)
+  })
+})
+
+describe("rows of the key-value editor", () => {
+  const newRow = { key: "", value: "", autoSecret: true }
+
+  it("switches a new row by what it holds, until the operator decides", () => {
+    let row = editEnvRow(newRow, { key: "DATABASE_URL" })
+    expect(row.isSecret).toBe(false)
+    row = editEnvRow(row, { value: "postgres://user:hunter2@db/app" })
+    expect(row.isSecret).toBe(true)
+    row = editEnvRow(setEnvRowSecret(row, false), { key: "DATABASE_PASSWORD" })
+    expect(row.isSecret).toBe(false)
+    expect(row.value).toBe("postgres://user:hunter2@db/app")
+  })
+
+  it("leaves the switch of a stored variable alone", () => {
+    const stored = { key: "URL", value: "x", isSecret: false }
+    expect(editEnvRow(stored, { value: "a://b:c@d" }).isSecret).toBe(false)
+  })
+
+  it("makes a plain variable a secret with the value it has", () => {
+    const stored = { key: "URL", value: "a://b:c@d", isSecret: false }
+    expect(setEnvRowSecret(stored, true)).toEqual({ ...stored, isSecret: true })
+  })
+
+  it("asks for the value of a stored secret before it becomes plain", () => {
+    const stored = { key: "TOKEN", value: SECRET_MASK, isSecret: true }
+    const plain = setEnvRowSecret(stored, false)
+    expect(plain).toEqual({
+      key: "TOKEN",
+      value: "",
+      isSecret: false,
+      retype: true,
+    })
+    expect(setEnvRowSecret(plain, true)).toEqual(stored)
+    const typed = editEnvRow(plain, { value: "new" })
+    expect(setEnvRowSecret(typed, true).value).toBe("new")
   })
 })

@@ -721,6 +721,12 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 				}
 				plainEnv[v.Key], secretEnv[v.Key] = v.Value, v.IsSecret
 			}
+			for k, v := range plainEnv {
+				if err := refuseCiphertext(k, v); err != nil {
+					respondEnvError(w, err)
+					return
+				}
+			}
 
 			srv, err := orch.CreateService(r.Context(), orchestrator.CreateServiceParams{
 				Upstream:         req.Upstream,

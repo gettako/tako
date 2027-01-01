@@ -2439,7 +2439,8 @@ func (o *Orchestrator) rollbackDeployment(ctx context.Context, depID, trigger st
 }
 
 // restoreServiceEnv replaces the service's env vars with a rollback target's snapshot so the
-// rollback deployment runs with the env that was healthy, not the one that just failed.
+// rollback deployment runs with the env that was healthy, not the one that just failed. A variable
+// that became a secret after the snapshot stays one, or the rollback would make it readable again.
 func (o *Orchestrator) restoreServiceEnv(ctx context.Context, serviceID string, env []SnapshotEnvVar) error {
 	tx, err := o.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -2447,10 +2448,28 @@ func (o *Orchestrator) restoreServiceEnv(ctx context.Context, serviceID string, 
 	}
 	defer tx.Rollback()
 	q := o.queries.WithTx(tx)
+	current, err := q.ListServiceEnvVars(ctx, serviceID)
+	if err != nil {
+		return err
+	}
+	secret := make(map[string]bool, len(current))
+	for _, ev := range current {
+		secret[ev.Key] = ev.IsSecret == 1
+	}
 	if err := q.DeleteServiceEnvVars(ctx, serviceID); err != nil {
 		return err
 	}
 	for _, ev := range env {
+		if secret[ev.Key] && ev.IsSecret != 1 {
+			plain, err := security.Decrypt(ev.Value)
+			if err != nil {
+				return fmt.Errorf("read %s: %w", ev.Key, err)
+			}
+			if ev.Value, err = security.Encrypt(plain); err != nil {
+				return fmt.Errorf("encrypt %s: %w", ev.Key, err)
+			}
+			ev.IsSecret = 1
+		}
 		if _, err := q.CreateServiceEnvVar(ctx, db.CreateServiceEnvVarParams{
 			ID:        "env-" + randomHex(8),
 			ServiceID: serviceID,

@@ -34,6 +34,7 @@ import {
   SearchableSelect,
   type SelectOption,
 } from "@/components/ui/searchable-select"
+import { Switch } from "@/components/ui/switch"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useCreateVolumeBackupConfig,
@@ -828,24 +829,11 @@ export function ServiceVolumeBackupsTab({
                     <span className="font-mono text-xs">
                       {enabled ? "Enabled" : "Paused"}
                     </span>
-                    <button
-                      type="button"
-                      aria-label="Toggle volume backup schedule"
-                      onClick={() => setEnabled((prev) => !prev)}
-                      className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border border-input p-px transition-colors",
-                        enabled ? "bg-primary" : "bg-muted"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none inline-block size-4 transform rounded-full transition-transform",
-                          enabled
-                            ? "translate-x-4 bg-primary-foreground"
-                            : "translate-x-0 bg-foreground"
-                        )}
-                      />
-                    </button>
+                    <Switch
+                      label="Toggle volume backup schedule"
+                      checked={enabled}
+                      onChange={setEnabled}
+                    />
                   </div>
                 </Field>
               </div>

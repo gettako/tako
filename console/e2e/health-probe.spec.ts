@@ -25,7 +25,7 @@ test("a failed health probe reads as an error, not as a success", async ({
   )
   await page.getByRole("button", { name: "Health checks" }).click()
   await page
-    .getByRole("button", { name: "Toggle periodic health checks" })
+    .getByRole("switch", { name: "Toggle periodic health checks" })
     .click()
   await page.getByRole("button", { name: "Test Health Probe Now" }).click()
   await expect(

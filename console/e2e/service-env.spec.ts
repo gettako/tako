@@ -126,3 +126,67 @@ test.describe("Service environment variables", () => {
     await expect(keys).toHaveCount(1)
   })
 })
+
+test("the switch of a variable decides whether it is a secret", async ({
+  page,
+}) => {
+  await mockApi(page, { authenticated: true })
+  const stored = {
+    ...MOCK_SERVICE,
+    envVars: [
+      { id: "e1", key: "API_URL", value: "https://a.b", isSecret: false },
+      { id: "e2", key: "TOKEN", value: "••••••••", isSecret: true },
+    ],
+  }
+  await page.route("**/api/v1/services", (route) =>
+    route.fulfill({ json: [stored] })
+  )
+  await page.route(`**/api/v1/projects/${MOCK_PROJECT.id}/services`, (route) =>
+    route.fulfill({ json: [stored] })
+  )
+  let sent: unknown
+  await page.route(
+    `**/api/v1/services/${MOCK_SERVICE.id}/env`,
+    (route, request) => {
+      if (request.method() === "PUT") sent = request.postDataJSON()
+      return route.fulfill({ json: [] })
+    }
+  )
+  await page.goto(
+    `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
+  )
+  await page
+    .getByRole("button", { name: /Environment & volumes/i })
+    .first()
+    .click()
+
+  const secret = (key: string) =>
+    page.getByRole("switch", { name: `Store ${key} as a secret` })
+  await expect(secret("API_URL")).not.toBeChecked()
+  await secret("API_URL").click()
+
+  await page.getByRole("button", { name: "Add Variable" }).click()
+  await page.getByPlaceholder("KEY").last().fill("DATABASE_URL")
+  await expect(secret("DATABASE_URL")).not.toBeChecked()
+  const url = "postgres://user:hunter2@db/app"
+  await page.getByPlaceholder("VALUE").last().fill(url)
+  await expect(secret("DATABASE_URL")).toBeChecked()
+
+  // A stored secret cannot become plain without its value.
+  await secret("TOKEN").click()
+  const save = page.getByRole("button", { name: "Save Variables" })
+  await save.click()
+  await expect(
+    page.getByText("Enter the value of TOKEN again", { exact: false })
+  ).toBeVisible()
+  expect(sent).toBeUndefined()
+  await secret("TOKEN").click()
+  await save.click()
+  await expect
+    .poll(() => sent)
+    .toEqual([
+      { key: "API_URL", value: "https://a.b", isSecret: true },
+      { key: "TOKEN", value: "••••••••", isSecret: true },
+      { key: "DATABASE_URL", value: url, isSecret: true },
+    ])
+})
