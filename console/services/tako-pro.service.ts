@@ -173,10 +173,23 @@ export async function activateTakoPro(text: string) {
   }
 }
 
-/** The logo is in base64. Absent, the stored one stays, and empty removes it. */
-export const saveTakoProSettings = (
-  settings: TakoProSettings & { logo?: string }
-) => apiPut<TakoProStatus>(`${PATH}/api/settings`, settings)
+/**
+ * Tako Pro replaces all settings at once, so the others are read from it right before.
+ * The logo is in base64. Absent, the stored one stays, and empty removes it.
+ */
+export async function saveTakoProSettings(
+  change: Partial<TakoProSettings> & { logo?: string }
+) {
+  const { reportName, weeklyOff, slowOff, online } =
+    await apiGet<TakoProStatus>(`${PATH}/api/status`)
+  return apiPut<TakoProStatus>(`${PATH}/api/settings`, {
+    reportName,
+    weeklyOff,
+    slowOff,
+    online,
+    ...change,
+  })
+}
 
 /** Checks in, or loads the list, as the settings say. */
 export const checkTakoPro = () =>

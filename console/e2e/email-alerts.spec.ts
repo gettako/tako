@@ -40,13 +40,14 @@ test("alerts go to email addresses through one mail server", async ({
   const save = page.getByRole("button", { name: "Save Notification Settings" })
   await addresses.fill("ops@example.com, nobody")
   const missing = page.getByText("until you set a mail server")
-  await expect(missing).toBeVisible()
+  // In the card of the mail server and at the addresses.
+  await expect(missing).toHaveCount(2)
   await save.click()
   await expect(page.getByText("separated by commas.")).toBeVisible()
   expect(saved).toBeUndefined()
 
   await addresses.fill("ops@example.com, me@example.com")
-  await page.getByRole("button", { name: "Mail Server" }).click()
+  await page.getByRole("button", { name: "Set Up" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByLabel("Server", { exact: true }).fill("smtp.example.com")
   await dialog.getByLabel("User").fill("tako")
@@ -65,6 +66,10 @@ test("alerts go to email addresses through one mail server", async ({
   expect(saved).toBeUndefined()
   await dialog.getByRole("button", { name: "Close" }).first().click()
   await expect(missing).toHaveCount(0)
+  await expect(
+    page.getByText("smtp.example.com, from tako@example.com")
+  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "Change" })).toBeVisible()
 
   await page.getByRole("button", { name: "Send Test Alert" }).click()
   await expect(

@@ -34,6 +34,7 @@ get support, and it helps to pay for the development.
 
 The [order page](https://lic.gettako.dev/order) shows the price for your number of nodes. An admin
 opens it with **Settings → Tako Pro → Get a License**, and the ID of the installation is filled in.
+With a license, **Renew or Add Nodes** on the same page opens it with your license.
 
 ## What the license covers
 
@@ -153,7 +154,7 @@ master.
 
 ## Your own name and logo
 
-An admin sets a **main brand** under **Settings → Tako Pro**: a name, and a logo as
+An admin sets a **main brand** under **Settings → Tako Pro → Brand**: a name, and a logo as
 a PNG, JPEG or WebP image of up to 256 KB and 4000 by 4000 pixels. A logo needs a
 name beside it. Everything that a client gets then carries them:
 
@@ -241,7 +242,8 @@ and one when it is over. Subscribers do not get it.
   slow too. Usual is the middle value of the last 24 hours.
 - One slow answer sends nothing, and neither does a service that is always slow or
   has fewer than 12 measurements.
-- An admin turns it off under **Settings → Tako Pro**.
+- An admin turns it off under **Settings → Notifications → Alert rules**, and the
+  summary that comes every Monday too.
 
 ### Emails to subscribers
 
@@ -260,13 +262,13 @@ encrypted.
 A renewal or more nodes arrive with the next check-in. **Refresh License** gets
 them at once.
 
-An admin chooses under **Settings → Tako Pro → Contact with gettako.dev**:
+An admin chooses under **Settings → Tako Pro → License updates → Change**:
 
-| Choice                                 | What leaves your server                                 | What you do yourself                                  |
-| :------------------------------------- | :------------------------------------------------------ | :---------------------------------------------------- |
-| Check in once a day                    | The values below                                        | Nothing. A renewal or more nodes arrive by themselves |
-| Only load the list of revoked licenses | A plain request once a week, without a license or an ID | Paste a renewed license                               |
-| No contact                             | Nothing                                                 | Paste a renewed license and, if you like, the list    |
+| Choice                             | What leaves your server                    | What you do yourself                                  |
+| :--------------------------------- | :----------------------------------------- | :---------------------------------------------------- |
+| Automatic, once a day              | The values below                           | Nothing. A renewal or more nodes arrive by themselves |
+| Only revoked licenses, once a week | A plain request without a license or an ID | Paste a renewed license                               |
+| Never, this server works offline   | Nothing                                    | Paste a renewed license and, if you like, the list    |
 
 A check-in sends exactly this:
 
@@ -277,7 +279,7 @@ A check-in sends exactly this:
 - a random number for this copy of Tako Pro, and one for the request
 
 It sends no domains, names of services or projects, logs, visitors or addresses.
-**What was sent last** in the settings shows the exact text. Our server uses the
+**What was sent last** in the same dialog shows the exact text. Our server uses the
 address your request comes from to limit requests and does not store it. It keeps
 check-ins for 13 months.
 
