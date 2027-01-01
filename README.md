@@ -169,7 +169,7 @@ down. More in the [architecture guide](https://docs.gettako.dev/architecture).
 ## Help and contributing
 
 - Questions: [SUPPORT.md](SUPPORT.md)
-- Security problems: report them privately, see [SECURITY.md](SECURITY.md)
+- Security problems: report them privately, as the [security policy](SECURITY.md) describes
 - Code: [CONTRIBUTING.md](CONTRIBUTING.md) covers the setup, the repository
   layout and what CI checks.
 - We follow a [Code of Conduct](CODE_OF_CONDUCT.md).
