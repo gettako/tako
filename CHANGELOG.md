@@ -31,6 +31,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Fixed
 
+- **A slow service behind Fugu no longer gets `504` after 60 seconds.** An export or a report may take as long to begin its answer as it does without Fugu. Nodes need the agent of this release. (#690)
 - **A rollback no longer makes a secret readable.** Going back to a version from before a variable became a secret stored it in plain text again. The API also refuses an encrypted value, which it would have decrypted when read. (#664)
 
 ## [0.9.0] - 2027-01-01
