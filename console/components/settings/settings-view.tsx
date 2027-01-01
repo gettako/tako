@@ -112,9 +112,9 @@ export function SettingsView() {
   const s3Buckets = settings.s3Buckets ?? []
 
   const handleBucketsChange = React.useCallback(
-    (newBuckets: S3BucketConfig[]) => {
+    async (newBuckets: S3BucketConfig[]) => {
       const defaultB = newBuckets.find((b) => b.isDefault) || newBuckets[0]
-      return updateSettings({
+      await updateSettings({
         s3Buckets: newBuckets,
         ...(defaultB
           ? {
