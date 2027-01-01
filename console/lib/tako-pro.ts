@@ -22,27 +22,16 @@ export function describePeriod({ first, end }: FuguPeriod): string {
   return `${from.slice(0, same).join(" ")} to ${to.join(" ")}`
 }
 
-export const LICENSE_EMAIL = "license@octopy.dev"
+const page = (path: string, installationId: string) =>
+  `https://lic.gettako.dev/${path}?installation=${encodeURIComponent(installationId)}`
 
 /** The page where a license for this installation is ordered. */
-export function orderUrl(installationId: string): string {
-  return `https://lic.gettako.dev/order?installation=${encodeURIComponent(installationId)}`
-}
+export const orderUrl = (installationId: string) =>
+  page("order", installationId)
 
-/** Opens an email that the person completes and sends. */
-export function trialRequestUrl(installationId: string): string {
-  const body = [
-    "Hello,",
-    "",
-    "I would like to try Tako Pro for 14 days.",
-    "",
-    `Installation ID: ${installationId}`,
-    "Name or organisation:",
-    "Number of nodes:",
-    "What I would like to try:",
-  ].join("\r\n")
-  return `mailto:${LICENSE_EMAIL}?subject=${encodeURIComponent("Tako Pro trial request")}&body=${encodeURIComponent(body)}`
-}
+/** The form that starts a trial of 14 days. */
+export const trialUrl = (installationId: string) =>
+  page("trial", installationId)
 
 const PLANS: Record<string, string> = { pro: "Pro", business: "Business" }
 

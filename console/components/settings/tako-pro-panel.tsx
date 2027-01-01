@@ -21,7 +21,6 @@ import {
   TakoProLicenseDialog,
   Working,
 } from "@/components/settings/tako-pro-license-dialog"
-import { TakoProTrialDialog } from "@/components/settings/tako-pro-trial-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -41,6 +40,7 @@ import {
   describeLicense,
   orderUrl,
   prettyJson,
+  trialUrl,
   type LicenseFacts,
 } from "@/lib/tako-pro"
 import { isAdminRole } from "@/lib/roles"
@@ -89,9 +89,9 @@ export function TakoProPanel() {
   const check = useCheckTakoPro()
   const update = useUpdateTakoPro()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
-  const [dialog, setDialog] = React.useState<
-    "trial" | "license" | "uninstall" | null
-  >(null)
+  const [dialog, setDialog] = React.useState<"license" | "uninstall" | null>(
+    null
+  )
   const pro = query.data
 
   if (!pro) {
@@ -255,14 +255,14 @@ export function TakoProPanel() {
                 >
                   I Have a License
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={BUTTON}
-                  onClick={() => setDialog("trial")}
+                <a
+                  href={trialUrl(pro.installationId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(buttonVariants({ variant: "ghost" }), BUTTON)}
                 >
-                  Request a Trial
-                </Button>
+                  Start a Trial
+                </a>
                 {uninstall}
               </>
             ) : (
@@ -292,12 +292,6 @@ export function TakoProPanel() {
         />
       )}
 
-      {dialog === "trial" && (
-        <TakoProTrialDialog
-          installationId={pro.installationId}
-          onClose={() => setDialog(null)}
-        />
-      )}
       {dialog === "license" && (
         <TakoProLicenseDialog
           pro={pro}
