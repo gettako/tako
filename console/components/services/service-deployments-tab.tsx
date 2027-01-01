@@ -502,7 +502,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <span className="tk-label text-muted-foreground">
-                Pipeline stages
+                Pipeline Stages
               </span>
             </div>
 
@@ -742,7 +742,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 text-primary" />
-              <span>Confirm rollback</span>
+              <span>Confirm Rollback</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Switch back to a prior verified build image.
@@ -757,7 +757,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                     className="font-semibold text-foreground"
                     title={rollbackTarget.commitHash}
                   >
-                    Target revision: commit{" "}
+                    Target Revision: commit{" "}
                     {formatCommitHash(rollbackTarget.commitHash)}
                   </span>
                   <span className="text-muted-foreground">
@@ -768,7 +768,7 @@ export function ServiceDeploymentsTab({ service }: ServiceDeploymentsTabProps) {
                   {rollbackTarget.message}
                 </p>
                 <div className="mt-2 text-xs text-muted-foreground">
-                  Original duration: {rollbackTarget.duration} • Trigger:{" "}
+                  Original Duration: {rollbackTarget.duration} • Trigger:{" "}
                   {rollbackTarget.triggerBy}
                 </div>
               </div>

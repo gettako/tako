@@ -241,7 +241,7 @@ Text pairs meet WCAG AA in light and dark.
 
 ## Typography
 
-Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight is 500; size and color carry the hierarchy. A page title is 20px, a dialog title 18px, a figure in a metric 24px, a panel title 14px and a table 13px. Labels are written in sentence case, never in spaced capitals. The name of a menu item has a capital on every word, in the menu and as the title of its page: "Status Pages".
+Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight is 500; size and color carry the hierarchy. A page title is 20px, a dialog title 18px, a figure in a metric 24px, a panel title 14px and a table 13px. Everything short that names a place, a figure or an action has a capital on every word, except small words inside it: titles, tabs, section headings, labels of figures and table column headers, such as "Disk Allocation" and "Requests per Hour". Sentences, values, status words and the labels of form fields are written in sentence case. Nothing is in spaced capitals.
 
 ## Layout
 
@@ -279,6 +279,7 @@ Four things move by themselves:
 - **Navigation:** the current item has the tint, a duotone icon and the rust line that leads to it. Counts sit in a small label at the end.
 - **Tabs:** a tinted tray with the open section filled in the primary color. A switch between views, such as grid and table, has a raised chip instead (`Segmented`). No underlines. Tabs that do not fit fade out at the edge. The sections of the settings are one dropdown below 1024px.
 - **Metrics:** one panel with lines between the figures.
+- **Details of a figure:** a figure stays one glance, so a card in the row has no list that makes the others taller. What it is made of opens from an info button in its top right corner, on a click, with the largest part first.
 - **Meters:** round at both ends, with the value beside them. Load is green, yellow above 60% and red above 80%, on every page. Progress is green.
 - **Icons:** Phosphor. Regular for small icons in buttons, tables and menus; duotone for the current item in a navigation and for icons of 20px and up, such as empty views; bold for a check inside a small shape. One library, never a mix.
 - **Dialogs:** every title starts with a 16px icon, red when the action destroys something. What is always needed is visible; the rest is folded under Options, with its current values beside it. The X closes a form, so it has no Cancel; only a question about something risky does. A run lists only the nodes that need a look.

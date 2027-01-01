@@ -54,7 +54,7 @@ as the first node, and a short list of what to set up next.
 <Accordion title="Give the console its own domain">
 
 Point an A record, such as `console.example.com`, at the server. Then open
-**Settings → Cluster domain**, enter the domain and save. After that you no
+**Settings → Cluster Domain**, enter the domain and save. After that you no
 longer need the tunnel. GitHub also needs this domain to tell Tako about new
 commits.
 
@@ -65,7 +65,7 @@ commits.
 
 1. Open **Projects → Create Project** and give it a name.
 2. In the project, choose **New Service**.
-3. Choose **Container image** and enter `traefik/whoami`, a small web server
+3. Choose **Container Image** and enter `traefik/whoami`, a small web server
    that shows the request it gets.
 4. Enter the name `hello`, choose your node and click **Create Service**.
 
@@ -81,15 +81,15 @@ When the last step, **Live**, is done, the service has an address that ends in
 
 This image listens on port 80 and answers at `/`, which is what Tako expects
 unless you say otherwise. For your own application, set its port under **Service
-settings → Domains & ports → App port**, and the page to test under **Health
-checks**.
+Settings → Domains & Ports → App port**, and the page to test under **Health
+Checks**.
 
 </Step>
 <Step title="Add your domain">
 
 1. At your DNS provider, point an A record, such as `hello.example.com`, at the
    IP address of the node.
-2. In **Service settings → Domains & ports**, choose **Add Domain**, enter the
+2. In **Service Settings → Domains & Ports**, choose **Add Domain**, enter the
    domain, the port and the entry point with TLS.
 
 Traefik gets a certificate from Let's Encrypt as soon as the domain points to

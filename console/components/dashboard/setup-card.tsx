@@ -42,46 +42,46 @@ const STEPS: Record<
   { action: string; reason: string; sketch: Sketch }
 > = {
   node: {
-    action: "Connect node",
+    action: "Connect Node",
     reason: "Services run on nodes. One server is enough to start.",
     sketch: {
       title: "Node",
       rows: [
         [ShippingContainerIcon, "Docker", false],
         [NetworkIcon, "Traefik", false],
-        [HardDrivesIcon, "Tako agent", false],
+        [HardDrivesIcon, "Tako Agent", false],
       ],
     },
   },
   project: {
-    action: "Create project",
+    action: "Create Project",
     reason: "A project groups the services that belong together.",
     sketch: {
       title: "Project",
       rows: [
         [CubeIcon, "Application", false],
         [DatabaseIcon, "Database", false],
-        [CubeIcon, "One project", false],
+        [CubeIcon, "One Project", false],
       ],
     },
   },
   service: {
-    action: "Open project",
+    action: "Open Project",
     reason: "A repository, an image, a Compose file or a database.",
     sketch: {
-      title: "Service source",
+      title: "Service Source",
       rows: [
-        [ShippingContainerIcon, "Container image", false],
+        [ShippingContainerIcon, "Container Image", false],
         [DatabaseIcon, "Database", false],
-        [GitBranchIcon, "Git repository", false],
+        [GitBranchIcon, "Git Repository", false],
       ],
     },
   },
   deploy: {
-    action: "Open service",
+    action: "Open Service",
     reason: "A new service has no container until its first deploy.",
     sketch: {
-      title: "First deploy",
+      title: "First Deploy",
       rows: [
         [CubeIcon, "Build", false],
         [ShippingContainerIcon, "Container", false],
@@ -90,10 +90,10 @@ const STEPS: Record<
     },
   },
   domain: {
-    action: "Open domains",
+    action: "Open Domains",
     reason: "Tako requests the certificate once the DNS record points here.",
     sketch: {
-      title: "Service domain",
+      title: "Service Domain",
       rows: [
         [ShippingContainerIcon, "Container", true],
         [FileLockIcon, "Certificate", false],
@@ -102,19 +102,19 @@ const STEPS: Record<
     },
   },
   console: {
-    action: "Set domain",
+    action: "Set Domain",
     reason: "Open this console over HTTPS instead of an IP address.",
     sketch: {
       title: "Console",
       rows: [
-        [HardDrivesIcon, "IP address", true],
+        [HardDrivesIcon, "IP Address", true],
         [FileLockIcon, "Certificate", false],
-        [GlobeIcon, "Console domain", false],
+        [GlobeIcon, "Console Domain", false],
       ],
     },
   },
   backups: {
-    action: "Set schedule",
+    action: "Set Schedule",
     reason: "Snapshots hold the settings, projects and secrets of the cluster.",
     sketch: {
       title: "Backups",
@@ -126,13 +126,13 @@ const STEPS: Record<
     },
   },
   "two-factor": {
-    action: "Turn on",
+    action: "Turn On",
     reason: "A stolen password alone no longer opens the console.",
     sketch: {
       title: "Sign-in",
       rows: [
         [KeyIcon, "Password", true],
-        [DeviceMobileIcon, "Authenticator app", false],
+        [DeviceMobileIcon, "Authenticator App", false],
       ],
     },
   },

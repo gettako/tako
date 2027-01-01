@@ -472,7 +472,7 @@ export function ProfileSecurityTab() {
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                   <ShieldCheckIcon className="size-3.5 text-primary" />
-                  <span>Password requirements</span>
+                  <span>Password Requirements</span>
                 </span>
               </div>
 
@@ -534,7 +534,7 @@ export function ProfileSecurityTab() {
             <div className="flex items-center gap-2">
               <ShieldIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Two-factor authentication (TOTP)
+                Two-Factor Authentication (TOTP)
               </h2>
               {currentUser.twoFactorEnabled ? (
                 <span className="inline-flex items-center gap-1 border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-500">
@@ -715,7 +715,7 @@ export function ProfileSecurityTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <QrCodeIcon className="size-4 shrink-0 text-primary" />
-              <span>Two-factor authentication setup</span>
+              <span>Two-Factor Authentication Setup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               {totpSecret
@@ -971,7 +971,7 @@ export function ProfileSecurityTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FingerprintIcon className="size-4 shrink-0 text-primary" />
-              <span>Register passkey</span>
+              <span>Register Passkey</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Your browser offers the passkey managers and security keys
@@ -1040,7 +1040,7 @@ export function ProfileSecurityTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <TrashIcon className="size-4 shrink-0" />
-              <span>Remove passkey</span>
+              <span>Remove Passkey</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               After this, the passkey can no longer be used to sign in.

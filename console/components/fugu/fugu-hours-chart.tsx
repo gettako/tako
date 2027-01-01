@@ -54,7 +54,7 @@ export function FuguHoursChart({
           <h2 id="fugu-hours" className="text-sm font-medium text-foreground">
             {shown
               ? formatDateTime(shown.at.toISOString())
-              : "Caught requests per hour"}
+              : "Caught Requests per Hour"}
           </h2>
           <p className="flex gap-4 text-xs text-muted-foreground tabular-nums">
             {SERIES.toReversed().map(({ key, label, fill }) => (

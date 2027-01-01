@@ -19,7 +19,7 @@ export function FuguSettingsDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GearIcon className="size-4 shrink-0" />
-            Fugu settings
+            Fugu Settings
           </DialogTitle>
         </DialogHeader>
         <FuguRetention />

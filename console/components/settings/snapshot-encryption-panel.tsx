@@ -57,11 +57,11 @@ export function SnapshotEncryptionPanel() {
 
   return (
     <section
-      aria-label="Snapshot encryption"
+      aria-label="Snapshot Encryption"
       className="space-y-3 border-t border-border pt-4"
     >
       <div>
-        <h3 className="text-sm font-medium">Snapshot encryption</h3>
+        <h3 className="text-sm font-medium">Snapshot Encryption</h3>
         <p className="mt-1 text-xs text-muted-foreground">
           {query.data
             ? enabled

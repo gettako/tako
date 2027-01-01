@@ -294,7 +294,7 @@ function BansPanel({
         id="fugu-bans"
         className="border-b border-border px-5 py-3 text-sm font-medium text-foreground sm:px-6"
       >
-        Banned addresses
+        Banned Addresses
       </h2>
       {lift.error && (
         <p role="alert" className="px-5 py-3 text-xs text-destructive sm:px-6">
@@ -370,7 +370,7 @@ function SkippedRulesPanel({ serviceId, saved, canEdit }: PanelProps) {
         id="fugu-skipped"
         className="border-b border-border px-5 py-3 text-sm font-medium text-foreground sm:px-6"
       >
-        Skipped rules
+        Skipped Rules
       </h2>
       {save.error && (
         <p role="alert" className="px-5 py-3 text-xs text-destructive sm:px-6">
@@ -442,7 +442,7 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
     >
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 sm:px-6">
         <h2 id="fugu-events" className="text-sm font-medium text-foreground">
-          Caught requests
+          Caught Requests
         </h2>
       </div>
 

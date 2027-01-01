@@ -145,12 +145,12 @@ export function MoveServiceDialog({
                   : "Shared environment variables change on the next deploy. Variables set on the service itself are not affected."}
               </p>
               <KeyList
-                title="Added from the new project"
+                title="Added from the New Project"
                 keys={preview.data.gained}
               />
-              <KeyList title="No longer applied" keys={preview.data.lost} />
+              <KeyList title="No Longer Applied" keys={preview.data.lost} />
               <KeyList
-                title="Different value in the new project"
+                title="Different Value in the New Project"
                 keys={preview.data.changed}
               />
             </div>

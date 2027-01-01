@@ -73,9 +73,9 @@ test("an external service is connected with an address and a domain", async ({
   const sent = await mockExternal(page, [])
   await page.goto(`/projects/${MOCK_PROJECT.id}`)
   await page.getByRole("button", { name: "Select service type" }).click()
-  await page.getByRole("menuitem", { name: /External service/ }).click()
+  await page.getByRole("menuitem", { name: /External Service/ }).click()
   const dialog = page.getByRole("dialog")
-  await expect(dialog.getByText("Connect external service")).toBeVisible()
+  await expect(dialog.getByText("Connect External Service")).toBeVisible()
   await expect(dialog.getByText("Source method")).toHaveCount(0)
 
   const create = dialog.getByRole("button", { name: "Create Service" })
@@ -113,16 +113,16 @@ test("its page has only what works without containers", async ({ page }) => {
   const sections = page.getByRole("navigation", { name: "Service sections" })
   await expect(sections.getByRole("button")).toHaveText([
     "Overview",
-    "Service settings",
+    "Service Settings",
   ])
   for (const name of ["Deploy Now", "Restart"]) {
     await expect(page.getByRole("button", { name })).toHaveCount(0)
   }
-  for (const text of ["CPU allocation", "Current active deployment"]) {
+  for (const text of ["CPU Allocation", "Current Active Deployment"]) {
     await expect(page.getByText(text)).toHaveCount(0)
   }
 
-  await sections.getByRole("button", { name: "Service settings" }).click()
+  await sections.getByRole("button", { name: "Service Settings" }).click()
   await expect(
     page
       .getByRole("navigation", { name: "Service settings sections" })

@@ -237,7 +237,7 @@ export function UsersPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={UsersIcon}
-          title="Team members & permissions"
+          title="Team Members & Permissions"
           description="People who can sign in to this cluster."
           action={
             <Button
@@ -272,10 +272,10 @@ export function UsersPanel() {
                   <th className="px-4 py-3 font-semibold">User</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                   <th className="hidden px-4 py-3 font-semibold sm:table-cell">
-                    2FA security
+                    2FA Security
                   </th>
                   <th className="hidden px-4 py-3 font-semibold lg:table-cell">
-                    Joined date
+                    Joined Date
                   </th>
                   <th className="px-4 py-3">
                     <span className="sr-only">Actions</span>
@@ -397,7 +397,7 @@ export function UsersPanel() {
         <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
           <SettingsSectionHeader
             icon={EnvelopeIcon}
-            title="Pending invite links"
+            title="Pending Invite Links"
             description="Single-use links that have not been accepted yet."
           />
           {revokeUserInviteMutation.error && (
@@ -426,7 +426,7 @@ export function UsersPanel() {
                 <thead className="border-b border-border tk-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">
-                      Recipient email
+                      Recipient Email
                     </th>
                     <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
                       Role
@@ -519,7 +519,7 @@ export function UsersPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlusIcon className="size-4 shrink-0 text-primary" />
-              <span>Invite team member</span>
+              <span>Invite Team Member</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Create a single-use link that lets one person join this cluster.
@@ -549,7 +549,7 @@ export function UsersPanel() {
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-muted-foreground">
-                  Shareable invite link
+                  Shareable Invite Link
                 </span>
                 <div className="flex gap-2">
                   <Input
@@ -711,7 +711,7 @@ export function UsersPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldWarningIcon className="size-4 shrink-0" />
-              <span>Deactivate team member</span>
+              <span>Deactivate Team Member</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
               Are you sure you want to remove{" "}

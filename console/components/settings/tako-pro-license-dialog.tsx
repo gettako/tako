@@ -101,7 +101,7 @@ export function TakoProLicenseDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <KeyIcon className="size-4 shrink-0" />
-              {replace ? "Replace the license" : "Activate a license"}
+              {replace ? "Replace the License" : "Activate a License"}
             </DialogTitle>
             <DialogDescription>
               {!canActivate
@@ -195,7 +195,7 @@ export function LicenseListDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ListChecksIcon className="size-4 shrink-0" />
-              Paste a list of revoked licenses
+              Paste a List of Revoked Licenses
             </DialogTitle>
             <DialogDescription>
               For a server without internet.

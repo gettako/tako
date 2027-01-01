@@ -213,7 +213,7 @@ export function LiveAccessLog({
     >
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
         <h2 className="text-sm font-medium whitespace-nowrap text-foreground">
-          Traefik access log{" "}
+          Traefik Access Log{" "}
           <CountBadge className="ml-1">{filteredHttpLogs.length}</CountBadge>
         </h2>
 

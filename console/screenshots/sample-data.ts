@@ -221,6 +221,8 @@ export const SERVICES: ApiService[] = [
   }),
 ]
 
+const GB = 1024 ** 3
+
 const SERVICES_ON: Record<string, number> = {}
 for (const { nodeId } of SERVICES) {
   SERVICES_ON[nodeId] = (SERVICES_ON[nodeId] ?? 0) + 1
@@ -394,6 +396,16 @@ export const CLUSTER_METRICS = metrics(61, MINUTE, {
   rx: 2600,
   tx: 7400,
 })
+
+/** What Docker takes of the 22.6 GB in use on jakarta-1. */
+export const DISK_USAGE = {
+  images: 7.4 * GB,
+  containers: 0.2 * GB,
+  volumes: 5.9 * GB,
+  buildCache: 3.8 * GB,
+  logs: 0.6 * GB,
+  prunable: 2.1 * GB,
+}
 
 export const JAKARTA_METRICS = metrics(61, MINUTE, {
   cpu: 21,

@@ -109,7 +109,7 @@ export function MaintenanceLinksDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <LinkIcon className="size-4 shrink-0 text-primary" aria-hidden />
-            Maintenance links
+            Maintenance Links
           </DialogTitle>
           <DialogDescription>
             Anyone with a link can preview {service.name} for up to 6 hours.
@@ -188,7 +188,7 @@ export function MaintenanceLinksDialog({
           </p>
         )}
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Active links</h3>
+          <h3 className="text-sm font-medium">Active Links</h3>
           <LoadError what="maintenance links" query={links} />
           {links.isPending && (
             <p className="text-sm text-muted-foreground">Loading links…</p>

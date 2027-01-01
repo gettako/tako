@@ -239,7 +239,7 @@ test("a report shows the uptime, also without any request", async ({
     page.getByRole("row", { name: "blog 100.00% None" })
   ).toBeVisible()
   await expect(page.getByRole("row", { name: "forum No data" })).toBeVisible()
-  await expect(page.getByText("Requests stopped")).toBeVisible()
+  await expect(page.getByText("Requests Stopped")).toBeVisible()
   if (SHOTS) {
     await page.setViewportSize({ width: 1280, height: 1250 })
     await page.waitForTimeout(600)
@@ -258,7 +258,7 @@ test("a report shows the uptime, also without any request", async ({
   }
   await page.reload()
   await expect(page.getByRole("row", { name: "blog 100.00%" })).toBeVisible()
-  await expect(page.getByText("Requests stopped")).toHaveCount(0)
+  await expect(page.getByText("Requests Stopped")).toHaveCount(0)
   await expect(page.getByText("Fugu caught no requests")).toHaveCount(0)
 
   report = { ...report, uptime: [] }
@@ -324,7 +324,7 @@ test("a year has the totals, each service and a CSV file", async ({ page }) => {
     return route.fulfill({ json: { project: "", months, ...services } })
   })
   await page.getByRole("button", { name: "Year" }).click()
-  await expect(page.getByText("Most in one month: 1,470")).toBeVisible()
+  await expect(page.getByText("Most in One Month: 1,470")).toBeVisible()
   await expect(page.getByTitle("April 2026: not counted yet")).toBeAttached()
   await expect(
     page.getByTitle("March 2027: 870 stopped, 440 passed")
@@ -335,7 +335,7 @@ test("a year has the totals, each service and a CSV file", async ({ page }) => {
   await expect(
     page.getByRole("row", { name: "shop 7,110 2,520 9" })
   ).toBeVisible()
-  await expect(page.getByText("Requests stopped")).toBeVisible()
+  await expect(page.getByText("Requests Stopped")).toBeVisible()
   await expect(page.getByRole("combobox", { name: "Period" })).toHaveCount(0)
   const csv = page.getByRole("link", { name: "Download CSV" })
   await expect(csv).toHaveAttribute("href", /\/api\/year\.csv$/)
@@ -356,13 +356,13 @@ test("a year has the totals, each service and a CSV file", async ({ page }) => {
   services = {}
   await page.reload()
   await page.getByRole("button", { name: "Year" }).click()
-  await expect(page.getByText("Most in one month: 1,470")).toBeVisible()
-  await expect(page.getByText("Requests stopped")).toBeVisible()
+  await expect(page.getByText("Most in One Month: 1,470")).toBeVisible()
+  await expect(page.getByText("Requests Stopped")).toBeVisible()
   await expect(page.getByRole("table")).toHaveCount(0)
 
   services = { hasRequests: false, uptime: UPTIME, services: [] }
   await page.reload()
   await page.getByRole("button", { name: "Year" }).click()
   await expect(page.getByRole("row", { name: "blog 100.00%" })).toBeVisible()
-  await expect(page.getByText("Requests stopped")).toHaveCount(0)
+  await expect(page.getByText("Requests Stopped")).toHaveCount(0)
 })

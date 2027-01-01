@@ -179,7 +179,7 @@ export function ClusterCharts({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-foreground">
-              Cluster CPU and memory
+              Cluster CPU and Memory
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -213,7 +213,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster CPU utilization
+                    Cluster CPU Utilization
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -261,7 +261,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster memory allocation
+                    Cluster Memory Allocation
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">
@@ -316,7 +316,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Network throughput (I/O)
+                    Network Throughput (I/O)
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-3 font-mono">
@@ -391,7 +391,7 @@ export function ClusterCharts({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Cluster storage
+                    Cluster Storage
                   </span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 font-mono">

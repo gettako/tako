@@ -152,7 +152,7 @@ export function RuleDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheckIcon className="size-4 shrink-0 text-primary" />
-              {rule ? "Edit rule" : "Add rule"}
+              {rule ? "Edit Rule" : "Add Rule"}
             </DialogTitle>
           </DialogHeader>
 

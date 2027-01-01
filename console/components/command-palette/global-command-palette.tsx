@@ -63,7 +63,7 @@ export function GlobalCommandPalette() {
             No matching resources or commands found.
           </CommandEmpty>
 
-          <CommandGroup heading="Quick actions">
+          <CommandGroup heading="Quick Actions">
             <CommandItem
               onSelect={() =>
                 runCommand(() => setTheme(isDark ? "light" : "dark"))
@@ -82,7 +82,7 @@ export function GlobalCommandPalette() {
                   Switch to {isDark ? "light" : "dark"} theme
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  Toggle console color scheme
+                  Toggle Console Color Scheme
                 </span>
               </div>
               <CommandShortcut>Theme</CommandShortcut>
@@ -103,7 +103,7 @@ export function GlobalCommandPalette() {
                 <BookOpenIcon className="size-4" />
               </div>
               <div className="flex min-w-0 flex-col">
-                <span className="text-foreground">Open documentation</span>
+                <span className="text-foreground">Open Documentation</span>
                 <span className="text-xs text-muted-foreground">
                   docs.gettako.dev in a new tab
                 </span>

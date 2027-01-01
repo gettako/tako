@@ -397,7 +397,7 @@ export function ServiceVolumeBackupsTab({
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <HardDriveIcon className="size-4 text-primary" />
-              <span>Volume backup schedules</span>
+              <span>Volume Backup Schedules</span>
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Schedule SHA-256 verified backups of persistent Docker volumes and
@@ -473,7 +473,7 @@ export function ServiceVolumeBackupsTab({
                       {bucketLabel(cfg.destinationBucketId)}
                     </span>
                     {cfg.lastBackupAt && (
-                      <span>Last run: {formatDateTime(cfg.lastBackupAt)}</span>
+                      <span>Last Run: {formatDateTime(cfg.lastBackupAt)}</span>
                     )}
                   </div>
                 </div>
@@ -523,7 +523,7 @@ export function ServiceVolumeBackupsTab({
         <div className="border-b border-border px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <ArchiveIcon className="size-4 text-primary" />
-            <span>Volume backup history</span>
+            <span>Volume Backup History</span>
             <CountBadge>{backups.length}</CountBadge>
           </h2>
         </div>
@@ -532,7 +532,7 @@ export function ServiceVolumeBackupsTab({
           <table className="w-full text-left font-mono text-xs">
             <thead className="border-b border-border tk-label text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5 font-semibold">Volume / archive</th>
+                <th className="px-4 py-2.5 font-semibold">Volume / Archive</th>
                 <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
                   Size
                 </th>
@@ -676,8 +676,8 @@ export function ServiceVolumeBackupsTab({
               <ArchiveIcon className="size-4 shrink-0 text-primary" />
               <span className="min-w-0 break-words">
                 {editingConfig
-                  ? "Edit volume backup plan"
-                  : "Add volume backup plan"}
+                  ? "Edit Volume Backup Plan"
+                  : "Add Volume Backup Plan"}
               </span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -870,7 +870,7 @@ export function ServiceVolumeBackupsTab({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 text-primary" />
-              <span>Restore volume backup</span>
+              <span>Restore Volume Backup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               This will briefly stop the service container, verify the archive
@@ -932,7 +932,7 @@ export function ServiceVolumeBackupsTab({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-rose-500">
               <TrashIcon className="size-4" />
-              <span>Delete volume backup</span>
+              <span>Delete Volume Backup</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Permanently remove this backup archive from storage and history.

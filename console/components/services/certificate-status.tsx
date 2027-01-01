@@ -73,7 +73,7 @@ export function CertificateStatus({
       {certificate?.details && (
         <details className="text-muted-foreground">
           <summary className="w-fit cursor-pointer max-sm:py-2">
-            What Traefik said
+            What Traefik Said
           </summary>
           <p className="mt-1 font-mono wrap-anywhere">{certificate.details}</p>
         </details>

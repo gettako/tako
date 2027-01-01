@@ -123,7 +123,7 @@ export function AlertRulesSection({
 
   return (
     <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
-      <SettingsSectionHeader icon={WarningIcon} title="Alert rules" />
+      <SettingsSectionHeader icon={WarningIcon} title="Alert Rules" />
 
       {!notificationsEnabled && (
         <p className="text-xs text-amber-700 dark:text-amber-500">

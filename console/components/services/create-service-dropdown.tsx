@@ -98,7 +98,7 @@ export function CreateServiceDropdown({
           className="absolute top-full -right-12 z-50 mt-1 w-80 animate-in rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg fade-in-50 slide-in-from-bottom-1 sm:right-0"
         >
           <div className="px-2 py-1 tk-label text-muted-foreground">
-            Service type
+            Service Type
           </div>
 
           {/* Option 1: Application (Dockerfile / Repo) */}
@@ -140,7 +140,7 @@ export function CreateServiceDropdown({
             <div className="flex-1">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-foreground">
-                  Container image
+                  Container Image
                 </span>
                 <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                   Pre-built OCI
@@ -195,7 +195,7 @@ export function CreateServiceDropdown({
               <div className="flex-1">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-foreground">
-                    External service
+                    External Service
                   </span>
                   <span className="bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground">
                     Outside Tako

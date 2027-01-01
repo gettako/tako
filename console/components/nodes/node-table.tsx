@@ -81,7 +81,7 @@ export function NodeTable({
             <th className="hidden px-2.5 py-3 lg:table-cell">Role</th>
             <th className="px-2.5 py-3">Status</th>
             {hasFugu && <th className="px-2.5 py-3 text-center">WAF</th>}
-            <th className="hidden px-2.5 py-3 md:table-cell">IP address</th>
+            <th className="hidden px-2.5 py-3 md:table-cell">IP Address</th>
             <th className="hidden px-2.5 py-3 lg:table-cell">Agent</th>
             <th className="px-2.5 py-3">CPU</th>
             <th className="hidden px-2.5 py-3 sm:table-cell">Memory</th>

@@ -126,7 +126,7 @@ test.describe("Authenticated dashboard", () => {
     )
     await page.goto("/dashboard")
     const section = page.getByRole("region", {
-      name: "Certificates that need attention",
+      name: "Certificates That Need Attention",
     })
     await expect(section.getByRole("listitem")).toHaveText([
       /late\.example\.com.*expired on 20 Dec 2026/,
@@ -185,7 +185,7 @@ test.describe("Authenticated dashboard", () => {
     await page.goto("/")
     const card = page.getByRole("region", { name: "Backups" })
     await expect(card.getByRole("listitem")).toHaveText([
-      /Cluster snapshot.*5h ago.*S3 upload failed/,
+      /Cluster Snapshot.*5h ago.*S3 upload failed/,
       /postgres.*3d ago.*Failed 1h ago/,
       "1 service up to date",
       "1 service never backed up",
@@ -215,7 +215,7 @@ test.describe("Authenticated dashboard", () => {
       })
     )
     await page.goto("/")
-    const activity = page.getByRole("region", { name: "Recent activity" })
+    const activity = page.getByRole("region", { name: "Recent Activity" })
     await expect(activity.getByRole("listitem")).toHaveCount(20)
     const panel = await activity.locator("> div").last().boundingBox()
     const nodes = await page

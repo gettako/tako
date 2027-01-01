@@ -30,7 +30,7 @@ export function FuguCountries({
       )}
     >
       <h2 id="fugu-countries" className="text-sm font-medium text-foreground">
-        Top source countries
+        Top Source Countries
       </h2>
       <ul className="-mx-2 mt-2 flex-1">
         {countries.map(({ country, events, addresses }) => (

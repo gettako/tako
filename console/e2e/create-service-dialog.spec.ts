@@ -73,7 +73,7 @@ test.describe("Create Service dialog", () => {
   }) => {
     const dialog = await open(page)
     await dialog.getByRole("tab", { name: "Compose" }).click()
-    await expect(dialog.getByText("Create Docker Compose stack")).toBeVisible()
+    await expect(dialog.getByText("Create Docker Compose Stack")).toBeVisible()
     const sources = dialog.getByRole("group", { name: "Source method" })
     await expect(sources.getByRole("button")).toHaveText(["GitHub", "Git URL"])
     await expect(dialog.getByText(/template/i)).toHaveCount(0)
@@ -150,7 +150,7 @@ test.describe("Create Service dialog", () => {
     expect(sent[0].body).toMatchObject({ nodeId: "node-2" })
 
     await page
-      .getByRole("button", { name: /Domains & ports/ })
+      .getByRole("button", { name: /Domains & Ports/ })
       .first()
       .click()
     const appPort = page.getByLabel("App port")
@@ -172,7 +172,7 @@ test.describe("Create Service dialog", () => {
       `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
     )
     await expect(page.getByRole("button", { name: "Restart" })).toBeVisible()
-    await expect(page.getByText(/^Target node: /)).toBeVisible()
+    await expect(page.getByText(/^Target Node: /)).toBeVisible()
     await expect(
       page.getByRole("combobox", { name: "Target node" })
     ).toHaveCount(0)

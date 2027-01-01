@@ -3,7 +3,7 @@ title: "Container images"
 description: "Run an image from a public or private registry."
 ---
 
-A **Container image** service runs an image that was built somewhere else, such
+A **Container Image** service runs an image that was built somewhere else, such
 as by your CI or by the authors of a program. Nothing is built on the node.
 
 Enter the image as you would for `docker pull`:
@@ -19,7 +19,7 @@ deploy can bring a change you did not expect.
 
 ## Private registries
 
-1. Open **Settings → Docker registries → Connect Registry**.
+1. Open **Settings → Docker Registries → Connect Registry**.
 2. Enter the address of the registry, a username and a password or token:
 
    | Registry                  | Server URL   | Token                        |
@@ -32,7 +32,7 @@ deploy can bring a change you did not expect.
    registry. For Docker Hub too: `docker.io/your-org/app:v1.2.0`.
 
 Tako picks the login by the address in the name. To choose one yourself, set
-**Private container registry** under **Service settings → General**. Logins are
+**Private container registry** under **Service Settings → General**. Logins are
 stored encrypted.
 
 Registries that hand out a new password every few hours, such as Amazon ECR, are

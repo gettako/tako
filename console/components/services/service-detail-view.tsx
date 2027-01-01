@@ -321,14 +321,14 @@ export function ServiceDetailView({
           { id: SERVICE_DETAIL_TAB.DEPLOYMENTS, label: "Deployments" },
           { id: SERVICE_DETAIL_TAB.LOGS, label: "Logs" },
           { id: SERVICE_DETAIL_TAB.TERMINAL, label: "Terminal" },
-          { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron jobs" },
-          { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume backups" },
+          { id: SERVICE_DETAIL_TAB.CRONS, label: "Cron Jobs" },
+          { id: SERVICE_DETAIL_TAB.VOLUME_BACKUPS, label: "Volume Backups" },
         ]),
     ...(showCompose
       ? [{ id: SERVICE_DETAIL_TAB.CONFIG, label: "Docker Compose" }]
       : []),
     ...(showFugu ? [{ id: SERVICE_DETAIL_TAB.FUGU, label: "Fugu" }] : []),
-    { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service settings" },
+    { id: SERVICE_DETAIL_TAB.SETTINGS, label: "Service Settings" },
   ]
 
   const canManageMaintenanceLinks =

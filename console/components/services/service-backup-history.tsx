@@ -59,7 +59,7 @@ export function ServiceBackupHistory({ service }: { service: ProjectService }) {
                   Size
                 </th>
                 <th className="hidden px-3 py-3 font-medium sm:table-cell">
-                  Stored on
+                  Stored On
                 </th>
                 <th className="px-3 py-3">
                   <span className="sr-only">Restore</span>

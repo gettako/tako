@@ -52,7 +52,7 @@ export function ServiceOperatorNotes({ service }: { service: ProjectService }) {
   return (
     <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader
-        title="Pin and notes"
+        title="Pin and Notes"
         description="A pinned service stays at the top of its lists. The note is for warnings other users should see before touching this service."
         action={
           <Button

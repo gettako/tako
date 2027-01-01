@@ -88,7 +88,7 @@ func (o *Orchestrator) deployPrivateKey(ctx context.Context, serviceID, repo str
 	var sealed string
 	err := o.db.QueryRowContext(ctx, "SELECT private_key FROM service_deploy_keys WHERE service_id = ?", serviceID).Scan(&sealed)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", errors.New("this repository is read over SSH and the service has no deploy key yet. Create one under Service settings → General, and add it to the repository")
+		return "", errors.New("this repository is read over SSH and the service has no deploy key yet. Create one under Service Settings → General, and add it to the repository")
 	}
 	if err != nil {
 		return "", err

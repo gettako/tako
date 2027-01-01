@@ -165,7 +165,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold text-foreground">
-            Scheduled cron jobs
+            Scheduled Cron Jobs
           </h2>
           <p className="text-xs text-muted-foreground">
             Execute recurring tasks, maintenance scripts, and worker commands
@@ -224,11 +224,11 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border tk-label text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">Task name</th>
+                  <th className="px-4 py-3">Task Name</th>
                   <th className="hidden px-4 py-3 sm:table-cell">Schedule</th>
                   <th className="hidden px-4 py-3 md:table-cell">Command</th>
                   <th className="hidden px-4 py-3 sm:table-cell">Status</th>
-                  <th className="hidden px-4 py-3 lg:table-cell">Last run</th>
+                  <th className="hidden px-4 py-3 lg:table-cell">Last Run</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -382,7 +382,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClockIcon className="size-4 shrink-0 text-primary" />
-              <span>New scheduled cron job</span>
+              <span>New Scheduled Cron Job</span>
             </DialogTitle>
             <DialogDescription>
               Configure recurring execution inside container {service.slug}.
@@ -474,7 +474,7 @@ export function ServiceCronsTab({ service }: ServiceCronsTabProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <TerminalIcon className="size-4 text-primary" />
-              <span>Execution history: {selectedCron?.name}</span>
+              <span>Execution History: {selectedCron?.name}</span>
             </DialogTitle>
             <DialogDescription>
               Schedule:{" "}

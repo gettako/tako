@@ -65,7 +65,7 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
   return (
     <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader
-        title="Synced repositories"
+        title="Synced Repositories"
         badge={<CountBadge>{filteredRepos.length}</CountBadge>}
         description="Repositories synchronized from connected Git integrations. Auto deploy is set per service, not per repository."
         action={
@@ -110,9 +110,9 @@ export function SyncedReposTable({ repos }: SyncedReposTableProps) {
                 <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
                   Visibility
                 </th>
-                <th className="px-4 py-2.5 font-semibold">Default branch</th>
+                <th className="px-4 py-2.5 font-semibold">Default Branch</th>
                 <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">
-                  Last synced
+                  Last Synced
                 </th>
               </tr>
             </thead>

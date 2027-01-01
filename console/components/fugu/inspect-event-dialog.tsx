@@ -225,7 +225,7 @@ export function InspectEventDialog({
             </DetailItem>
           )}
           {parts.userAgent && (
-            <DetailItem label="User agent">
+            <DetailItem label="User Agent">
               <Code>
                 <Matched part={parts.userAgent} />
               </Code>
@@ -272,11 +272,11 @@ export function InspectEventDialog({
           )}
           {profile && <DetailItem label="Profile">{profile}</DetailItem>}
           {event.engineMs !== undefined && (
-            <DetailItem label="Check took">
+            <DetailItem label="Check Took">
               {event.engineMs < 1 ? "< 1 ms" : `${event.engineMs} ms`}
             </DetailItem>
           )}
-          <DetailItem label="Code on the block page">
+          <DetailItem label="Code on the Block Page">
             <span className="font-mono text-[13px] wrap-anywhere select-all">
               {event.id}
             </span>

@@ -96,7 +96,7 @@ export function DrainNodeDialog({
             <ArrowsLeftRightIcon className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">
               {node.draining
-                ? `Move services off ${node.name}`
+                ? `Move Services off ${node.name}`
                 : `Drain ${node.name}`}
             </span>
           </DialogTitle>

@@ -84,18 +84,18 @@ describe("a license", () => {
   it("says what holds today", () => {
     expect(at("2027-06-01")).toEqual({
       plan: "Pro",
-      dateLabel: "Valid until",
+      dateLabel: "Valid Until",
       date: "15 Jan 2028",
       nodes: "3 of 3",
       warn: false,
       hasNoGrace: false,
       notes: [],
     })
-    expect(at("2027-12-20")).toMatchObject({ dateLabel: "Ends on", warn: true })
+    expect(at("2027-12-20")).toMatchObject({ dateLabel: "Ends On", warn: true })
     expect(
       at("2028-01-20", { phase: "grace", until: "2028-02-15T00:00:00Z" })
     ).toMatchObject({
-      dateLabel: "Ended on",
+      dateLabel: "Ended On",
       warn: true,
       notes: ["Reports and alerts go on until 14 February 2028."],
     })

@@ -14,7 +14,7 @@ page only for what the console has no setting for.
 | `/etc/tako/traefik/dynamic/*.yml` | Routes. Tako writes one for each service | At once         |
 | `/etc/tako/traefik/acme.json`     | The certificates                         | Do not edit     |
 
-Edit them in the console: open the node and choose **Traefik config**. `traefik.yml` of a worker can be changed there too, up to 64 KB, and
+Edit them in the console: open the node and choose **Traefik Config**. `traefik.yml` of a worker can be changed there too, up to 64 KB, and
 **Validate** finds mistakes in the YAML.
 
 A route of your own goes into a new file in the `dynamic` folder. Do not give it
@@ -55,8 +55,8 @@ has a [setting of its own](/fugu/reference#behind-a-cdn) for this.
 
 Tako reads the access log of Traefik for the [Live page](/guides/live-traffic).
 
-An admin can turn it off for all nodes under **Settings → Overview → Traefik access
-log**. Traefik restarts on one node after the other, and the sites on a node are unreachable for a
+An admin can turn it off for all nodes under **Settings → Overview → Traefik Access
+Log**. Traefik restarts on one node after the other, and the sites on a node are unreachable for a
 few seconds. A node that is offline gets the change when it connects again.
 
 This removes the key `accessLog` from `traefik.yml`, also one you wrote

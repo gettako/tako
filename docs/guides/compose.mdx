@@ -11,12 +11,12 @@ any folder of the node.
 
 **From a repository.** Tako uses the first file it finds in the root:
 `compose.yaml`, `compose.yml`, `docker-compose.yaml` or `docker-compose.yml`.
-For another name or folder, set **Compose file path** under **Service settings →
+For another name or folder, set **Compose file path** under **Service Settings →
 General**. Always set it when the repository holds more than one stack.
 
 **From the console.** Write or paste it in the **Docker Compose** tab of the
 service. A service with a repository has that tab once you choose **Write the
-file here instead** in **Service settings**. Paths in the stored file then start
+file here instead** in **Service Settings**. Paths in the stored file then start
 in the root of the repository, and the file in the repository is not used. **Validate**
 checks the YAML without saving.
 
@@ -49,7 +49,7 @@ volumes:
   db-data:
 ```
 
-Set `DB_PASSWORD` under **Service settings → Environment & volumes**. The `app`
+Set `DB_PASSWORD` under **Service Settings → Environment & Volumes**. The `app`
 container reaches the database as `db`, because containers of one stack find
 each other by the name of their service.
 
@@ -65,7 +65,7 @@ output of the container that caused it.
 
 A domain needs to know which container it is for:
 
-1. Open **Service settings → Domains & ports → Add Domain**.
+1. Open **Service Settings → Domains & Ports → Add Domain**.
 2. Choose the **Target container**, such as `app`, and the **Target port**, such
    as `3000`.
 

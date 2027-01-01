@@ -7,13 +7,13 @@ test("the open tab of the profile page survives a reload", async ({ page }) => {
   await page.goto("/profile")
   const tabs = page.getByRole("navigation", { name: "Profile sections" })
   const active = tabs.locator("[aria-current=true]")
-  await expect(active).toHaveText("General profile")
+  await expect(active).toHaveText("General Profile")
 
-  await tabs.getByRole("button", { name: "Active sessions" }).click()
+  await tabs.getByRole("button", { name: "Active Sessions" }).click()
   await expect(page).toHaveURL(/\/profile\?tab=sessions$/)
   await page.reload()
-  await expect(active).toContainText("Active sessions")
+  await expect(active).toContainText("Active Sessions")
 
   await page.goBack()
-  await expect(active).toHaveText("General profile")
+  await expect(active).toHaveText("General Profile")
 })

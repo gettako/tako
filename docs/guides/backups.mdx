@@ -7,10 +7,10 @@ description: "What to back up, how to send it to S3, and how cluster snapshots w
 
 | What                                                 | How                                                  | Where to set it                               |
 | :--------------------------------------------------- | :--------------------------------------------------- | :-------------------------------------------- |
-| **Tako itself:** projects, services, users, settings | Cluster snapshot, this page                          | **Settings → Backups & snapshots**            |
+| **Tako itself:** projects, services, users, settings | Cluster snapshot, this page                          | **Settings → Backups & Snapshots**            |
 | **The secret** that encrypts passwords and keys      | Copy the file `/opt/tako/.env` by hand               | On the master                                 |
 | **Databases**                                        | [Database backup](/guides/service-backups#databases) | In the settings of each database              |
-| **Files in volumes**                                 | [Volume backup](/guides/service-backups#volumes)     | In the tab **Volume backups** of each service |
+| **Files in volumes**                                 | [Volume backup](/guides/service-backups#volumes)     | In the tab **Volume Backups** of each service |
 
 <Warning>
   A cluster snapshot does **not** contain the data of your applications. And without the secret from
@@ -34,7 +34,7 @@ storage works, such as Amazon S3, Cloudflare R2, Backblaze B2, Wasabi or MinIO.
 
 1. Create a **private** bucket at your provider, and a key that can read, write
    and delete in it.
-2. Open **Settings → S3 object storage → Add S3 Bucket**.
+2. Open **Settings → S3 Object Storage → Add S3 Bucket**.
 3. Enter the details:
 
    | Field                            | Example                                                                                    |
@@ -49,7 +49,7 @@ storage works, such as Amazon S3, Cloudflare R2, Backblaze B2, Wasabi or MinIO.
 
 ## Cluster snapshots
 
-Open **Settings → Backups & snapshots**. **Create Snapshot Now** takes one at
+Open **Settings → Backups & Snapshots**. **Create Snapshot Now** takes one at
 once. For regular ones, turn on **Automated cluster state snapshots** and choose
 hourly, daily or weekly (on Sundays) and a time in UTC.
 
@@ -80,7 +80,7 @@ is off. These always stay:
 
 ### Encrypt them
 
-Under **Snapshot encryption**, choose **Generate Private Key**, save the key **outside
+Under **Snapshot Encryption**, choose **Generate Private Key**, save the key **outside
 the cluster**, confirm that you did, and choose **Turn On Encryption**. New snapshots then end in `.tar.gz.age`. Tako
 keeps only the public half of the key, so it can write snapshots but not read them.
 

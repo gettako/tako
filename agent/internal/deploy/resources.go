@@ -44,7 +44,7 @@ func checkResources(ctx context.Context, env map[string]string, sendLog func(ste
 		return nil
 	}
 	refuse := func(what string, free, limit uint64, remedy string) error {
-		msg := fmt.Sprintf("Not started: this node has %d MB of %s free, and a deployment needs at least %d MB. %s, or lower the limit under Deploy limits in the actions of the node.", free, what, limit, remedy)
+		msg := fmt.Sprintf("Not started: this node has %d MB of %s free, and a deployment needs at least %d MB. %s, or lower the limit under Deploy Limits in the actions of the node.", free, what, limit, remedy)
 		sendLog(resourcesStep, msg, true)
 		return fmt.Errorf("%s", msg)
 	}

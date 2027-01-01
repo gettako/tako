@@ -63,7 +63,7 @@ export function RestoreBackupDialog({
             <DialogTitle className="flex items-center gap-2">
               <ArrowCounterClockwiseIcon className="size-4 shrink-0 text-primary" />
               <span className="min-w-0">
-                Restore the backup of {formatDateTime(backup.startedAt)}
+                Restore the Backup of {formatDateTime(backup.startedAt)}
               </span>
             </DialogTitle>
             <DialogDescription>

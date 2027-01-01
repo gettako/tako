@@ -151,7 +151,7 @@ export function ServiceOverviewTab({
       {service.status === SERVICE_STATUS.NOT_DEPLOYED &&
         isSshRepository(service.gitRepo) && (
           <section
-            aria-label="Deploy key"
+            aria-label="Deploy Key"
             className="tk-enter border border-border bg-card px-4 py-3"
           >
             <DeployKey serviceId={service.id} />
@@ -164,7 +164,7 @@ export function ServiceOverviewTab({
         >
           <div className={cardHead}>
             <h2 id="db-heading" className={cardTitle}>
-              Database connection
+              Database Connection
               {service.databaseType && (
                 <span className="font-normal text-muted-foreground">
                   {" "}
@@ -209,7 +209,7 @@ export function ServiceOverviewTab({
         >
           <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
             <span className="text-xs text-muted-foreground">
-              CPU allocation
+              CPU Allocation
             </span>
             <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
               {effectiveCpuPercent}%
@@ -221,7 +221,7 @@ export function ServiceOverviewTab({
           </div>
 
           <div className="flex flex-col gap-1.5 px-4 py-4 sm:px-5">
-            <span className="text-xs text-muted-foreground">Memory usage</span>
+            <span className="text-xs text-muted-foreground">Memory Usage</span>
             <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
               {effectiveMemoryMb}
               <span className="text-base text-muted-foreground"> MB</span>
@@ -233,24 +233,24 @@ export function ServiceOverviewTab({
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
-            <span className="text-xs text-muted-foreground">Network in</span>
+            <span className="text-xs text-muted-foreground">Network In</span>
             <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
               {service.metrics.networkRxMb}
               <span className="text-base text-muted-foreground"> MB/s</span>
             </span>
             <span className="font-mono text-xs text-muted-foreground">
-              RX rate
+              RX Rate
             </span>
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border px-4 py-4 sm:px-5 lg:border-t-0">
-            <span className="text-xs text-muted-foreground">Network out</span>
+            <span className="text-xs text-muted-foreground">Network Out</span>
             <span className="font-heading text-2xl font-medium text-foreground tabular-nums">
               {service.metrics.networkTxMb}
               <span className="text-base text-muted-foreground"> MB/s</span>
             </span>
             <span className="font-mono text-xs text-muted-foreground">
-              TX rate
+              TX Rate
             </span>
           </div>
         </section>
@@ -285,7 +285,7 @@ export function ServiceOverviewTab({
                 <th className="px-4 py-2 font-normal">Name</th>
                 <th className="px-4 py-2 font-normal">Restarts</th>
                 <th className="hidden px-4 py-2 font-normal sm:table-cell">
-                  Last exit
+                  Last Exit
                 </th>
                 <th className="px-4 py-2 font-normal">Started</th>
                 <th className="hidden px-4 py-2 font-normal sm:table-cell">
@@ -464,7 +464,7 @@ export function ServiceOverviewTab({
           {service.portMappings.length > 0 && (
             <div className="border-t border-border">
               <h3 className="px-4 pt-3 text-sm font-semibold text-foreground">
-                Container port mappings
+                Container Port Mappings
               </h3>
               <ul className="mt-1 divide-y divide-border px-4 font-mono text-xs">
                 {service.portMappings.map((pm, idx) => (
@@ -492,7 +492,7 @@ export function ServiceOverviewTab({
           >
             <div className={cardHead}>
               <h2 id="deployment-heading" className={cardTitle}>
-                Current active deployment
+                Current Active Deployment
               </h2>
               <button
                 type="button"
@@ -540,7 +540,7 @@ export function ServiceOverviewTab({
                     !service.restartPolicy && "col-span-2"
                   )}
                 >
-                  <dt className="text-muted-foreground">Git repository</dt>
+                  <dt className="text-muted-foreground">Git Repository</dt>
                   <dd
                     className="mt-1 truncate font-mono font-medium text-foreground"
                     title={service.gitRepo || undefined}
@@ -557,7 +557,7 @@ export function ServiceOverviewTab({
               )}
               {service.restartPolicy && (
                 <div className="px-4 py-3">
-                  <dt className="text-muted-foreground">Restart policy</dt>
+                  <dt className="text-muted-foreground">Restart Policy</dt>
                   <dd className="mt-1 font-mono font-medium text-foreground">
                     {service.restartPolicy}
                   </dd>
@@ -593,7 +593,7 @@ export function ServiceOverviewTab({
                   )}
                 />
                 <span className="font-medium text-foreground">
-                  Agent heartbeat
+                  Agent Heartbeat
                 </span>
                 <span className="truncate text-muted-foreground">
                   last from {targetNode?.name ?? "unknown node"}
@@ -628,7 +628,7 @@ export function ServiceOverviewTab({
               <span className="flex min-w-0 items-center gap-2.5">
                 <span className="size-2 shrink-0 bg-muted-foreground" />
                 <span className="font-medium text-foreground">
-                  Container configuration
+                  Container Configuration
                 </span>
                 <span className="truncate text-muted-foreground">
                   {service.envVars.length} environment variables loaded

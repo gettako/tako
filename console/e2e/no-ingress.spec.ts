@@ -64,8 +64,8 @@ test("a node without ingress says so once and has no Traefik or Fugu tab", async
     "Port 80 is held by nginx. Port 443 is held by the dokploy-traefik container."
   )
   await expect(banner).toContainText(COMMAND)
-  await expect(tab(page, "System metrics")).toBeVisible()
-  await expect(tab(page, "Traefik config")).toHaveCount(0)
+  await expect(tab(page, "System Metrics")).toBeVisible()
+  await expect(tab(page, "Traefik Config")).toHaveCount(0)
   await expect(tab(page, "Fugu")).toHaveCount(0)
   // The address named a tab that is not there.
   await expect(page.getByRole("button", { name: "1h" })).toBeVisible()
@@ -81,7 +81,7 @@ test("a node without ingress says so once and has no Traefik or Fugu tab", async
 test("a node with ingress has the tabs and no banner", async ({ page }) => {
   const { asked } = await setup(page, { ingressStatus: "active" })
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  await expect(tab(page, "Traefik config")).toBeVisible()
+  await expect(tab(page, "Traefik Config")).toBeVisible()
   await expect(tab(page, "Fugu")).toBeVisible()
   await expect(page.getByRole("region", { name: "No ingress" })).toHaveCount(0)
   expect(asked()).toBe(0)
@@ -104,7 +104,7 @@ test("Fugu that is left on such a node can still be uninstalled", async ({
   await setup(page, { fugu: "running" })
   await page.goto(`/nodes/${MOCK_NODE.id}`)
   await expect(tab(page, "Fugu")).toBeVisible()
-  await expect(tab(page, "Traefik config")).toHaveCount(0)
+  await expect(tab(page, "Traefik Config")).toHaveCount(0)
 })
 
 for (const mode of ["block", "off"]) {

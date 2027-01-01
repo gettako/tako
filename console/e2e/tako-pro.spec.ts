@@ -195,7 +195,7 @@ test("one part of the settings leaves the others alone", async ({ page }) => {
   })
 
   await page.getByRole("button", { name: "Change license updates" }).click()
-  const dialog = page.getByRole("dialog", { name: "License updates" })
+  const dialog = page.getByRole("dialog", { name: "License Updates" })
   const paste = dialog.getByRole("button", { name: "Paste a List" })
   await expect(dialog.getByLabel("Automatic, once a day")).toBeChecked()
   await expect(paste).toHaveCount(0)
@@ -220,7 +220,7 @@ test("the messages of Tako Pro are among the alert rules", async ({ page }) => {
   await mockPro(page, {
     license: true,
     path: "/settings#notifications",
-    heading: "Alert rules",
+    heading: "Alert Rules",
     features: ["reports", "slow-alerts"],
     stored: { reportName: "Studio", online: "file" },
   })
@@ -255,7 +255,7 @@ test("without Tako Pro its messages are not among the alert rules", async ({
 }) => {
   await mockPro(page, {
     path: "/settings#notifications",
-    heading: "Alert rules",
+    heading: "Alert Rules",
   })
   await expect(
     page.getByRole("button", { name: "Save Alert Rules" })
@@ -409,7 +409,7 @@ test("a failed check-in says so and shows what was sent", async ({ page }) => {
     page.getByText("cannot be reached. Tako Pro keeps working.")
   ).toBeVisible()
   await page.getByRole("button", { name: "Change license updates" }).click()
-  await page.getByText("What was sent last").click()
+  await page.getByText("What Was Sent Last").click()
   await expect(page.getByText('"nodes_in_use": 1')).toBeVisible()
 })
 

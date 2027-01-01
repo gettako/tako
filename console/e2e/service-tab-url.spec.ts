@@ -9,7 +9,7 @@ const activeTab = (page: Page) => tabs(page).locator("[aria-current=true]")
 const sections = (page: Page) =>
   page.getByRole("navigation", { name: "Service settings sections" })
 const generalSection = (page: Page) =>
-  page.getByRole("heading", { name: "General service settings" })
+  page.getByRole("heading", { name: "General Service Settings" })
 const params = (page: Page) => new URL(page.url()).search
 
 async function mockService(page: Page) {
@@ -38,21 +38,21 @@ test("a link to a service tab opens that tab", async ({ page }) => {
     ["deployments", "Deployments"],
     ["terminal", "Terminal"],
     ["logs", "Logs"],
-    ["crons", "Cron jobs"],
-    ["volume-backups", "Volume backups"],
-    ["settings", "Service settings"],
+    ["crons", "Cron Jobs"],
+    ["volume-backups", "Volume Backups"],
+    ["settings", "Service Settings"],
   ]) {
     await page.goto(`${SERVICE_URL}?tab=${tab}`)
     await expect(activeTab(page)).toHaveText(label)
   }
   await page.reload()
-  await expect(activeTab(page)).toHaveText("Service settings")
+  await expect(activeTab(page)).toHaveText("Service Settings")
 })
 
 test("a link to a settings section opens that section", async ({ page }) => {
   await mockService(page)
   await page.goto(`${SERVICE_URL}?tab=settings&section=health`)
-  const health = page.getByRole("heading", { name: /health check probes/ })
+  const health = page.getByRole("heading", { name: /Health Check Probes/ })
   await expect(health).toBeVisible()
   await page.reload()
   await expect(health).toBeVisible()
@@ -67,10 +67,10 @@ test("tabs and sections change the address, and Back and Forward follow it", asy
 
   await tabs(page).getByRole("button", { name: "Logs" }).click()
   await expect.poll(() => params(page)).toBe("?tab=logs")
-  await tabs(page).getByRole("button", { name: "Service settings" }).click()
+  await tabs(page).getByRole("button", { name: "Service Settings" }).click()
   await expect.poll(() => params(page)).toBe("?tab=settings")
   await sections(page)
-    .getByRole("button", { name: /^Danger zone/ })
+    .getByRole("button", { name: /^Danger Zone/ })
     .click()
   await expect.poll(() => params(page)).toBe("?tab=settings&section=danger")
   const danger = page.getByRole("button", { name: "Delete Service" })
@@ -78,7 +78,7 @@ test("tabs and sections change the address, and Back and Forward follow it", asy
 
   await page.goBack()
   await expect(danger).toBeHidden()
-  await expect(activeTab(page)).toHaveText("Service settings")
+  await expect(activeTab(page)).toHaveText("Service Settings")
   await page.goBack()
   await expect(activeTab(page)).toHaveText("Logs")
   await page.goBack()

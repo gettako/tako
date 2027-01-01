@@ -40,7 +40,7 @@ Tako makes a key for the service and shows the public half on its page. Add that
 to the repository as a read-only deploy key, then click **Deploy Now**.
 
 The private half is stored encrypted and never shown. **Rotate Key** under
-**Service settings → General** replaces it. A node remembers the key of a Git
+**Service Settings → General** replaces it. A node remembers the key of a Git
 server from the first connection and refuses the server if that changes. After a
 real change, delete `/opt/tako/data/agent/known_hosts` on the node.
 
@@ -53,10 +53,10 @@ so the access stays between your GitHub account and your server.
 
 <Steps>
   <Step title="Give the console a domain">
-    GitHub has to reach it. Set the domain under **Settings → Cluster domain**.
+    GitHub has to reach it. Set the domain under **Settings → Cluster Domain**.
   </Step>
   <Step title="Create the app">
-    Open **Settings → Git providers → Connect Provider** and choose whether the app belongs to an
+    Open **Settings → Git Providers → Connect Provider** and choose whether the app belongs to an
     organization or to your personal account. **Create GitHub App** opens GitHub with everything
     filled in.
   </Step>
@@ -79,7 +79,7 @@ If GitHub shows an error page after you change the app, see
 ## Deploy on every push
 
 Once a repository is connected and the service was deployed once, a push to its
-branch deploys it. Change this under **Service settings → General → Deploy
+branch deploys it. Change this under **Service Settings → General → Deploy
 Triggers**.
 
 <img
@@ -121,5 +121,5 @@ it, set `update = none` for it in `.gitmodules`.
 
 ## Disconnect
 
-**Settings → Git providers → Disconnect GitHub App** disconnects all accounts.
+**Settings → Git Providers → Disconnect GitHub App** disconnects all accounts.
 Pushes no longer deploy. Services that run keep running.

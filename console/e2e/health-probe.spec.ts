@@ -23,7 +23,7 @@ test("a failed health probe reads as an error, not as a success", async ({
   await page.goto(
     `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
   )
-  await page.getByRole("button", { name: "Health checks" }).click()
+  await page.getByRole("button", { name: "Health Checks" }).click()
   await page
     .getByRole("switch", { name: "Toggle periodic health checks" })
     .click()

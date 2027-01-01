@@ -313,7 +313,7 @@ export function ErrorView({
                 <div className="flex items-center gap-2">
                   <CodeIcon className="size-3.5 text-primary" />
                   <span className="tk-label text-foreground">
-                    Developer stack trace
+                    Developer Stack Trace
                   </span>
                   <span className="bg-amber-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-amber-500">
                     DEV MODE
@@ -499,7 +499,7 @@ export function ErrorView({
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <span className="tk-label text-muted-foreground">
-                Quick navigation
+                Quick Navigation
               </span>
             </div>
 

@@ -78,7 +78,7 @@ export function SettingsNav({
       },
       {
         id: SETTINGS_SECTION.REGISTRIES,
-        label: "Docker registries",
+        label: "Docker Registries",
         description: "Private image access",
         icon: CubeIcon,
         badge:
@@ -86,26 +86,26 @@ export function SettingsNav({
       },
       {
         id: SETTINGS_SECTION.STORAGE,
-        label: "S3 object storage",
+        label: "S3 Object Storage",
         description: "Buckets for backups",
         icon: HardDriveIcon,
         badge: bucketsCount && bucketsCount > 0 ? `${bucketsCount}` : undefined,
       },
       {
         id: SETTINGS_SECTION.GIT,
-        label: "Git providers",
+        label: "Git Providers",
         description: "GitHub App & repos",
         icon: GitBranchIcon,
       },
       {
         id: SETTINGS_SECTION.BACKUPS,
-        label: "Backups & snapshots",
+        label: "Backups & Snapshots",
         description: "Schedule and restore",
         icon: ArchiveIcon,
       },
       {
         id: SETTINGS_SECTION.DOMAIN,
-        label: "Cluster domain",
+        label: "Cluster Domain",
         description: "Console domain & TLS",
         icon: GlobeIcon,
       },
@@ -152,7 +152,7 @@ export function SettingsNav({
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
             <span className="truncate tk-label text-muted-foreground">
-              Cluster settings
+              Cluster Settings
             </span>
           )}
           {onToggleCollapse && (

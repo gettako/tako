@@ -92,7 +92,7 @@ function InviteFormContent() {
             <TakoLogo className="size-9" />
           </div>
           <h1 className="text-xl leading-7 font-bold text-foreground">
-            Accept invitation
+            Accept Invitation
           </h1>
           <p className="text-sm text-muted-foreground">
             Join this Tako cluster.

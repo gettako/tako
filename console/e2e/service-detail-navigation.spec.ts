@@ -12,20 +12,20 @@ test("the combined sections preserve existing service settings links", async ({
   for (const section of ["domains", "networking"]) {
     await page.goto(`${SERVICE_URL}?tab=settings&section=${section}`)
     await expect(
-      page.getByRole("heading", { name: "Domains & routing" })
+      page.getByRole("heading", { name: "Domains & Routing" })
     ).toBeVisible()
     await expect(
-      page.getByRole("heading", { name: "Networking & port mappings" })
+      page.getByRole("heading", { name: "Networking & Port Mappings" })
     ).toBeVisible()
   }
 
   for (const section of ["env", "volumes"]) {
     await page.goto(`${SERVICE_URL}?tab=settings&section=${section}`)
     await expect(
-      page.getByRole("heading", { name: "Environment variables" })
+      page.getByRole("heading", { name: "Environment Variables" })
     ).toBeVisible()
     await expect(
-      page.getByRole("heading", { name: "Storage & persistent volumes" })
+      page.getByRole("heading", { name: "Storage & Persistent Volumes" })
     ).toBeVisible()
   }
 })
@@ -41,10 +41,10 @@ test("a database keeps port settings without exposing Domains or Fugu", async ({
   )
   await page.goto(`${SERVICE_URL}?tab=settings&section=networking`)
   await expect(
-    page.getByRole("heading", { name: "Networking & port mappings" })
+    page.getByRole("heading", { name: "Networking & Port Mappings" })
   ).toBeVisible()
   await expect(
-    page.getByRole("heading", { name: "Domains & routing" })
+    page.getByRole("heading", { name: "Domains & Routing" })
   ).toHaveCount(0)
   await expect(
     page
@@ -82,7 +82,7 @@ test("an app with Fugu keeps its domain routes and Fugu tab", async ({
   )
   await page.goto(`${SERVICE_URL}?tab=settings&section=domains`)
   await expect(
-    page.getByRole("heading", { name: "Domains & routing" })
+    page.getByRole("heading", { name: "Domains & Routing" })
   ).toBeVisible()
   await expect(
     page
@@ -113,6 +113,6 @@ test("a Compose service keeps its manifest and omits the app resource settings",
   await expect(
     page
       .getByRole("navigation", { name: "Service settings sections" })
-      .getByRole("button", { name: /CPU & memory/ })
+      .getByRole("button", { name: /CPU & Memory/ })
   ).toHaveCount(0)
 })

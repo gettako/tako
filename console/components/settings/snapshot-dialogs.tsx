@@ -59,7 +59,7 @@ export function DeleteSnapshotDialog({
             <dd>{new Date(snapshot.takenAt).toLocaleString()}</dd>
             <dt className="text-muted-foreground">Size</dt>
             <dd>{formatBytes(snapshot.sizeBytes)}</dd>
-            <dt className="text-muted-foreground">Stored in</dt>
+            <dt className="text-muted-foreground">Stored In</dt>
             <dd>{snapshotLocation(snapshot)}</dd>
           </dl>
         )}
@@ -107,8 +107,8 @@ export function DownloadSnapshotDialog({
             <KeyIcon className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">
               {snapshot?.encrypted
-                ? "Download encrypted snapshot"
-                : "Store this file like a password"}
+                ? "Download Encrypted Snapshot"
+                : "Store This File Like a Password"}
             </span>
           </DialogTitle>
           <DialogDescription>

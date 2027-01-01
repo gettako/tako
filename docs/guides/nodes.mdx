@@ -53,12 +53,12 @@ can connect as well, see [The agent port](/guides/security#the-agent-port).
 <img
   className="block dark:hidden"
   src="/images/connect-node-light.png"
-  alt="The Connect node dialog with the install command, its token and the fingerprint of the master"
+  alt="The Connect Node dialog with the install command, its token and the fingerprint of the master"
 />
 <img
   className="hidden dark:block"
   src="/images/connect-node-dark.png"
-  alt="The Connect node dialog with the install command, its token and the fingerprint of the master"
+  alt="The Connect Node dialog with the install command, its token and the fingerprint of the master"
 />
 
 The fingerprint in the command makes sure that the agent talks to your master
@@ -96,8 +96,8 @@ map. An empty name gives the hostname back. The **⋯** menu beside it has:
 
 ### What fills the disk
 
-The disk of a node is split into images, containers, volumes, build cache and container
-logs, measured when you open the page. The numbers are those of `docker system df`, in units of 1024
+<Nightly /> The info button on **Disk Allocation** shows what Docker uses: images, containers, volumes, build
+cache and container logs, measured when you open the page. The numbers are those of `docker system df`, in units of 1024
 as everywhere in the console, so Docker shows them about 7% higher in GB. The rest of the disk is
 the system and your own files.
 

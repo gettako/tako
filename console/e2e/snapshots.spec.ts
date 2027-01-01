@@ -109,7 +109,7 @@ test("saves the public recipient and asks for a private key at restore", async (
   })
 
   await page.goto("/settings#backups")
-  const panel = page.getByRole("region", { name: "Snapshot encryption" })
+  const panel = page.getByRole("region", { name: "Snapshot Encryption" })
   await panel.getByRole("button", { name: "Generate Private Key" }).click()
   await expect(panel.getByLabel("Private key")).toHaveValue(identity)
   const enable = panel.getByRole("button", { name: "Turn On Encryption" })

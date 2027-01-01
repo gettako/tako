@@ -192,7 +192,7 @@ function DomainForm({
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={GlobeIcon}
-          title="Console domain"
+          title="Console Domain"
           description="The domain this console answers on. Traefik gets its Let's Encrypt certificate over HTTP-01."
         />
 
@@ -228,7 +228,7 @@ function DomainForm({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <span className="block text-xs font-semibold text-foreground">
-                    DNS configuration instructions
+                    DNS Configuration Instructions
                   </span>
                   <p className="text-xs text-muted-foreground">
                     Add the following A-Record at your DNS provider (Cloudflare,
@@ -262,7 +262,7 @@ function DomainForm({
               <div className="grid grid-cols-1 gap-2 border border-border bg-card p-3 font-mono text-xs sm:grid-cols-3">
                 <div>
                   <span className="block font-sans text-xs text-muted-foreground">
-                    Record type
+                    Record Type
                   </span>
                   <span className="font-semibold text-foreground">A</span>
                 </div>

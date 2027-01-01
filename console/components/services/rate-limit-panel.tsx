@@ -68,7 +68,7 @@ export function RateLimitPanel({
       className="tk-enter mt-6 space-y-6 border border-border bg-card p-5 sm:p-6"
     >
       <SettingsSectionHeader
-        title="Rate limit"
+        title="Rate Limit"
         action={
           canEdit && (
             <Button

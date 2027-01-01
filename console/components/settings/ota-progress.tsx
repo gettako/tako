@@ -57,7 +57,7 @@ function NodeRow({ node }: { node: ApiOtaNode }) {
         {node.log && (
           <details open={node.state !== "succeeded"} className="mt-1">
             <summary className="cursor-pointer text-xs text-muted-foreground">
-              Updater log
+              Updater Log
             </summary>
             <pre className="mt-1 max-h-40 overflow-auto border border-border bg-background p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground">
               {node.log}
@@ -114,7 +114,7 @@ export function OtaProgress({
       {run.nodes.length > shown.length && (
         <details>
           <summary className="cursor-pointer text-muted-foreground">
-            All nodes
+            All Nodes
           </summary>
           <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
             {run.nodes.map((node) => (

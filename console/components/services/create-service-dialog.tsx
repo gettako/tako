@@ -44,20 +44,20 @@ import { SourceSection } from "./create-service/source-section"
 
 const TYPE_COPY: Record<ServiceType, { title: string; description: string }> = {
   [SERVICE_TYPE.DOCKERFILE]: {
-    title: "Create application service",
+    title: "Create Application Service",
     description: "Built from the Dockerfile in a Git repository",
   },
   [SERVICE_TYPE.IMAGE]: {
-    title: "Create container image service",
+    title: "Create Container Image Service",
     description: "A pre-built Docker or OCI image from a registry",
   },
   [SERVICE_TYPE.COMPOSE]: {
-    title: "Create Docker Compose stack",
+    title: "Create Docker Compose Stack",
     description:
       "Several containers, networks and volumes run from one Compose file",
   },
   [SERVICE_TYPE.EXTERNAL]: {
-    title: "Connect external service",
+    title: "Connect External Service",
     description: "Tako sends its domain there and does not run it",
   },
 }

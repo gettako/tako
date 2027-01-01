@@ -127,7 +127,7 @@ export function RegistriesPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={CubeIcon}
-          title="Private container registries"
+          title="Private Container Registries"
           description="Credentials agents use when pulling private images."
           action={
             isAdmin && (
@@ -221,7 +221,7 @@ export function RegistriesPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CubeIcon className="size-4 shrink-0 text-primary" />
-              <span>Connect private container registry</span>
+              <span>Connect Private Container Registry</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Provide credentials for pulling private images directly during
@@ -232,7 +232,7 @@ export function RegistriesPanel() {
           {/* Quick Presets */}
           <div className="space-y-1.5 text-xs">
             <span className="block text-xs font-medium text-muted-foreground">
-              Quick presets:
+              Quick Presets:
             </span>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -383,7 +383,7 @@ export function RegistriesPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <ShieldWarningIcon className="size-4 shrink-0" />
-              <span>Delete container registry</span>
+              <span>Delete Container Registry</span>
             </DialogTitle>
             <DialogDescription className="pt-1 text-xs leading-relaxed">
               Are you sure you want to remove &ldquo;{registryToDelete?.name}

@@ -33,7 +33,7 @@ test("the settings overview warns about a missing snapshot, not about optional s
     page.getByRole("button", { name: "Domain Not set" })
   ).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "Last snapshot None yet No schedule" })
+    page.getByRole("button", { name: "Last Snapshot None yet No schedule" })
   ).toBeVisible()
   await expect(page.locator("main .text-amber-500")).toHaveText("None yet")
 
@@ -50,7 +50,7 @@ test("the settings overview shows the newest snapshot that completed", async ({
     snapshot("new", "completed", 3),
   ])
   await expect(
-    page.getByRole("button", { name: "Last snapshot 3h ago" })
+    page.getByRole("button", { name: "Last Snapshot 3h ago" })
   ).toBeVisible()
   await expect(page.locator("main .text-amber-500")).toHaveCount(0)
 })

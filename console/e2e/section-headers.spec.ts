@@ -54,7 +54,7 @@ for (const section of [
     if (section === "domains") {
       // It comes after the others, once its settings are there.
       await expect(
-        page.getByRole("heading", { name: "Rate limit" })
+        page.getByRole("heading", { name: "Rate Limit" })
       ).toBeVisible()
     }
     await checkHeaders(page)

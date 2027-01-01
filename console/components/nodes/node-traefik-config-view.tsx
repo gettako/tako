@@ -257,7 +257,7 @@ export function NodeTraefikConfigView({
           <div className="flex items-center gap-2">
             <HardDrivesIcon className="size-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">
-              Traefik configuration
+              Traefik Configuration
             </h3>
             <span className="bg-muted px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
               {runningVersion ? `Traefik ${runningVersion}` : "File provider"}
@@ -337,7 +337,7 @@ export function NodeTraefikConfigView({
         <div className="tk-enter border border-border bg-card p-3 lg:col-span-4 xl:col-span-3">
           <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
             <span className="tk-label text-muted-foreground">
-              Files explorer
+              Files Explorer
             </span>
             <span className="font-mono text-xs text-muted-foreground">
               {files.length} {files.length === 1 ? "file" : "files"}
@@ -480,10 +480,10 @@ export function NodeTraefikConfigView({
               <div className="mt-0.5 flex items-center gap-3 font-mono text-xs text-muted-foreground">
                 <span>
                   {selectedFileName === "traefik.yml"
-                    ? "Traefik static configuration"
+                    ? "Traefik Static Configuration"
                     : selectedFileName === "tako.yml"
-                      ? "Console routes"
-                      : "Service routes"}
+                      ? "Console Routes"
+                      : "Service Routes"}
                 </span>
                 {selectedFileMeta?.size !== undefined && (
                   <>
@@ -567,7 +567,7 @@ export function NodeTraefikConfigView({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <FileCodeIcon className="size-4 shrink-0 text-primary" />
-                <span>New Traefik dynamic file</span>
+                <span>New Traefik Dynamic File</span>
               </DialogTitle>
               <DialogDescription>
                 Create a new dynamic YAML file in{" "}

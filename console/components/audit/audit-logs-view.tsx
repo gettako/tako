@@ -463,7 +463,7 @@ export function AuditLogsView() {
               </dl>
 
               <section className="space-y-2">
-                <h3 className="font-medium text-foreground">Event details</h3>
+                <h3 className="font-medium text-foreground">Event Details</h3>
                 <CodeHighlighter
                   language="json"
                   code={JSON.stringify({ ...selectedEntry }, null, 2)}

@@ -35,7 +35,7 @@ export function DeployKey({ serviceId }: { serviceId: string }) {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-foreground">
-          Deploy key
+          Deploy Key
         </span>
         <Button
           type="button"

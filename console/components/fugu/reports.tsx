@@ -182,7 +182,7 @@ function Year({ year }: { year: FuguYear }) {
             }}
           />
           <Bars
-            most="Most in one month"
+            most="Most in One Month"
             bars={months.map(({ period, counted, stopped, passed }, i) => ({
               name: describePeriod(period),
               label: new Date(period.first).toLocaleDateString("en-GB", {
@@ -214,9 +214,9 @@ function Totals({
   unit?: string
 }) {
   const totals = [
-    ["Requests stopped", "stopped"],
-    ["Passed with a match", "passed"],
-    ["Addresses banned", "banned"],
+    ["Requests Stopped", "stopped"],
+    ["Passed with a Match", "passed"],
+    ["Addresses Banned", "banned"],
   ] as const
   return (
     <dl className="grid gap-4 sm:grid-cols-3">
@@ -427,7 +427,7 @@ function Days({ report: { days, period } }: { report: FuguReport }) {
   const isWeek = days.length === 7
   return (
     <Bars
-      most="Most on one day"
+      most="Most on One Day"
       bars={days.map(({ stopped, passed }, i) => {
         const date = new Date(period.first)
         date.setUTCDate(date.getUTCDate() + i)
@@ -475,7 +475,7 @@ function Bars({ bars, most }: { bars: Bar[]; most: string }) {
         </span>
         <span className="flex items-center gap-1.5">
           <span className="size-2 bg-amber-500" />
-          Passed with a match
+          Passed with a Match
         </span>
         <span className="ml-auto tabular-nums">
           {most}: {number(top)}

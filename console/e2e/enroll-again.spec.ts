@@ -60,7 +60,7 @@ for (const { name, node, offered } of [
 
     await item.click()
     const dialog = page.getByRole("dialog")
-    await expect(dialog).toContainText("Enroll tako-worker again")
+    await expect(dialog).toContainText("Enroll tako-worker Again")
     await expect(dialog).toContainText("--token 'tk_1'")
     expect(asked).toEqual(["?node_id=worker%201"])
     const flag = expect(dialog)
