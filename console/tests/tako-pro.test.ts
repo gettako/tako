@@ -4,7 +4,8 @@ import { withoutRules } from "@/lib/fugu"
 import {
   describeLicense,
   describePeriod,
-  trialRequestUrl,
+  orderUrl,
+  trialUrl,
 } from "@/lib/tako-pro"
 import { fuguReportUrl, type TakoProStatus } from "@/services/tako-pro.service"
 
@@ -20,16 +21,13 @@ const status: TakoProStatus = {
   online: "check-in",
 }
 
-describe("a trial request", () => {
-  it("is an email with the subject and the installation", () => {
-    const url = trialRequestUrl("0123abcd")
-    // Mail apps show a plus sign as it is.
-    expect(url).toStartWith(
-      "mailto:license@octopy.dev?subject=Tako%20Pro%20trial%20request&body="
-    )
-    const body = decodeURIComponent(url.split("&body=")[1])
-    expect(body.split("\r\n")).toContain("Installation ID: 0123abcd")
-  })
+it("orders and tries a license for this installation", () => {
+  expect(orderUrl("0123abcd")).toBe(
+    "https://lic.gettako.dev/order?installation=0123abcd"
+  )
+  expect(trialUrl("0123abcd")).toBe(
+    "https://lic.gettako.dev/trial?installation=0123abcd"
+  )
 })
 
 describe("a license", () => {

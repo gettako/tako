@@ -21,8 +21,7 @@ import {
   TakoProLicenseDialog,
   Working,
 } from "@/components/settings/tako-pro-license-dialog"
-import { TakoProTrialDialog } from "@/components/settings/tako-pro-trial-dialog"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
@@ -37,7 +36,13 @@ import {
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import { formatRelativeTime } from "@/lib/adapters"
-import { describeLicense, prettyJson, type LicenseFacts } from "@/lib/tako-pro"
+import {
+  describeLicense,
+  orderUrl,
+  prettyJson,
+  trialUrl,
+  type LicenseFacts,
+} from "@/lib/tako-pro"
 import { isAdminRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import type { TakoProStatus } from "@/services/tako-pro.service"
@@ -84,9 +89,9 @@ export function TakoProPanel() {
   const check = useCheckTakoPro()
   const update = useUpdateTakoPro()
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
-  const [dialog, setDialog] = React.useState<
-    "trial" | "license" | "uninstall" | null
-  >(null)
+  const [dialog, setDialog] = React.useState<"license" | "uninstall" | null>(
+    null
+  )
   const pro = query.data
 
   if (!pro) {
@@ -233,14 +238,14 @@ export function TakoProPanel() {
           <div className="flex flex-col justify-center gap-3 border-t border-border p-5 sm:p-6 lg:border-t-0 lg:border-l">
             {isAdmin ? (
               <>
-                <Button
-                  type="button"
-
-                  className={BUTTON}
-                  onClick={() => setDialog("trial")}
+                <a
+                  href={orderUrl(pro.installationId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(buttonVariants(), BUTTON)}
                 >
                   Get a License
-                </Button>
+                </a>
                 <Button
                   type="button"
 
@@ -250,6 +255,14 @@ export function TakoProPanel() {
                 >
                   I Have a License
                 </Button>
+                <a
+                  href={trialUrl(pro.installationId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(buttonVariants({ variant: "ghost" }), BUTTON)}
+                >
+                  Start a Trial
+                </a>
                 {uninstall}
               </>
             ) : (
@@ -279,12 +292,6 @@ export function TakoProPanel() {
         />
       )}
 
-      {dialog === "trial" && (
-        <TakoProTrialDialog
-          installationId={pro.installationId}
-          onClose={() => setDialog(null)}
-        />
-      )}
       {dialog === "license" && (
         <TakoProLicenseDialog
           pro={pro}
