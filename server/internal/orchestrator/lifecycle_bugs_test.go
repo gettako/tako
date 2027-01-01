@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"gettako.dev/tako/internal/security"
 	takov1 "gettako.dev/tako/proto/gen/go/tako/v1"
 )
 
@@ -108,6 +109,26 @@ func TestRollbackRestoresWhatWasBuiltAndMounted(t *testing.T) {
 	}
 	if got := rig.str(fields); got != "current|current|current|current|current" {
 		t.Errorf("after a rollback to an old snapshot: %s", got)
+	}
+}
+
+// #664: the version to go back to may be from before a variable became a secret.
+func TestRollbackKeepsSecretsSecret(t *testing.T) {
+	rig := newMoveRig(t)
+	ctx := context.Background()
+	rig.exec(`INSERT INTO service_env_vars (id, service_id, key, value) VALUES ('e', 's', 'DATABASE_URL', 'old-url'), ('m', 's', 'MODE', 'old')`)
+	srv, _ := rig.orch.queries.GetServiceByID(ctx, "s")
+	rig.exec("UPDATE deployments SET config_snapshot = ? WHERE id = 'old'", rig.orch.marshalDeploymentConfigSnapshot(ctx, srv))
+	rig.exec(`UPDATE service_env_vars SET value = 'enc', is_secret = 1 WHERE id = 'e'`)
+	if _, err := rig.orch.RollbackDeployment(ctx, "old"); err != nil {
+		t.Fatal(err)
+	}
+	if got := rig.str("SELECT value || is_secret FROM service_env_vars WHERE key = 'MODE'"); got != "old0" {
+		t.Errorf("MODE = %s", got)
+	}
+	stored := rig.str("SELECT value FROM service_env_vars WHERE key = 'DATABASE_URL' AND is_secret = 1")
+	if plain, err := security.Decrypt(stored); err != nil || plain != "old-url" || stored == plain {
+		t.Errorf("DATABASE_URL is stored as %q, which reads as %q, %v", stored, plain, err)
 	}
 }
 

@@ -65,14 +65,18 @@ import { ServiceIconSettings } from "@/components/services/service-icon-settings
 import { ServiceOperatorNotes } from "@/components/services/service-operator-notes"
 import { useUpdateServiceEnvVars } from "@/hooks/use-env"
 import {
+  editEnvRow,
   formatRawEnv,
   normalizeEnvVarsPayload,
   parseDotenv,
+  setEnvRowSecret,
+  type EnvRow,
 } from "@/services/env.service"
 import {
   SearchableSelect,
   type SelectOption,
 } from "@/components/ui/searchable-select"
+import { Switch } from "@/components/ui/switch"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useServiceBackups,
@@ -338,7 +342,7 @@ export function ServiceSettingsView({
 
   // Env vars state
   const [envMode, setEnvMode] = React.useState<"kv" | "raw">("kv")
-  const [envVars, setEnvVars] = React.useState(service.envVars || [])
+  const [envVars, setEnvVars] = React.useState<EnvRow[]>(service.envVars || [])
   const [envRawText, setEnvRawText] = React.useState(() =>
     formatRawEnv(service.envVars || [])
   )
@@ -611,6 +615,13 @@ export function ServiceSettingsView({
           )
         }
         sourceItems = items
+      } else {
+        const empty = envVars.find((row) => row.retype && !row.value)
+        if (empty) {
+          throw new Error(
+            `Enter the value of ${empty.key} again, or turn Secret back on to keep it.`
+          )
+        }
       }
       const normalized = normalizeEnvVarsPayload(sourceItems)
       const saved = await updateEnvMutation.mutateAsync(normalized)
@@ -1574,45 +1585,66 @@ export function ServiceSettingsView({
 
               {envMode === "kv" ? (
                 <div className="space-y-3">
-                  {envVars.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <Input
-                        value={item.key}
-                        onChange={(e) => {
-                          const next = [...envVars]
-                          next[idx].key = e.target.value
-                          setEnvVars(next)
-                        }}
-                        placeholder="KEY"
-                        className="flex-1 font-mono"
-                      />
-                      <span className="font-mono text-muted-foreground">=</span>
-                      <div className="relative flex-1">
-                        <Input
-                          type={item.isSecret ? "password" : "text"}
-                          value={item.value}
-                          onChange={(e) => {
-                            const next = [...envVars]
-                            next[idx].value = e.target.value
-                            setEnvVars(next)
-                          }}
-                          placeholder="VALUE"
-                          className="font-mono"
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() =>
-                          setEnvVars(envVars.filter((_, i) => i !== idx))
-                        }
-                        className="text-muted-foreground hover:text-destructive"
+                  {envVars.map((item, idx) => {
+                    const replaceRow = (row: EnvRow) =>
+                      setEnvVars(envVars.map((r, i) => (i === idx ? row : r)))
+                    return (
+                      <div
+                        key={idx}
+                        className="flex flex-wrap items-center gap-2 sm:flex-nowrap"
                       >
-                        <TrashIcon />
-                      </Button>
-                    </div>
-                  ))}
+                        <div className="flex min-w-0 basis-full items-center gap-2 sm:flex-1">
+                          <Input
+                            value={item.key}
+                            onChange={(e) =>
+                              replaceRow(
+                                editEnvRow(item, { key: e.target.value })
+                              )
+                            }
+                            placeholder="KEY"
+                            className="flex-1 font-mono"
+                          />
+                          <span className="font-mono text-muted-foreground">
+                            =
+                          </span>
+                          <Input
+                            type={item.isSecret ? "password" : "text"}
+                            value={item.value}
+                            onChange={(e) =>
+                              replaceRow(
+                                editEnvRow(item, { value: e.target.value })
+                              )
+                            }
+                            placeholder={
+                              item.retype ? "Enter the value again" : "VALUE"
+                            }
+                            className="flex-1 font-mono"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span aria-hidden>Secret</span>
+                          <Switch
+                            label={`Store ${item.key || "this variable"} as a secret`}
+                            checked={Boolean(item.isSecret)}
+                            onChange={(on) =>
+                              replaceRow(setEnvRowSecret(item, on))
+                            }
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() =>
+                            setEnvVars(envVars.filter((_, i) => i !== idx))
+                          }
+                          className="text-muted-foreground hover:text-destructive max-sm:ml-auto"
+                        >
+                          <TrashIcon />
+                        </Button>
+                      </div>
+                    )
+                  })}
 
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -1622,7 +1654,7 @@ export function ServiceSettingsView({
                       onClick={() =>
                         setEnvVars([
                           ...envVars,
-                          { key: "", value: "", isSecret: false },
+                          { key: "", value: "", autoSecret: true },
                         ])
                       }
                     >
@@ -2083,24 +2115,11 @@ export function ServiceSettingsView({
                     unhealthy. Probes do not restart it.
                   </div>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Toggle periodic health checks"
-                  onClick={() => setHealthEnabled(!healthEnabled)}
-                  className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border border-input p-px transition-colors",
-                    healthEnabled ? "bg-primary" : "bg-muted"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "pointer-events-none inline-block size-4 transform rounded-full transition-transform",
-                      healthEnabled
-                        ? "translate-x-4 bg-primary-foreground"
-                        : "translate-x-0 bg-foreground"
-                    )}
-                  />
-                </button>
+                <Switch
+                  label="Toggle periodic health checks"
+                  checked={healthEnabled}
+                  onChange={setHealthEnabled}
+                />
               </div>
 
               {healthEnabled && (

@@ -2208,7 +2208,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update environment variables
-      description: Replaces the environment variables of a service. A value sent back as the mask keeps what is stored.
+      description: Replaces the environment variables of a service. A value sent back as the mask keeps what is stored. With isSecret it turns a plain variable into a secret, but a secret stays a secret until a new value is sent.
       operationId: updateServiceEnv
       tags:
         - Services

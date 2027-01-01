@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"gettako.dev/tako/internal/orchestrator"
 	"gettako.dev/tako/internal/security"
@@ -37,6 +38,15 @@ func (v *envVarInput) UnmarshalJSON(data []byte) error {
 // errInvalidEnv marks a save request the client has to correct.
 var errInvalidEnv = errors.New("invalid environment variables")
 
+// refuseCiphertext keeps a client from storing an encrypted value, from a snapshot for example, as
+// a plain variable: reading that variable would decrypt it.
+func refuseCiphertext(key, value string) error {
+	if strings.HasPrefix(value, "enc:v1:") {
+		return fmt.Errorf("%w: the value of %s is encrypted, enter the real one", errInvalidEnv, key)
+	}
+	return nil
+}
+
 // prepareEnvVars checks a save request and returns the rows to store, with secrets encrypted. A
 // value sent back as the mask keeps what is stored, whether or not it was marked secret: lists also
 // mask plain variables with a password-like name.
@@ -52,6 +62,9 @@ func prepareEnvVars(vars []envVarInput, stored map[string]envVarInput) ([]envVar
 		}
 		seen[v.Key] = true
 
+		if err := refuseCiphertext(v.Key, v.Value); err != nil {
+			return nil, err
+		}
 		if v.Value == secretMask {
 			old, ok := stored[v.Key]
 			if !ok {

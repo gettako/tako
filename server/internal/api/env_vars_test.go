@@ -84,6 +84,48 @@ func TestSaveEnvVars(t *testing.T) {
 	}
 }
 
+// No request may turn a stored secret into a plain variable with the same value.
+func TestSecretStaysSecret(t *testing.T) {
+	h, orch := setupTestRouter(t)
+	seedService(t, orch, "svc")
+	const service, project = "/api/v1/services/svc", "/api/v1/projects/proj-svc/env"
+	const url = "postgres://user:hunter2@db/app"
+
+	// A plain variable becomes a secret without sending its value again.
+	if code, body := request(h, http.MethodPut, service+"/env", `[{"key":"DATABASE_URL","value":"`+url+`"}]`); code != http.StatusOK {
+		t.Fatalf("save = %d %s", code, body)
+	}
+	if code, body := request(h, http.MethodPut, service+"/env", `[{"key":"DATABASE_URL","value":"`+envMask+`","isSecret":true}]`); code != http.StatusOK || strings.Contains(body, "hunter2") {
+		t.Fatalf("make it a secret = %d %s", code, body)
+	}
+	if got := storedEnv(t, orch, "svc"); got["DATABASE_URL"] != "*"+url {
+		t.Fatalf("stored = %v", got)
+	}
+
+	rows, err := orch.Queries().ListServiceEnvVars(context.Background(), "svc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The encrypted value is in every snapshot. Stored as a plain variable, it would be decrypted when read.
+	for name, res := range map[string][3]string{
+		"service": {http.MethodPut, service + "/env", `[{"key":"X","value":"` + rows[0].Value + `"}]`},
+		"patch":   {http.MethodPatch, service, `{"envVars":[{"key":"X","value":"` + rows[0].Value + `"}]}`},
+		"project": {http.MethodPost, project, `[{"key":"X","value":"` + rows[0].Value + `"}]`},
+		"create":  {http.MethodPost, "/api/v1/services", `{"projectId":"proj-svc","nodeId":"node-svc","name":"x","slug":"x","type":"app","image":"nginx","ports":[80],"environmentVars":{"X":"` + rows[0].Value + `"}}`},
+	} {
+		if code, body := request(h, res[0], res[1], res[2]); code != http.StatusBadRequest || !strings.Contains(body, "is encrypted") {
+			t.Errorf("%s with an encrypted value = %d %s, want 400", name, code, body)
+		}
+	}
+
+	if code, body := request(h, http.MethodPut, service+"/env", `[{"key":"DATABASE_URL","value":"`+envMask+`","isSecret":false}]`); code != http.StatusOK || strings.Contains(body, "hunter2") {
+		t.Errorf("make it plain = %d %s", code, body)
+	}
+	if got := storedEnv(t, orch, "svc"); got["DATABASE_URL"] != "*"+url {
+		t.Errorf("stored = %v, want the secret unchanged", got)
+	}
+}
+
 func TestPatchEnvVarsRedeploys(t *testing.T) {
 	h, orch := setupTestRouter(t)
 	seedService(t, orch, "svc")
