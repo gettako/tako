@@ -390,7 +390,7 @@ PURGE=0
 ASSUME_YES=0
 DRY_RUN=0
 TAKO_TRAEFIK_ROOT="${TAKO_TRAEFIK_ROOT:-/etc/tako/traefik}"
-TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik tako-fugu tako-fugu-crowdsec tako-fugu-crowdsec-next tako-fugu-crowdsec-former)
+TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik tako-fugu tako-fugu-crowdsec tako-fugu-crowdsec-next tako-fugu-crowdsec-former tako-pro)
 
 uninstall_run() {
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -450,15 +450,26 @@ list_app_volumes() {
   done | awk 'NF' | sort -u
 }
 
-# The images of the master, the console and the agent, under the names of both channels.
+# The images that Tako publishes, under the names of both channels. One that was downloaded by its
+# digest has no tag, and Docker shows it only with -a.
 list_tako_images() {
-  local ref
+  local ref digest name
   while IFS= read -r ref; do
-    case "$ref" in
-      *:"<none>") ;;
-      tako-server:* | tako-console:* | tako-agent:* | "${TAKO_IMAGE_PREFIX}"-server:* | "${TAKO_IMAGE_PREFIX}"-console:* | "${TAKO_IMAGE_PREFIX}"-agent:*) echo "$ref" ;;
+    digest="${ref##*@}"
+    ref="${ref%@*}"
+    name="${ref%:*}"
+    case "$name" in
+      tako-server | tako-console | tako-agent | tako-fugu) ;;
+      "${TAKO_IMAGE_PREFIX}"-server | "${TAKO_IMAGE_PREFIX}"-console | "${TAKO_IMAGE_PREFIX}"-agent) ;;
+      "${TAKO_IMAGE_PREFIX}"-pro | "${TAKO_IMAGE_PREFIX%/*}"/fugu) ;;
+      *) continue ;;
     esac
-  done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' 2>/dev/null || true)
+    if [[ "$ref" != *":<none>" ]]; then
+      echo "$ref"
+    elif [[ "$digest" != "<none>" ]]; then
+      echo "${name}@${digest}"
+    fi
+  done < <(docker image ls -a --digests --format '{{.Repository}}:{{.Tag}}@{{.Digest}}' 2>/dev/null || true)
 }
 
 confirm_uninstall() {
@@ -542,7 +553,7 @@ tako_uninstall() {
   uninstall_run rm -f -- "${TAKO_TRAEFIK_ROOT}/tako.yml"
 
   if [[ "$PURGE" == "1" ]]; then
-    uninstall_run docker volume rm -f tako-fugu-policy tako-fugu-crowdsec >/dev/null 2>&1 || true
+    uninstall_run docker volume rm -f tako-fugu-policy tako-fugu-crowdsec tako-pro >/dev/null 2>&1 || true
     for c in "${volumes[@]}"; do
       uninstall_run docker volume rm -f "$c" >/dev/null 2>&1 || echo -e "${YELLOW}  warning: could not remove volume ${c}${NC}"
     done

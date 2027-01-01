@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -49,7 +50,7 @@ func newUninstallEnv(t *testing.T, composeMarker string) *uninstallEnv {
 echo "$*" >> "$DOCKER_LOG"
 case "$1" in
   image)
-    [[ "$*" == "image ls --format {{.Repository}}:{{.Tag}}" ]] || exit 64
+    [[ "$*" == "image ls -a --digests --format {{.Repository}}:{{.Tag}}@{{.Digest}}" ]] || exit 64
     printf '%s\n' $DOCKER_IMAGES ;;
   ps)
     if [[ "$*" == *"label=tako.service.id"* ]]; then echo tako-app-web-1; fi ;;
@@ -66,12 +67,21 @@ exit 0
 }
 
 func (e *uninstallEnv) env() []string {
+	var listed []string
+	for _, img := range slices.Concat(takoImages, foreignImages) {
+		if name, digest, ok := strings.Cut(img, "@"); ok {
+			img = name + ":<none>@" + digest
+		} else {
+			img += "@<none>"
+		}
+		listed = append(listed, img)
+	}
 	return append(os.Environ(),
 		"PATH="+e.bin+":"+os.Getenv("PATH"),
 		"INSTALL_SH="+filepath.Join(e.root, "install.sh"),
 		"T_DIR="+e.tako, "T_TRAEFIK="+e.traefik,
-		"DOCKER_LOG="+e.log, "DOCKER_PRESENT=tako-server tako-agent",
-		"DOCKER_IMAGES="+strings.Join(append(takoImages, foreignImages...), " "),
+		"DOCKER_LOG="+e.log, "DOCKER_PRESENT=tako-server tako-agent tako-pro",
+		"DOCKER_IMAGES="+strings.Join(listed, " "),
 	)
 }
 
@@ -92,11 +102,13 @@ var (
 	takoImages = []string{
 		"ghcr.io/gettako/tako-server:v0.9.0", "ghcr.io/gettako/tako-console:v0.9.0",
 		"ghcr.io/gettako/tako-agent:v0.9.0", "ghcr.io/gettako/tako-agent:v0.8.0",
-		"tako-server:local", "tako-console:local", "tako-agent:local", "tako-agent:rollback",
+		"ghcr.io/gettako/fugu:nightly", "ghcr.io/gettako/fugu@sha256:aaa", "ghcr.io/gettako/tako-pro@sha256:bbb",
+		"tako-fugu:nightly", "tako-server:local", "tako-console:local", "tako-agent:local", "tako-agent:rollback",
 	}
 	foreignImages = []string{
 		"postgres:17", "tako-agent-test:dev", "my-tako-server:local",
 		"ghcr.io/someone/tako-server:v1", "tako-app-web:latest",
+		"traefik:v3.8.3", "crowdsecurity/crowdsec@sha256:ccc", "ghcr.io/someone/fugu:v1",
 	}
 )
 
@@ -176,6 +188,12 @@ func TestUninstallPurgeRemovesEverythingIncludingServiceVolumes(t *testing.T) {
 	}
 	if !strings.Contains(e.dockerCalls(), "volume rm -f web-data") {
 		t.Errorf("purge must remove volumes mounted by deployed services:\n%s", e.dockerCalls())
+	}
+	// #704: Tako Pro runs beside the master, outside of the compose file.
+	for _, want := range []string{"rm -f -v tako-pro\n", "volume rm -f tako-fugu-policy tako-fugu-crowdsec tako-pro\n"} {
+		if !strings.Contains(e.dockerCalls(), want) {
+			t.Errorf("expected docker call %q, got:\n%s", want, e.dockerCalls())
+		}
 	}
 	if exists(e.tako) || exists(e.traefik) {
 		t.Errorf("purge must delete %s and %s", e.tako, e.traefik)
