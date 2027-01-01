@@ -27,6 +27,7 @@ async function mockPro(
     heading = "Tako Pro",
     features = undefined as string[] | undefined,
     brand = {},
+    stored = {},
   } = {}
 ) {
   await mockApi(page, { authenticated: true })
@@ -85,6 +86,10 @@ async function mockPro(
     licensed = true
     return route.fulfill({ json: status() })
   })
+  // What Tako Pro has now, which can be newer than what the page shows.
+  await page.route("**/api/v1/fugu/pro/api/status", (route) =>
+    route.fulfill({ json: { ...status(), ...stored } })
+  )
   await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
     route.fulfill({ json: { pages: [], mailError: "" } })
   )
@@ -109,8 +114,6 @@ test("a license installs Tako Pro and is then checked", async ({ page }) => {
   await expect(page.getByText("1 of 3")).toBeVisible()
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page.getByLabel("Your name on reports")).toBeVisible()
-  // This Tako Pro does not list that it can do this.
-  await expect(page.getByText("becomes slow")).toHaveCount(0)
   expect(calls).toEqual(["POST ", "PUT good"])
 })
 
@@ -177,11 +180,9 @@ test("a member cannot ask for or add a license", async ({ page }) => {
   ).toHaveCount(0)
 })
 
-test("the settings are saved together", async ({ page }) => {
-  await mockPro(page, { features: ["reports", "slow-alerts"] })
-  await page.getByRole("button", { name: "I Have a License" }).click()
-  await page.getByLabel("Paste your license").fill("good")
-  await page.getByRole("button", { name: "Activate" }).click()
+test("one part of the settings leaves the others alone", async ({ page }) => {
+  // Someone else changed the name after this page was loaded.
+  await mockPro(page, { license: true, stored: { reportName: "Newer" } })
   let saved: unknown
   await page.route("**/api/v1/fugu/pro/api/settings", (route) => {
     saved = route.request().postDataJSON()
@@ -193,26 +194,85 @@ test("the settings are saved together", async ({ page }) => {
     return route.fulfill({ json: {} })
   })
 
-  await page.getByRole("button", { name: "Paste a List" }).click()
+  await page.getByRole("button", { name: "Change license updates" }).click()
+  const dialog = page.getByRole("dialog", { name: "License updates" })
+  const paste = dialog.getByRole("button", { name: "Paste a List" })
+  await expect(dialog.getByLabel("Automatic, once a day")).toBeChecked()
+  await expect(paste).toHaveCount(0)
+  await dialog.getByLabel("Never, this server works offline").check()
+  await paste.click()
   await page.getByLabel("Content of license.json").fill("{}")
   await page.getByRole("button", { name: "Save List" }).click()
-  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(page.getByLabel("Content of license.json")).toHaveCount(0)
   expect(list).toEqual({ file: "{}" })
   expect(saved).toBeUndefined()
 
-  await page.getByLabel("Your name on reports").fill("Example Studio")
-  await page.getByText("Send a summary every Monday").click()
-  await page.getByText("becomes slow").click()
-  await page.getByLabel("No contact").check()
-  await page.getByRole("button", { name: "Save" }).click()
-  await expect
-    .poll(() => saved)
-    .toEqual({
-      reportName: "Example Studio",
-      weeklyOff: true,
-      slowOff: true,
-      online: "off",
-    })
+  await dialog.getByRole("button", { name: "Save" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  expect(saved).toEqual({
+    reportName: "Newer",
+    weeklyOff: false,
+    online: "off",
+  })
+})
+
+test("the messages of Tako Pro are among the alert rules", async ({ page }) => {
+  await mockPro(page, {
+    license: true,
+    path: "/settings#notifications",
+    heading: "Alert rules",
+    features: ["reports", "slow-alerts"],
+    stored: { reportName: "Studio", online: "file" },
+  })
+  const saved: unknown[] = []
+  await page.route("**/api/v1/fugu/pro/api/settings", (route) => {
+    saved.push(route.request().postDataJSON())
+    return route.fulfill({ json: {} })
+  })
+  await page.route("**/api/v1/alerts*", (route) =>
+    route.fulfill({ json: { rules: [], firing: [], deliveryFailures: [] } })
+  )
+  await page.route("**/api/v1/alerts/rules", (route) =>
+    route.fulfill({ json: { rules: [], firing: [], deliveryFailures: [] } })
+  )
+  await page.reload()
+
+  const weekly = page.getByLabel("Summary of the week")
+  await expect(weekly).toBeChecked()
+  await expect(page.getByLabel("on a status page is slow")).toBeChecked()
+  await weekly.uncheck()
+  await page.getByRole("button", { name: "Save Alert Rules" }).click()
+  await expect(
+    page.getByRole("button", { name: "Alert Rules Saved" })
+  ).toBeVisible()
+  expect(saved).toEqual([
+    { reportName: "Studio", weeklyOff: true, online: "file" },
+  ])
+})
+
+test("without Tako Pro its messages are not among the alert rules", async ({
+  page,
+}) => {
+  await mockPro(page, {
+    path: "/settings#notifications",
+    heading: "Alert rules",
+  })
+  await expect(
+    page.getByRole("button", { name: "Save Alert Rules" })
+  ).toBeVisible()
+  await expect(page.getByLabel("Summary of the week")).toHaveCount(0)
+})
+
+test("a license can be renewed from its own page", async ({ page }) => {
+  await mockPro(page, { license: true })
+  await expect(
+    page.getByRole("link", { name: "Renew or Add Nodes" })
+  ).toHaveAttribute(
+    "href",
+    "https://lic.gettako.dev/order?installation=0123456789abcdef0123456789abcdef"
+  )
+  await expect(page.getByText("0123456789abcdef0123456789abcdef")).toBeVisible()
+  await expect(page.getByText("Once a day, no contact so far")).toBeVisible()
 })
 
 const LOGO_FILE = { name: "logo.png", mimeType: "image/png", buffer: LOGO }
@@ -228,7 +288,9 @@ test("the main brand has a name and a logo", async ({ page }) => {
     saved.push(route.request().postDataJSON())
     return route.fulfill({ json: {} })
   })
-  const brand = page.getByRole("group", { name: /Main brand/ })
+  const brand = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Brand" }) })
   await expect(brand.getByLabel("Name")).toHaveValue("Studio")
   await expect(brand.getByAltText("The chosen logo")).toHaveAttribute(
     "src",
@@ -315,8 +377,6 @@ test("a failed check-in says so and shows what was sent", async ({ page }) => {
   await page.getByRole("button", { name: "I Have a License" }).click()
   await page.getByLabel("Paste your license").fill("good")
   await page.getByRole("button", { name: "Activate" }).click()
-  await expect(page.getByLabel("Check in once a day")).toBeChecked()
-  await expect(page.getByText("What was sent last")).toHaveCount(0)
   await page.route("**/api/v1/fugu/pro/api/check", (route) =>
     route.fulfill({
       status: 502,
@@ -348,6 +408,7 @@ test("a failed check-in says so and shows what was sent", async ({ page }) => {
   await expect(
     page.getByText("cannot be reached. Tako Pro keeps working.")
   ).toBeVisible()
+  await page.getByRole("button", { name: "Change license updates" }).click()
   await page.getByText("What was sent last").click()
   await expect(page.getByText('"nodes_in_use": 1')).toBeVisible()
 })

@@ -118,7 +118,7 @@ export function SettingsNav({
       {
         id: SETTINGS_SECTION.PRO,
         label: "Tako Pro",
-        description: "License and reports",
+        description: "License and brand",
         icon: KeyIcon,
       },
     ],

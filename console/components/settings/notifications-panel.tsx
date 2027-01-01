@@ -5,14 +5,13 @@ import {
   BellIcon,
   ChatTextIcon,
   CheckIcon,
-  EnvelopeSimpleIcon,
   FloppyDiskIcon,
   PaperPlaneTiltIcon,
 } from "@phosphor-icons/react"
 import { z } from "zod"
 
 import { AlertRulesSection } from "@/components/settings/alert-rules-section"
-import { MailServerDialog } from "@/components/settings/mail-server-dialog"
+import { MailServerSection } from "@/components/settings/mail-server-section"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
@@ -100,8 +99,8 @@ const notificationsSchema = z
 export function NotificationsPanel() {
   const { currentUser, settings, updateSettings, testNotifications } =
     usePlatformData()
-  const mail = useMailServer(isAdminRole(currentUser.role)).data
-  const [isMailOpen, setMailOpen] = React.useState(false)
+  const isAdmin = isAdminRole(currentUser.role)
+  const mail = useMailServer(isAdmin).data
 
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(
     settings.notificationsEnabled ?? true
@@ -215,6 +214,8 @@ export function NotificationsPanel() {
 
   return (
     <div className="space-y-6">
+      {isAdmin && <MailServerSection />}
+
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={BellIcon}
@@ -455,33 +456,21 @@ export function NotificationsPanel() {
                 <FieldLabel htmlFor="email-recipients" className="text-xs">
                   Email addresses
                 </FieldLabel>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input
-                    id="email-recipients"
-                    placeholder="ops@example.com, me@example.com"
-                    value={emailRecipients}
-                    onChange={(e) => {
-                      setEmailRecipients(e.target.value)
-                      clearError("emailRecipients")
-                    }}
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    disabled={!notificationsEnabled}
-                    aria-invalid={Boolean(errors.emailRecipients)}
-                    aria-describedby="email-recipients-error"
-                    className="font-mono"
-                  />
-                  {mail && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setMailOpen(true)}
-                    >
-                      <EnvelopeSimpleIcon />
-                      Mail Server
-                    </Button>
-                  )}
-                </div>
+                <Input
+                  id="email-recipients"
+                  placeholder="ops@example.com, me@example.com"
+                  value={emailRecipients}
+                  onChange={(e) => {
+                    setEmailRecipients(e.target.value)
+                    clearError("emailRecipients")
+                  }}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  disabled={!notificationsEnabled}
+                  aria-invalid={Boolean(errors.emailRecipients)}
+                  aria-describedby="email-recipients-error"
+                  className="font-mono"
+                />
                 <FieldError id="email-recipients-error" className="text-xs">
                   {errors.emailRecipients ||
                     (emailRecipients.trim() && mail && !mail.host
@@ -550,11 +539,6 @@ export function NotificationsPanel() {
           </FieldGroup>
         </form>
       </div>
-
-      {/* Outside the form: its submit would also submit this one. */}
-      {isMailOpen && mail && (
-        <MailServerDialog mail={mail} onClose={() => setMailOpen(false)} />
-      )}
 
       <AlertRulesSection
         notificationsEnabled={settings.notificationsEnabled ?? false}
