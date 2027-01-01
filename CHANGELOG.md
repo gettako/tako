@@ -28,6 +28,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Settings of Tako Pro and of email are easier to find.** **Settings → Tako Pro** now has the license and your brand only. **Renew or Add Nodes** opens the order page with your license, the installation ID is in view, and how the server hears about renewals is one line with a dialog. The Monday summary and the message about slow services are now alert rules under **Settings → Notifications**, where the mail server has its own place at the top. (#678)
 - **The console shows only what your Tako Pro can do.** Tako and Tako Pro are updated apart from each other. Tako Pro now lists its features, so a tab or a button no longer appears before it works. An older Tako Pro sends no list, and the console looks as before. (#668)
 - **Reports have their own place in the menu.** They were a tab of **Fugu WAF**, but they are about uptime too. Old links to the tab open the new page. (#662)
+- **Fugu 0.2.1 and Tako Pro 0.3.0.** Stable installs these versions, each with the digest that was tested.
 
 ### Fixed
 
