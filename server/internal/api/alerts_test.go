@@ -299,6 +299,139 @@ func (r *alertRig) heartbeat(slug, state, health string) {
 	}
 }
 
+// cronRig has one active job that was made an hour ago. ran stores a run that ends now.
+func cronRig(t *testing.T) (rig *alertRig, ran func(status string, exit int)) {
+	rig = newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, status) VALUES ('s', 'p', 'n1', 'web', 'web', 'not_deployed')`)
+	rig.exec(`INSERT INTO cron_jobs (id, service_id, name, schedule, command, updated_at) VALUES ('c', 's', 'nightly', '*/5 * * * *', 'x', ?)`, rig.now.Add(-time.Hour).Format(time.DateTime))
+	n := 0
+	return rig, func(status string, exit int) {
+		n++
+		rig.exec(`INSERT INTO cron_job_runs (id, cron_job_id, status, exit_code, output, started_at) VALUES (?, 'c', ?, ?, 'password=hunter2', ?)`, n, status, exit, rig.now.Format(time.DateTime))
+	}
+}
+
+func TestCronAlertOnceWhenItFailsAndOnceWhenItWorks(t *testing.T) {
+	rig, ran := cronRig(t)
+	ran("success", 0)
+	rig.expect(rig.run(5))
+	ran("failed", 3)
+	got := rig.run(5)
+	rig.expect(got, "Cron job nightly of service web failed")
+	if !strings.Contains(got[0], "Exit code: 3") || strings.Contains(got[0], "hunter2") {
+		t.Errorf("the message says %q", got[0])
+	}
+	for range 20 {
+		ran("failed", 3)
+		rig.expect(rig.run(5))
+	}
+	if firing := rig.rule(ruleCronFailed).Firing; !slices.Equal(firing, []string{"nightly (web)"}) {
+		t.Errorf("firing = %v", firing)
+	}
+	var res struct{ Firing []FiringAlert }
+	if err := json.Unmarshal(rig.request("GET", "/alerts", "").Body.Bytes(), &res); err != nil || len(res.Firing) != 1 || res.Firing[0].ServiceID != "s" || res.Firing[0].ProjectID != "p" {
+		t.Errorf("the bell does not lead to the service: %+v %v", res, err)
+	}
+	ran("success", 0)
+	rig.expect(rig.run(5), "Cron job nightly of service web works again")
+}
+
+func TestPausedOrDeletedCronLeavesNoAlert(t *testing.T) {
+	for name, end := range map[string]func(*alertRig) int{
+		"paused": func(rig *alertRig) int {
+			return rig.request("PATCH", "/services/s/crons/c", `{"status":"paused"}`).Code
+		},
+		"deleted": func(rig *alertRig) int { return rig.request("DELETE", "/services/s/crons/c", "").Code },
+	} {
+		t.Run(name, func(t *testing.T) {
+			rig, ran := cronRig(t)
+			rig.now = rig.now.Add(-time.Minute) // the API stamps the change with the real time
+			ran("failed", 1)
+			rig.expect(rig.run(1), "failed")
+			if code := end(rig); code != http.StatusOK {
+				t.Fatalf("status = %d", code)
+			}
+			rig.expect(rig.run(3))
+			if firing := rig.rule(ruleCronFailed).Firing; len(firing) != 0 {
+				t.Fatalf("firing = %v", firing)
+			}
+			if name == "paused" {
+				rig.request("PATCH", "/services/s/crons/c", `{"status":"active"}`)
+				rig.expect(rig.run(90)) // it did not run since
+			}
+		})
+	}
+}
+
+// Changing the command is how a job gets fixed, so it must not swallow the message that it works again.
+func TestEditedCronStillTellsThatItWorks(t *testing.T) {
+	rig, ran := cronRig(t)
+	rig.now = rig.now.Add(-time.Minute)
+	ran("failed", 1)
+	rig.expect(rig.run(1), "failed")
+	if rec := rig.request("PATCH", "/services/s/crons/c", `{"command":"y"}`); rec.Code != http.StatusOK {
+		t.Fatalf("edit = %d %s", rec.Code, rec.Body)
+	}
+	rig.expect(rig.run(5))
+	if len(rig.rule(ruleCronFailed).Firing) != 1 {
+		t.Error("the alert ended before the job ran again")
+	}
+	ran("success", 0)
+	rig.expect(rig.run(1), "works again")
+}
+
+func TestCronOfAStoppedServiceIsSilent(t *testing.T) {
+	rig, ran := cronRig(t)
+	rig.exec(`UPDATE services SET status = 'stopped'`)
+	rig.exec(`INSERT INTO service_health (service_id, state, at) VALUES ('s', 'stopped', ?)`, rig.now.UnixMilli())
+	rig.now = rig.now.Add(time.Minute)
+	ran("failed", 1)
+	rig.expect(rig.run(5))
+	rig.exec(`UPDATE services SET status = 'not_deployed'`)
+	rig.exec(`INSERT INTO service_health (service_id, state, at) VALUES ('s', 'running', ?)`, rig.now.UnixMilli())
+	rig.expect(rig.run(5)) // that run was while it was stopped
+	ran("failed", 1)
+	rig.expect(rig.run(1), "Cron job nightly of service web failed")
+}
+
+func TestOutOfMemoryAlertAtMostOnceAnHour(t *testing.T) {
+	rig, _ := cronRig(t)
+	kill := func() {
+		rig.exec(`INSERT INTO service_oom_events (id, service_id, node_id, container_name, occurred_at) VALUES (?, 's', 'n1', 'tako-app-web', ?)`, rig.now.String(), rig.now)
+	}
+	rig.expect(rig.run(5))
+	kill()
+	rig.expect(rig.run(10), "Service web ran out of memory")
+	for range 4 {
+		kill()
+		rig.expect(rig.run(10))
+	}
+	if len(rig.rule(ruleServiceOOM).Firing) != 1 {
+		t.Error("the alert does not fire")
+	}
+	rig.expect(rig.run(60)) // over, without a message
+	if firing := rig.rule(ruleServiceOOM).Firing; len(firing) != 0 {
+		t.Errorf("firing = %v an hour after the last kill", firing)
+	}
+	kill()
+	got := rig.run(1)
+	rig.expect(got, "Service web ran out of memory")
+	if !strings.Contains(got[0], "on node alpha. Times in the last 24 hours: 6.") {
+		t.Errorf("the message says %q", got[0])
+	}
+}
+
+func TestCronAndMemoryRulesCanBeTurnedOff(t *testing.T) {
+	rig, ran := cronRig(t)
+	if rec := rig.request("PUT", "/alerts/rules", `{"rules":[{"id":"cron_failed","enabled":false},{"id":"service_oom","enabled":false}]}`); rec.Code != http.StatusOK {
+		t.Fatalf("disable = %d %s", rec.Code, rec.Body)
+	}
+	ran("failed", 1)
+	rig.exec(`INSERT INTO service_oom_events (id, service_id, node_id, container_name, occurred_at) VALUES ('o', 's', 'n1', 'tako-app-web', ?)`, rig.now)
+	rig.expect(rig.run(5))
+}
+
 func TestBackupAlerts(t *testing.T) {
 	rig := newAlertRig(t)
 	rig.set("backup_schedule", map[string]any{"enabled": true, "frequency": "daily"})

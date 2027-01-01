@@ -9242,6 +9242,8 @@ components:
             - node_memory
             - node_offline
             - service_down
+            - service_oom
+            - cron_failed
             - fugu_down
             - domain_dns
             - backup_failed
@@ -9272,7 +9274,7 @@ components:
           description: The ID of an alert rule, or `certificate` for one that is within 14 days of its end and not renewed
         name:
           type: string
-          description: The node, service or domain it is about
+          description: The node, service, domain or cron job it is about
         since:
           type: string
           format: date-time

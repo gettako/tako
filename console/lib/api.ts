@@ -361,6 +361,8 @@ export interface ApiAlertRule {
     | "node_memory"
     | "node_offline"
     | "service_down"
+    | "service_oom"
+    | "cron_failed"
     | "fugu_down"
     | "domain_dns"
     | "backup_failed"
@@ -381,7 +383,7 @@ export interface ApiAlertRuleStatus extends ApiAlertRule {
 /** Something that is wrong now. */
 export interface ApiFiringAlert {
   rule: ApiAlertRule["id"] | "certificate"
-  /** The node, service or domain it is about. */
+  /** The node, service, domain or cron job it is about. */
   name: string
   since?: string
   nodeId?: string
