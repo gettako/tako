@@ -26,7 +26,7 @@ import {
 import { useMailServer } from "@/hooks/use-mail-server"
 import { confirmAction } from "@/lib/confirm"
 import { isAdminRole } from "@/lib/roles"
-import { canOpenFeature, hasFeature } from "@/lib/tako-pro"
+import { canOpenFeature, hasFeature, mainBrand, pageName } from "@/lib/tako-pro"
 import type { StatusPage } from "@/services/tako-pro.service"
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`
@@ -37,6 +37,7 @@ export function StatusPagesView() {
   const isAdmin = isAdminRole(usePlatformData().currentUser.role)
   const pro = useTakoPro()
   const status = pro.data?.installed ? pro.data.status : undefined
+  const main = mainBrand(status)
   const canOpen = isAdmin && canOpenFeature(status, "status-pages")
   const query = useStatusPages(canOpen)
   const remove = useDeleteStatusPage()
@@ -60,7 +61,7 @@ export function StatusPagesView() {
 
   const handleDelete = async (page: StatusPage) => {
     const confirmed = await confirmAction({
-      title: `Delete the status page of ${page.name}?`,
+      title: `Delete the status page of ${pageName(page, main)}?`,
       description: page.subscribers
         ? `${count(page.subscribers, "subscriber")} will be deleted too. This cannot be undone.`
         : "This cannot be undone.",
@@ -141,7 +142,7 @@ export function StatusPagesView() {
             >
               <div className="min-w-0 flex-1 basis-52 space-y-1">
                 <h2 className="text-sm font-medium wrap-anywhere text-foreground">
-                  {page.name}
+                  {pageName(page, main)}
                 </h2>
                 <p className="text-xs wrap-anywhere text-muted-foreground">
                   <a
@@ -158,7 +159,7 @@ export function StatusPagesView() {
               </div>
               <div className="flex items-center sm:gap-1.5">
                 <RowActions
-                  name={page.name}
+                  name={pageName(page, main)}
                   actions={[
                     ...(page.announcements &&
                     canOpenFeature(status, "announcements")

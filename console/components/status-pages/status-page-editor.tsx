@@ -2,17 +2,12 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import {
-  BrowserIcon,
-  FloppyDiskIcon,
-  UploadSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react"
+import { BrowserIcon, FloppyDiskIcon, XIcon } from "@phosphor-icons/react"
 
 import { PageHeader } from "@/components/layout/page-header"
+import { LogoField, logoSource } from "@/components/status-pages/logo-field"
 import { ServiceLayout } from "@/components/status-pages/service-layout"
 import { StatusPagePreview } from "@/components/status-pages/status-page-preview"
-import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -20,20 +15,17 @@ import { LoadError } from "@/components/ui/load-error"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useHasStatusPages,
+  useMainBrand,
   useSaveStatusPage,
   useStatusPages,
 } from "@/hooks/use-tako-pro"
 import { confirmAction } from "@/lib/confirm"
 import { fromLayout, toLayout } from "@/lib/status-page-layout"
-import {
-  statusPageLogoUrl,
-  type StatusPage,
-  type StatusPageLabel,
-} from "@/services/tako-pro.service"
+import { pageLogo, pageName } from "@/lib/tako-pro"
+import type { StatusPage, StatusPageLabel } from "@/services/tako-pro.service"
 import { NODE_ROLE } from "@/types/platform"
 
 const LIST = "/status-pages"
-const MAX_LOGO_BYTES = 256 * 1024
 const NO_LABEL: StatusPageLabel = { name: "", about: "" }
 
 /** Adds or changes a status page. */
@@ -68,14 +60,6 @@ export function StatusPageEditor({ pageId }: { pageId: string }) {
   )
 }
 
-const readBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "")
-    reader.onerror = () => reject(new Error("The logo could not be read"))
-    reader.readAsDataURL(file)
-  })
-
 function Editor({
   page,
   hasLabels,
@@ -86,6 +70,7 @@ function Editor({
   const router = useRouter()
   const { services, projects, nodes } = usePlatformData()
   const save = useSaveStatusPage()
+  const main = useMainBrand()
   const [name, setName] = React.useState(page?.name ?? "")
   const [domain, setDomain] = React.useState(page?.domain ?? "")
   const [stored, setLayout] = React.useState(() =>
@@ -94,10 +79,8 @@ function Editor({
   const [labels, setLabels] = React.useState(page?.labels ?? {})
   // Undefined keeps the stored logo, and empty removes it.
   const [logo, setLogo] = React.useState<string>()
-  const [logoError, setLogoError] = React.useState("")
   const [isDirty, setDirty] = React.useState(false)
   const [problem, setProblem] = React.useState("")
-  const fileRef = React.useRef<HTMLInputElement>(null)
   const id = React.useId()
   const master = nodes.find((node) => node.role === NODE_ROLE.MASTER)
   const ip = master?.publicIp || master?.ipAddress
@@ -122,11 +105,8 @@ function Editor({
       about: label.about.trim(),
     }
   }
-  const logoSrc = logo
-    ? `data:;base64,${logo}`
-    : logo === undefined && page?.hasLogo
-      ? statusPageLogoUrl(page.id)
-      : ""
+  const usesMain = Boolean(main.name) && !name.trim()
+  const logoSrc = logoSource(logo, page ? pageLogo(page) : "")
 
   React.useEffect(() => {
     if (!isDirty) return
@@ -144,21 +124,6 @@ function Editor({
       setProblem("")
     }
 
-  const upload = async (file?: File) => {
-    if (fileRef.current) fileRef.current.value = ""
-    if (!file) return
-    if (file.size > MAX_LOGO_BYTES) {
-      setLogoError("The logo must be at most 256 KB")
-      return
-    }
-    try {
-      change(setLogo)(await readBase64(file))
-      setLogoError("")
-    } catch (error) {
-      setLogoError((error as Error).message)
-    }
-  }
-
   const handleCancel = async () => {
     const leave =
       !isDirty ||
@@ -174,17 +139,18 @@ function Editor({
   const handleSave = () => {
     const { services, groups } = fromLayout(layout)
     const empty = groups.find((group) => group.services.length === 0)
-    const why = !name.trim()
-      ? "The page needs a name."
-      : !domain.trim()
-        ? "The page needs a domain."
-        : services.length === 0
-          ? "Choose at least one service."
-          : groups.some((group) => !group.name)
-            ? "Every group needs a name."
-            : empty
-              ? `Move a service to the group ${empty.name}, or delete the group.`
-              : ""
+    const why =
+      !name.trim() && !main.name
+        ? "The page needs a name."
+        : !domain.trim()
+          ? "The page needs a domain."
+          : services.length === 0
+            ? "Choose at least one service."
+            : groups.some((group) => !group.name)
+              ? "Every group needs a name."
+              : empty
+                ? `Move a service to the group ${empty.name}, or delete the group.`
+                : ""
     setProblem(why)
     if (why) return
     save.mutate(
@@ -210,7 +176,7 @@ function Editor({
   return (
     <div className="space-y-6">
       <PageHeader
-        title={page ? page.name : "Add a status page"}
+        title={page ? pageName(page, main) : "Add a status page"}
         primary={{
           label: save.isPending ? "Saving..." : page ? "Save Page" : "Add Page",
           icon: FloppyDiskIcon,
@@ -247,8 +213,15 @@ function Editor({
                 id={`${id}-name`}
                 value={name}
                 maxLength={80}
+                placeholder={main.name}
+                aria-describedby={usesMain ? `${id}-main` : undefined}
                 onChange={(e) => change(setName)(e.target.value)}
               />
+              {usesMain && (
+                <p id={`${id}-main`} className="text-xs text-muted-foreground">
+                  From the main brand
+                </p>
+              )}
             </Field>
             <Field>
               <FieldLabel htmlFor={`${id}-domain`} className="text-xs">
@@ -269,50 +242,12 @@ function Editor({
                 </p>
               )}
             </Field>
-            <div className="space-y-2 sm:col-span-2">
-              <h2 className="text-xs font-medium text-foreground">Logo</h2>
-              <div className="flex flex-wrap items-center gap-2">
-                {logoSrc && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={logoSrc}
-                    alt="The chosen logo"
-                    className="mr-2 h-8 max-w-32 object-contain"
-                  />
-                )}
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  aria-label="Choose a logo"
-                  onChange={(e) => void upload(e.target.files?.[0])}
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <UploadSimpleIcon />
-                  Upload Logo
-                </Button>
-                {logoSrc && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => change(setLogo)("")}
-                  >
-                    Remove Logo
-                  </Button>
-                )}
-              </div>
-              {logoError && (
-                <p role="alert" className="text-xs text-destructive">
-                  {logoError}
-                </p>
-              )}
+            <div className="sm:col-span-2">
+              <LogoField
+                src={logoSrc}
+                fallback={main.logo}
+                onChange={change(setLogo)}
+              />
             </div>
           </section>
           <ServiceLayout
@@ -329,6 +264,7 @@ function Editor({
         <StatusPagePreview
           name={name}
           logo={logoSrc}
+          main={main}
           layout={layout}
           labelOf={labelOf}
         />

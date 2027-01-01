@@ -15,6 +15,7 @@ import {
 import { AddonUpdate } from "@/components/fugu/addon-update"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
+import { LogoField, logoSource } from "@/components/status-pages/logo-field"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import {
   LicenseListDialog,
@@ -39,6 +40,7 @@ import { formatRelativeTime } from "@/lib/adapters"
 import {
   describeLicense,
   hasFeature,
+  mainBrand,
   orderUrl,
   prettyJson,
   trialUrl,
@@ -51,7 +53,7 @@ import type { TakoProStatus } from "@/services/tako-pro.service"
 const FEATURES = [
   [
     FileTextIcon,
-    "A weekly and monthly PDF report for each project, with your own name on it",
+    "A weekly and monthly PDF report for each project, with your own name and logo",
   ],
   [UserCheckIcon, "Rules that stop honest visitors by mistake, found for you"],
   [BellIcon, "A message when attacks peak or a service becomes slow"],
@@ -287,6 +289,7 @@ export function TakoProPanel() {
             status.weeklyOff,
             status.slowOff,
             status.online,
+            status.logo,
           ])}
           status={status}
           check={check}
@@ -355,6 +358,8 @@ function Settings({
   const save = useSaveTakoProSettings()
   const list = usePasteLicenseList()
   const [name, setName] = React.useState(status.reportName)
+  // Undefined keeps the stored logo, and empty removes it.
+  const [logo, setLogo] = React.useState<string>()
   const [weekly, setWeekly] = React.useState(!status.weeklyOff)
   const [slow, setSlow] = React.useState(!status.slowOff)
   const [online, setOnline] = React.useState(status.online)
@@ -364,8 +369,24 @@ function Settings({
     name.trim() !== status.reportName ||
     weekly === status.weeklyOff ||
     slow === Boolean(status.slowOff) ||
-    online !== status.online
+    online !== status.online ||
+    logo !== undefined
+  const hasBrand = hasFeature(status, "brand")
   const checkError = check.error?.message ?? status.checkError
+  const nameField = (label: string) => (
+    <Field>
+      <FieldLabel htmlFor={`${id}-name`} className="text-xs">
+        {label}
+      </FieldLabel>
+      <Input
+        id={`${id}-name`}
+        className="sm:max-w-sm"
+        value={name}
+        maxLength={80}
+        onChange={(e) => setName(e.target.value)}
+      />
+    </Field>
+  )
   const row =
     "flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 text-sm text-foreground"
 
@@ -382,21 +403,28 @@ function Settings({
             weeklyOff: !weekly,
             slowOff: !slow,
             online,
+            ...(logo !== undefined && { logo }),
           })
         }}
       >
-        <Field className="py-4">
-          <FieldLabel htmlFor={`${id}-name`} className="text-xs">
-            Your name on reports
-          </FieldLabel>
-          <Input
-            id={`${id}-name`}
-            className="sm:max-w-sm"
-            value={name}
-            maxLength={80}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </Field>
+        {hasBrand ? (
+          <div className="py-4">
+            <fieldset>
+              <legend className="mb-3 text-xs font-medium text-foreground">
+                Main brand for reports and status pages
+              </legend>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {nameField("Name")}
+                <LogoField
+                  src={logoSource(logo, mainBrand(status).logo)}
+                  onChange={setLogo}
+                />
+              </div>
+            </fieldset>
+          </div>
+        ) : (
+          <div className="py-4">{nameField("Your name on reports")}</div>
+        )}
 
         <label className={cn(row, "cursor-pointer flex-nowrap")}>
           Send a summary every Monday to the notification channels

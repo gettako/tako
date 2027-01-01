@@ -27,6 +27,7 @@ get support, and it helps to pay for the development.
 | Denying countries and networks for a service               |      | Yes |   Yes    |
 | Public status pages, with past outages and emails          |      | Yes |   Yes    |
 | A message when a service becomes slow                      |      | Yes |   Yes    |
+| Your own name and logo on reports and status pages         |      | Yes |   Yes    |
 | Support by a person, for Tako and Fugu                     |      |     |   Yes    |
 
 ## Prices
@@ -149,12 +150,37 @@ does not answer, Tako Pro tries again for 5 days, and the tab says why a report 
 not go out. The addresses stay on your server and are part of the backups of the
 master.
 
+## Your own name and logo
+
+An admin sets a **main brand** under **Settings → Tako Pro**: a name, and a logo as
+a PNG, JPEG or WebP image of up to 256 KB and 4000 by 4000 pixels. A logo needs a
+name beside it. Everything that a client gets then carries them:
+
+| Where                 | What it shows                                                               |
+| :-------------------- | :-------------------------------------------------------------------------- |
+| PDF reports           | The logo or else the name at the top, and the name at the foot of each page |
+| Emails with a report  | The name as the sender                                                      |
+| Status pages          | The logo and the name, unless the page has its own                          |
+| Emails to subscribers | The name of the page as the sender                                          |
+
+With a name set, none of these says Tako or Fugu. The address that emails come from
+is the one of your mail server. The console keeps the look of Tako.
+
+A [status page](#status-pages) for one client can have a name and a logo of its own.
+Each falls back to the main brand when it is empty, and the editor says **From the
+main brand** then. A page with its own name under the main logo shows both. Reports
+always use the main brand.
+
+The name is part of the backups of the master. The logo is not: like the status
+pages, it is in the volume of Tako Pro.
+
 ## Status pages
 
 A status page shows your clients whether their site is up, on a domain of your
 own. With a license, an admin has **Status pages** in the menu, and adds one there:
 
-1. Choose **Add Page**, and enter your name, the domain and a logo.
+1. Choose **Add Page**, and enter the domain, a name and a logo. Without a name or a
+   logo the page shows your [main brand](#your-own-name-and-logo).
 2. Choose **Add Services**. Make one page for each client if they should not see
    each other's services.
 3. Optionally give a service a label and a description with the pencil. Visitors

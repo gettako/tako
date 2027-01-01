@@ -7,12 +7,16 @@ import {
   describeLicense,
   describePeriod,
   hasFeature,
+  mainBrand,
   orderUrl,
+  pageLogo,
+  pageName,
   trialUrl,
 } from "@/lib/tako-pro"
 import {
   fuguReportUrl,
   fuguYearUrl,
+  type StatusPage,
   type TakoProStatus,
 } from "@/services/tako-pro.service"
 
@@ -153,6 +157,31 @@ describe("a period", () => {
     expect(fuguYearUrl("")).toEndWith("/api/year.csv")
     expect(fuguYearUrl("A & B")).toEndWith("/api/year.csv?project=A+%26+B")
   })
+})
+
+it("gives a status page the main brand for what it has none of", () => {
+  const branded = {
+    ...status,
+    features: ["brand"],
+    reportName: "Studio",
+    logo: "ab12",
+  }
+  const main = mainBrand(branded)
+  expect(main.name).toBe("Studio")
+  expect(main.logo).toEndWith("/api/logo?v=ab12")
+  expect(mainBrand({ ...branded, logo: "" }).logo).toBe("")
+  // An older Tako Pro has the name for reports only.
+  expect(mainBrand({ ...status, reportName: "Studio" }).name).toBe("")
+
+  const page = { id: "p1", name: "", domain: "a.example.com", hasLogo: false }
+  const named = { ...page, name: "Client", hasLogo: true }
+  expect(pageName(page as StatusPage, main)).toBe("Studio")
+  expect(pageName(named as StatusPage, main)).toBe("Client")
+  expect(pageName(page as StatusPage, mainBrand(undefined))).toBe(
+    "a.example.com"
+  )
+  expect(pageLogo(page as StatusPage)).toBe("")
+  expect(pageLogo(named as StatusPage)).toEndWith("/api/logo?id=p1")
 })
 
 it("skips a rule once and keeps the other settings", () => {

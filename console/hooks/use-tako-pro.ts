@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useFugu } from "@/hooks/use-fugu"
 import { isAdminRole } from "@/lib/roles"
-import { canOpenFeature, type TakoProFeature } from "@/lib/tako-pro"
+import { canOpenFeature, mainBrand, type TakoProFeature } from "@/lib/tako-pro"
 import {
   activateTakoPro,
   checkTakoPro,
@@ -72,15 +72,20 @@ export const usePostAnnouncement = () => useProChange(postAnnouncement)
 export const useUpdateAnnouncement = () => useProChange(updateAnnouncement)
 export const useDeleteAnnouncement = () => useProChange(deleteAnnouncement)
 
-/** False until the server says otherwise. What is there stays in reach after the end of a license. */
-function useCanOpen(feature: TakoProFeature, enabled: boolean): boolean {
-  // Every page asks this, so it does not poll like the settings.
-  const { data } = useQuery({
+/** Every page asks this, so it does not poll like the settings. */
+const useQuietTakoPro = (enabled: boolean) =>
+  useQuery({
     queryKey: proKeys.state,
     queryFn: getTakoPro,
     staleTime: 60_000,
     enabled,
   })
+
+export const useMainBrand = () => mainBrand(useQuietTakoPro(true).data?.status)
+
+/** False until the server says otherwise. What is there stays in reach after the end of a license. */
+function useCanOpen(feature: TakoProFeature, enabled: boolean): boolean {
+  const { data } = useQuietTakoPro(enabled)
   return (
     enabled && Boolean(data?.installed) && canOpenFeature(data?.status, feature)
   )

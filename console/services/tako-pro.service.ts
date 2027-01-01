@@ -10,7 +10,7 @@ export type TakoProPhase =
   | "invalid"
 
 export interface TakoProSettings {
-  /** Stands above each report, such as the name of an agency. */
+  /** The name of the main brand, such as an agency. Before the feature `brand` only reports had it. */
   reportName: string
   weeklyOff: boolean
   /** No message when a service becomes slow. Missing from a Tako Pro that sends none. */
@@ -39,6 +39,8 @@ export interface TakoProStatus extends TakoProSettings {
   checkError?: string
   /** The exact text of the last check-in. */
   lastSent?: string
+  /** Changes with the logo of the main brand, empty without one. Missing from an older Tako Pro. */
+  logo?: string
 }
 
 export interface TakoPro {
@@ -167,8 +169,10 @@ export async function activateTakoPro(text: string) {
   }
 }
 
-export const saveTakoProSettings = (settings: TakoProSettings) =>
-  apiPut<TakoProStatus>(`${PATH}/api/settings`, settings)
+/** The logo is in base64. Absent, the stored one stays, and empty removes it. */
+export const saveTakoProSettings = (
+  settings: TakoProSettings & { logo?: string }
+) => apiPut<TakoProStatus>(`${PATH}/api/settings`, settings)
 
 /** Checks in, or loads the list, as the settings say. */
 export const checkTakoPro = () =>
@@ -227,6 +231,7 @@ export interface AnnouncementUpdate {
 export interface StatusPage {
   id: string
   domain: string
+  /** Empty to show the one of the main brand, like a page without a logo. */
   name: string
   /** The IDs of the services, in the order of the page. */
   services: string[]
@@ -281,6 +286,10 @@ export const deleteAnnouncement = (id: string) =>
 
 export const statusPageLogoUrl = (id: string) =>
   `${API_BASE}${PATH}/api/logo?${new URLSearchParams({ id })}`
+
+/** The logo of the main brand. Its ID keeps the browser from showing an old one. */
+export const mainLogoUrl = (id: string) =>
+  `${API_BASE}${PATH}/api/logo?${new URLSearchParams({ v: id })}`
 
 export const getFuguReview = () =>
   apiGet<{ findings: FuguFinding[] }>(`${PATH}/api/review`)
