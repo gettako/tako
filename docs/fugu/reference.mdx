@@ -33,16 +33,19 @@ Until both are set, Fugu takes the CDN for one visitor. Do not use bans then.
 
 ## Fixed limits
 
-| What                                | Limit                                 | Beyond it                 |
-| :---------------------------------- | :------------------------------------ | :------------------------ |
-| Checked part of a body              | 128 KB                                | The rest passes unchecked |
-| Text, form, JSON or XML with Strict | 32 KB                                 | `413` in Block mode       |
-| Headers of a request                | 32 KB                                 | `431`                     |
-| Fields in a request                 | 10,000, or 1,000 with Strict          | `403`                     |
-| Time for a verdict                  | 150 ms                                | `503` in Block mode       |
-| Requests at CrowdSec at once        | 8 for each profile, and 3 per visitor | They wait for a place     |
-| Large requests at CrowdSec at once  | 2 with Strict                         | They wait for a place     |
-| Time to wait for a place            | 75 ms of the 150 ms                   | `503` in Block mode       |
+| What                                     | Limit                                 | Beyond it                 |
+| :--------------------------------------- | :------------------------------------ | :------------------------ |
+| Checked part of a body                   | 128 KB                                | The rest passes unchecked |
+| Text, form, JSON or XML with Strict      | 32 KB                                 | `413` in Block mode       |
+| Headers of a request                     | 32 KB                                 | `431`                     |
+| Fields in a request                      | 10,000, or 1,000 with Strict          | `403`                     |
+| Time to send the checked part of a body  | 60 seconds                            | `408`                     |
+| Time until your service begins to answer | 60 seconds                            | `504`                     |
+| Memory for bodies on their way           | 64 MB, and 8 MB per visitor           | `503` in Block mode       |
+| Time for a verdict                       | 150 ms                                | `503` in Block mode       |
+| Requests at CrowdSec at once             | 8 for each profile, and 3 per visitor | They wait for a place     |
+| Large requests at CrowdSec at once       | 2 with Strict                         | They wait for a place     |
+| Time to wait for a place                 | 75 ms of the 150 ms                   | `503` in Block mode       |
 
 A request is large when its address, cookies and checked body have 2 KB or more
 together. File uploads as `multipart/form-data` do not count as text or a form.

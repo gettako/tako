@@ -33,7 +33,10 @@ Services without Fugu keep their direct route from Traefik.
 3. CrowdSec compares the request with its rules and answers.
 4. Fugu forwards the request to your service, or answers `403` itself.
 
-The rules belong to CrowdSec. Fugu writes none of its own.
+[Your own rules](/fugu/protect#your-own-rules) and [bans](/fugu/protect#bans)
+decide before step 2. What they refuse or allow is not checked.
+
+The detection rules belong to CrowdSec. Fugu writes none of its own.
 
 ## Who does what
 
@@ -71,7 +74,9 @@ The agent looks after both containers and starts them again when they stop.
 
 **Nothing about your visitors is sent.** CrowdSec has an online service that
 receives the addresses of attackers from its users. Tako switches it off,
-creates no account there and registers your server nowhere.
+creates no account there and registers your server nowhere. The one exception is
+yours to make: with a [CTI key](/fugu/requests#who-is-this-address), an address
+that somebody opens in the console is looked up at CrowdSec.
 
 You cannot switch off the daily download of rules while Fugu is installed. If
 you do not want your server to contact CrowdSec at all, do not install Fugu.
