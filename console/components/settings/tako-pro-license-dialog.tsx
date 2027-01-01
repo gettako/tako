@@ -39,6 +39,37 @@ export function Working({ children }: { children: React.ReactNode }) {
   )
 }
 
+export function InstallationId({ label, id }: { label: string; id: string }) {
+  const [copied, setCopied] = React.useState(false)
+
+  const handleCopy = async () => {
+    if (!(await copyToClipboard(id))) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <div className="space-y-1 text-sm">
+      <h3 className="text-xs font-medium text-foreground">{label}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <code className="font-mono text-[13px] wrap-anywhere text-foreground">
+          {id}
+        </code>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="max-sm:min-h-11"
+          onClick={() => void handleCopy()}
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 /** Activating goes on when the dialog is closed. */
 export function TakoProLicenseDialog({
   pro,
@@ -54,15 +85,8 @@ export function TakoProLicenseDialog({
   onClose: () => void
 }) {
   const [text, setText] = React.useState("")
-  const [copied, setCopied] = React.useState(false)
   const id = React.useId()
   const canActivate = pro.available || pro.installed
-
-  const handleCopy = async () => {
-    if (!(await copyToClipboard(pro.installationId))) return
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -88,26 +112,10 @@ export function TakoProLicenseDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-1 text-sm">
-            <h3 className="text-muted-foreground">
-              Works only with this installation ID
-            </h3>
-            <div className="flex items-center justify-between gap-2">
-              <code className="font-mono text-[13px] wrap-anywhere text-foreground">
-                {pro.installationId}
-              </code>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="max-sm:min-h-11"
-                onClick={() => void handleCopy()}
-              >
-                {copied ? <CheckIcon /> : <CopyIcon />}
-                {copied ? "Copied" : "Copy"}
-              </Button>
-            </div>
-          </div>
+          <InstallationId
+            label="Works only with this installation ID"
+            id={pro.installationId}
+          />
 
           <Field>
             <FieldLabel htmlFor={id} className="text-xs">

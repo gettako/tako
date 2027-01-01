@@ -12,10 +12,21 @@ import { SettingsSectionHeader } from "@/components/settings/settings-section-he
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { usePlatformData } from "@/context/platform-data-context"
 import { useAlerts, useSaveAlertRules } from "@/hooks/use-settings"
+import { useSaveTakoProSettings, useTakoPro } from "@/hooks/use-tako-pro"
 import { formatRelativeTime } from "@/lib/adapters"
 import { ALERT_NAMES } from "@/lib/alerts"
 import type { ApiAlertRule, ApiAlertRuleStatus } from "@/lib/api"
+import { isAdminRole } from "@/lib/roles"
+import { hasFeature } from "@/lib/tako-pro"
+import type { TakoProSettings } from "@/services/tako-pro.service"
+
+/** Tako Pro sends these itself and keeps their settings. */
+const PRO_ALERTS = [
+  { key: "weeklyOff", name: "Summary of the week, every Monday" },
+  { key: "slowOff", name: "Service on a status page is slow" },
+] as const
 
 function NumberInput({
   label,
@@ -70,6 +81,25 @@ export function AlertRulesSection({
     ...rule,
     ...edits[rule.id],
   }))
+  const { status } = useTakoPro().data ?? {}
+  const savePro = useSaveTakoProSettings()
+  const [proEdits, setProEdits] = React.useState<
+    Partial<Pick<TakoProSettings, "weeklyOff" | "slowOff">>
+  >({})
+  const proAlerts =
+    isAdminRole(usePlatformData().currentUser.role) && status?.pro
+      ? PRO_ALERTS.filter(
+          ({ key }) => key !== "slowOff" || hasFeature(status, "slow-alerts")
+        ).map(({ key, name }) => ({
+          key,
+          name,
+          enabled: !(proEdits[key] ?? status[key]),
+        }))
+      : []
+  const error = save.error ?? savePro.error
+  const isSaving = save.isPending || savePro.isPending
+  const isSaved = save.isSuccess && !isSaving && !error
+
   const edit = (id: ApiAlertRule["id"], change: Partial<ApiAlertRule>) => {
     save.reset()
     setEdits((prev) => ({ ...prev, [id]: { ...prev[id], ...change } }))
@@ -86,6 +116,9 @@ export function AlertRulesSection({
       })),
       { onSuccess: () => setEdits({}) }
     )
+    if (Object.keys(proEdits).length > 0) {
+      savePro.mutate(proEdits, { onSuccess: () => setProEdits({}) })
+    }
   }
 
   return (
@@ -159,22 +192,40 @@ export function AlertRulesSection({
                 )}
               </li>
             ))}
+            {proAlerts.map(({ key, name, enabled }) => (
+              <li key={key} className="py-3">
+                <label className="flex cursor-pointer items-start gap-3 text-xs font-semibold text-foreground">
+                  <Checkbox
+                    checked={enabled}
+                    onChange={(e) => {
+                      save.reset()
+                      savePro.reset()
+                      setProEdits((prev) => ({
+                        ...prev,
+                        [key]: !e.target.checked,
+                      }))
+                    }}
+                  />
+                  {name}
+                </label>
+              </li>
+            ))}
           </ul>
-          {save.error && (
+          {error && (
             <p role="alert" className="text-xs text-destructive">
-              {save.error.message}
+              {error.message}
             </p>
           )}
           <div className="flex justify-end">
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? (
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? (
                 <CircleNotchIcon className="animate-spin" />
-              ) : save.isSuccess ? (
+              ) : isSaved ? (
                 <CheckIcon />
               ) : (
                 <FloppyDiskIcon />
               )}
-              {save.isSuccess ? "Alert Rules Saved" : "Save Alert Rules"}
+              {isSaved ? "Alert Rules Saved" : "Save Alert Rules"}
             </Button>
           </div>
         </form>

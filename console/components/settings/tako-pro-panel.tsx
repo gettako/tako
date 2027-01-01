@@ -17,32 +17,29 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { UninstallDialog } from "@/components/nodes/uninstall-fugu-dialog"
 import { LogoField, logoSource } from "@/components/status-pages/logo-field"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { LicenseUpdates } from "@/components/settings/license-updates"
 import {
-  LicenseListDialog,
+  InstallationId,
   TakoProLicenseDialog,
   Working,
 } from "@/components/settings/tako-pro-license-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
 import {
   useActivateTakoPro,
   useCheckTakoPro,
-  usePasteLicenseList,
   useTakoPro,
   useRemoveTakoPro,
   useSaveTakoProSettings,
   useUpdateTakoPro,
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
-import { formatRelativeTime } from "@/lib/adapters"
 import {
   describeLicense,
   hasFeature,
   mainBrand,
   orderUrl,
-  prettyJson,
   trialUrl,
   type LicenseFacts,
 } from "@/lib/tako-pro"
@@ -63,24 +60,6 @@ const FEATURES = [
     BrowserIcon,
     "Public status pages with your own name, logo and domain, past outages, and emails to subscribers",
   ],
-] as const
-
-const ONLINE = [
-  {
-    id: "check-in",
-    label: "Check in once a day",
-    hint: "Reports the nodes in use and the versions. Renewals arrive without pasting.",
-  },
-  {
-    id: "file",
-    label: "Only load the list of revoked licenses, once a week",
-    hint: "The request carries no license and no ID.",
-  },
-  {
-    id: "off",
-    label: "No contact",
-    hint: "You paste renewals and the list yourself.",
-  },
 ] as const
 
 const BUTTON = "max-sm:min-h-11"
@@ -186,6 +165,14 @@ export function TakoProPanel() {
               {messages}
             </div>
             <div className="flex flex-wrap gap-2">
+              <a
+                href={orderUrl(pro.installationId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(buttonVariants({ size: "sm" }), BUTTON)}
+              >
+                Renew or Add Nodes
+              </a>
               {status?.online === "check-in" && (
                 <Button
                   type="button"
@@ -208,9 +195,16 @@ export function TakoProPanel() {
               >
                 Replace License
               </Button>
-              {uninstall}
             </div>
           </div>
+          <div className="border-t border-border px-5 py-4 sm:px-6">
+            <InstallationId label="Installation ID" id={pro.installationId} />
+          </div>
+          {status && (
+            <div className="border-t border-border">
+              <LicenseUpdates status={status} check={check} hasRefresh />
+            </div>
+          )}
         </section>
       ) : (
         <section className="grid border border-border bg-card lg:grid-cols-[3fr_2fr]">
@@ -282,20 +276,21 @@ export function TakoProPanel() {
       )}
 
       {isAdmin && status?.licenseId && (
-        <Settings
-          // Fresh fields when someone else saved other settings.
-          key={JSON.stringify([
-            status.reportName,
-            status.weeklyOff,
-            status.slowOff,
-            status.online,
-            status.logo,
-          ])}
-          status={status}
-          check={check}
-          hasRefresh={Boolean(license) && status.online === "check-in"}
-        />
+        <>
+          {!license && (
+            <section className="border border-border bg-card">
+              <LicenseUpdates status={status} check={check} />
+            </section>
+          )}
+          <BrandForm
+            // Fresh fields when someone else saved another brand.
+            key={JSON.stringify([status.reportName, status.logo])}
+            status={status}
+          />
+        </>
       )}
+
+      {license && uninstall}
 
       {dialog === "license" && (
         <TakoProLicenseDialog
@@ -345,202 +340,67 @@ function Figures({ license }: { license: LicenseFacts }) {
   )
 }
 
-function Settings({
-  status,
-  check,
-  hasRefresh,
-}: {
-  status: TakoProStatus
-  check: ReturnType<typeof useCheckTakoPro>
-  /** The button that checks in is already beside the license. */
-  hasRefresh: boolean
-}) {
+function BrandForm({ status }: { status: TakoProStatus }) {
   const save = useSaveTakoProSettings()
-  const list = usePasteLicenseList()
   const [name, setName] = React.useState(status.reportName)
   // Undefined keeps the stored logo, and empty removes it.
   const [logo, setLogo] = React.useState<string>()
-  const [weekly, setWeekly] = React.useState(!status.weeklyOff)
-  const [slow, setSlow] = React.useState(!status.slowOff)
-  const [online, setOnline] = React.useState(status.online)
-  const [pasting, setPasting] = React.useState(false)
   const id = React.useId()
-  const changed =
-    name.trim() !== status.reportName ||
-    weekly === status.weeklyOff ||
-    slow === Boolean(status.slowOff) ||
-    online !== status.online ||
-    logo !== undefined
+  const changed = name.trim() !== status.reportName || logo !== undefined
   const hasBrand = hasFeature(status, "brand")
-  const checkError = check.error?.message ?? status.checkError
-  const nameField = (label: string) => (
-    <Field>
-      <FieldLabel htmlFor={`${id}-name`} className="text-xs">
-        {label}
-      </FieldLabel>
-      <Input
-        id={`${id}-name`}
-        className="sm:max-w-sm"
-        value={name}
-        maxLength={80}
-        onChange={(e) => setName(e.target.value)}
-      />
-    </Field>
-  )
-  const row =
-    "flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 text-sm text-foreground"
 
   return (
     <section className="border border-border bg-card p-5 sm:p-6">
-      <SettingsSectionHeader title="Settings" />
-
+      <SettingsSectionHeader
+        title="Brand"
+        description={
+          hasBrand ? "Shown on reports and status pages." : undefined
+        }
+      />
       <form
-        className="divide-y divide-border"
+        className="space-y-5 pt-5"
         onSubmit={(e) => {
           e.preventDefault()
           save.mutate({
             reportName: name.trim(),
-            weeklyOff: !weekly,
-            slowOff: !slow,
-            online,
             ...(logo !== undefined && { logo }),
           })
         }}
       >
-        {hasBrand ? (
-          <div className="py-4">
-            <fieldset>
-              <legend className="mb-3 text-xs font-medium text-foreground">
-                Main brand for reports and status pages
-              </legend>
-              <div className="grid gap-5 sm:grid-cols-2">
-                {nameField("Name")}
-                <LogoField
-                  src={logoSource(logo, mainBrand(status).logo)}
-                  onChange={setLogo}
-                />
-              </div>
-            </fieldset>
-          </div>
-        ) : (
-          <div className="py-4">{nameField("Your name on reports")}</div>
-        )}
-
-        <label className={cn(row, "cursor-pointer flex-nowrap")}>
-          Send a summary every Monday to the notification channels
-          <Checkbox
-            checked={weekly}
-            onChange={(e) => setWeekly(e.target.checked)}
-          />
-        </label>
-
-        {hasFeature(status, "slow-alerts") && (
-          <label className={cn(row, "cursor-pointer flex-nowrap")}>
-            Send a message when a service on a status page becomes slow
-            <Checkbox
-              checked={slow}
-              onChange={(e) => setSlow(e.target.checked)}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor={`${id}-name`} className="text-xs">
+              {hasBrand ? "Name" : "Your name on reports"}
+            </FieldLabel>
+            <Input
+              id={`${id}-name`}
+              className="sm:max-w-sm"
+              value={name}
+              maxLength={80}
+              onChange={(e) => setName(e.target.value)}
             />
-          </label>
+          </Field>
+          {hasBrand && (
+            <LogoField
+              src={logoSource(logo, mainBrand(status).logo)}
+              onChange={setLogo}
+            />
+          )}
+        </div>
+        {save.error && (
+          <p role="alert" className="text-xs text-destructive">
+            {save.error.message}
+          </p>
         )}
-
-        <div className="space-y-4 py-4">
-          <fieldset className="space-y-3">
-            <legend className="mb-3 text-xs font-medium text-foreground">
-              Contact with gettako.dev
-            </legend>
-            {ONLINE.map((choice) => (
-              <label
-                key={choice.id}
-                className="flex cursor-pointer items-start gap-2.5 text-sm text-foreground max-sm:min-h-11"
-              >
-                <Checkbox
-                  type="radio"
-                  name={`${id}-online`}
-                  className="mt-0.5"
-                  checked={online === choice.id}
-                  onChange={() => setOnline(choice.id)}
-                />
-                <span className="space-y-1">
-                  <span className="block">{choice.label}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {choice.hint}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <p className="text-xs text-muted-foreground">
-              {status.checkedAt
-                ? `Last contact ${formatRelativeTime(status.checkedAt).toLowerCase()}`
-                : "No contact so far"}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {status.online !== "off" && !hasRefresh && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className={BUTTON}
-                  disabled={check.isPending}
-                  onClick={() => check.mutate()}
-                >
-                  {check.isPending ? "Checking..." : "Check Now"}
-                </Button>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className={BUTTON}
-                onClick={() => {
-                  if (!list.isPending) list.reset()
-                  setPasting(true)
-                }}
-              >
-                Paste a List
-              </Button>
-            </div>
-          </div>
-          {checkError && !check.isPending && (
-            <p role="alert" className="text-xs wrap-anywhere text-destructive">
-              {checkError} Tako Pro keeps working.
-            </p>
-          )}
-          {status.lastSent && (
-            <details className="text-xs text-muted-foreground">
-              <summary className="cursor-pointer text-foreground max-sm:py-3">
-                What was sent last
-              </summary>
-              <pre className="mt-2 overflow-x-auto border border-border bg-muted/40 p-3 font-mono">
-                {prettyJson(status.lastSent)}
-              </pre>
-            </details>
-          )}
-        </div>
-
-        <div className="space-y-3 pt-4">
-          {save.error && (
-            <p role="alert" className="text-xs text-destructive">
-              {save.error.message}
-            </p>
-          )}
-          <Button
-            type="submit"
-
-            className="max-sm:min-h-11 max-sm:w-full"
-            disabled={!changed || save.isPending}
-          >
-            <FloppyDiskIcon />
-            {save.isPending ? "Saving..." : "Save"}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          className="max-sm:min-h-11 max-sm:w-full"
+          disabled={!changed || save.isPending}
+        >
+          <FloppyDiskIcon />
+          {save.isPending ? "Saving..." : "Save"}
+        </Button>
       </form>
-
-      {pasting && (
-        <LicenseListDialog list={list} onClose={() => setPasting(false)} />
-      )}
     </section>
   )
 }
