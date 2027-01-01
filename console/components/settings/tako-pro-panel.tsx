@@ -26,17 +26,21 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
+import { useFuguRules } from "@/hooks/use-fugu"
 import {
   useActivateTakoPro,
   useCheckTakoPro,
   useTakoPro,
   useRemoveTakoPro,
+  useReportMailings,
   useSaveTakoProSettings,
+  useStatusPages,
   useUpdateTakoPro,
 } from "@/hooks/use-tako-pro"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   describeLicense,
+  describeStopped,
   hasFeature,
   mainBrand,
   orderUrl,
@@ -86,6 +90,8 @@ export function TakoProPanel() {
 
   const { status } = pro
   const license = isAdmin && status ? describeLicense(status) : undefined
+  // An installation has one trial, and none after a license. Without Tako Pro nothing here knows of one.
+  const canTry = !status || status.phase === "none"
   const working =
     activate.isPending || (pro.installed && !status && !pro.error)
       ? status
@@ -156,6 +162,7 @@ export function TakoProPanel() {
           <Figures license={license} />
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-border p-5 sm:px-6">
             <div className="min-w-0 space-y-1.5">
+              {status?.phase === "ended" && <Stopped />}
               {license.notes.map((note) => (
                 <p key={note} className="text-sm text-foreground">
                   {note}
@@ -171,7 +178,7 @@ export function TakoProPanel() {
                 rel="noopener noreferrer"
                 className={cn(buttonVariants({ size: "sm" }), BUTTON)}
               >
-                Renew or Add Nodes
+                {license.hasNoGrace ? "Get a License" : "Renew or Add Nodes"}
               </a>
               {status?.online === "check-in" && (
                 <Button
@@ -235,31 +242,40 @@ export function TakoProPanel() {
           <div className="flex flex-col justify-center gap-3 border-t border-border p-5 sm:p-6 lg:border-t-0 lg:border-l">
             {isAdmin ? (
               <>
+                {canTry && (
+                  <div className="space-y-2">
+                    <a
+                      href={trialUrl(pro.installationId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cn(buttonVariants(), BUTTON, "w-full")}
+                    >
+                      Start a Trial
+                    </a>
+                    <p className="text-center text-xs text-muted-foreground">
+                      14 days, all features
+                    </p>
+                  </div>
+                )}
                 <a
                   href={orderUrl(pro.installationId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(buttonVariants(), BUTTON)}
+                  className={cn(
+                    buttonVariants({ variant: canTry ? "outline" : "default" }),
+                    BUTTON
+                  )}
                 >
                   Get a License
                 </a>
                 <Button
                   type="button"
-
                   variant="outline"
                   className={BUTTON}
                   onClick={openLicense}
                 >
                   I Have a License
                 </Button>
-                <a
-                  href={trialUrl(pro.installationId)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(buttonVariants({ variant: "ghost" }), BUTTON)}
-                >
-                  Start a Trial
-                </a>
                 {uninstall}
               </>
             ) : (
@@ -271,6 +287,18 @@ export function TakoProPanel() {
             )}
             {messages}
             {scope}
+          </div>
+          <div className="grid gap-5 border-t border-border p-5 sm:grid-cols-2 sm:gap-6 sm:p-6 lg:col-span-2">
+            <Example
+              caption="Example of a client report"
+              dark="report"
+              light="report"
+            />
+            <Example
+              caption="Example of a public status page"
+              light="status-page-light"
+              dark="status-page-dark"
+            />
           </div>
         </section>
       )}
@@ -314,6 +342,55 @@ export function TakoProPanel() {
       )}
     </div>
   )
+}
+
+/** A picture of what Tako Pro made for an invented client. */
+function Example({
+  caption,
+  light,
+  dark,
+}: {
+  caption: string
+  light: string
+  dark: string
+}) {
+  const picture = (name: string, className?: string) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/images/tako-pro/${name}.webp`}
+      alt=""
+      width={1400}
+      height={1000}
+      className={cn("h-auto w-full rounded-lg border border-border", className)}
+    />
+  )
+  return (
+    <figure className="min-w-0 space-y-2">
+      {light === dark ? (
+        picture(light)
+      ) : (
+        <>
+          {picture(light, "dark:hidden")}
+          {picture(dark, "hidden dark:block")}
+        </>
+      )}
+      <figcaption className="text-xs text-muted-foreground">
+        {caption}
+      </figcaption>
+    </figure>
+  )
+}
+
+/** What stands still since the end of the license. */
+function Stopped() {
+  const pages = useStatusPages(true).data?.pages.length
+  const mailings = useReportMailings(true).data?.mailings.length
+  const rules = useFuguRules().data
+  return describeStopped({ pages, mailings, rules }).map((line) => (
+    <p key={line} className="text-sm font-medium text-foreground">
+      {line}
+    </p>
+  ))
 }
 
 function Figures({ license }: { license: LicenseFacts }) {

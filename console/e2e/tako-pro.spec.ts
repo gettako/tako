@@ -438,6 +438,87 @@ test("an admin can order a license or start a trial", async ({ page }) => {
   expect(calls).toEqual([])
 })
 
+test("an installation that had a license is offered no trial", async ({
+  page,
+}) => {
+  await mockPro(page)
+  await page.route("**/api/v1/fugu/pro", (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        installed: true,
+        applying: false,
+        error: "",
+        installationId: "0123456789abcdef0123456789abcdef",
+        status: { ...STATUS, phase: "revoked", licenseId: "l1" },
+      },
+    })
+  )
+  await page.reload()
+  await expect(page.getByText("The license was revoked.")).toBeVisible()
+  await expect(page.getByRole("link", { name: "Get a License" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Start a Trial" })).toHaveCount(0)
+})
+
+test("the end of a trial is announced, and then says what stopped", async ({
+  page,
+}) => {
+  await mockPro(page, { license: true })
+  const day = 24 * 60 * 60 * 1000
+  const midnight = (days: number) =>
+    new Date((Math.floor(Date.now() / day) + days) * day).toISOString()
+  let status: object = {
+    phase: "active",
+    pro: true,
+    expiresAt: midnight(2).slice(0, 10),
+    until: midnight(3),
+  }
+  await page.route("**/api/v1/fugu/pro", (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        installed: true,
+        applying: false,
+        error: "",
+        installationId: "0123456789abcdef0123456789abcdef",
+        status: { ...STATUS, licenseId: "l1", maxNodes: 3, ...status },
+      },
+    })
+  )
+  const id = { groups: [], labels: {}, announcements: [], hasLogo: false }
+  await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+    route.fulfill({
+      json: {
+        pages: [
+          { ...id, id: "p1" },
+          { ...id, id: "p2" },
+        ],
+        mailError: "",
+      },
+    })
+  )
+  await page.route("**/api/v1/fugu/pro/api/mailings", (route) =>
+    route.fulfill({ json: { mailings: [], hasMailServer: false } })
+  )
+  await page.route("**/api/v1/fugu/rules", (route) =>
+    route.fulfill({ json: [] })
+  )
+  await page.reload()
+  await expect(page.getByText("Tako Pro ends in 3 days.")).toBeVisible()
+  await expect(page.getByText("offline")).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "Get a License" })).toBeVisible()
+
+  status = {
+    phase: "ended",
+    expiresAt: midnight(-1).slice(0, 10),
+    until: midnight(0),
+  }
+  await page.reload()
+  await expect(page.getByText("2 status pages are offline.")).toBeVisible()
+  await expect(page.getByText("the old ones can still be read.")).toBeVisible()
+  await expect(page.getByRole("link", { name: "Get a License" })).toBeVisible()
+})
+
 test("a status page is added with its services, and email is set up", async ({
   page,
 }) => {
@@ -932,4 +1013,70 @@ test("announcements tell visitors about problems and maintenance", async ({
   await expect(
     page.getByRole("button", { name: "End Maintenance" })
   ).toHaveCount(0)
+})
+
+/** The page of Fugu without a caught request. */
+async function mockFugu(page: Page) {
+  await page.route("**/api/v1/fugu", (route) =>
+    route.fulfill({ json: { inUse: true, eventDays: 14, ctiKey: false } })
+  )
+  for (const list of ["events", "hours", "countries"]) {
+    await page.route(`**/api/v1/fugu/${list}*`, (route) =>
+      route.fulfill({ json: [] })
+    )
+  }
+}
+
+test("an admin without Tako Pro can close the line about reports", async ({
+  page,
+}) => {
+  await mockPro(page)
+  await mockFugu(page)
+  await page.goto("/fugu")
+  const line = page.getByText("Need this as a report for a client?")
+  await expect(line).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Tako Pro", exact: true })
+  ).toHaveAttribute("href", "/settings#tako-pro")
+  await page
+    .getByRole("button", { name: "Hide the line about reports" })
+    .click()
+  await expect(line).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByLabel("Filter by service")).toBeVisible()
+  await expect(line).toHaveCount(0)
+})
+
+for (const { who, options } of [
+  { who: "a member", options: { role: "member" } },
+  { who: "an admin with Tako Pro", options: { license: true } },
+]) {
+  test(`${who} sees no line about reports`, async ({ page }) => {
+    await mockPro(page, options)
+    await mockFugu(page)
+    const answered = page.waitForResponse("**/api/v1/fugu/pro")
+    await page.goto("/fugu")
+    await answered
+    await expect(page.getByLabel("Filter by service")).toBeVisible()
+    await expect(
+      page.getByText("Need this as a report for a client?")
+    ).toHaveCount(0)
+  })
+}
+
+test("without a license the settings show examples of a report and a status page", async ({
+  page,
+}) => {
+  await mockPro(page)
+  for (const name of ["a client report", "a public status page"]) {
+    const example = page.getByRole("figure", { name: `Example of ${name}` })
+    await example.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() =>
+        example
+          .locator("img:visible")
+          .evaluate((img: HTMLImageElement) => img.naturalWidth)
+      )
+      .toBe(1400)
+  }
 })
