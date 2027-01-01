@@ -10,8 +10,8 @@ curl -fsSL https://gettako.dev/install.sh | bash                    # a master
 curl -fsSL https://gettako.dev/install.sh | bash -s -- --nightly    # with options
 ```
 
-You need root, on Linux with x86_64 or arm64. The installer sets up Git and
-Docker if they are missing. For another node, use the command from **Nodes →
+You need root, on Linux with x86_64 or arm64. The installer sets up
+Docker if it is missing, and Git on nightly. For another node, use the command from **Nodes →
 Connect Node**.
 
 ## Options for a master
@@ -23,9 +23,10 @@ Connect Node**.
 | `--version v0.7.0`  | Install this release instead of the latest                                                              |
 | `--nightly`         | Install the newest commit of `main`                                                                     |
 | `--branch`, `-b`    | Build another branch, as nightly                                                                        |
+| `--repo`, `-r`      | Build from another Git repository, such as your fork. Together with `--nightly` or `--branch`           |
 | `--expose-grpc`     | Open port 50051 for [other nodes](/guides/nodes#add-a-node). Also on a master that is installed already |
 | `--dir`, `-d`       | Install to another folder than `/opt/tako`                                                              |
-| `--skip-port-check` | Do not check that ports 80 and 443 are free                                                             |
+| `--skip-port-check` | Do not check that the ports of Tako are free: 80, 443, 3000, 8080 and 50051                             |
 
 ## Options for a node
 
@@ -38,8 +39,12 @@ Connect Node**.
 | `--no-traefik`     | Leave out Traefik, see [A node without Traefik](/guides/nodes#a-node-without-traefik) |
 | `--enable-traefik` | Add Traefik later                                                                     |
 
-`--nightly` and `--version` work here too. A node has to use the channel of its
-master.
+`--nightly`, `--version`, `--branch`, `--repo` and `--dir` work here too. A node
+has to use the channel of its master. With `--skip-port-check`, the installer
+also does not test whether it reaches the master.
+
+An option that the installer does not know is ignored without a message, so
+check the spelling.
 
 ## Options to uninstall
 
@@ -65,6 +70,8 @@ curl -fsSL https://gettako.dev/install.sh |
 | `TAKO_HTTP_BIND`                    | `127.0.0.1:8080`  | Where the API listens                                                                          |
 | `TAKO_GRPC_BIND`                    | `127.0.0.1:50051` | Where the master listens for agents                                                            |
 | `TAKO_DIR`                          | `/opt/tako`       | The folder of the installation                                                                 |
+| `TAKO_CHANNEL`                      | `stable`          | `nightly` does the same as `--nightly`                                                         |
+| `TAKO_VERSION`                      | The latest        | Does the same as `--version`                                                                   |
 
 ## What it puts on the server
 

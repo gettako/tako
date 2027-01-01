@@ -29,8 +29,10 @@ Windows and macOS cannot be nodes.
 
 ### Does Tako use SSH?
 
-No. An agent on each server connects to the master. No SSH key is stored
-anywhere.
+Not for your servers. An agent on each one connects to the master, and no key to
+a server is stored anywhere. Only a private repository outside GitHub is read
+over SSH, with a [deploy key](/guides/git#a-private-repository-on-any-git-server)
+that Tako makes for it.
 
 ### Is it ready for production?
 
@@ -60,8 +62,9 @@ needs](/guides/git#what-the-repository-needs).
 
 ### Can I deploy from GitLab?
 
-From a public repository on any Git server, by hand. Private repositories and
-deploys on push work with GitHub only.
+Yes. A public repository works with its address, a private one with a [deploy
+key](/guides/git#a-private-repository-on-any-git-server). Deploys on push work
+with GitHub only. For another Git server, [deploy from CI](/guides/ci).
 
 ### Are there downtimes when I deploy?
 
