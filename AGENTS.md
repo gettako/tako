@@ -20,6 +20,7 @@ For UI, copy, people, mobile layout, code comments, or a pixel clone from a refe
 ## Project rules
 
 - **No catalog of application templates.** Every entry needs version bumps, a review of its secrets and testing against upstream. The database presets stay: they are a fixed set of service types. (#226, #396)
+- **Tako runs databases, it does not manage them.** Tako starts a database, keeps its volume and address, checks its health, and backs it up and restores it. That has to work for every database the docs name. Version upgrades, tuning, replication, database users and editing data are up to the user. Do not add a new database engine or feature. (#558)
 - **Create registers a service, deploy is a separate step.** A new service has no container and no route until someone clicks Deploy. Auto-deploy waits for that first deploy. No "Create & Deploy". (#397)
 - **The create modal asks only for what is mandatory:** type, source, name and node. Everything else is set on the page of the service. (#397)
 - **Simplicity wins over completeness.**
