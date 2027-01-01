@@ -7,7 +7,7 @@ question.
 ## Start with the documentation
 
 Most install and operating questions are answered at
-[gettako.dev](https://gettako.dev). Please check there first.
+[docs.gettako.dev](https://docs.gettako.dev). Please check there first.
 
 ## Bugs and feature requests
 

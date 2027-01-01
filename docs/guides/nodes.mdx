@@ -85,14 +85,14 @@ name gives the hostname back. The **⋯** menu beside it has:
 
 | Action             | What it does                                                                                   |
 | :----------------- | :--------------------------------------------------------------------------------------------- |
-| Deploy limits      | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
+| Deploy Limits      | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
 | Diagnostics        | A report to paste into an issue, without secrets or logs                                       |
-| Prune Docker cache | Deletes images without a name and the build cache. Volumes and containers stay                 |
+| Prune Docker Cache | Deletes images without a name and the build cache. Volumes and containers stay                 |
 | Restart Traefik    | Applies a change of [`traefik.yml`](/guides/traefik). Its sites are away for a few seconds     |
-| Drain node         | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys            |
-| Update agent       | [Updates Tako](/guides/upgrading) on this node only                                            |
-| Enroll again       | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect  |
-| Remove node        | See [below](#remove-a-node)                                                                    |
+| Drain Node         | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys            |
+| Update Agent       | [Updates Tako](/guides/upgrading) on this node only                                            |
+| Enroll Again       | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect  |
+| Remove Node        | See [below](#remove-a-node)                                                                    |
 
 ### What fills the disk
 
@@ -119,7 +119,7 @@ back. See [Troubleshooting](/guides/troubleshooting#a-node-shows-offline).
 This happens when the folder `/opt/tako/data/agent` was deleted, or when a node
 was offline until its certificate of 90 days ran out.
 
-1. Open the node and choose **Actions → Enroll Again**.
+1. Open the node and choose **⋯ → Enroll Again**.
 2. Run the command on that server. Its Traefik can keep running.
 
 It comes back as the same node, with its services. Do not use **Connect Node**

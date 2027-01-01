@@ -3,6 +3,8 @@ title: "Environment variables"
 description: "Pass settings and secrets to a service."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
+
 Open **Service settings → Environment & volumes**.
 
 <img
@@ -30,8 +32,8 @@ container gets its variables only when it is created.
 - **They are not available during a build.** A Dockerfile that needs a value
   while it builds has to get it another way, such as a default in the file.
 - **Names that start with `_TAKO_`** belong to Tako and are ignored.
-- **A rollback brings back the variables** of the version you go back to. What is
-  a secret now stays a secret.
+- **A rollback brings back the variables** of the version you go back to. <Nightly /> What
+  is a secret now stays a secret.
 - **They are part of a snapshot** of the cluster.
 
 ## Secrets
@@ -43,16 +45,30 @@ A variable is stored either as a secret or in plain text:
 | In the database and in snapshots | Encrypted with AES-256-GCM | Readable  |
 | In the console and the API       | Dots, never the value      | The value |
 
-Each line in **Key-value** has a **Secret** switch. A new variable is a secret
-from the start when:
+In **Raw .env** and **Paste .env**, a line becomes a secret when it contains the
+word `secret`, `key`, `token` or `password`. It stays one when you change its
+value later. In 0.9.0, a new line in **Key-value** is always plain, so add a
+secret through one of the other two. A connection string such as `DATABASE_URL`
+often has none of the four words. If Tako shows its value after you saved it, it is
+not a secret.
+
+Through the API nothing is guessed: set `isSecret` to `true`.
+
+The key for the encryption is in `/opt/tako/.env` on the master. Without it
+nobody can read the secrets, you included, so [keep a
+copy](/guides/security#what-is-encrypted).
+
+### The Secret switch
+
+<Nightly /> Each line in **Key-value** has a **Secret** switch. A new variable is a secret from the
+start when:
 
 - its name or value contains the word `secret`, `key`, `token` or `password`, or
 - its value is an address with a password in it, such as
   `postgres://user:password@host/db`.
 
 You can change the switch before you save. **Raw .env** and **Paste .env** use
-the same rule for a new variable or a new value, and a secret stays one. Through
-the API nothing is guessed: set `isSecret` to `true`.
+the same rule for a new variable or a new value.
 
 **To make a stored variable a secret,** turn on its switch and save. You do not
 need its value. It was readable until then, also in older snapshots, so change a
@@ -60,10 +76,6 @@ password that others may have seen.
 
 **To make a secret plain,** turn off its switch and enter the value again. Tako
 never shows the stored one.
-
-The key for the encryption is in `/opt/tako/.env` on the master. Without it
-nobody can read the secrets, you included, so [keep a
-copy](/guides/security#what-is-encrypted).
 
 ## Share variables in a project
 
