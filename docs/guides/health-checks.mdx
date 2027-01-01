@@ -74,8 +74,8 @@ when its program ends.
 After a failed deploy, Tako deploys the last healthy version again by itself.
 This matters most when the deploy had already stopped the old container, as with
 a [database or a volume](/guides/deployments#when-the-old-container-stops-first).
-The failed deployment is shown as **Rolled back**, and its log says what went
-wrong.
+The failed deployment is shown as **Failed**, and its log says what went wrong
+and which version Tako went back to.
 
 Like a rollback by hand, this also brings back the settings of that version. If
 you changed a variable, a port or the image before the failed deploy, set it

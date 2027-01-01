@@ -122,7 +122,7 @@ describe("Profile Security Password Validation (passwordSchema)", () => {
     confirmPassword: "StrongSecret99!",
   }
 
-  it("accepts valid passwords meeting all complexity criteria", () => {
+  it("accepts a valid new password", () => {
     const result = passwordSchema.safeParse(validPasswordPayload)
     expect(result.success).toBe(true)
   })
@@ -143,8 +143,8 @@ describe("Profile Security Password Validation (passwordSchema)", () => {
   it("rejects passwords shorter than 10 characters", () => {
     const result = passwordSchema.safeParse({
       ...validPasswordPayload,
-      newPassword: "Pass1!",
-      confirmPassword: "Pass1!",
+      newPassword: "ninechars",
+      confirmPassword: "ninechars",
     })
     expect(result.success).toBe(false)
     if (!result.success) {
@@ -156,47 +156,15 @@ describe("Profile Security Password Validation (passwordSchema)", () => {
     }
   })
 
-  it("rejects passwords missing uppercase letters", () => {
-    const result = passwordSchema.safeParse({
-      ...validPasswordPayload,
-      newPassword: "password123!",
-      confirmPassword: "password123!",
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(
-        result.error.issues.some((i) => i.message.includes("uppercase letter"))
-      ).toBe(true)
-    }
-  })
-
-  it("rejects passwords missing digits", () => {
-    const result = passwordSchema.safeParse({
-      ...validPasswordPayload,
-      newPassword: "PasswordSecret!",
-      confirmPassword: "PasswordSecret!",
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(
-        result.error.issues.some((i) =>
-          i.message.includes("at least one number")
-        )
-      ).toBe(true)
-    }
-  })
-
-  it("rejects passwords missing special characters", () => {
-    const result = passwordSchema.safeParse({
-      ...validPasswordPayload,
-      newPassword: "Password12345",
-      confirmPassword: "Password12345",
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(
-        result.error.issues.some((i) => i.message.includes("special character"))
-      ).toBe(true)
+  // #688: an invite and the API took what this form refused.
+  it("accepts ten characters of any kind", () => {
+    for (const password of ["tenletters", "1234567890", "ten of any"]) {
+      const result = passwordSchema.safeParse({
+        ...validPasswordPayload,
+        newPassword: password,
+        confirmPassword: password,
+      })
+      expect(result.success).toBe(true)
     }
   })
 

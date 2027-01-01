@@ -450,6 +450,17 @@ list_app_volumes() {
   done | awk 'NF' | sort -u
 }
 
+# The images of the master, the console and the agent, under the names of both channels.
+list_tako_images() {
+  local ref
+  while IFS= read -r ref; do
+    case "$ref" in
+      *:"<none>") ;;
+      tako-server:* | tako-console:* | tako-agent:* | "${TAKO_IMAGE_PREFIX}"-server:* | "${TAKO_IMAGE_PREFIX}"-console:* | "${TAKO_IMAGE_PREFIX}"-agent:*) echo "$ref" ;;
+    esac
+  done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' 2>/dev/null || true)
+}
+
 confirm_uninstall() {
   [[ "$ASSUME_YES" == "1" || "$DRY_RUN" == "1" ]] && return 0
   local want="uninstall" answer=""
@@ -474,12 +485,13 @@ tako_uninstall() {
     return 0
   fi
 
-  local -a apps=() volumes=() present=()
+  local -a apps=() volumes=() present=() images=()
   local c
   while IFS= read -r c; do [[ -n "$c" ]] && apps+=("$c"); done < <(list_app_containers)
   for c in "${TAKO_CONTAINERS[@]}"; do
     docker inspect "$c" >/dev/null 2>&1 && present+=("$c")
   done
+  while IFS= read -r c; do [[ -n "$c" ]] && images+=("$c"); done < <(list_tako_images)
   if [[ "$PURGE" == "1" && ${#apps[@]} -gt 0 ]]; then
     while IFS= read -r c; do [[ -n "$c" ]] && volumes+=("$c"); done < <(list_app_volumes "${apps[@]}")
   fi
@@ -488,7 +500,8 @@ tako_uninstall() {
   echo "  Will remove:"
   echo "    - Tako containers: ${present[*]:-none running}"
   echo "    - Deployed service containers: ${#apps[@]}${apps[*]:+ (${apps[*]})}"
-  echo "    - Tako images, network tako-network, generated Traefik routes, ${TAKO_DIR}/src and compose file"
+  echo "    - Tako images: ${images[*]:-none}"
+  echo "    - Network tako-network, generated Traefik routes, ${TAKO_DIR}/src and compose file"
   if [[ "$PURGE" == "1" ]]; then
     echo -e "    - ${RED}PURGE:${NC} ${TAKO_DIR} (config, secrets$([[ "$mode" == "master" ]] && echo ', database and CA')), ${TAKO_TRAEFIK_ROOT} (incl. TLS certs), ${#volumes[@]} service volume(s)${volumes[*]:+ (${volumes[*]})}"
   else
@@ -518,8 +531,8 @@ tako_uninstall() {
     uninstall_run docker rm -f -v "$c" >/dev/null 2>&1 || true
   done
   uninstall_run docker network rm tako-network >/dev/null 2>&1 || true
-  for c in tako-server tako-console tako-agent; do
-    uninstall_run docker rmi -f "${c}:local" >/dev/null 2>&1 || true
+  for c in "${images[@]}"; do
+    uninstall_run docker rmi -f "$c" >/dev/null || echo -e "${YELLOW}  warning: could not remove image ${c}${NC}"
   done
 
   # Derived state: routes point at containers that no longer exist.
@@ -867,6 +880,11 @@ fi
 
 if [[ "$NO_TRAEFIK" == "1" && $IS_AGENT -ne 1 ]]; then
   echo -e "${RED}[ERROR] --no-traefik is only for worker nodes (--agent). The master always runs Traefik.${NC}" >&2
+  exit 1
+fi
+# The shortest password that the server takes, MinPasswordLength there.
+if [[ $IS_AGENT -ne 1 && -n "$ADMIN_PASSWORD" && ${#ADMIN_PASSWORD} -lt 10 ]]; then
+  echo -e "${RED}[ERROR] The admin password needs at least 10 characters.${NC}" >&2
   exit 1
 fi
 if [[ "$NO_TRAEFIK" == "1" && "$ENABLE_TRAEFIK" == "1" ]]; then
@@ -1293,9 +1311,9 @@ if [[ -z "$ADMIN_EMAIL" ]]; then
   prompt_input "Enter Admin Email" "admin@gettako.dev" ADMIN_EMAIL
 fi
 
-if [[ -z "$ADMIN_PASSWORD" ]]; then
-  prompt_secret "Enter Admin Password (Press Enter to use secure random password)" "$DEFAULT_ADMIN_PASS" ADMIN_PASSWORD
-fi
+while [[ ${#ADMIN_PASSWORD} -lt 10 ]]; do
+  prompt_secret "Enter Admin Password, at least 10 characters (Press Enter to use secure random password)" "$DEFAULT_ADMIN_PASS" ADMIN_PASSWORD
+done
 
 if [[ -z "${TAKO_PUBLIC_IP:-}" ]]; then
   prompt_input "Enter Server Public IP" "$SERVER_IP" SERVER_IP
