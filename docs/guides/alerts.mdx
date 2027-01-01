@@ -7,7 +7,8 @@ import { Nightly } from "/snippets/nightly.jsx";
 
 ## Choose where messages go
 
-Open **Settings → Notifications** and fill in one or more channels:
+Open **Settings → Notifications**, turn on **Global notification dispatch** and
+fill in one or more channels:
 
 <img
   className="block dark:hidden"
@@ -31,15 +32,18 @@ Open **Settings → Notifications** and fill in one or more channels:
 Save, then choose **Send Test Alert**. The result shows whether every channel
 took it.
 
-If a channel refuses a message, Tako tries again after a minute, and then less
+If a channel refuses an alert, Tako tries again after a minute, and then less
 and less often, up to every 30 minutes. The page names the channel and the
-reason until it works again.
+reason until it works again. The result of a deploy is sent once and not tried
+again.
 
 ## What you are told
 
-**Always:** the result of every deploy (live, failed, rolled back), and a
+**Always:** the result of every deploy (live or failed), and a
 certificate that ends within 14 days because Traefik could not renew it, with the
-reason if Let's Encrypt gave one.
+reason if Let's Encrypt gave one. An automatic rollback is a deploy of its own, so
+you get one message for the version that failed and one for the version that came
+back. A deploy that you cancel sends none.
 
 **By rules,** which you can change or turn off on the same page:
 
@@ -58,11 +62,12 @@ reason if Let's Encrypt gave one.
 
 You get one message when a problem begins and one when it is over. Tako checks
 every minute and needs three equal results in a row, so a short peak sends
-nothing. If the same thing happens again within an hour, the next message waits
+nothing. The rules that say "At once" need only one. If the same thing happens again within an hour, the next message waits
 until the hour is over.
 
 When a node goes offline, you get one message for the node, not one for each
-service on it. A service that you stopped or put into maintenance sends none.
+service on it. A service that you stopped or put into maintenance sends none, and
+neither does one that never had a successful deploy.
 
 <Nightly /> A cron job sends one message when it begins to fail and one when it works again, not one
 for each run. The message has the exit code but not the output, which may hold secrets. Pausing or
@@ -107,7 +112,8 @@ Tako sends a `POST` with JSON to **Webhook URL**:
 ```
 
 `event` is `alert`, `deployment` or `test`. A deployment has no `body`. Instead
-it has `service`, `status`, `branch`, `commit`, `durationMs`, `url` and `error`.
+it has `service`, `status` (`live` or `failed`), `branch`, `commit`,
+`durationMs`, `url` and `error`. Some of them can be empty.
 Any answer with a `2xx` status counts as delivered.
 
 With a **Signing secret**, each request has the header `X-Tako-Signature`. It

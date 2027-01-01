@@ -80,19 +80,19 @@ Open a node for its load, containers, [Traefik files](/guides/traefik) and
   alt="The page of a node with its CPU, memory and disk use and charts of the last 15 minutes"
 />
 
-**Edit** changes the name the console shows and the place on the map. An empty
-name gives the hostname back. The **⋯** menu beside it has:
+For an admin, **Edit** changes the name the console shows and the place on the
+map. An empty name gives the hostname back. The **⋯** menu beside it has:
 
-| Action             | What it does                                                                                   |
-| :----------------- | :--------------------------------------------------------------------------------------------- |
-| Deploy Limits      | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy |
-| Diagnostics        | A report to paste into an issue, without secrets or logs                                       |
-| Prune Docker Cache | Deletes images without a name and the build cache. Volumes and containers stay                 |
-| Restart Traefik    | Applies a change of [`traefik.yml`](/guides/traefik). Its sites are away for a few seconds     |
-| Drain Node         | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys            |
-| Update Agent       | [Updates Tako](/guides/upgrading) on this node only                                            |
-| Enroll Again       | [Brings back](#bring-back-a-node-that-lost-its-certificate) a node that can no longer connect  |
-| Remove Node        | See [below](#remove-a-node)                                                                    |
+| Action             | What it does                                                                                           |
+| :----------------- | :----------------------------------------------------------------------------------------------------- |
+| Deploy Limits      | How much disk and memory [must be free](/guides/deployments#free-disk-and-memory) for a deploy         |
+| Diagnostics        | A report to paste into an issue, without secrets or logs                                               |
+| Prune Docker Cache | Deletes images without a name and the build cache. Volumes and containers stay                         |
+| Restart Traefik    | Applies a change of [`traefik.yml`](/guides/traefik). Its sites are away for a few seconds             |
+| Drain Node         | [Moves the services away](/guides/move-services#empty-a-node) and stops new deploys                    |
+| Update Agent       | [Updates Tako](/guides/upgrading) on this node only                                                    |
+| Enroll Again       | [Brings back](#bring-back-a-node-that-lost-its-certificate) an offline node that can no longer connect |
+| Remove Node        | See [below](#remove-a-node). The master cannot be removed                                              |
 
 ### What fills the disk
 
@@ -103,6 +103,7 @@ the system and your own files.
 
 Every build leaves cache behind, and on a small disk it adds up. When a prune could free a quarter of
 the disk or more, the page says so and offers **Prune Docker Cache**. The next build takes longer after it.
+It also says so when the container logs take a tenth of the disk or more.
 
 The location of a node is only for the [Live map](/guides/live-traffic). Tako
 finds the country from its public IP address, and you can set the place yourself
