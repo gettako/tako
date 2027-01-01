@@ -3,6 +3,7 @@ import {
   type Icon,
   BroadcastIcon,
   BrowserIcon,
+  ChartBarIcon,
   FolderIcon,
   GearIcon,
   HardDrivesIcon,
@@ -24,6 +25,8 @@ export interface NavigationItem {
   onlyWithFugu?: boolean
   /** Only shown to an admin while there is a license of Tako Pro. */
   onlyWithPro?: boolean
+  /** Only shown with reports of Tako Pro and without Fugu, whose page has a tab for them. */
+  onlyReports?: boolean
 }
 
 export interface NavigationGroup {
@@ -83,6 +86,13 @@ export const navigationGroups: NavigationGroup[] = [
         icon: ShieldCheckIcon,
         commandLabel: "Fugu WAF: caught requests",
         onlyWithFugu: true,
+      },
+      {
+        name: "Reports",
+        href: "/reports",
+        icon: ChartBarIcon,
+        commandLabel: "Uptime reports",
+        onlyReports: true,
       },
       {
         name: "Status pages",

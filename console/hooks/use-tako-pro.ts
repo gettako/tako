@@ -3,8 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { usePlatformData } from "@/context/platform-data-context"
+import { useFugu } from "@/hooks/use-fugu"
 import { isAdminRole } from "@/lib/roles"
-import { canOpenFeature } from "@/lib/tako-pro"
+import { canOpenFeature, type TakoProFeature } from "@/lib/tako-pro"
 import {
   activateTakoPro,
   checkTakoPro,
@@ -15,6 +16,7 @@ import {
   getFuguReport,
   getFuguReports,
   getFuguReview,
+  getFuguYear,
   getReportMailings,
   getStatusPages,
   pasteLicenseList,
@@ -70,22 +72,26 @@ export const usePostAnnouncement = () => useProChange(postAnnouncement)
 export const useUpdateAnnouncement = () => useProChange(updateAnnouncement)
 export const useDeleteAnnouncement = () => useProChange(deleteAnnouncement)
 
-/** False until the server says otherwise. The pages stay in reach after the end of a license. */
-export function useHasStatusPages(): boolean {
-  const isAdmin = isAdminRole(usePlatformData().currentUser.role)
+/** False until the server says otherwise. What is there stays in reach after the end of a license. */
+function useCanOpen(feature: TakoProFeature, enabled: boolean): boolean {
   // Every page asks this, so it does not poll like the settings.
   const { data } = useQuery({
     queryKey: proKeys.state,
     queryFn: getTakoPro,
     staleTime: 60_000,
-    enabled: isAdmin,
+    enabled,
   })
   return (
-    isAdmin &&
-    Boolean(data?.installed) &&
-    canOpenFeature(data?.status, "status-pages")
+    enabled && Boolean(data?.installed) && canOpenFeature(data?.status, feature)
   )
 }
+
+export const useHasStatusPages = () =>
+  useCanOpen("status-pages", isAdminRole(usePlatformData().currentUser.role))
+
+/** Whether reports have a place of their own. With Fugu they are a tab of its page. */
+export const useHasReportsPage = () =>
+  useCanOpen("report-year", useFugu().data?.inUse === false)
 
 export function useStatusPages(enabled: boolean) {
   return useQuery({
@@ -121,6 +127,14 @@ export function useReportMailings(enabled: boolean) {
 }
 
 export const useSaveReportMailings = () => useProChange(saveReportMailings)
+
+export function useFuguYear(enabled: boolean, project: string) {
+  return useQuery({
+    enabled,
+    queryKey: [...proKeys.all, "year", project],
+    queryFn: () => getFuguYear(project),
+  })
+}
 
 export function useFuguReport(period: string | undefined, project: string) {
   return useQuery({

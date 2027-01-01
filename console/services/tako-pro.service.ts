@@ -98,6 +98,29 @@ export interface FuguReport extends FuguCounts {
   countries?: { country: string; n: number }[]
   /** How many requests have a known country. */
   located?: number
+  /** Empty when nothing is known about the whole period. */
+  uptime?: ServiceUptime[]
+  /** False when Fugu never caught anything until then, so the report is only about the uptime. */
+  hasRequests?: boolean
+}
+
+export interface ServiceUptime {
+  name: string
+  /** Null when nothing is known. */
+  percent: number | null
+  /** In seconds. */
+  down: number
+  /** The first day with data, unless that is the first one of the period. */
+  since: string | null
+}
+
+/** The last twelve months, the present one at the end. */
+export interface FuguYear {
+  months: (FuguCounts & {
+    period: FuguPeriod
+    /** False for a month before the first count. */
+    counted: boolean
+  })[]
 }
 
 export interface FuguReports {
@@ -297,6 +320,15 @@ const reportQuery = (period: string, project: string) =>
 
 export const getFuguReport = (period: string, project: string) =>
   apiGet<FuguReport>(`${PATH}/api/report?${reportQuery(period, project)}`)
+
+const yearQuery = (project: string) =>
+  project ? `?${new URLSearchParams({ project })}` : ""
+
+export const getFuguYear = (project: string) =>
+  apiGet<FuguYear>(`${PATH}/api/year${yearQuery(project)}`)
+
+export const fuguYearUrl = (project: string) =>
+  `${API_BASE}${PATH}/api/year.csv${yearQuery(project)}`
 
 export const fuguReportUrl = (period: string, project: string) =>
   `${API_BASE}${PATH}/api/report.pdf?${reportQuery(period, project)}`

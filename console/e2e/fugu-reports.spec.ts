@@ -30,7 +30,8 @@ async function mockReport(
   page: Page,
   report: object,
   sources: object,
-  mailings?: object
+  mailings?: object,
+  features?: string[]
 ) {
   await mockApi(page, { authenticated: true })
   await page.route("**/api/v1/fugu/pro", (route) =>
@@ -41,7 +42,13 @@ async function mockReport(
         applying: false,
         error: "",
         installationId: "i",
-        status: { phase: "active", pro: true, licenseId: "l1", nodesInUse: 1 },
+        status: {
+          phase: "active",
+          pro: true,
+          licenseId: "l1",
+          nodesInUse: 1,
+          features,
+        },
       },
     })
   )
@@ -84,7 +91,7 @@ async function mockReport(
     return route.fulfill({ json: sources })
   })
   await page.goto("/fugu?tab=reports")
-  await expect(page.getByText("Requests stopped")).toBeVisible()
+  await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible()
   return asked
 }
 
@@ -147,6 +154,9 @@ test("an older Tako Pro and an old period leave out what is unknown", async ({
     page.getByText("The addresses of this time are no longer kept.")
   ).toBeVisible()
   await expect(page.getByText("Country", { exact: true })).toHaveCount(0)
+  await expect(page.getByText("Downtime")).toHaveCount(0)
+  await expect(page.getByText("no uptime data")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Year" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Email Reports" })).toHaveCount(
     0
   )
@@ -208,4 +218,128 @@ test("reports go out by email", async ({ page }) => {
       ],
     },
   ])
+})
+
+const UPTIME = [
+  { name: "blog", percent: 100, down: 0, since: null },
+  { name: "forum", percent: null, down: 0, since: null },
+  { name: "shop", percent: 99.9, down: 1320, since: "2027-03-10" },
+]
+
+test("a report shows the uptime, also without any request", async ({
+  page,
+}) => {
+  const none = { stopped: 0, passed: 0, banned: 0 }
+  let report: object = { uptime: UPTIME }
+  await mockReport(page, {}, { requests: 0, addresses: [] })
+  await page.route("**/api/v1/fugu/pro/api/report?*", (route) =>
+    route.fulfill({ json: { ...REPORT, ...report } })
+  )
+  await page.reload()
+  await expect(
+    page.getByRole("row", { name: "shop Since 10 March 99.90% 22 minutes" })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("row", { name: "blog 100.00% None" })
+  ).toBeVisible()
+  await expect(page.getByRole("row", { name: "forum No data" })).toBeVisible()
+  await expect(page.getByText("Requests stopped")).toBeVisible()
+  if (SHOTS) {
+    await page.setViewportSize({ width: 1280, height: 1250 })
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${SHOTS}/uptime.png` })
+    await page.setViewportSize({ width: 375, height: 1900 })
+    await page.screenshot({ path: `${SHOTS}/uptime-phone.png` })
+  }
+
+  report = {
+    ...none,
+    uptime: UPTIME,
+    hasRequests: false,
+    days: REPORT.days.map(() => none),
+    services: [],
+    rules: [],
+  }
+  await page.reload()
+  await expect(page.getByRole("row", { name: "blog 100.00%" })).toBeVisible()
+  await expect(page.getByText("Requests stopped")).toHaveCount(0)
+  await expect(page.getByText("Fugu caught no requests")).toHaveCount(0)
+
+  report = { ...report, uptime: [] }
+  await page.reload()
+  await expect(
+    page.getByText("There is no uptime data for this week.")
+  ).toBeVisible()
+})
+
+test("without Fugu the reports have their own place", async ({ page }) => {
+  await mockReport(
+    page,
+    { uptime: UPTIME, hasRequests: false },
+    { requests: 0, addresses: [] },
+    undefined,
+    ["reports", "report-year"]
+  )
+  const link = page.getByRole("link", { name: "Reports" })
+  let inUse = false
+  await page.route("**/api/v1/fugu", (route) =>
+    route.fulfill({ json: { inUse } })
+  )
+  await page.goto("/dashboard")
+  await link.click()
+  await expect(page).toHaveURL(/\/reports$/)
+  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible()
+  await expect(page.getByRole("row", { name: "blog 100.00%" })).toBeVisible()
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/own-place.png` })
+
+  inUse = true
+  await page.goto("/fugu?tab=reports")
+  await expect(page.getByRole("link", { name: "Fugu WAF" })).toBeVisible()
+  await expect(link).toHaveCount(0)
+})
+
+test("a year is a chart and a CSV file", async ({ page }) => {
+  await mockReport(page, {}, { requests: 0, addresses: [] }, undefined, [
+    "reports",
+    "report-year",
+  ])
+  const asked: string[] = []
+  await page.route(/\/api\/v1\/fugu\/pro\/api\/year(\?.*)?$/, (route) => {
+    asked.push(new URL(route.request().url()).search)
+    const months = Array.from({ length: 12 }, (_, i) => ({
+      period: {
+        id: "",
+        first: new Date(Date.UTC(2026, 3 + i, 1)).toISOString(),
+        end: new Date(Date.UTC(2026, 4 + i, 1)).toISOString(),
+      },
+      stopped: i < 3 ? 0 : 400 + ((i * 370) % 900),
+      passed: i < 3 ? 0 : 40 * i,
+      banned: 0,
+      counted: i >= 3,
+    }))
+    return route.fulfill({ json: { project: "", months } })
+  })
+  await page.getByRole("button", { name: "Year" }).click()
+  await expect(page.getByText("Most in one month: 1,470")).toBeVisible()
+  await expect(page.getByTitle("April 2026: not counted yet")).toBeAttached()
+  await expect(
+    page.getByTitle("March 2027: 870 stopped, 440 passed")
+  ).toBeAttached()
+  await expect(page.getByRole("combobox", { name: "Period" })).toHaveCount(0)
+  const csv = page.getByRole("link", { name: "Download CSV" })
+  await expect(csv).toHaveAttribute("href", /\/api\/year\.csv$/)
+  if (SHOTS) {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${SHOTS}/year.png` })
+    await page.emulateMedia({ colorScheme: "dark" })
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.screenshot({ path: `${SHOTS}/year-phone.png` })
+  }
+  await page.getByRole("combobox", { name: "Project" }).click()
+  await page.getByRole("option", { name: "shop" }).click()
+  await expect(csv).toHaveAttribute("href", /\?project=shop$/)
+  expect(asked).toEqual(["", "?project=shop"])
+  await page.getByRole("button", { name: "Week" }).click()
+  await expect(page.getByText("Requests stopped")).toBeVisible()
 })

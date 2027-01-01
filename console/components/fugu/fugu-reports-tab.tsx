@@ -16,32 +16,51 @@ import { Flag } from "@/components/ui/flag"
 import { LoadError } from "@/components/ui/load-error"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Segmented } from "@/components/ui/segmented"
+import { usePlatformData } from "@/context/platform-data-context"
 import { useFuguRules, useFuguSources } from "@/hooks/use-fugu"
 import {
   useFuguReport,
   useFuguReports,
+  useFuguYear,
   useReportMailings,
+  useTakoPro,
 } from "@/hooks/use-tako-pro"
 import { countryFlag, countryName } from "@/lib/adapters"
 import { describeRule } from "@/lib/fugu"
-import { describePeriod } from "@/lib/tako-pro"
+import { isAdminRole } from "@/lib/roles"
+import {
+  canOpenFeature,
+  describeDowntime,
+  describePeriod,
+  hasFeature,
+} from "@/lib/tako-pro"
 import { cn } from "@/lib/utils"
-import { fuguReportUrl, type FuguReport } from "@/services/tako-pro.service"
+import {
+  fuguReportUrl,
+  fuguYearUrl,
+  type FuguReport,
+  type FuguYear,
+} from "@/services/tako-pro.service"
 
 const number = (n: number) => n.toLocaleString("en-US")
 
-export function FuguReportsTab({ canEmail }: { canEmail: boolean }) {
+export function FuguReportsTab() {
+  const isAdmin = isAdminRole(usePlatformData().currentUser.role)
+  const status = useTakoPro().data?.status
+  const canEmail = isAdmin && hasFeature(status, "report-mail")
   const mailings = useReportMailings(canEmail)
   const [isMailOpen, setIsMailOpen] = React.useState(false)
   const list = useFuguReports()
-  const [kind, setKind] = React.useState<"weeks" | "months">("weeks")
+  const [kind, setKind] = React.useState<"weeks" | "months" | "year">("weeks")
   const [chosen, setChosen] = React.useState("")
   const [project, setProject] = React.useState("all")
 
-  const periods = list.data?.[kind] ?? []
+  const isYear = kind === "year"
+  const periods = list.data?.[isYear ? "weeks" : kind] ?? []
   const period = periods.find((p) => p.id === chosen) ?? periods[0]
   const only = project === "all" ? "" : project
-  const report = useFuguReport(period?.id, only)
+  const report = useFuguReport(isYear ? undefined : period?.id, only)
+  const year = useFuguYear(isYear, only)
   const failed = mailings.data?.mailings.find(({ error }) => error)?.error
 
   if (!list.data) {
@@ -58,7 +77,7 @@ export function FuguReportsTab({ canEmail }: { canEmail: boolean }) {
       <EmptyState
         icon={ChartBarIcon}
         title="No reports yet"
-        description="The first one appears with the first request that Fugu catches."
+        description="The first one appears as soon as Tako Pro has something to count."
       />
     )
   }
@@ -71,20 +90,25 @@ export function FuguReportsTab({ canEmail }: { canEmail: boolean }) {
           options={[
             { id: "weeks", label: "Week" },
             { id: "months", label: "Month" },
+            ...(canOpenFeature(status, "report-year")
+              ? [{ id: "year" as const, label: "Year" }]
+              : []),
           ]}
           value={kind}
           onChange={setKind}
         />
-        <SearchableSelect
-          aria-label="Period"
-          value={period.id}
-          onChange={setChosen}
-          options={periods.map((p) => ({
-            value: p.id,
-            label: describePeriod(p),
-          }))}
-          className="w-52 max-sm:w-full"
-        />
+        {!isYear && (
+          <SearchableSelect
+            aria-label="Period"
+            value={period.id}
+            onChange={setChosen}
+            options={periods.map((p) => ({
+              value: p.id,
+              label: describePeriod(p),
+            }))}
+            className="w-52 max-sm:w-full"
+          />
+        )}
         <SearchableSelect
           aria-label="Project"
           value={project}
@@ -107,12 +131,12 @@ export function FuguReportsTab({ canEmail }: { canEmail: boolean }) {
             </Button>
           )}
           <a
-            href={fuguReportUrl(period.id, only)}
+            href={isYear ? fuguYearUrl(only) : fuguReportUrl(period.id, only)}
             download
             className={buttonVariants()}
           >
             <DownloadSimpleIcon />
-            Download PDF
+            {isYear ? "Download CSV" : "Download PDF"}
           </a>
         </div>
       </div>
@@ -132,8 +156,30 @@ export function FuguReportsTab({ canEmail }: { canEmail: boolean }) {
         />
       )}
 
-      <LoadError what="the report" query={report} />
-      {report.data && <Report report={report.data} />}
+      <LoadError what="the report" query={isYear ? year : report} />
+      {!isYear && report.data && <Report report={report.data} />}
+      {isYear && year.data && <Year year={year.data} />}
+    </div>
+  )
+}
+
+function Year({ year: { months } }: { year: FuguYear }) {
+  return (
+    <div className="tk-enter border border-border bg-card p-5 sm:p-6">
+      <Bars
+        most="Most in one month"
+        bars={months.map(({ period, counted, stopped, passed }, i) => ({
+          name: describePeriod(period),
+          label: new Date(period.first).toLocaleDateString("en-GB", {
+            month: "short",
+            timeZone: "UTC",
+          }),
+          isMinor: i % 2 === 0,
+          isUnknown: !counted,
+          stopped,
+          passed,
+        }))}
+      />
     </div>
   )
 }
@@ -144,6 +190,7 @@ function Report({ report }: { report: FuguReport }) {
     ["Passed with a match", report.passed, report.before.passed],
     ["Addresses banned", report.banned, report.before.banned],
   ] as const
+  const { uptime, hasRequests = true } = report
   const unit = report.days.length === 7 ? "week" : "month"
 
   return (
@@ -153,27 +200,59 @@ function Report({ report }: { report: FuguReport }) {
           {report.summary}
         </p>
       )}
-      <dl className="grid gap-4 sm:grid-cols-3">
-        {totals.map(([label, now, before]) => (
-          <div key={label} className="flex flex-col-reverse">
-            <dt className="text-xs text-muted-foreground">
-              {label}
-              {report.hasBefore && (
-                <span className="block">
-                  {number(before)} in the {unit} before
-                </span>
-              )}
-            </dt>
-            <dd className="text-2xl font-semibold text-foreground tabular-nums">
-              {number(now)}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {hasRequests && (
+        <dl className="grid gap-4 sm:grid-cols-3">
+          {totals.map(([label, now, before]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="text-xs text-muted-foreground">
+                {label}
+                {report.hasBefore && (
+                  <span className="block">
+                    {number(before)} in the {unit} before
+                  </span>
+                )}
+              </dt>
+              <dd className="text-2xl font-semibold text-foreground tabular-nums">
+                {number(now)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
-      <Days report={report} />
+      {hasRequests && <Days report={report} />}
 
       <div className="grid gap-8 lg:grid-cols-2">
+        {uptime?.length === 0 && (
+          <p className="text-sm text-foreground lg:col-span-2">
+            There is no uptime data for this {unit}.
+          </p>
+        )}
+        <Table
+          head={["Service", "Uptime", "Downtime"]}
+          rows={(uptime ?? []).map(({ name, percent, down, since }, i) => ({
+            key: String(i),
+            name: (
+              <>
+                {name}
+                {since && (
+                  <span className="block text-xs text-muted-foreground">
+                    Since{" "}
+                    {new Date(since).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "long",
+                      timeZone: "UTC",
+                    })}
+                  </span>
+                )}
+              </>
+            ),
+            values:
+              percent === null
+                ? ["No data", ""]
+                : [`${percent.toFixed(2)}%`, describeDowntime(down)],
+          }))}
+        />
         <Table
           head={["Service", "Stopped", "Passed", "Bans"]}
           rows={report.services.map((s) => ({
@@ -293,9 +372,41 @@ function Sources({ report }: { report: FuguReport }) {
   )
 }
 
-/** A bar for each day, the passed requests above the stopped ones. */
 function Days({ report: { days, period } }: { report: FuguReport }) {
-  const top = Math.max(...days.map((d) => d.stopped + d.passed))
+  const isWeek = days.length === 7
+  return (
+    <Bars
+      most="Most on one day"
+      bars={days.map(({ stopped, passed }, i) => {
+        const date = new Date(period.first)
+        date.setUTCDate(date.getUTCDate() + i)
+        const text = (options: Intl.DateTimeFormatOptions) =>
+          date.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" })
+        return {
+          name: text({ weekday: "short", day: "numeric", month: "long" }),
+          label: isWeek ? text({ weekday: "short" }) : text({ day: "numeric" }),
+          isMinor: !isWeek && i % 5 !== 0,
+          stopped,
+          passed,
+        }
+      })}
+    />
+  )
+}
+
+interface Bar {
+  name: string
+  label: string
+  /** Its label is left out on a phone. */
+  isMinor: boolean
+  isUnknown?: boolean
+  stopped: number
+  passed: number
+}
+
+/** A bar for each day or month, the passed requests above the stopped ones. */
+function Bars({ bars, most }: { bars: Bar[]; most: string }) {
+  const top = Math.max(...bars.map((bar) => bar.stopped + bar.passed))
   if (top === 0) {
     return (
       <p className="text-sm text-foreground">
@@ -303,7 +414,6 @@ function Days({ report: { days, period } }: { report: FuguReport }) {
       </p>
     )
   }
-  const week = days.length === 7
 
   return (
     <figure className="space-y-3">
@@ -317,34 +427,28 @@ function Days({ report: { days, period } }: { report: FuguReport }) {
           Passed with a match
         </span>
         <span className="ml-auto tabular-nums">
-          Most on one day: {number(top)}
+          {most}: {number(top)}
         </span>
       </figcaption>
       <ol className="flex h-44 items-stretch gap-px border-b border-border sm:gap-1">
-        {days.map((d, i) => {
-          const date = new Date(period.first)
-          date.setUTCDate(date.getUTCDate() + i)
-          const name = date.toLocaleDateString("en-GB", {
-            weekday: "short",
-            day: "numeric",
-            month: "long",
-            timeZone: "UTC",
-          })
-          const text = `${name}: ${number(d.stopped)} stopped, ${number(d.passed)} passed`
+        {bars.map(({ name, isUnknown, stopped, passed }) => {
+          const text = isUnknown
+            ? `${name}: not counted yet`
+            : `${name}: ${number(stopped)} stopped, ${number(passed)} passed`
           return (
             <li
-              key={i}
+              key={name}
               title={text}
               className="relative flex min-w-0 flex-1 flex-col justify-end"
             >
               <span className="sr-only">{text}</span>
               <span
                 className="mx-[12%] bg-amber-500"
-                style={{ height: `${(d.passed / top) * 100}%` }}
+                style={{ height: `${(passed / top) * 100}%` }}
               />
               <span
                 className="mx-[12%] bg-destructive"
-                style={{ height: `${(d.stopped / top) * 100}%` }}
+                style={{ height: `${(stopped / top) * 100}%` }}
               />
             </li>
           )
@@ -354,26 +458,14 @@ function Days({ report: { days, period } }: { report: FuguReport }) {
         aria-hidden="true"
         className="-mt-2 flex gap-px text-center text-[11px] text-muted-foreground tabular-nums sm:gap-1"
       >
-        {days.map((_, i) => {
-          const date = new Date(period.first)
-          date.setUTCDate(date.getUTCDate() + i)
-          return (
-            <span
-              key={i}
-              className={cn(
-                "min-w-0 flex-1",
-                !week && i % 5 !== 0 && "max-md:invisible"
-              )}
-            >
-              {week
-                ? date.toLocaleDateString("en-GB", {
-                    weekday: "short",
-                    timeZone: "UTC",
-                  })
-                : date.getUTCDate()}
-            </span>
-          )
-        })}
+        {bars.map(({ name, label, isMinor }) => (
+          <span
+            key={name}
+            className={cn("min-w-0 flex-1", isMinor && "max-md:invisible")}
+          >
+            {label}
+          </span>
+        ))}
       </div>
     </figure>
   )
@@ -384,7 +476,7 @@ function Table({
   rows,
 }: {
   head: string[]
-  rows: { key: string; name: React.ReactNode; values: number[] }[]
+  rows: { key: string; name: React.ReactNode; values: (number | string)[] }[]
 }) {
   if (rows.length === 0) return null
   return (
@@ -409,7 +501,7 @@ function Table({
             </th>
             {values.map((n, col) => (
               <td key={col} className="py-2 pl-3 text-right text-foreground">
-                {number(n)}
+                {typeof n === "number" ? number(n) : n}
               </td>
             ))}
           </tr>
