@@ -162,3 +162,65 @@ func TestTraefikKeepsItsConnectionsToFugu(t *testing.T) {
 		t.Errorf("%d connections for %d requests, %d at a time", got, atOnce*rounds, atOnce)
 	}
 }
+
+// A flood can keep Fugu from answering the health check for seconds. Requests must not go around it
+// then, because whoever sends the flood would get attacks through. (gettako/fugu#3)
+func TestTraefikDoesNotGoAroundABusyFugu(t *testing.T) {
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "unchecked")
+	}))
+	t.Cleanup(app.Close)
+	backend, err := url.Parse(app.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(backend.Port())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var busy atomic.Bool
+	fugu := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/healthz" {
+			_, _ = io.WriteString(w, "checked")
+		} else if busy.Load() {
+			time.Sleep(3 * time.Second)
+		}
+	}))
+	t.Cleanup(fugu.Close)
+	before := fuguWait
+	fuguWait = time.Second // the way around is open soon
+	t.Cleanup(func() { fuguWait = before })
+	dir := t.TempDir()
+	protect(t, dir, Protection{"shop": false})
+	if err := WriteFuguConfig(dir, fugu.URL); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteDynamicConfig(dir, RouteConfig{
+		ServiceName: "shop", ContainerName: backend.Hostname(), TargetPort: port,
+		Domains: []string{"shop.example.com"}, EnableTLS: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	request := startTraefik(t, dir, "shop")
+	answer := func() string {
+		resp, err := request(http.MethodGet, "", nil, "", false)
+		if err != nil {
+			return err.Error()
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		return string(body)
+	}
+	for end := time.Now().Add(10 * time.Second); answer() != "checked"; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("Traefik did not reach Fugu")
+		}
+	}
+	time.Sleep(2 * time.Second)
+	busy.Store(true)
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		if got := answer(); got != "checked" {
+			t.Fatalf("while Fugu is busy: %q", got)
+		}
+	}
+}

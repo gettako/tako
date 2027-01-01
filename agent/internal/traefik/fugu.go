@@ -111,6 +111,8 @@ func routeMarker(content string) string {
 }
 
 // WriteFuguConfig writes the service behind all protected routes, or removes it without a backend.
+// One failed health check opens the way around Fugu. So the check waits much longer than a flood keeps
+// Fugu busy, or the flood would let attacks through. A Fugu that is gone refuses at once anyway.
 func WriteFuguConfig(dir, backend string) error {
 	path := filepath.Join(dir, FuguFile)
 	if backend == "" {
@@ -133,13 +135,13 @@ http:
         healthCheck:
           path: /healthz
           interval: 1s
-          timeout: 500ms
+          timeout: 10s
         serversTransport: tako_fugu
   serversTransports:
     tako_fugu:
       maxIdleConnsPerHost: 200
       forwardingTimeouts:
-        dialTimeout: 1s
+        dialTimeout: 5s
         responseHeaderTimeout: 60s
 `, backend))
 }
