@@ -68,6 +68,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **A password was enough when the two-factor setting could not be read.** The sign-in now stops with an error instead of skipping the code. (#608)
 - **A container that crashed during the health check was reported as unhealthy or as a network problem.** The deployment log now says that the container exited and how often it restarted. One that restarts a few times until its database answers can still pass the check. Nodes need the agent of this release. (#624)
 - **A service without a health check path went live although its container crashed at once.** The deploy now fails when the container keeps restarting, and the running version stays online. One that restarts a few times and then stays up for 10 seconds still passes. Nodes need the agent of this release. (#632)
+- **The terminal of an image without a shell showed an error of the container runtime.** It now says that the image has no shell. Nodes need the agent of this release. (#656)
 
 ## [0.8.0] - 2026-12-30
 

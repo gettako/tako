@@ -11,6 +11,7 @@ import (
 
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/client"
 )
 
 // prompt is "user@host folder #" in color, in the escapes that bash and the sh of BusyBox share.
@@ -76,6 +77,9 @@ func (c *Client) OpenTerminal(ctx context.Context, containerName string, cols, r
 			line = errString(err)
 		}
 		// Docker reports a missing /bin/sh here rather than as an error above.
+		if _, err := c.cli.ContainerStatPath(ctx, target, "/bin/sh"); client.IsErrNotFound(err) {
+			return nil, errors.New("this image has no shell, so the terminal is not available")
+		}
 		return nil, fmt.Errorf("could not start a shell: %s", line)
 	}
 	return &Terminal{c: c, container: target, id: created.ID, pid: pid, conn: conn}, nil
