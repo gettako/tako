@@ -49,7 +49,7 @@ export function StatusPagesView() {
   if (pro.data && !canOpen) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Status pages" />
+        <PageHeader title="Status Pages" />
         <EmptyState
           icon={BrowserIcon}
           title="No access to status pages"
@@ -74,7 +74,7 @@ export function StatusPagesView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Status pages"
+        title="Status Pages"
         description="Show your clients whether their site is up, on your own domain."
         primary={{
           label: "Add Page",

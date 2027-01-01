@@ -524,7 +524,7 @@ export function DashboardView() {
                   href="/live"
                   className="py-1 text-muted-foreground hover:text-foreground"
                 >
-                  Live traffic
+                  Live Traffic
                 </Link>
                 <Link
                   href="/nodes"
@@ -573,7 +573,7 @@ export function DashboardView() {
                 href="/audit-logs"
                 className="py-1 text-sm font-medium text-foreground underline underline-offset-4"
               >
-                Audit log
+                Audit Log
               </Link>
             </div>
             <div className="relative flex-1">

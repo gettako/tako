@@ -32,7 +32,7 @@ test("shows the offline node and gates retirement until it reconnects", async ({
 
   await page.goto("/nodes")
   await expect(page.getByRole("button", { name: "CA Rotation" })).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Live traffic" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Live Traffic" })).toBeVisible()
   await page.getByRole("button", { name: "More actions" }).click()
   await page.getByRole("menuitem", { name: "CA Rotation" }).click()
   const dialog = page.getByRole("dialog", { name: "Rotate the agent CA" })

@@ -574,7 +574,7 @@ export function ErrorView({
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-foreground group-hover:underline">
-                      Audit log
+                      Audit Log
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Who did what, and when

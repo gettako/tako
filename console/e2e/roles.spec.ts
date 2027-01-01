@@ -42,7 +42,7 @@ for (const { role, count } of [
     await mockApi(page, { authenticated: true })
     await signInAs(page, role)
     for (const { path, ready } of [
-      { path: "/nodes", ready: "Live traffic" },
+      { path: "/nodes", ready: "Live Traffic" },
       { path: "/dashboard", ready: "Create Project" },
     ]) {
       await page.goto(path)

@@ -171,7 +171,7 @@ export function AuditLogsView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Audit log"
+          title="Audit Log"
           description="Deployments, agent connections and security events."
         />
         <div className="tk-enter flex h-64 items-center justify-center border border-border bg-card">
@@ -193,7 +193,7 @@ export function AuditLogsView() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Audit log"
+          title="Audit Log"
           description="Deployments, agent connections and security events."
         />
 
@@ -209,7 +209,7 @@ export function AuditLogsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Audit log"
+        title="Audit Log"
         description="Deployments, node registrations and security changes."
         primary={{
           label: isExporting

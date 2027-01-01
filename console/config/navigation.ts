@@ -57,10 +57,9 @@ export const navigationGroups: NavigationGroup[] = [
         commandLabel: "Deployment queue & history",
       },
       {
-        name: "Live traffic",
+        name: "Live Traffic",
         href: "/live",
         icon: BroadcastIcon,
-        commandLabel: "Live traffic",
         inSidebar: false,
       },
     ],
@@ -87,6 +86,11 @@ export const navigationGroups: NavigationGroup[] = [
         commandLabel: "Fugu WAF: caught requests",
         onlyWithFugu: true,
       },
+    ],
+  },
+  {
+    title: "Sharing",
+    items: [
       {
         name: "Reports",
         href: "/reports",
@@ -95,10 +99,9 @@ export const navigationGroups: NavigationGroup[] = [
         onlyReports: true,
       },
       {
-        name: "Status pages",
+        name: "Status Pages",
         href: "/status-pages",
         icon: BrowserIcon,
-        commandLabel: "Public status pages",
         onlyWithPro: true,
       },
     ],
@@ -107,10 +110,9 @@ export const navigationGroups: NavigationGroup[] = [
     title: "System",
     items: [
       {
-        name: "Audit log",
+        name: "Audit Log",
         href: "/audit-logs",
         icon: ScrollIcon,
-        commandLabel: "Audit log",
       },
       {
         name: "Settings",

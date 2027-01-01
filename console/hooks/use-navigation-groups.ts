@@ -11,13 +11,15 @@ export function useNavigationGroups(
   const fugu = useFuguInUse()
   const pro = useHasStatusPages()
   const reports = useHasReportsPage()
-  return groups.map((group) => ({
-    ...group,
-    items: group.items.filter(
-      (item) =>
-        (fugu || !item.onlyWithFugu) &&
-        (pro || !item.onlyWithPro) &&
-        (reports || !item.onlyReports)
-    ),
-  }))
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          (fugu || !item.onlyWithFugu) &&
+          (pro || !item.onlyWithPro) &&
+          (reports || !item.onlyReports)
+      ),
+    }))
+    .filter((group) => group.items.length > 0)
 }

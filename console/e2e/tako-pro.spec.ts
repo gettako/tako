@@ -324,7 +324,7 @@ test("a status page shows what it takes from the main brand", async ({
   await mockPro(page, {
     license: true,
     path: "/status-pages",
-    heading: "Status pages",
+    heading: "Status Pages",
     features: ["status-pages", "brand"],
     brand: { reportName: "Studio", logo: "ab12" },
   })
@@ -525,7 +525,7 @@ test("a status page is added with its services, and email is set up", async ({
   await mockPro(page, {
     license: true,
     path: "/status-pages",
-    heading: "Status pages",
+    heading: "Status Pages",
   })
   const calls: Record<string, unknown> = {}
   let state: Record<string, unknown> = { pages: [], mailError: "" }
@@ -648,7 +648,7 @@ test.describe("the editor of a status page", () => {
     await mockPro(page, {
       license: true,
       path: "/status-pages",
-      heading: "Status pages",
+      heading: "Status Pages",
     })
     const saved: Record<string, unknown>[] = []
     await page.route("**/api/v1/services", (route) =>
@@ -813,10 +813,28 @@ test.describe("the editor of a status page", () => {
 test("the menu has status pages only for an admin with a license", async ({
   page,
 }) => {
-  const link = page.getByRole("link", { name: "Status pages" })
+  const link = page.getByRole("link", { name: "Status Pages" })
   await mockPro(page, { license: true })
+  await expect(page.getByText("Sharing", { exact: true })).toBeVisible()
   await link.click()
   await expect(page.getByText("No status pages yet")).toBeVisible()
+  await expect(page).toHaveTitle(/^Status Pages/)
+})
+
+test("without a license the menu has no empty group", async ({ page }) => {
+  await mockPro(page)
+  const group = page.getByText("Sharing", { exact: true })
+  await expect(page.getByText("Infrastructure", { exact: true })).toBeVisible()
+  await expect(group).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("button", { name: "More" })
+    .click()
+  await expect(
+    page.getByText("Infrastructure", { exact: true }).last()
+  ).toBeVisible()
+  await expect(group).toHaveCount(0)
 })
 
 for (const [who, options] of [
@@ -827,10 +845,10 @@ for (const [who, options] of [
     await mockPro(page, {
       ...options,
       path: "/status-pages",
-      heading: "Status pages",
+      heading: "Status Pages",
     })
     await expect(page.getByText("No access to status pages")).toBeVisible()
-    await expect(page.getByRole("link", { name: "Status pages" })).toHaveCount(
+    await expect(page.getByRole("link", { name: "Status Pages" })).toHaveCount(
       0
     )
     await expect(page.getByRole("button", { name: "Add Page" })).toHaveCount(0)
@@ -883,7 +901,7 @@ test("only what Tako Pro lists is shown, and old reports stay", async ({
     .getByRole("navigation", { name: "Fugu" })
     .getByRole("button", { name: "Review" })
   const reports = page.getByRole("link", { name: "Reports" })
-  const pages = page.getByRole("link", { name: "Status pages" })
+  const pages = page.getByRole("link", { name: "Status Pages" })
   await page.goto("/fugu?tab=rules")
   await expect(reports).toBeVisible()
   await expect(review).toHaveCount(0)

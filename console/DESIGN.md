@@ -241,7 +241,7 @@ Text pairs meet WCAG AA in light and dark.
 
 ## Typography
 
-Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight is 500; size and color carry the hierarchy. A page title is 20px, a dialog title 18px, a figure in a metric 24px, a panel title 14px and a table 13px. Labels are written in sentence case, never in spaced capitals.
+Inter for the interface, Iosevka for hosts, hashes and logs. The heaviest weight is 500; size and color carry the hierarchy. A page title is 20px, a dialog title 18px, a figure in a metric 24px, a panel title 14px and a table 13px. Labels are written in sentence case, never in spaced capitals. The name of a menu item has a capital on every word, in the menu and as the title of its page: "Status Pages".
 
 ## Layout
 

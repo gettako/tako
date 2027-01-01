@@ -1,4 +1,5 @@
 import type { Route } from "next"
+import { navigationGroups } from "@/config/navigation"
 import {
   SERVICE_TYPE,
   type ClusterNode,
@@ -142,17 +143,9 @@ export function buildBreadcrumbs(
     ]
   }
 
-  if (section === "monitor") {
-    return [{ label: "Monitoring", href: "/monitor", isCurrent: true }]
-  }
-
-  if (section === "fugu") {
-    return [{ label: "Fugu WAF", href: "/fugu", isCurrent: true }]
-  }
-
   if (section === "status-pages" && segments[1]) {
     return [
-      { label: "Status pages", href: "/status-pages", isCurrent: false },
+      { label: "Status Pages", href: "/status-pages", isCurrent: false },
       {
         label:
           segments[2] === "announcements"
@@ -166,21 +159,14 @@ export function buildBreadcrumbs(
     ]
   }
 
-  if (section === "audit-logs") {
-    return [{ label: "Audit log", href: "/audit-logs", isCurrent: true }]
-  }
-
-  if (section === "settings") {
-    return [{ label: "Settings", href: "/settings", isCurrent: true }]
-  }
-
-  if (section === "profile") {
-    return [{ label: "Profile", href: "/profile", isCurrent: true }]
-  }
-
+  const item = navigationGroups
+    .flatMap((group) => group.items)
+    .find(({ href }) => href === `/${section}`)
   return [
     {
-      label: section[0].toUpperCase() + section.slice(1).replace("-", " "),
+      label:
+        item?.name ??
+        section[0].toUpperCase() + section.slice(1).replace("-", " "),
       href: pathname as Route,
       isCurrent: true,
     },
