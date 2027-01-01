@@ -15,6 +15,10 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Alerts for cron jobs and memory.** Tako sends a message when a cron job begins to fail and when it works again, and when a service was ended at its memory limit, at most once an hour. Both are rules under **Settings → Notifications** and are on by default. (#663)
 - **Invites by email.** With a mail server set, **Invite Member** emails the link to the person it is for, and **Pending invite links** can send it again. When the email does not go out, the dialog says why and you copy the link as before. The token now comes after a `#` in the link, which keeps it out of the access log. Links you already sent still work. (#665)
 
+### Changed
+
+- **The console shows only what your Tako Pro can do.** Tako and Tako Pro are updated apart from each other. Tako Pro now lists its features, so a tab or a button no longer appears before it works. An older Tako Pro sends no list, and the console looks as before. (#668)
+
 ### Fixed
 
 - **A rollback no longer makes a secret readable.** Going back to a version from before a variable became a secret stored it in plain text again. The API also refuses an encrypted value, which it would have decrypted when read. (#664)

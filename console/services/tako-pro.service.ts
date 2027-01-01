@@ -20,6 +20,8 @@ export interface TakoProSettings {
 export interface TakoProStatus extends TakoProSettings {
   phase: TakoProPhase
   pro: boolean
+  /** What it can do here, empty without a license. Missing from a Tako Pro before this list. */
+  features?: string[]
   licenseId?: string
   plan?: string
   maxNodes?: number

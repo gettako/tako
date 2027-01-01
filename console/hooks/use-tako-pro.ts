@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { usePlatformData } from "@/context/platform-data-context"
 import { isAdminRole } from "@/lib/roles"
+import { canOpenFeature } from "@/lib/tako-pro"
 import {
   activateTakoPro,
   checkTakoPro,
@@ -79,7 +80,11 @@ export function useHasStatusPages(): boolean {
     staleTime: 60_000,
     enabled: isAdmin,
   })
-  return isAdmin && Boolean(data?.installed && data.status?.licenseId)
+  return (
+    isAdmin &&
+    Boolean(data?.installed) &&
+    canOpenFeature(data?.status, "status-pages")
+  )
 }
 
 export function useStatusPages(enabled: boolean) {

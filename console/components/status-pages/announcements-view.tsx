@@ -73,8 +73,10 @@ export function AnnouncementsView({ pageId }: { pageId: string }) {
           description={
             page ? "They need a newer Tako Pro." : "It may have been deleted."
           }
-          actionLabel="Back to Status Pages"
-          onAction={() => router.push("/status-pages")}
+          actionLabel={page ? "Open Settings" : "Back to Status Pages"}
+          onAction={() =>
+            router.push(page ? "/settings#tako-pro" : "/status-pages")
+          }
         />
       ) : (
         <div className="flex h-64 items-center justify-center border border-border bg-card text-xs text-muted-foreground">

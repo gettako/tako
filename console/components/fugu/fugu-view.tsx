@@ -19,6 +19,7 @@ import { useNodesWithOldFugu } from "@/hooks/use-fugu"
 import { useTakoPro } from "@/hooks/use-tako-pro"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { isAdminRole } from "@/lib/roles"
+import { canOpenFeature, hasFeature } from "@/lib/tako-pro"
 
 type Tab = "requests" | "services" | "rules" | "review" | "reports"
 
@@ -34,9 +35,11 @@ export function FuguView() {
     { id: "requests", label: "Requests" },
     { id: "services", label: "Services" },
     { id: "rules", label: "Rules" },
-    ...(status?.pro ? [{ id: "review" as const, label: "Review" }] : []),
+    ...(hasFeature(status, "review")
+      ? [{ id: "review" as const, label: "Review" }]
+      : []),
     // The old reports stay after the end of a license.
-    ...(status?.licenseId
+    ...(canOpenFeature(status, "reports")
       ? [{ id: "reports" as const, label: "Reports" }]
       : []),
   ]
@@ -91,7 +94,9 @@ export function FuguView() {
         {tab === "review" && <FuguReviewTab />}
         {tab === "reports" && (
           <FuguReportsTab
-            canEmail={isAdminRole(currentUser.role) && Boolean(status?.pro)}
+            canEmail={
+              isAdminRole(currentUser.role) && hasFeature(status, "report-mail")
+            }
           />
         )}
       </motion.div>

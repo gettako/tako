@@ -37,6 +37,7 @@ import {
   RULE_FIELDS,
   shortNetwork,
 } from "@/lib/fugu-rules"
+import { hasFeature } from "@/lib/tako-pro"
 import { cn } from "@/lib/utils"
 import type {
   FuguCondition,
@@ -93,7 +94,7 @@ export function RuleDialog({
   const { services } = usePlatformData()
   const id = React.useId()
   const save = useSaveFuguRule()
-  const isPro = Boolean(useTakoPro().data?.status?.pro)
+  const isPro = hasFeature(useTakoPro().data?.status, "network-rules")
   const asksPosition = !rule && hasOthers
   const [name, setName] = React.useState(rule?.name ?? "")
   const [action, setAction] = React.useState(rule?.action ?? "deny")
