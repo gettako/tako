@@ -3,6 +3,8 @@ title: "Monitoring"
 description: "See the load of your nodes and services, and how healthy a service was."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
+
 Tako measures nodes and services by itself. It answers whether something is up
 and what it does right now. For long histories or queries of your own, use a
 tool such as Prometheus next to it.
@@ -55,7 +57,7 @@ When a service uses more than its [memory limit](/guides/scaling), the kernel
 ends it and Docker starts it again. It looks healthy a moment later, so Tako
 counts these events. The **Overview** shows how many there were in the last 24
 hours, and the [audit log](/guides/team#audit-log) has an entry
-`service_oom_killed`. You also get an [alert](/guides/alerts#what-you-are-told).
+`service_oom_killed`. <Nightly /> You also get an [alert](/guides/alerts#what-you-are-told).
 
 If it happens again and again, raise the limit or look for a memory leak.
 

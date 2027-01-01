@@ -3,6 +3,8 @@ title: "Cron jobs"
 description: "Run a command inside a service on a schedule."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
+
 A cron job runs a command in the running container of a service, such as sending
 reminders or clearing old data.
 
@@ -52,7 +54,7 @@ Other cron programs often run when either one does.
 - **Missed runs are not repeated.** If the master was down at that time, the job
   waits for its next turn. If the node was offline, the run is recorded as
   failed.
-- **A failed job sends an [alert](/guides/alerts#what-you-are-told),** once when it
+- <Nightly /> **A failed job sends an [alert](/guides/alerts#what-you-are-told),** once when it
   begins to fail and once when it works again.
 - **With several replicas,** a job runs in one of them.
 - **The image needs a shell.** Images without `sh` cannot run cron jobs.

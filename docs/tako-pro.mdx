@@ -1,7 +1,9 @@
 ---
 title: "Tako Pro"
-description: "An extra license for features that save work, and for support."
+description: "A paid license that adds client reports, public status pages and support to Tako and Fugu."
 ---
+
+import { Nightly } from "/snippets/nightly.jsx";
 
 Tako stays completely free. Tako Pro is an extra license. Today it adds advanced
 features of [Fugu](/fugu) and public [status pages](#status-pages), and its Business plan adds support for Tako and Fugu.
@@ -18,23 +20,24 @@ get support, and it helps to pay for the development.
 | Skipping a rule of Fugu for one service                    | Yes  | Yes |   Yes    |
 | An alert when Fugu stops protecting                        | Yes  | Yes |   Yes    |
 | Weekly and monthly PDF report for each project             |      | Yes |   Yes    |
-| Uptime of each service in the reports                      |      | Yes |   Yes    |
-| The last 12 months as a chart and a CSV file               |      | Yes |   Yes    |
+| Uptime of each service in the reports <Nightly />          |      | Yes |   Yes    |
+| The last 12 months as a chart and a CSV file <Nightly />   |      | Yes |   Yes    |
 | Finding rules that stop honest visitors                    |      | Yes |   Yes    |
 | A message when attacks peak                                |      | Yes |   Yes    |
 | Statistics for 13 months, without addresses                |      | Yes |   Yes    |
 | Skipping a rule for many services at once                  |      | Yes |   Yes    |
 | Denying countries and networks for a service               |      | Yes |   Yes    |
-| Public status pages, with past outages and emails          |      | Yes |   Yes    |
-| A message when a service becomes slow                      |      | Yes |   Yes    |
-| Your own name and logo on reports and status pages         |      | Yes |   Yes    |
+| Public status pages, with emails to subscribers            |      | Yes |   Yes    |
+| A message when a service becomes slow <Nightly />          |      | Yes |   Yes    |
+| One name and logo for reports and status pages <Nightly /> |      | Yes |   Yes    |
 | Support by a person, for Tako and Fugu                     |      |     |   Yes    |
 
 ## Prices
 
 The [order page](https://lic.gettako.dev/order) shows the price for your number of nodes. An admin
 opens it with **Settings → Tako Pro → Get a License**, and the ID of the installation is filled in.
-With a license, **Renew or Add Nodes** on the same page opens it with your license.
+
+<Nightly /> With a license, **Renew or Add Nodes** on the same page opens it with your license.
 
 ## What the license covers
 
@@ -78,8 +81,8 @@ The use of Tako and Fugu on the installation your license is for.
 
 ## If you do not use Fugu
 
-Then status pages and [reports](#reports) on the uptime are what Pro adds for you
-today. All its other features are for Fugu.
+Then status pages are what Pro adds for you today, and <Nightly /> [reports](#reports)
+on the uptime. All its other features are for Fugu.
 Business also gives you support for Tako itself.
 
 ## What will never be paid
@@ -121,28 +124,28 @@ one out. You can still read and download old reports.
 
 ## Reports
 
-With a license, **Reports** is in the menu: a report for each week and month, for all
-projects or one. It opens with what happened in a few sentences, compared with
+With a license, **Fugu WAF → Reports** has a report for each week and month, for all
+projects or one. Each one opens with what happened in a few sentences, compared with
 the week or month before when there is a full one. Below are the days, the services,
 the rules in words and the countries the requests came from.
 
-Each report also has the **uptime** of every service except databases, and how long
-it was down. It is counted like on a [status page](#status-pages), so maintenance
-does not count against it. Uptime is kept for 13 months and begins on the day Tako Pro
-is activated. A report says when it has data for a part of the time only, or none. A
-project without a caught request gets a report about the uptime alone, and so does a
-server without Fugu.
+<Nightly /> **Reports** has its own place in the menu.
+
+<Nightly /> Each report also has the **uptime** of every service except databases, and how long it
+was down. It is counted like on a [status page](#status-pages), so maintenance does not count
+against it. Uptime is kept for 13 months and begins on the day Tako Pro is activated. A report says
+when it has data for a part of the time only, or none. A project without a caught request gets a
+report about the uptime alone, and so does a server without Fugu.
 
 **Download PDF** gives you the same report for a client. It names no address of a
 visitor. The page also lists the five addresses with the most requests, taken from the
 requests your master still has, so an old report may show none.
 
-**Year** shows the last 12 months, for all projects or one: a chart of the requests
-that were stopped and that passed, the totals, and for each service its uptime and
-what was caught. **Download CSV** gives you a row for each
-month and service with a caught request, for a spreadsheet. It has no uptime and no
-address of a visitor. A name that a spreadsheet would read as a formula gets an
-apostrophe in front.
+<Nightly /> **Year** shows the last 12 months, for all projects or one: a chart of the requests that
+were stopped and that passed, the totals, and for each service its uptime and what was caught.
+**Download CSV** gives you a row for each month and service with a caught request, for a
+spreadsheet. It has no uptime and no address of a visitor. A name that a spreadsheet would read as a
+formula gets an apostrophe in front.
 
 **Email Reports** sends the PDF each week or month, for all projects or one, to the
 addresses an admin enters. It goes out at 06:00 UTC on Monday or on the first of the
@@ -154,9 +157,9 @@ master.
 
 ## Your own name and logo
 
-An admin sets a **main brand** under **Settings → Tako Pro → Brand**: a name, and a logo as
-a PNG, JPEG or WebP image of up to 256 KB and 4000 by 4000 pixels. A logo needs a
-name beside it. Everything that a client gets then carries them:
+<Nightly /> An admin sets a **main brand** under **Settings → Tako Pro → Brand**: a name, and a logo
+as a PNG, JPEG or WebP image of up to 256 KB and 4000 by 4000 pixels. A logo needs a name beside it.
+Everything that a client gets then carries them:
 
 | Where                 | What it shows                                                               |
 | :-------------------- | :-------------------------------------------------------------------------- |
@@ -181,8 +184,8 @@ pages, it is in the volume of Tako Pro.
 A status page shows your clients whether their site is up, on a domain of your
 own. With a license, an admin has **Status pages** in the menu, and adds one there:
 
-1. Choose **Add Page**, and enter the domain, a name and a logo. Without a name or a
-   logo the page shows your [main brand](#your-own-name-and-logo).
+1. Choose **Add Page**, and enter the domain, a name and a logo. <Nightly /> Without
+   a name or a logo the page shows your [main brand](#your-own-name-and-logo).
 2. Choose **Add Services**. Make one page for each client if they should not see
    each other's services.
 3. Optionally give a service a label and a description with the pencil. Visitors
@@ -207,11 +210,10 @@ an address or an error. The history begins on the day Tako Pro is activated.
 | Does not run, keeps restarting, fails its health check, or is stopped | Down        |
 | Is in [maintenance](/guides/maintenance)                              | Maintenance |
 
-Below the services the page lists the **Outages**: each service that was down for two
-minutes or more, when that began and how long it took. You write nothing for it. A
-short restart, a deploy and maintenance are not in the list. An outage leaves it after
-90 days. The list begins when you update to a Tako Pro that has it, so the bars can
-show older ones.
+<Nightly /> Below the services the page lists the **Outages**: each service that was down for two
+minutes or more, when that began and how long it took. You write nothing for it. A short restart, a
+deploy and maintenance are not in the list. An outage leaves it after 90 days. The list begins when
+you update to a Tako Pro that has it, so the bars can show older ones.
 
 The megaphone in the list opens the **Announcements** of a page. Post a problem,
 and add updates until it is fixed, or plan maintenance with a start and an end in
@@ -231,9 +233,9 @@ status or the uptime of a service.
 
 ### When a service becomes slow
 
-A service that still answers, but far slower than usual, is not down. Tako Pro sends
-you a message through your [notification channels](/guides/alerts) when that begins
-and one when it is over. Subscribers do not get it.
+<Nightly /> A service that still answers, but far slower than usual, is not down. Tako Pro sends you
+a message through your [notification channels](/guides/alerts) when that begins and one when it is
+over. Subscribers do not get it.
 
 - It looks at the services on your status pages that have a domain, with the same
   measurements every five minutes.
@@ -242,8 +244,7 @@ and one when it is over. Subscribers do not get it.
   slow too. Usual is the middle value of the last 24 hours.
 - One slow answer sends nothing, and neither does a service that is always slow or
   has fewer than 12 measurements.
-- An admin turns it off under **Settings → Notifications → Alert rules**, and the
-  summary that comes every Monday too.
+- An admin turns it off under **Settings → Notifications → Alert rules**.
 
 ### Emails to subscribers
 
@@ -262,13 +263,14 @@ encrypted.
 A renewal or more nodes arrive with the next check-in. **Refresh License** gets
 them at once.
 
-An admin chooses under **Settings → Tako Pro → License updates → Change**:
+An admin chooses under **Settings → Tako Pro → Contact with gettako.dev**, or <Nightly />
+**License updates → Change**:
 
-| Choice                             | What leaves your server                    | What you do yourself                                  |
-| :--------------------------------- | :----------------------------------------- | :---------------------------------------------------- |
-| Automatic, once a day              | The values below                           | Nothing. A renewal or more nodes arrive by themselves |
-| Only revoked licenses, once a week | A plain request without a license or an ID | Paste a renewed license                               |
-| Never, this server works offline   | Nothing                                    | Paste a renewed license and, if you like, the list    |
+| Choice                            | What leaves your server                               | What you do yourself                                  |
+| :-------------------------------- | :---------------------------------------------------- | :---------------------------------------------------- |
+| Check in once a day               | The values below                                      | Nothing. A renewal or more nodes arrive by themselves |
+| Only the list of revoked licenses | A plain request each week, without a license or an ID | Paste a renewed license                               |
+| No contact                        | Nothing                                               | Paste a renewed license and, if you like, the list    |
 
 A check-in sends exactly this:
 
@@ -279,7 +281,7 @@ A check-in sends exactly this:
 - a random number for this copy of Tako Pro, and one for the request
 
 It sends no domains, names of services or projects, logs, visitors or addresses.
-**What was sent last** in the same dialog shows the exact text. Our server uses the
+**What was sent last** in the same place shows the exact text. Our server uses the
 address your request comes from to limit requests and does not store it. It keeps
 check-ins for 13 months.
 

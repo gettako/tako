@@ -6820,7 +6820,7 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
     post:
-      summary: Update the cluster to the head of main
+      summary: Update the cluster to the newest build of its channel
       description: Takes a snapshot, then builds and restarts each agent node one at a time and the master last. Each node is verified on the new build and the run stops at the first one that is not, restoring that node's previous images. Refused with 409 while deployments run (deployments_in_progress, override with force=true), when an update is running (update_running) or when every node is current (up_to_date). Admin only.
       operationId: startSystemOta
       tags:

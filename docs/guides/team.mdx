@@ -3,21 +3,22 @@ title: "Team and accounts"
 description: "Invite people, choose what they may do, and protect every account."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
+
 ## Invite someone
 
 1. Open **Settings → Team → Invite Member**.
 2. Enter their email address and choose how long the link works: 24 hours, 7
    days or 30 days.
-3. Choose **Send Invite**. Tako emails them the link, with your name and the time
-   it stops working.
+3. Copy the link and send it to them yourself.
 
-Tako sends it through the [mail server](/guides/alerts#email) of your alerts.
-Without one, or when the email does not go out, copy the link and send it
-yourself.
+<Nightly /> With a [mail server](/guides/alerts#email) set, **Send Invite** emails them the link,
+with your name and the time it stops working. Without one, or when the email does not go out, copy
+the link as before.
 
 They open the link, enter the same email address and choose a password. The link
-works once. Under **Pending invite links** you can email it again, copy it or
-revoke it.
+works once. Under **Pending invite links** you can copy it again or
+revoke it. <Nightly /> You can also email it again there.
 
 **An invite makes a member.** An admin can change the role later in the list of
 members.

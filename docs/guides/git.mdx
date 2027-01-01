@@ -30,21 +30,21 @@ A Dockerfile in another folder can only be set through the
 
 Choose **Git URL** as the source and enter the HTTPS address, such as
 `https://github.com/owner/repository`, and a branch or tag. Any Git server
-works. Deploys start when you click **Deploy**, not on a push.
+works. Deploys start when you click **Deploy Now**, not on a push.
 
 ## A private repository on any Git server
 
 Give the SSH address as the **Git URL**, such as
 `git@gitlab.com:owner/repository.git` or `ssh://git@git.example.com:2222/owner/repository.git`.
 Tako makes a key for the service and shows the public half on its page. Add that
-to the repository as a read-only deploy key, then click **Deploy**.
+to the repository as a read-only deploy key, then click **Deploy Now**.
 
 The private half is stored encrypted and never shown. **Rotate Key** under
 **Service settings → General** replaces it. A node remembers the key of a Git
 server from the first connection and refuses the server if that changes. After a
 real change, delete `/opt/tako/data/agent/known_hosts` on the node.
 
-A push deploys only from GitHub. The nodes need the agent of this release.
+A push deploys only from GitHub.
 
 ## Connect GitHub
 
@@ -105,7 +105,7 @@ A push that changes nothing there is recorded as skipped.
 **On tag** ignores branches and deploys tags that match a pattern, such as `v*`.
 The branch in the settings stays as it is.
 
-**None** deploys only when you click **Deploy**. The repository stays connected,
+**None** deploys only when you click **Deploy Now**. The repository stays connected,
 and the service says that auto-deploy is off. After you turn a trigger on again,
 the next push or tag deploys, not the ones before.
 
