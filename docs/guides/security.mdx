@@ -84,7 +84,9 @@ These are encrypted with AES-256-GCM in the database:
 - environment variables that are [marked as secret](/guides/environment#secrets)
 - passwords of registries and keys of S3 buckets
 - the key and secrets of the GitHub App
-- tokens and webhook addresses for notifications
+- tokens and webhook addresses for notifications, and the password of the mail
+  server
+- deploy keys for repositories
 - the secrets of two-factor authentication
 - the key of the certificate authority
 
@@ -112,8 +114,8 @@ Passwords of accounts and domains are stored as hashes.
   from the address.
 - A request that changes something and comes from another website is refused,
   unless you allow that site with `TAKO_CORS_ORIGINS`.
-- After 10 wrong passwords for an account, or 50 from one address, within 15
-  minutes, signing in is blocked for a while.
+- After 10 wrong passwords for an account from one address, or 50 wrong ones from
+  that address in total, within 15 minutes, it cannot sign in for a while.
 - The terminal opens with a ticket that works once, for 30 seconds and one
   service.
 

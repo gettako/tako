@@ -144,7 +144,7 @@ services.
 
 An agent that stops waits up to five minutes for its deploys. Installations from
 before this existed need `stop_grace_period: 6m` for the service `agent` in
-`/opt/tako/docker-compose.yml`. Otherwise the master marks the deploy as live or
+`/opt/tako/docker-compose.yml` or `compose.yaml`. Otherwise the master marks the deploy as live or
 failed once the agent is back.
 
 </Accordion>

@@ -41,8 +41,8 @@ storage works, such as Amazon S3, Cloudflare R2, Backblaze B2, Wasabi or MinIO.
    | :------------------------------- | :----------------------------------------------------------------------------------------- |
    | Endpoint                         | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` or `https://s3.eu-central-1.amazonaws.com` |
    | Region                           | `eu-central-1`, or `auto` for Cloudflare R2                                                |
-   | Target Bucket Name               | `tako-backups`                                                                             |
-   | Access Key ID, Secret Access Key | From your provider                                                                         |
+   | Target bucket name               | `tako-backups`                                                                             |
+   | Access key ID, Secret access key | From your provider                                                                         |
 
 4. Turn on **Use as the default bucket**. Snapshots go there.
 5. Choose **Test Connection**, then save.
@@ -81,7 +81,7 @@ is off. These always stay:
 ### Encrypt them
 
 Under **Snapshot encryption**, choose **Generate Private Key**, save the key **outside
-the cluster**, confirm that you did, and turn it on. New snapshots then end in `.tar.gz.age`. Tako
+the cluster**, confirm that you did, and choose **Turn On Encryption**. New snapshots then end in `.tar.gz.age`. Tako
 keeps only the public half of the key, so it can write snapshots but not read them.
 
 <Warning>
@@ -97,8 +97,8 @@ variables can be read by anyone who has it.
 
 ### What is not in it
 
-Credentials of S3, DNS, GitHub and notifications, two-factor secrets and
-passkeys are left out. On a new server you enter them again.
+Credentials of S3, DNS, GitHub and notifications, two-factor secrets, passkeys,
+open invites and tokens for new nodes are left out. On a new server you enter the credentials again.
 
 ## Are my backups current?
 
