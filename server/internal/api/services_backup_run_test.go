@@ -29,6 +29,9 @@ func dumpResult(dump string) *takov1.AgentTaskResult {
 
 func (r *snapshotRig) savePlans(serviceID string, plans ...ServiceBackupConfig) {
 	r.t.Helper()
+	// Like the API: a run that is just ending still writes its result into the stored plans.
+	servicePlansMu.Lock()
+	defer servicePlansMu.Unlock()
 	r.set("service_backup_"+serviceID, plans)
 }
 
