@@ -32,6 +32,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Fixed
 
 - **A rollback no longer makes a secret readable.** Going back to a version from before a variable became a secret stored it in plain text again. The API also refuses an encrypted value, which it would have decrypted when read. (#664)
+- **Uninstalling removes the images of a stable install too.** `install.sh --uninstall` only removed those of nightly. It now lists each image before it asks, also with `--dry-run`. (#687)
 - **Old volume backups are deleted from the node.** Without a bucket, only the entry in the list went, and the file stayed in `/opt/tako/data/agent/volume-backups`. Now the file goes first, and the entry stays as long as the file could not be deleted. Files left there by earlier versions are not in the list, so Tako does not touch them: delete those you no longer need by hand. Nodes need the agent of this release. (#685)
 
 ## [0.9.0] - 2027-01-01

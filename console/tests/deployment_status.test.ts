@@ -120,6 +120,16 @@ describe("canRollbackDeployment", () => {
     ).toBe(false)
   })
 
+  // #691: the server refuses a version that was never seen working.
+  it("blocks rollback to a deployment that was rolled back", () => {
+    expect(
+      canRollbackDeployment({
+        id: "dep-r",
+        status: DEPLOYMENT_STATUS.ROLLED_BACK,
+      })
+    ).toBe(false)
+  })
+
   it("blocks rollback while another deployment is in flight or targeting the active release", () => {
     expect(
       canRollbackDeployment(
