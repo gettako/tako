@@ -167,7 +167,7 @@
           {
             "group": "Reference",
             "icon": "list",
-            "pages": ["guides/installer", "guides/configuration"]
+            "pages": ["guides/installer", "guides/configuration", "ai"]
           },
           {
             "group": "Resource use",
@@ -197,6 +197,9 @@
         ]
       }
     ]
+  },
+  "contextual": {
+    "options": ["copy", "view", "claude", "chatgpt", "mcp"]
   },
   "description": "Self-hosted deploy platform for your own servers."
 }
