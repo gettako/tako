@@ -3528,7 +3528,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [domain, name, services]
+              required: [domain, services]
               properties:
                 id:
                   type: string
@@ -3536,6 +3536,8 @@ paths:
                   type: string
                 name:
                   type: string
+                  maxLength: 80
+                  description: Empty, the page shows the name of the main brand. It is required without one, and for a Tako Pro without the feature `brand`.
                 services:
                   type: array
                   items:
@@ -3572,7 +3574,7 @@ paths:
                         maxLength: 160
                 logo:
                   type: string
-                  description: A PNG, JPEG or WebP image of up to 256 KB in base64. Absent, the logo stays, and empty removes it.
+                  description: A PNG, JPEG or WebP image of up to 256 KB in base64. Absent, the logo stays, and empty removes it. A page without one shows the logo of the main brand.
       responses:
         "200":
           description: All pages
@@ -3589,6 +3591,52 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         "409":
           description: The domain is taken, or the master has no Traefik
+  /api/v1/fugu/pro/api/settings:
+    put:
+      summary: Change the settings of Tako Pro
+      description: Experimental. For administrators. A setting that is absent goes back to its default, except the logo.
+      operationId: saveTakoProSettings
+      tags:
+        - Services
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reportName:
+                  type: string
+                  maxLength: 80
+                  description: The name of the main brand. Reports carry it, and with the feature `brand` each status page without a name of its own.
+                logo:
+                  type: string
+                  description: The logo of the main brand, a PNG, JPEG or WebP image of up to 256 KB and 4000 by 4000 pixels in base64. It needs a name. Absent, the logo stays, and empty removes it. For a Tako Pro with the feature `brand`.
+                weeklyOff:
+                  type: boolean
+                  description: No summary on Monday.
+                slowOff:
+                  type: boolean
+                  description: No message when a service becomes slow.
+                online:
+                  type: string
+                  enum: [check-in, file, "off"]
+                  description: What Tako Pro tells gettako.dev.
+      responses:
+        "200":
+          description: The status of Tako Pro. Its `logo` changes with the logo and is empty without one.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   /api/v1/fugu/pro/api/{path}:
     get:
       summary: Read from Tako Pro
@@ -3604,6 +3652,7 @@ paths:
         - `year` and `year.csv`, optionally with `project`: the last 12 months, for a Tako Pro with the feature
           `report-year`. Each of the `months` has its `period`, the requests `stopped`, `passed` and `banned`, and
           `counted`, which is false before the first count. The CSV has a row for each month and service with a request.
+        - `logo`: the logo of the status page `id`, or of the main brand without one.
       operationId: readTakoPro
       tags:
         - Services

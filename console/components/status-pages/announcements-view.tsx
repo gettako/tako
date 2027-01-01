@@ -27,6 +27,7 @@ import { useMailServer } from "@/hooks/use-mail-server"
 import {
   useDeleteAnnouncement,
   useHasStatusPages,
+  useMainBrand,
   usePostAnnouncement,
   useStatusPages,
   useUpdateAnnouncement,
@@ -40,8 +41,8 @@ import {
 } from "@/lib/announcements"
 import { confirmAction } from "@/lib/confirm"
 import { toLayout } from "@/lib/status-page-layout"
+import { pageLogo, pageName } from "@/lib/tako-pro"
 import {
-  statusPageLogoUrl,
   type Announcement,
   type AnnouncementStatus,
   type StatusPage,
@@ -106,6 +107,7 @@ function Announcements({
 }) {
   const { services } = usePlatformData()
   const mail = useMailServer(true).data
+  const main = useMainBrand()
   const now = useNow()
   const [draft, setDraft] = React.useState<Announcement>()
   const labelOf = (id: string) => ({
@@ -135,7 +137,7 @@ function Announcements({
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Announcements of ${page.name}`}
+        title={`Announcements of ${pageName(page, main)}`}
         primary={
           draft
             ? undefined
@@ -195,7 +197,8 @@ function Announcements({
         </div>
         <StatusPagePreview
           name={page.name}
-          logo={page.hasLogo ? statusPageLogoUrl(page.id) : ""}
+          logo={pageLogo(page)}
+          main={main}
           layout={layout}
           labelOf={labelOf}
         >

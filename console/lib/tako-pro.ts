@@ -1,4 +1,10 @@
-import type { FuguPeriod, TakoProStatus } from "@/services/tako-pro.service"
+import {
+  mainLogoUrl,
+  statusPageLogoUrl,
+  type FuguPeriod,
+  type StatusPage,
+  type TakoProStatus,
+} from "@/services/tako-pro.service"
 
 const day = (value: string | Date, options?: Intl.DateTimeFormatOptions) =>
   new Date(value).toLocaleDateString("en-GB", {
@@ -113,6 +119,7 @@ export type TakoProFeature =
   | "announcements"
   | "network-rules"
   | "slow-alerts"
+  | "brand"
 
 /** Whether Tako Pro can do this now. */
 export function hasFeature(
@@ -135,6 +142,28 @@ export const canOpenFeature = (
     !status.pro &&
     (status.features ?? BEFORE_THE_LIST.includes(feature))
   )
+
+export interface Brand {
+  name: string
+  /** An address, empty without a logo. */
+  logo: string
+}
+
+/** What a status page shows when it has no name or logo of its own. */
+export const mainBrand = (status: TakoProStatus | undefined): Brand =>
+  hasFeature(status, "brand") && status?.reportName
+    ? {
+        name: status.reportName,
+        logo: status.logo ? mainLogoUrl(status.logo) : "",
+      }
+    : { name: "", logo: "" }
+
+/** The name of a page as visitors read it. */
+export const pageName = (page: StatusPage, main: Brand) =>
+  page.name || main.name || page.domain
+
+export const pageLogo = (page: StatusPage) =>
+  page.hasLogo ? statusPageLogoUrl(page.id) : ""
 
 /** Spreads JSON over several lines. Other text stays as it is. */
 export function prettyJson(text: string) {

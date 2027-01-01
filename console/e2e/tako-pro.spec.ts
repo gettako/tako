@@ -11,6 +11,11 @@ const STATUS = {
   online: "check-in",
 }
 
+const LOGO = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64"
+)
+
 /** A master whose Tako Pro accepts the license "good". */
 async function mockPro(
   page: Page,
@@ -21,6 +26,7 @@ async function mockPro(
     path = "/settings#tako-pro",
     heading = "Tako Pro",
     features = undefined as string[] | undefined,
+    brand = {},
   } = {}
 ) {
   await mockApi(page, { authenticated: true })
@@ -44,6 +50,7 @@ async function mockPro(
           maxNodes: 3,
           expiresAt: "2099-01-15",
           ...(features && { features }),
+          ...brand,
         }
       : STATUS
   await page.route("**/api/v1/fugu/pro*", (route) => {
@@ -80,6 +87,9 @@ async function mockPro(
   })
   await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
     route.fulfill({ json: { pages: [], mailError: "" } })
+  )
+  await page.route("**/api/v1/fugu/pro/api/logo*", (route) =>
+    route.fulfill({ contentType: "image/png", body: LOGO })
   )
   await page.goto(path)
   await expect(
@@ -203,6 +213,101 @@ test("the settings are saved together", async ({ page }) => {
       slowOff: true,
       online: "off",
     })
+})
+
+const LOGO_FILE = { name: "logo.png", mimeType: "image/png", buffer: LOGO }
+
+test("the main brand has a name and a logo", async ({ page }) => {
+  await mockPro(page, {
+    license: true,
+    features: ["brand"],
+    brand: { reportName: "Studio", logo: "ab12" },
+  })
+  const saved: unknown[] = []
+  await page.route("**/api/v1/fugu/pro/api/settings", (route) => {
+    saved.push(route.request().postDataJSON())
+    return route.fulfill({ json: {} })
+  })
+  const brand = page.getByRole("group", { name: /Main brand/ })
+  await expect(brand.getByLabel("Name")).toHaveValue("Studio")
+  await expect(brand.getByAltText("The chosen logo")).toHaveAttribute(
+    "src",
+    /v=ab12$/
+  )
+  const save = page.getByRole("button", { name: "Save" })
+  await expect(save).toBeDisabled()
+
+  await brand.getByLabel("Choose a logo").setInputFiles({
+    ...LOGO_FILE,
+    buffer: Buffer.alloc(257 * 1024),
+  })
+  await expect(brand.getByRole("alert")).toContainText("at most 256 KB")
+  await expect(save).toBeDisabled()
+  await brand.getByLabel("Choose a logo").setInputFiles(LOGO_FILE)
+  await expect(brand.getByRole("alert")).toHaveCount(0)
+  await save.click()
+  await expect
+    .poll(() => saved[0])
+    .toMatchObject({ reportName: "Studio", logo: LOGO.toString("base64") })
+
+  await brand.getByRole("button", { name: "Remove Logo" }).click()
+  await expect(brand.getByAltText("The chosen logo")).toHaveCount(0)
+  await save.click()
+  await expect.poll(() => saved[1]).toMatchObject({ logo: "" })
+})
+
+test("a status page shows what it takes from the main brand", async ({
+  page,
+}) => {
+  await mockPro(page, {
+    license: true,
+    path: "/status-pages",
+    heading: "Status pages",
+    features: ["status-pages", "brand"],
+    brand: { reportName: "Studio", logo: "ab12" },
+  })
+  const saved: unknown[] = []
+  await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+    route.fulfill({
+      json: {
+        mailError: "",
+        pages: [
+          {
+            id: "p1",
+            name: "Client",
+            domain: "status.example.com",
+            services: [MOCK_SERVICE.id],
+            hasLogo: true,
+            subscribers: 0,
+          },
+        ],
+      },
+    })
+  )
+  await page.route("**/api/v1/fugu/pro/api/page", (route) => {
+    saved.push(route.request().postDataJSON())
+    return route.fulfill({ json: {} })
+  })
+  await page.reload()
+  await page.getByRole("button", { name: "Edit Client" }).click()
+
+  const form = page.getByRole("region", { name: "Page", exact: true })
+  const preview = page.getByRole("region", { name: "Preview" })
+  const hint = form.getByText("From the main brand")
+  await expect(preview.locator("img")).toHaveAttribute("src", /id=p1$/)
+  await expect(hint).toHaveCount(0)
+
+  await form.getByRole("button", { name: "Remove Logo" }).click()
+  await expect(preview.locator("img")).toHaveAttribute("src", /v=ab12$/)
+  await expect(preview.getByText("Client")).toBeVisible()
+  await expect(hint).toHaveCount(1)
+  await expect(form.getByRole("button", { name: "Remove Logo" })).toHaveCount(0)
+
+  await form.getByLabel("Name", { exact: true }).fill("")
+  await expect(hint).toHaveCount(2)
+  await expect(preview.getByText("Client")).toHaveCount(0)
+  await page.getByRole("button", { name: "Save Page" }).click()
+  await expect.poll(() => saved[0]).toMatchObject({ name: "", logo: "" })
 })
 
 test("a failed check-in says so and shows what was sent", async ({ page }) => {

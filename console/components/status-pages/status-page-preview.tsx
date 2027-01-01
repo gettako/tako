@@ -2,18 +2,22 @@ import type { ReactNode } from "react"
 import { CaretDownIcon } from "@phosphor-icons/react"
 
 import type { LayoutItem } from "@/lib/status-page-layout"
+import type { Brand } from "@/lib/tako-pro"
 import type { StatusPageLabel } from "@/services/tako-pro.service"
 
 /** The names and the order as visitors get them. Only the page itself knows what is up. */
 export function StatusPagePreview({
   name,
   logo,
+  main,
   layout,
   labelOf,
   children,
 }: {
   name: string
   logo: string
+  /** Stands in for what the page has none of. */
+  main: Brand
   layout: LayoutItem[]
   labelOf: (service: string) => StatusPageLabel
   /** What stands above the services. */
@@ -26,6 +30,7 @@ export function StatusPagePreview({
     if (item.kind === "group") sections.push({ group: item, services: [] })
     else sections.at(-1)?.services.push(item.id)
   }
+  const shownName = name.trim() || main.name
   const shown = sections.filter(({ services }) => services.length > 0)
 
   return (
@@ -37,15 +42,16 @@ export function StatusPagePreview({
         Preview
       </h2>
       <div className="space-y-4 p-5 text-sm wrap-anywhere text-foreground">
-        {logo ? (
+        {(logo || main.logo) && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={logo}
-            alt={name}
+            src={logo || main.logo}
+            alt={logo ? shownName : main.name}
             className="h-10 max-w-48 object-contain object-left"
           />
-        ) : (
-          name.trim() && <p className="font-medium">{name}</p>
+        )}
+        {shownName && !logo && !(main.logo && shownName === main.name) && (
+          <p className="font-medium">{shownName}</p>
         )}
         {children}
         {shown.length === 0 && (
