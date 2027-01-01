@@ -177,7 +177,7 @@ func TestTheEmailOnlyChangesWithThePassword(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"no-address", "O <o@example.com>", "a b@example.com"} {
-		if rec := put(map[string]any{"name": "O", "email": bad, "password": "secret123"}); rec.Code != http.StatusBadRequest {
+		if rec := put(map[string]any{"name": "O", "email": bad, "password": "secret12345"}); rec.Code != http.StatusBadRequest {
 			t.Errorf("email %q = %d %s, want 400", bad, rec.Code, rec.Body)
 		}
 	}
@@ -187,7 +187,7 @@ func TestTheEmailOnlyChangesWithThePassword(t *testing.T) {
 	if _, ok := e.orch.GetUserSession("token-other"); !ok {
 		t.Error("a new name signed out the other session")
 	}
-	if rec := put(map[string]any{"name": "O", "email": "new@example.com", "password": "secret123"}); rec.Code != http.StatusOK || email() != "new@example.com" {
+	if rec := put(map[string]any{"name": "O", "email": "new@example.com", "password": "secret12345"}); rec.Code != http.StatusOK || email() != "new@example.com" {
 		t.Errorf("with the password = %d %s", rec.Code, rec.Body)
 	}
 	if _, ok := e.orch.GetUserSession("token-other"); ok {

@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { TakoLogo } from "@/components/ui/tako-logo"
 import { apiPost } from "@/lib/api"
+import { newPasswordSchema } from "@/lib/validation"
 import { useZodForm } from "@/hooks/use-zod-form"
 
 const acceptInviteSchema = z.object({
@@ -31,7 +32,7 @@ const acceptInviteSchema = z.object({
     .trim()
     .min(1, "Email is required.")
     .email("Enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  password: newPasswordSchema,
 })
 
 function getHashToken(): string | null {
@@ -181,7 +182,7 @@ function InviteFormContent() {
                       clearError("password")
                       setErrorMsg(null)
                     }}
-                    placeholder="••••••••••••"
+                    placeholder="At least 10 characters"
                     required
                   />
                   <FieldError className="text-xs">{errors.password}</FieldError>

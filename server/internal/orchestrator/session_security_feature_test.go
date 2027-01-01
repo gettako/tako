@@ -169,7 +169,7 @@ func TestFeature_SessionStorePruning(t *testing.T) {
 	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatal(err)
 	}
 	admin, err := db.New(database).GetUserByEmail(context.Background(), "admin@gettako.dev")

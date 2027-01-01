@@ -39,6 +39,7 @@ import { useZodForm } from "@/hooks/use-zod-form"
 import { copyToClipboard } from "@/lib/clipboard"
 import { failureMessage } from "@/lib/failure"
 import { cn } from "@/lib/utils"
+import { newPasswordSchema } from "@/lib/validation"
 import { NO_PROOF, ProofFields } from "@/components/profile/proof-fields"
 import { setupTwoFactor, updatePassword } from "@/services/auth.service"
 import type { UserPasskey } from "@/types/platform"
@@ -46,12 +47,7 @@ import type { UserPasskey } from "@/types/platform"
 export const passwordSchema = z
   .object({
     currentPassword: z.string().min(1, "Current password is required."),
-    newPassword: z
-      .string()
-      .min(10, "Password must be at least 10 characters long.")
-      .regex(/[A-Z]/, "Include at least one uppercase letter.")
-      .regex(/[0-9]/, "Include at least one number.")
-      .regex(/[^A-Za-z0-9]/, "Include at least one special character."),
+    newPassword: newPasswordSchema,
     confirmPassword: z.string().min(1, "Confirm your new password."),
   })
   .superRefine((values, context) => {
@@ -163,17 +159,7 @@ export function ProfileSecurityTab() {
     null
   )
 
-  // Password Requirements Calculation
-  const hasMinLength = newPassword.length >= 10
-  const hasUppercase = /[A-Z]/.test(newPassword)
-  const hasNumber = /[0-9]/.test(newPassword)
-  const hasSpecial = /[^A-Za-z0-9]/.test(newPassword)
-  const strengthScore = [
-    hasMinLength,
-    hasUppercase,
-    hasNumber,
-    hasSpecial,
-  ].filter(Boolean).length
+  const hasMinLength = newPasswordSchema.safeParse(newPassword).success
 
   const [passwordError, setPasswordError] = React.useState<string | null>(null)
 
@@ -407,7 +393,7 @@ export function ProfileSecurityTab() {
                     setNewPassword(e.target.value)
                     clearPasswordError("newPassword")
                   }}
-                  placeholder="Enter new strong password"
+                  placeholder="Enter new password"
                   aria-invalid={Boolean(passwordErrors.newPassword)}
                   aria-describedby={
                     passwordErrors.newPassword
@@ -435,52 +421,6 @@ export function ProfileSecurityTab() {
               <FieldError id="new-password-error" className="text-xs">
                 {passwordErrors.newPassword}
               </FieldError>
-
-              {/* Password Strength Meter */}
-              {newPassword.length > 0 && (
-                <div className="mt-2 space-y-1.5">
-                  <div className="flex items-center justify-between font-mono text-xs">
-                    <span className="text-muted-foreground">Strength:</span>
-                    <span
-                      className={
-                        strengthScore <= 2
-                          ? "font-semibold text-destructive"
-                          : strengthScore === 3
-                            ? "font-semibold text-amber-500"
-                            : "font-semibold text-emerald-500"
-                      }
-                    >
-                      {strengthScore <= 2
-                        ? "Weak"
-                        : strengthScore === 3
-                          ? "Good"
-                          : "Very strong"}
-                    </span>
-                  </div>
-                  <div className="grid h-1.5 w-full grid-cols-4 gap-1.5">
-                    <div
-                      className={`h-full rounded-full ${
-                        strengthScore >= 1 ? "bg-destructive" : "bg-border"
-                      }`}
-                    />
-                    <div
-                      className={`h-full rounded-full ${
-                        strengthScore >= 2 ? "bg-amber-500" : "bg-border"
-                      }`}
-                    />
-                    <div
-                      className={`h-full rounded-full ${
-                        strengthScore >= 3 ? "bg-emerald-500" : "bg-border"
-                      }`}
-                    />
-                    <div
-                      className={`h-full rounded-full ${
-                        strengthScore >= 4 ? "bg-emerald-500" : "bg-border"
-                      }`}
-                    />
-                  </div>
-                </div>
-              )}
             </Field>
 
             <Field data-invalid={Boolean(passwordErrors.confirmPassword)}>
@@ -534,9 +474,6 @@ export function ProfileSecurityTab() {
                   <ShieldCheckIcon className="size-3.5 text-primary" />
                   <span>Password requirements</span>
                 </span>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  A new password must meet all of these.
-                </p>
               </div>
 
               <ul className="space-y-2 pt-1 font-mono text-xs">
@@ -553,58 +490,7 @@ export function ProfileSecurityTab() {
                         : "text-muted-foreground"
                     }
                   >
-                    Minimum 10 characters
-                  </span>
-                </li>
-
-                <li className="flex items-center gap-2">
-                  {hasUppercase ? (
-                    <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
-                  ) : (
-                    <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
-                  )}
-                  <span
-                    className={
-                      hasUppercase
-                        ? "font-medium text-foreground"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    At least one uppercase letter (A-Z)
-                  </span>
-                </li>
-
-                <li className="flex items-center gap-2">
-                  {hasNumber ? (
-                    <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
-                  ) : (
-                    <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
-                  )}
-                  <span
-                    className={
-                      hasNumber
-                        ? "font-medium text-foreground"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    At least one number (0-9)
-                  </span>
-                </li>
-
-                <li className="flex items-center gap-2">
-                  {hasSpecial ? (
-                    <CheckIcon className="size-3.5 shrink-0 text-emerald-500" />
-                  ) : (
-                    <span className="mx-1 size-1.5 shrink-0 bg-muted-foreground/40" />
-                  )}
-                  <span
-                    className={
-                      hasSpecial
-                        ? "font-medium text-foreground"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    At least one special character (!@#$)
+                    At least 10 characters
                   </span>
                 </li>
 

@@ -40,6 +40,9 @@ func SeedDefaultAdmin(ctx context.Context, db *sql.DB, email, password string) e
 	if password == "" || IsPublicPassword(password) {
 		return ErrNoAdminPassword
 	}
+	if err := CheckNewPassword(password); err != nil {
+		return fmt.Errorf("TAKO_INITIAL_ADMIN_PASSWORD: %w", err)
+	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), PasswordCost)
 	if err != nil {

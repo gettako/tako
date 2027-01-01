@@ -50,7 +50,7 @@ func setupTestRouter(t *testing.T) (http.Handler, *orchestrator.Orchestrator) {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
-	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatalf("SeedDefaultAdmin failed: %v", err)
 	}
 

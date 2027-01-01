@@ -37,7 +37,7 @@ func TestResetUserPassword(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := ResetUserPassword(ctx, db, "admin@example.com", "short"); err == nil || !strings.Contains(err.Error(), "at least") {
+	if _, err := ResetUserPassword(ctx, db, "admin@example.com", "ninechars"); err == nil || !strings.Contains(err.Error(), "at least 10 characters") {
 		t.Fatalf("a short password must be refused, got %v", err)
 	}
 	if _, err := ResetUserPassword(ctx, db, "nobody@example.com", "long-enough-pass"); !errors.Is(err, ErrUserNotFound) {
@@ -86,6 +86,10 @@ func TestTheFirstAdminNeedsAPasswordOfItsOwn(t *testing.T) {
 		if err := SeedDefaultAdmin(ctx, db, "", password); !errors.Is(err, ErrNoAdminPassword) {
 			t.Errorf("password %q: err = %v", password, err)
 		}
+	}
+	// #688
+	if err := SeedDefaultAdmin(ctx, db, "", "ninechars"); err == nil || !strings.Contains(err.Error(), "at least 10 characters") {
+		t.Errorf("a short password for the first admin: err = %v", err)
 	}
 	if err := SeedDefaultAdmin(ctx, db, "", "one of its own"); err != nil {
 		t.Fatal(err)
