@@ -27,7 +27,7 @@ test("shows which compose file an empty path stands for", async ({ page }) => {
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
   // The file is in the repository, so there is nothing to edit in a tab.
   const tab = page.getByRole("button", { name: "Docker Compose" })
-  await page.getByRole("button", { name: "Service settings" }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
   await expect(tab).toHaveCount(0)
 
   const hint = page.getByText("The last deploy used compose.yaml.")

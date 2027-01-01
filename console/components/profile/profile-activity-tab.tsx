@@ -25,7 +25,7 @@ export function ProfileActivityTab() {
             <div className="flex items-center gap-2">
               <PulseIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Your activity
+                Your Activity
               </h2>
             </div>
           </div>

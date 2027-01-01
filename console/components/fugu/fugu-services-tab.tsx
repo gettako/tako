@@ -262,7 +262,7 @@ export function FuguServicesTab() {
                 <th className="hidden px-4 py-3 text-right sm:table-cell">
                   Attacks in 24h
                 </th>
-                <th className="hidden px-4 py-3 md:table-cell">Last attack</th>
+                <th className="hidden px-4 py-3 md:table-cell">Last Attack</th>
                 <th className="px-4 py-3 max-sm:px-2">Mode</th>
               </tr>
             </thead>

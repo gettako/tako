@@ -68,7 +68,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
     })
 
     await page.goto("/profile")
-    await page.getByRole("button", { name: /Security & credentials/i }).click()
+    await page.getByRole("button", { name: /Security & Credentials/i }).click()
 
     // Open 2FA setup modal -> displays secret from POST /auth/2fa/setup
     await page
@@ -134,7 +134,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
       })
     })
     await page.goto("/profile")
-    await page.getByRole("button", { name: /Security & credentials/i }).click()
+    await page.getByRole("button", { name: /Security & Credentials/i }).click()
     await page.getByRole("button", { name: "Register Passkey" }).click()
     const dialog = page.getByRole("dialog")
     const go = dialog.getByRole("button", { name: "Continue" })
@@ -213,7 +213,7 @@ test.describe("RFC 6238 TOTP Two-Factor Authentication (#23)", () => {
 
     // Challenge step appears
     await expect(
-      page.getByRole("heading", { name: "Two-factor authentication" })
+      page.getByRole("heading", { name: "Two-Factor Authentication" })
     ).toBeVisible()
 
     // Invalid code -> 401 error displayed cleanly

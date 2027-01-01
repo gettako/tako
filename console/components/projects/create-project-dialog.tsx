@@ -149,7 +149,7 @@ export function CreateProjectDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderPlusIcon className="size-4 shrink-0 text-primary" />
-            <span>Create project</span>
+            <span>Create Project</span>
           </DialogTitle>
           <DialogDescription>
             Group related services under one project. Each service picks its own

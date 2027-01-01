@@ -25,14 +25,14 @@ test("limits the requests to a service and lifts the limit again", async ({
     }
   )
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Service settings" }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
   await page
-    .getByRole("button", { name: /Domains & ports/ })
+    .getByRole("button", { name: /Domains & Ports/ })
     .first()
     .click()
 
   const panel = page.locator("form", {
-    has: page.getByRole("heading", { name: "Rate limit" }),
+    has: page.getByRole("heading", { name: "Rate Limit" }),
   })
   const save = panel.getByRole("button", { name: "Save" })
   await expect(save).toBeDisabled()

@@ -9,7 +9,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { serviceId } = await params
   return {
-    title: `Service details · ${serviceId}`,
+    title: `Service Details · ${serviceId}`,
     description: "Service metrics, containers and deployments.",
   }
 }

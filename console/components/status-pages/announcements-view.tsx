@@ -167,7 +167,7 @@ function Announcements({
             />
           )}
           {[
-            { title: "Now and planned", items: open },
+            { title: "Now and Planned", items: open },
             { title: "Past", items: past },
           ].map(
             ({ title, items }) =>
@@ -241,7 +241,7 @@ function AnnouncementText({
   return (
     <div className="space-y-3 text-sm wrap-anywhere text-foreground">
       <div className="space-y-0.5">
-        <h3 className="font-medium">{title.trim() || "New announcement"}</h3>
+        <h3 className="font-medium">{title.trim() || "New Announcement"}</h3>
         {[when, affected].map(
           (line) =>
             line && (
@@ -383,7 +383,7 @@ function NewAnnouncement({
   return (
     <form
       noValidate
-      aria-label="New announcement"
+      aria-label="New Announcement"
       onSubmit={handleSubmit}
       className="space-y-5 border border-border bg-card p-5"
     >

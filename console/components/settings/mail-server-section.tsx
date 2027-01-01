@@ -17,7 +17,7 @@ export function MailServerSection() {
   return (
     <section className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
       <SettingsSectionHeader
-        title="Mail server"
+        title="Mail Server"
         description="Used for alerts, invites, client reports and status page subscribers."
         action={
           mail && (

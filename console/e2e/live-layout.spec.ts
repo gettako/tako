@@ -10,7 +10,7 @@ test.describe("Live layout", () => {
     await mockApi(page, { authenticated: true })
     await page.goto("/live")
 
-    const log = page.getByText("Traefik access log")
+    const log = page.getByText("Traefik Access Log")
     await expect(log).toBeVisible()
     const map = page.getByRole("button", { name: "Zoom In" })
     const logBox = (await log.boundingBox())!
@@ -24,10 +24,10 @@ test.describe("Live layout", () => {
     await expect(
       page.getByRole("button", { name: "Show the Access Log" })
     ).toBeVisible()
-    await expect(page.getByText("Traefik access log")).toBeHidden()
+    await expect(page.getByText("Traefik Access Log")).toBeHidden()
 
     await page.getByRole("button", { name: "Show the Access Log" }).click()
-    await expect(page.getByText("Traefik access log")).toBeVisible()
+    await expect(page.getByText("Traefik Access Log")).toBeVisible()
   })
 
   test("the figures keep updating while the log is hidden", async ({
@@ -42,7 +42,7 @@ test.describe("Live layout", () => {
     })
     await page.goto("/live")
     await page.getByRole("button", { name: "Hide the Access Log" }).click()
-    await expect(page.getByText("Traefik access log")).toBeHidden()
+    await expect(page.getByText("Traefik Access Log")).toBeHidden()
     // The mocked stream ends at once, so one that is still read opens again.
     const before = streams
     await expect
@@ -71,9 +71,9 @@ test.describe("Live layout", () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await mockApi(page, { authenticated: true })
     await page.goto("/live")
-    await expect(page.getByText("Traefik access log")).toBeHidden()
+    await expect(page.getByText("Traefik Access Log")).toBeHidden()
     await page.getByRole("button", { name: "Log", exact: true }).click()
-    await expect(page.getByText("Traefik access log")).toBeVisible()
+    await expect(page.getByText("Traefik Access Log")).toBeVisible()
   })
 })
 

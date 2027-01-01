@@ -216,7 +216,7 @@ export function NotificationsPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={BellIcon}
-          title="Notification channels"
+          title="Notification Channels"
           description="Send deployment results and alerts."
           action={
             <Button
@@ -271,7 +271,7 @@ export function NotificationsPanel() {
             {/* Channels Grid */}
             <div className="space-y-4 pt-1">
               <h3 className="tk-label text-muted-foreground">
-                Connected alert channels
+                Connected Alert Channels
               </h3>
 
               {/* Discord Webhook */}

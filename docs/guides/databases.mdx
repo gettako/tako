@@ -3,7 +3,7 @@ title: "Databases"
 description: "Run PostgreSQL, MySQL, MariaDB, Redis, Valkey or MongoDB next to your application."
 ---
 
-A database is a **Container image** service. When the name of the image contains
+A database is a **Container Image** service. When the name of the image contains
 `postgres`, `mysql`, `mariadb`, `redis`, `valkey` or `mongo`, Tako treats it as
 a database:
 
@@ -21,14 +21,14 @@ This sets up PostgreSQL. The others work the same way.
 
 <Steps>
   <Step title="Create the service">
-    Choose **New Service → Container image**, enter `postgres:18-alpine`, name it `shop-db` and
+    Choose **New Service → Container Image**, enter `postgres:18-alpine`, name it `shop-db` and
     choose the node of the application that will use it.
   </Step>
   <Step title="Set the password">
-    Add the variables of the image under **Service settings → Environment & volumes**, see the table
+    Add the variables of the image under **Service Settings → Environment & Volumes**, see the table
     below.
   </Step>
-  <Step title="Set the port">Under **Domains & ports**, set **App port** to `5432`.</Step>
+  <Step title="Set the port">Under **Domains & Ports**, set **App port** to `5432`.</Step>
   <Step title="Deploy">Click **Deploy Now**.</Step>
 </Steps>
 
@@ -78,8 +78,8 @@ at the new one.
 
 ## Back it up
 
-The data is on one disk of one node. Add a plan under **Service settings →
-Backups & S3 storage**, see [Database and volume
+The data is on one disk of one node. Add a plan under **Service Settings →
+Backups & S3 Storage**, see [Database and volume
 backups](/guides/service-backups).
 
 ## Databases through the API

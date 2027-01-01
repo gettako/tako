@@ -987,7 +987,7 @@ export function LiveTopologyMap({
                     <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2.5 font-mono text-xs">
                       <div>
                         <span className="text-[9.5px] text-muted-foreground">
-                          Last heartbeat
+                          Last Heartbeat
                         </span>
                         <div
                           className={cn(
@@ -1003,7 +1003,7 @@ export function LiveTopologyMap({
 
                       <div>
                         <span className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
-                          <CpuIcon className="size-2.5" /> CPU load
+                          <CpuIcon className="size-2.5" /> CPU Load
                         </span>
                         <div className="font-bold text-foreground">
                           {isDead ? "N/A" : `${node.cpuPercent}%`}
@@ -1302,7 +1302,7 @@ export function LiveTopologyMap({
             <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 font-mono text-xs">
               <div>
                 <span className="text-xs text-muted-foreground">
-                  Last heartbeat
+                  Last Heartbeat
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.lastHeartbeat}
@@ -1310,7 +1310,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <CpuIcon className="size-3" /> CPU load
+                  <CpuIcon className="size-3" /> CPU Load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.status === NODE_STATUS.OFFLINE
@@ -1328,7 +1328,7 @@ export function LiveTopologyMap({
               </div>
               <div>
                 <span className="text-xs text-muted-foreground">
-                  Memory load
+                  Memory Load
                 </span>
                 <div className="mt-0.5 text-sm font-bold text-foreground">
                   {selectedNode.status === NODE_STATUS.OFFLINE

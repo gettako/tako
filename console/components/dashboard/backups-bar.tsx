@@ -66,7 +66,7 @@ export function BackupsBar() {
               No backup schedule is set for this cluster.
             </li>
           )}
-          <Backup name="Cluster snapshot" health={data.snapshot} />
+          <Backup name="Cluster Snapshot" health={data.snapshot} />
           {problems.slice(0, PROBLEM_COUNT).map((service) => (
             <Backup
               key={service.serviceId}

@@ -81,7 +81,7 @@ export function MailServerDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <EnvelopeSimpleIcon className="size-4 shrink-0" />
-              Mail server
+              Mail Server
             </DialogTitle>
             <DialogDescription>
               Saving sends a test to {currentUser.email}.

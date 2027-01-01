@@ -155,7 +155,7 @@ export function S3StorageSection({
       <div className="tk-enter border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={HardDriveIcon}
-          title="S3 & object storage buckets"
+          title="S3 & Object Storage Buckets"
           description="S3-compatible buckets for cluster snapshots and volume backups."
           action={
             <Button
@@ -174,7 +174,7 @@ export function S3StorageSection({
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <div className="text-xs font-medium text-muted-foreground">
-              Configured buckets
+              Configured Buckets
             </div>
             <div className="mt-1 flex items-baseline gap-1.5 font-mono text-lg font-semibold text-foreground">
               <span>{buckets.length}</span>
@@ -186,7 +186,7 @@ export function S3StorageSection({
 
           <div>
             <div className="text-xs font-medium text-muted-foreground">
-              Primary target
+              Primary Target
             </div>
             <div className="mt-1 truncate font-mono text-xs font-semibold text-foreground">
               {defaultBucket ? defaultBucket.name : "None"}
@@ -195,7 +195,7 @@ export function S3StorageSection({
 
           <div>
             <div className="text-xs font-medium text-muted-foreground">
-              Global health
+              Global Health
             </div>
             {buckets.length === 0 ? (
               <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-semibold text-muted-foreground">
@@ -241,7 +241,7 @@ export function S3StorageSection({
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-medium text-muted-foreground">
-              Storage buckets{" "}
+              Storage Buckets{" "}
               <CountBadge className="ml-1">{buckets.length}</CountBadge>
             </span>
             <span className="text-xs text-muted-foreground">
@@ -381,7 +381,7 @@ export function S3StorageSection({
 
                       <div>
                         <span className="block font-sans text-xs text-muted-foreground">
-                          Target bucket
+                          Target Bucket
                         </span>
                         <div className="mt-0.5 truncate text-foreground">
                           {b.bucket}
@@ -390,7 +390,7 @@ export function S3StorageSection({
 
                       <div>
                         <span className="block font-sans text-xs text-muted-foreground">
-                          Access key
+                          Access Key
                         </span>
                         <div className="mt-0.5 truncate text-foreground">
                           {b.accessKey
@@ -401,7 +401,7 @@ export function S3StorageSection({
 
                       <div>
                         <span className="block font-sans text-xs text-muted-foreground">
-                          URL addressing style
+                          URL Addressing Style
                         </span>
                         <div className="mt-0.5 text-foreground">
                           {b.forcePathStyle ? (
@@ -502,7 +502,7 @@ export function S3StorageSection({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <WarningIcon className="size-4 shrink-0" />
-              <span>Remove S3 storage bucket</span>
+              <span>Remove S3 Storage Bucket</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to remove this storage bucket destination?

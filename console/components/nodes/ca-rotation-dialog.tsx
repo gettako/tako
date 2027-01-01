@@ -69,7 +69,7 @@ export function CARotationDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <KeyIcon className="size-4 shrink-0 text-primary" />
-            <span>Rotate the agent CA</span>
+            <span>Rotate the Agent CA</span>
           </DialogTitle>
           <DialogDescription>
             Agents migrate on their next heartbeat. You can retire the old
@@ -82,11 +82,11 @@ export function CARotationDialog({
         )}
         {state && (
           <dl className="space-y-2 text-xs">
-            <dt className="text-muted-foreground">Current CA fingerprint</dt>
+            <dt className="text-muted-foreground">Current CA Fingerprint</dt>
             <dd className="font-mono break-all">{state.currentFingerprint}</dd>
             {pending && (
               <>
-                <dt className="text-muted-foreground">New CA fingerprint</dt>
+                <dt className="text-muted-foreground">New CA Fingerprint</dt>
                 <dd className="font-mono break-all">{state.nextFingerprint}</dd>
               </>
             )}

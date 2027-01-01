@@ -80,7 +80,7 @@ export function DeleteNodeDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-500">
                 <WarningIcon className="size-4 shrink-0" />
-                <span>Cannot delete master node</span>
+                <span>Cannot Delete Master Node</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 The master node is required to manage the cluster and
@@ -100,7 +100,7 @@ export function DeleteNodeDialog({
 
               <div className="space-y-1.5">
                 <span className="block tk-label text-muted-foreground">
-                  Node identifier
+                  Node Identifier
                 </span>
                 <div className="border border-border/80 bg-muted/20 px-3 py-2">
                   <div className="flex items-center justify-between font-mono text-xs">
@@ -120,7 +120,7 @@ export function DeleteNodeDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
                 <TrashIcon className="size-4 shrink-0" />
-                <span>Confirm node removal</span>
+                <span>Confirm Node Removal</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 Choose whether to also clean up the machine, then confirm below.
@@ -228,7 +228,7 @@ export function DeleteNodeDialog({
 
               <div className="space-y-1.5">
                 <span className="block tk-label text-muted-foreground">
-                  Node identifier
+                  Node Identifier
                 </span>
                 <div className="border border-border/80 bg-muted/20 px-3 py-2 font-mono text-xs">
                   <div className="flex items-center justify-between">

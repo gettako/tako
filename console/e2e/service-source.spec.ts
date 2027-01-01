@@ -49,7 +49,7 @@ async function mockService(page: Page) {
     return route.fulfill({ json: state.service })
   })
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Service settings" }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
   return state
 }
 
@@ -72,7 +72,7 @@ test("saves the branch and repository and shows them after a reload", async ({
   expect(state.service.repository).toBe("https://github.com/example/web.git")
 
   await page.reload()
-  await page.getByRole("button", { name: "Service settings" }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
   await expect(branchInput(page)).toHaveValue("release")
   await expect(page.getByPlaceholder("owner/repo")).toHaveValue(
     "https://github.com/example/web.git"

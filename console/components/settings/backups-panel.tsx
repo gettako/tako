@@ -246,7 +246,7 @@ export function BackupsPanel() {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={ArchiveIcon}
-          title="Cluster state backups & snapshots"
+          title="Cluster State Backups & Snapshots"
           description={`Snapshots of the master database: nodes, projects, services and metric history.${localOnlyNote}`}
           action={
             <Button
@@ -412,7 +412,7 @@ export function BackupsPanel() {
       <div className="tk-enter space-y-4 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={FileArchiveIcon}
-          title="Cluster snapshots history"
+          title="Cluster Snapshots History"
           description={
             snapshots.length === 0
               ? undefined
@@ -449,7 +449,7 @@ export function BackupsPanel() {
                     Size
                   </th>
                   <th className="hidden px-4 py-2.5 font-semibold md:table-cell">
-                    Stored in
+                    Stored In
                   </th>
                   <th className="px-4 py-2.5 text-right font-semibold">
                     Actions
@@ -630,7 +630,7 @@ export function BackupsPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <WarningIcon className="size-4 shrink-0" />
-              <span>Confirm cluster snapshot restore</span>
+              <span>Confirm Cluster Snapshot Restore</span>
             </DialogTitle>
             <DialogDescription className="space-y-2 pt-1 text-xs leading-relaxed">
               <p>You are about to restore cluster state from archive:</p>

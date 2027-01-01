@@ -119,7 +119,7 @@ test("a phone picks a settings section from one list", async ({ page }) => {
   await mock(page)
   await page.goto("/settings")
   await page.getByRole("combobox", { name: "Settings section" }).click()
-  await page.getByRole("option", { name: "Cluster domain" }).click()
+  await page.getByRole("option", { name: "Cluster Domain" }).click()
   await expect(page).toHaveURL(/domain/)
 })
 

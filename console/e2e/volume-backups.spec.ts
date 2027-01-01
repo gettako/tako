@@ -120,10 +120,10 @@ test.describe("Per-service Volume Backups tab (#33)", () => {
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: /^Volume backups$/i }).click()
+    await page.getByRole("button", { name: /^Volume Backups$/i }).click()
 
     await expect(
-      page.getByText("Volume backup schedules", { exact: true })
+      page.getByText("Volume Backup Schedules", { exact: true })
     ).toBeVisible()
 
     // Create a plan

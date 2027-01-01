@@ -120,7 +120,7 @@ for (const list of [
   {
     what: "cron jobs",
     path: servicePage,
-    tab: "Cron jobs",
+    tab: "Cron Jobs",
     url: "**/api/v1/services/*/crons",
     empty: "No cron jobs configured",
     ok: "No cron jobs configured",
@@ -153,7 +153,7 @@ test("the settings overview does not count a list that failed as empty", async (
   await failOn(page, "GET", "**/api/v1/backups/snapshots")
   await page.goto("/settings")
   await expect(
-    page.getByRole("button", { name: "Last snapshot Could not load" })
+    page.getByRole("button", { name: "Last Snapshot Could not load" })
   ).toBeVisible()
   await expect(page.getByText("None yet")).toHaveCount(0)
 })
@@ -171,8 +171,8 @@ test("the settings overview does not call unread invites none", async ({
 // #325: the plan came from the console, not from the server.
 test("a service without a backup plan shows no plan", async ({ page }) => {
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service settings" }).click()
-  await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   await expect(page.getByText("No backup plans configured")).toBeVisible()
   await expect(page.getByText("Database Backup", { exact: true })).toHaveCount(
     0
@@ -184,8 +184,8 @@ test("backup plans that cannot be loaded cannot be overwritten", async ({
 }) => {
   await failOn(page, "GET", "**/api/v1/services/*/backup")
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service settings" }).click()
-  await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   await expect(
     alert(page, `Could not load backup plans: ${REASON}`)
   ).toBeVisible()
@@ -441,8 +441,8 @@ test("the last backup plan can be removed", async ({ page }) => {
     return route.fulfill({ json: plans })
   })
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service settings" }).click()
-  await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   await page.getByTitle("Delete Plan").click()
   await page.getByRole("button", { name: "Delete Plan", exact: true }).click()
   await expect(page.getByText("No backup plans configured")).toBeVisible()
@@ -473,8 +473,8 @@ test("a backup plan shows its schedule and can change it", async ({ page }) => {
     return route.fulfill({ json: plans })
   })
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service settings" }).click()
-  await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   const row = page.getByRole("row", { name: /Nightly/ })
   await expect(row).toContainText("0 2 * * * UTC, keep 14 days")
   await expect(row).toContainText("Failed, 2h ago")
@@ -512,7 +512,7 @@ test("an unreadable bucket is named next to the snapshot list", async ({
   await expect(page.getByText("No backup snapshots found")).toHaveCount(0)
 
   await page.goto("/settings")
-  const card = page.getByRole("button", { name: "Last snapshot" })
+  const card = page.getByRole("button", { name: "Last Snapshot" })
   await expect(card).toContainText("S3 bucket could not be read")
 })
 
@@ -537,8 +537,8 @@ test("a backup plan that was not removed stays in the list", async ({
   ])
   await failOn(page, "PUT", "**/api/v1/services/*/backup")
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service settings" }).click()
-  await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   await page.getByTitle("Delete Plan").click()
   await page.getByRole("button", { name: "Delete Plan", exact: true }).click()
   await expect(
@@ -551,8 +551,8 @@ test("a backup plan that was not saved keeps its form", async ({ page }) => {
   await answer(page, "**/api/v1/services/*/backup", [])
   await failOn(page, "PUT", "**/api/v1/services/*/backup")
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service settings" }).click()
-  await page.getByRole("button", { name: /Backups & S3 storage/ }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /Backups & S3 Storage/ }).click()
   await page.getByRole("button", { name: "Add Backup Plan" }).click()
   await page.getByRole("button", { name: "Save Backup Plan" }).click()
   const dialog = page.getByRole("dialog")

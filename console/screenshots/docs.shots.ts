@@ -600,14 +600,14 @@ shoot([
     name: "environment",
     path: settings("env"),
     more: storefront(),
-    ready: heading("Environment variables"),
+    ready: heading("Environment Variables"),
   },
   {
     name: "general",
     path: settings("general"),
     more: storefront(),
     ready: (page) =>
-      expect(page.getByText("Deploy triggers", { exact: true })).toBeVisible(),
+      expect(page.getByText("Deploy Triggers", { exact: true })).toBeVisible(),
   },
   {
     name: "health-check",

@@ -42,37 +42,37 @@ const SERVICE_SETTINGS_TABS: ServiceSettingTabItem[] = [
   },
   {
     id: "domains",
-    label: "Domains & ports",
+    label: "Domains & Ports",
     description: "Domain routes and published ports",
     icon: NetworkIcon,
   },
   {
     id: "specs",
-    label: "CPU & memory",
+    label: "CPU & Memory",
     description: "Limits per container and replicas",
     icon: CpuIcon,
   },
   {
     id: "env",
-    label: "Environment & volumes",
+    label: "Environment & Volumes",
     description: "Variables, persistent volumes and bind mounts",
     icon: KeyIcon,
   },
   {
     id: "health",
-    label: "Health checks",
+    label: "Health Checks",
     description: "How Tako checks the service is up",
     icon: HeartbeatIcon,
   },
   {
     id: "backups",
-    label: "Backups & S3 storage",
+    label: "Backups & S3 Storage",
     description: "Automated snapshot schedule & S3 destination",
     icon: ArchiveIcon,
   },
   {
     id: "danger",
-    label: "Danger zone",
+    label: "Danger Zone",
     description: "Move or delete this service",
     icon: WarningIcon,
   },
@@ -150,7 +150,7 @@ export function ServiceSettingsTabs({
         <div className="flex items-center justify-between px-2 py-1.5">
           {!isCollapsed && (
             <span className="truncate tk-label text-muted-foreground">
-              Service settings
+              Service Settings
             </span>
           )}
           {onToggleCollapse && (

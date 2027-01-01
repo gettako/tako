@@ -46,7 +46,7 @@ import {
   TimeRangePicker,
   type TimeRange,
 } from "@/components/nodes/node-metrics-charts"
-import { NodeDiskSplit } from "@/components/nodes/node-disk-split"
+import { NodeDockerUsage } from "@/components/nodes/node-docker-usage"
 import { NodeSystemCard } from "@/components/nodes/node-system-card"
 import { NodeFuguTab } from "@/components/nodes/node-fugu-tab"
 import { NodeTraefikConfigView } from "@/components/nodes/node-traefik-config-view"
@@ -222,7 +222,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
   const isMaster = node.role === NODE_ROLE.MASTER
   const noIngress = nodeRouting(node) === "none"
   const tabs = [
-    { id: NODE_DETAIL_TAB.METRICS, label: "System metrics" },
+    { id: NODE_DETAIL_TAB.METRICS, label: "System Metrics" },
     {
       id: NODE_DETAIL_TAB.CONTAINERS,
       label: "Containers",
@@ -234,7 +234,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
     },
     ...(noIngress
       ? []
-      : [{ id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik config" }]),
+      : [{ id: NODE_DETAIL_TAB.TRAEFIK, label: "Traefik Config" }]),
     // A Fugu that was installed before can still be uninstalled.
     ...(noIngress && !node.fugu
       ? []
@@ -614,7 +614,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* CPU Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">CPU utilization</span>
+            <span className="font-medium text-foreground">CPU Utilization</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -632,7 +632,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* Memory Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Memory usage</span>
+            <span className="font-medium text-foreground">Memory Usage</span>
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -646,7 +646,7 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
             <Meter percent={node.memoryPercent} />
           </div>
           <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
-            <span>Available free</span>
+            <span>Available Free</span>
             <span className="font-medium text-foreground">
               {(node.totalMemoryGb - parseFloat(memoryUsedGb)).toFixed(1)} GB
             </span>
@@ -656,7 +656,8 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
         {/* Disk Gauge */}
         <div className="bg-card p-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Disk allocation</span>
+            <span className="font-medium text-foreground">Disk Allocation</span>
+            <NodeDockerUsage usage={diskUsage} />
           </div>
           <div className="mt-3 flex items-baseline justify-between font-mono">
             <span className="font-heading text-2xl font-bold text-foreground tabular-nums">
@@ -669,7 +670,15 @@ export function NodeDetailView({ nodeId }: NodeDetailViewProps) {
           <div className="mt-3">
             <Meter percent={node.diskPercent} />
           </div>
-          <NodeDiskSplit node={node} usage={diskUsage} />
+          {node.diskPercent > 0 && (
+            <div className="mt-3 flex justify-between font-mono text-xs text-muted-foreground">
+              <span>Available Free</span>
+              <span className="font-medium text-foreground">
+                {(node.diskTotalGb * (1 - node.diskPercent / 100)).toFixed(1)}{" "}
+                GB
+              </span>
+            </div>
+          )}
         </div>
 
         <NodeSystemCard node={node} />

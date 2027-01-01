@@ -81,8 +81,8 @@ function AddressDialog({
         )}
 
         {known && (
-          <Section title="On your services">
-            <DetailItem label="Caught requests">
+          <Section title="On Your Services">
+            <DetailItem label="Caught Requests">
               {known.events.toLocaleString()}
             </DetailItem>
             {known.services.length > 0 && (
@@ -105,12 +105,12 @@ function AddressDialog({
               </DetailItem>
             )}
             {known.firstSeen && (
-              <DetailItem label="First seen">
+              <DetailItem label="First Seen">
                 {formatDateTime(known.firstSeen)}
               </DetailItem>
             )}
             {known.lastSeen && (
-              <DetailItem label="Last seen">
+              <DetailItem label="Last Seen">
                 {formatDateTime(known.lastSeen)}
               </DetailItem>
             )}
@@ -175,15 +175,15 @@ function Reputation({ address }: { address: string }) {
             </span>
           </DetailItem>
           {data.behaviors.length > 0 && (
-            <DetailItem label="Reported for">
+            <DetailItem label="Reported For">
               {data.behaviors.join(", ")}
             </DetailItem>
           )}
           {data.tags.length > 0 && (
-            <DetailItem label="Known as">{data.tags.join(", ")}</DetailItem>
+            <DetailItem label="Known As">{data.tags.join(", ")}</DetailItem>
           )}
           {data.lastSeen && (
-            <DetailItem label="Last reported">
+            <DetailItem label="Last Reported">
               {formatDateTime(data.lastSeen)}
             </DetailItem>
           )}

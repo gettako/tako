@@ -68,7 +68,7 @@ export function DeployLimitsDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <GaugeIcon className="size-4 shrink-0 text-primary" />
-              Deploy limits
+              Deploy Limits
             </DialogTitle>
           </DialogHeader>
           <p className="text-xs text-muted-foreground">

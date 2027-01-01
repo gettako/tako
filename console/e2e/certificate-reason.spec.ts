@@ -49,7 +49,7 @@ test("a missing certificate says why, and a late one restarts Traefik only when 
   await expect(page.getByText("has no DNS record that points")).toBeVisible()
   const said = page.getByText("NXDOMAIN looking up A")
   await expect(said).toBeHidden()
-  await page.getByText("What Traefik said").click()
+  await page.getByText("What Traefik Said").click()
   await expect(said).toBeVisible()
 
   const retry = (name: string) =>

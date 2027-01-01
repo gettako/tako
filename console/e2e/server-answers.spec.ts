@@ -231,7 +231,7 @@ async function serviceSettings(page: Page, tab: RegExp, service: object = {}) {
     ...service,
   })
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-  await page.getByRole("button", { name: "Service settings" }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
   await page.getByRole("button", { name: tab }).first().click()
 }
 
@@ -248,7 +248,7 @@ test("a redeploy that did not start is not shown as saved variables", async ({
       headers: { "X-Tako-Redeploy-Error": reason },
     })
   )
-  await serviceSettings(page, /Environment & volumes/)
+  await serviceSettings(page, /Environment & Volumes/)
   await page.getByRole("button", { name: "Add Variable" }).click()
   await page.getByPlaceholder("KEY").last().fill("APP_ENV")
   await page.getByPlaceholder("VALUE").last().fill("production")
@@ -266,7 +266,7 @@ test("replicas that did not change show the reason", async ({ page }) => {
     replicas: 2,
     warning,
   })
-  await serviceSettings(page, /CPU & memory/)
+  await serviceSettings(page, /CPU & Memory/)
   await page.getByRole("button", { name: "Save Limits" }).click()
   await expect(page.getByRole("alert").getByText(warning)).toBeVisible()
   await expect(page.getByText("Specs Saved")).toHaveCount(0)
@@ -275,11 +275,11 @@ test("replicas that did not change show the reason", async ({ page }) => {
 // #245, #277: none of these ever had an effect on a Compose service.
 test("a Compose service offers no limits and no replicas", async ({ page }) => {
   await mockApi(page)
-  await serviceSettings(page, /Domains & ports/, {
+  await serviceSettings(page, /Domains & Ports/, {
     type: "compose",
     composeFile: "services: {}",
   })
-  await expect(page.getByRole("button", { name: /CPU & memory/ })).toHaveCount(
+  await expect(page.getByRole("button", { name: /CPU & Memory/ })).toHaveCount(
     0
   )
 })
@@ -339,7 +339,7 @@ test("a service backup kept on the server is not shown as a failure", async ({
     filename: "service-storefront-api.tar.gz",
     s3Synced: false,
   })
-  await serviceSettings(page, /Backups & S3 storage/)
+  await serviceSettings(page, /Backups & S3 Storage/)
   await page.getByTitle("Run Backup Now").click()
   await expect(page.getByRole("status").getByText(message)).toBeVisible()
   await expect(page.getByRole("alert").getByText(message)).toHaveCount(0)
@@ -352,7 +352,7 @@ test("the metrics of a service cover what the server keeps", async ({
   await mockApi(page)
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
   const metrics = page.getByRole("region", {
-    name: "Resource utilization trend",
+    name: "Resource Utilization Trend",
   })
   await expect(metrics).toContainText("14.5%")
   await expect(metrics.getByText("Last 15 minutes")).toBeVisible()
@@ -377,8 +377,8 @@ test("a Compose service states no restart policy", async ({ page }) => {
     type: "docker-compose",
   })
   await page.reload()
-  await expect(page.getByText("Git repository")).toBeVisible()
-  await expect(page.getByText("Restart policy")).toHaveCount(0)
+  await expect(page.getByText("Git Repository")).toBeVisible()
+  await expect(page.getByText("Restart Policy")).toHaveCount(0)
   await expect(page.getByText("unless-stopped")).toHaveCount(0)
 })
 
@@ -497,15 +497,15 @@ test("a service without a memory limit states none", async ({ page }) => {
   )
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
   const metrics = page.getByRole("region", {
-    name: "Resource utilization trend",
+    name: "Resource Utilization Trend",
   })
   await expect(metrics.getByText("300 MB", { exact: true })).toBeVisible()
   // The scale ends at what was used, not at a limit nobody set.
   await expect(metrics.locator("svg").nth(1)).toContainText("300")
   await expect(metrics).not.toContainText("1024")
 
-  await page.getByRole("button", { name: "Service settings" }).click()
-  await page.getByRole("button", { name: /CPU & memory/ }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
+  await page.getByRole("button", { name: /CPU & Memory/ }).click()
   await expect(page.getByText("No limit", { exact: true })).toHaveCount(2)
   await expect(page.getByText(/Limit: 0/)).toHaveCount(0)
 })

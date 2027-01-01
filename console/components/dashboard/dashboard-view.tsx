@@ -479,7 +479,7 @@ export function DashboardView() {
               id="certificates-heading"
               className="text-sm font-semibold text-foreground"
             >
-              Certificates that need attention
+              Certificates That Need Attention
             </h2>
           </div>
           <ul className="divide-y divide-border px-4">
@@ -530,7 +530,7 @@ export function DashboardView() {
                   href="/nodes"
                   className="py-1 font-medium text-foreground underline underline-offset-4"
                 >
-                  All nodes
+                  All Nodes
                 </Link>
               </div>
             </div>
@@ -553,7 +553,7 @@ export function DashboardView() {
                   "flex-1 px-4 py-8 text-sm text-muted-foreground"
                 )}
               >
-                No nodes connected. Use Connect node to add the first one.
+                No nodes connected. Use Connect Node to add the first one.
               </p>
             )}
           </section>
@@ -567,7 +567,7 @@ export function DashboardView() {
                 id="activity-heading"
                 className="text-sm font-medium text-foreground"
               >
-                Recent activity
+                Recent Activity
               </h2>
               <Link
                 href="/audit-logs"

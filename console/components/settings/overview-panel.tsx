@@ -232,7 +232,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
     },
     {
       id: "backups",
-      label: "Last snapshot",
+      label: "Last Snapshot",
       value: lastSnapshotAt ? formatRelativeTime(lastSnapshotAt) : "None yet",
       note: snapshotsWarning
         ? "S3 bucket could not be read"
@@ -283,7 +283,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
         <SettingsSectionHeader
           icon={SlidersIcon}
-          title="Tako master"
+          title="Tako Master"
           description="State lives on one master; agents run its commands."
           action={
             <div
@@ -316,7 +316,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
-              Agent connection
+              Agent Connection
             </span>
             <span className="font-semibold text-foreground">
               Port {DEFAULT_PORTS.GRPC}
@@ -329,7 +329,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
 
           <div className="space-y-1">
             <span className="block font-sans text-xs text-muted-foreground">
-              Master endpoint
+              Master Endpoint
             </span>
             <span className="block truncate font-semibold text-foreground">
               {masterIp}
@@ -520,7 +520,7 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
                 <div className="border-b border-border">
                   {!switchOption && incoming.length > 0 && (
                     <Disclosure
-                      title="What changes"
+                      title="What Changes"
                       value={count(commitsBehind ?? incoming.length, "commit")}
                     >
                       <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs">

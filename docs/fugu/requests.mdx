@@ -23,7 +23,7 @@ the newest request.
 The chart on the **Fugu WAF** page counts the caught requests of each hour, of
 the last 24 hours or 7 days. It follows the search and the filters.
 
-**Top source countries** counts the same requests by the country of the address.
+**Top Source Countries** counts the same requests by the country of the address.
 Choose one to list only its requests, and again to list all. The filter by
 country above the list does the same. The country is where the address is registered,
 not who is behind it.
@@ -139,7 +139,7 @@ A short page that says the request was blocked, or could not be checked. It
 shows the status, the visitor's address and a code, which is the ID of the
 entry in the log of Fugu. It never says which rule matched. A link on it leads
 to the website of Tako. To leave that out, switch off **Show Tako on the pages for
-visitors** under **Settings → Cluster domain**.
+visitors** under **Settings → Cluster Domain**.
 
 ## Skip a rule
 
@@ -159,7 +159,7 @@ choose **Not an Attack** at that request.
 All other rules still apply to the path, and the rule still applies to all
 other paths. CrowdSec cannot skip a rule for one field, so Fugu asks it a
 second time for such a request. To take it back, choose **Use Again**
-under **Skipped rules** in the same tab.
+under **Skipped Rules** in the same tab.
 
 Refusals by CrowdSec itself, named `protocol error`, are not rules and cannot
 be skipped. See [Limitations](/fugu/limitations#honest-requests-it-refuses).

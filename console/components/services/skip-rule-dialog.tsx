@@ -90,7 +90,7 @@ export function SkipRuleDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldSlashIcon className="size-4 shrink-0 text-primary" />
-              Skip a rule
+              Skip a Rule
             </DialogTitle>
             <DialogDescription className="text-xs">
               For honest requests that Fugu takes for attacks. All other rules

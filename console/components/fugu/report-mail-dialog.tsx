@@ -69,7 +69,7 @@ export function ReportMailDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <EnvelopeSimpleIcon className="size-4 shrink-0" />
-              Email reports
+              Email Reports
             </DialogTitle>
             <DialogDescription>
               The PDF goes out on Monday or on the first of the month, at 06:00

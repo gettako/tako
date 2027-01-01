@@ -99,7 +99,7 @@ export function DeploymentHistoryTable({
     <div className="tk-enter overflow-hidden border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-medium text-foreground">
-          {hasOlder ? "Latest deployments" : "All deployments"}{" "}
+          {hasOlder ? "Latest Deployments" : "All Deployments"}{" "}
           <CountBadge className="ml-1">
             {filteredDeployments.length === deployments.length
               ? deployments.length

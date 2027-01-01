@@ -85,7 +85,7 @@ test("deleting a Traefik file asks in the console", async ({ page }) => {
     file("custom.yml")
   )
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  await page.getByRole("button", { name: "Traefik config" }).click()
+  await page.getByRole("button", { name: "Traefik Config" }).click()
   await page.getByText("custom.yml").hover()
   await page.getByTitle("Delete custom.yml").click()
   const dialog = page.getByRole("dialog")

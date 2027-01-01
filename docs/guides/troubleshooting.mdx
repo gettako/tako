@@ -50,7 +50,7 @@ the node, or change the [deploy limits](/guides/deployments#free-disk-and-memory
 
 1. Was the service deployed once by hand? The first deploy is always yours.
 2. Does the console have a domain with HTTPS? GitHub has to reach it.
-3. Look at **Service settings → General → Deploy triggers**: the branch, the
+3. Look at **Service Settings → General → Deploy Triggers**: the branch, the
    watch paths, or the tag pattern may not match. Skipped pushes are in the
    history.
 4. On GitHub, open the settings of your app and its **Advanced** tab. The recent
@@ -63,7 +63,7 @@ the node, or change the [deploy limits](/guides/deployments#free-disk-and-memory
 The change is saved. GitHub only fails to bring you back. This happens with apps
 made by Tako v0.6.5 or older. Fix it once:
 
-1. Open **Settings → Git providers → Open App Settings** in Tako.
+1. Open **Settings → Git Providers → Open App Settings** in Tako.
 2. Under **Post installation**, set the **Setup URL** to
    `https://<YOUR_CONSOLE_DOMAIN>/settings`, with nothing after it.
 3. Select **Redirect on update** and save.

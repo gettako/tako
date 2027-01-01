@@ -31,7 +31,7 @@ shoot([
     name: "monitor",
     path: "/monitor",
     ready: (page) =>
-      expect(page.getByText("Cluster CPU utilization")).toBeVisible(),
+      expect(page.getByText("Cluster CPU Utilization")).toBeVisible(),
   },
   {
     name: "live",

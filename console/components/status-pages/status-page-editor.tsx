@@ -40,7 +40,7 @@ export function StatusPageEditor({ pageId }: { pageId: string }) {
   }
   return (
     <div className="space-y-6">
-      <PageHeader title={isNew ? "Add a status page" : "Edit a status page"} />
+      <PageHeader title={isNew ? "Add a Status Page" : "Edit a Status Page"} />
       {query.error ? (
         <LoadError what="the status page" query={query} />
       ) : query.data ? (
@@ -176,7 +176,7 @@ function Editor({
   return (
     <div className="space-y-6">
       <PageHeader
-        title={page ? pageName(page, main) : "Add a status page"}
+        title={page ? pageName(page, main) : "Add a Status Page"}
         primary={{
           label: save.isPending ? "Saving..." : page ? "Save Page" : "Add Page",
           icon: FloppyDiskIcon,

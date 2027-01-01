@@ -57,7 +57,7 @@ export function DeleteProjectDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-500">
                 <WarningIcon className="size-4 shrink-0" />
-                <span>Cannot delete project</span>
+                <span>Cannot Delete Project</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 Projects with installed services cannot be deleted.
@@ -114,7 +114,7 @@ export function DeleteProjectDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-destructive">
                 <TrashIcon className="size-4 shrink-0" />
-                <span>Confirm project deletion</span>
+                <span>Confirm Project Deletion</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
                 This will permanently remove the project configuration.
@@ -132,7 +132,7 @@ export function DeleteProjectDialog({
 
               <div className="space-y-1.5">
                 <span className="block tk-label text-muted-foreground">
-                  Project identifier
+                  Project Identifier
                 </span>
                 <div className="border border-border/80 bg-muted/20 px-3 py-2">
                   <div className="flex items-center justify-between font-mono text-xs">

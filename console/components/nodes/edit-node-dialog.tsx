@@ -173,7 +173,7 @@ export function EditNodeDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <PencilSimpleIcon className="size-4 shrink-0 text-primary" />
-              <span className="min-w-0 break-words">Edit node</span>
+              <span className="min-w-0 break-words">Edit Node</span>
             </DialogTitle>
           </DialogHeader>
 

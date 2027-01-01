@@ -88,7 +88,7 @@ test.describe("User sessions management", () => {
     })
 
     await page.goto("/profile")
-    await page.getByRole("button", { name: /Active sessions/i }).click()
+    await page.getByRole("button", { name: /Active Sessions/i }).click()
 
     await expect(
       page.getByText("Workstation Linux", { exact: true })

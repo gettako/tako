@@ -107,9 +107,9 @@ async function confirm(page: Page, name: string) {
 
 async function openDomains(page: Page) {
   await page.goto(servicePage)
-  await page.getByRole("button", { name: "Service settings" }).click()
+  await page.getByRole("button", { name: "Service Settings" }).click()
   await page
-    .getByRole("button", { name: /Domains & ports/ })
+    .getByRole("button", { name: /Domains & Ports/ })
     .first()
     .click()
 }
@@ -261,7 +261,7 @@ for (const { width, height } of [
     await expect(tabs.getByRole("button").nth(0)).toHaveText("Overview")
     await expect(tabs.getByRole("button").nth(1)).toHaveText("Deployments")
     await expect(tabs.getByRole("button").nth(2)).toHaveText("Logs")
-    await expect(tabs.getByRole("button").last()).toHaveText("Service settings")
+    await expect(tabs.getByRole("button").last()).toHaveText("Service Settings")
 
     await header.getByRole("button", { name: "More actions" }).click()
     const menu = page.getByRole("menu")

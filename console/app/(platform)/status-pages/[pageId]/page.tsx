@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { StatusPageEditor } from "@/components/status-pages/status-page-editor"
 
 export const metadata: Metadata = {
-  title: "Edit a status page",
+  title: "Edit a Status Page",
   description: "The services, labels and groups of a public status page.",
 }
 

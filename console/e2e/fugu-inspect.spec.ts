@@ -109,7 +109,7 @@ test("a caught request can be inspected, with its repeats", async ({
   // The number of the rule and the full address are one step away.
   await expect(page.getByText("native_rule:942100")).toHaveCount(0)
   await expect(
-    page.getByRole("region", { name: "Caught requests per hour" })
+    page.getByRole("region", { name: "Caught Requests per Hour" })
   ).toContainText("Banned1Blocked59Passed2")
 
   // A country is a filter, and choosing it again takes it away.

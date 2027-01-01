@@ -82,7 +82,7 @@ export function DomainAuthDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <LockIcon className="size-4 shrink-0 text-primary" />
-              <span className="min-w-0 break-words">Password protection</span>
+              <span className="min-w-0 break-words">Password Protection</span>
             </DialogTitle>
             <DialogDescription className="font-mono break-all">
               {domain}

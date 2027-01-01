@@ -53,7 +53,7 @@ test("the audit log has pages and finds older entries", async ({ page }) => {
   await rows.first().click()
   const dialog = page.getByRole("dialog", { name: "Deploy service" })
   await expect(dialog.getByText("Succeeded")).toBeVisible()
-  await expect(dialog.getByText("Event details")).toBeVisible()
+  await expect(dialog.getByText("Event Details")).toBeVisible()
   await page.keyboard.press("Escape")
 
   const download = page.waitForEvent("download")

@@ -50,7 +50,7 @@ test.describe("Console bug fixes (#29)", () => {
 
     const dialog = page.getByRole("dialog")
     await expect(
-      dialog.getByText("Create container image service")
+      dialog.getByText("Create Container Image Service")
     ).toBeVisible()
     await expect(dialog.getByText("Deploy Docker Service")).toHaveCount(0)
   })

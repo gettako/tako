@@ -115,7 +115,7 @@ export function GitConnectModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <GitBranchIcon className="size-4 shrink-0 text-primary" />
-            <span>Connect Git provider</span>
+            <span>Connect Git Provider</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
             Link repositories for automated push-to-deploy pipelines and branch

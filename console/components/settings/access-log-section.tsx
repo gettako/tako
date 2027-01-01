@@ -62,7 +62,7 @@ export function AccessLogSection() {
     >
       <SettingsSectionHeader
         icon={ListBulletsIcon}
-        title="Traefik access log"
+        title="Traefik Access Log"
         description={
           enabled === false
             ? "Off on every node. The Live page shows no traffic."

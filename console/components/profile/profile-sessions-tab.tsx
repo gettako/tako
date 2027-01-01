@@ -115,7 +115,7 @@ export function ProfileSessionsTab() {
             <div className="flex items-center gap-2">
               <LaptopIcon className="size-4 text-primary" />
               <h2 className="text-sm font-semibold text-foreground">
-                Active sessions
+                Active Sessions
               </h2>
               {sessionsQuery.data && <CountBadge>{sessions.length}</CountBadge>}
             </div>
@@ -201,7 +201,7 @@ export function ProfileSessionsTab() {
         {/* Other Active Sessions List */}
         <div className="space-y-2 pt-2">
           <span className="block text-xs font-semibold text-muted-foreground">
-            Other authenticated devices{" "}
+            Other Authenticated Devices{" "}
             {sessionsQuery.data && (
               <CountBadge className="ml-1">{otherSessions.length}</CountBadge>
             )}
@@ -237,7 +237,7 @@ export function ProfileSessionsTab() {
                           <span>{session.location}</span>
                         </span>
                         <span>IP: {session.ipAddress}</span>
-                        <span>Last active: {session.lastActive}</span>
+                        <span>Last Active: {session.lastActive}</span>
                       </div>
                     </div>
                   </div>
@@ -268,7 +268,7 @@ export function ProfileSessionsTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <SignOutIcon className="size-4 shrink-0" />
-              <span>Revoke device session</span>
+              <span>Revoke Device Session</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Terminating this session will immediately log out the user from

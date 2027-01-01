@@ -35,7 +35,7 @@ test("a service with an SSH address shows its deploy key and rotates it (#623)",
   await page.goto(`/projects/${MOCK_PROJECT.id}/services/${service.id}`)
   await expect(page.getByText("AAAAIFirst tako")).toBeVisible()
 
-  await page.getByRole("button", { name: /^Service settings$/i }).click()
+  await page.getByRole("button", { name: /^Service Settings$/i }).click()
   await page.getByRole("button", { name: "Rotate Key" }).click()
   await page
     .getByRole("dialog")

@@ -278,13 +278,13 @@ export function ProfileGeneralTab() {
                 )}
               </div>
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="text-muted-foreground">Active sessions:</span>
+                <span className="text-muted-foreground">Active Sessions:</span>
                 <span className="font-medium text-foreground">
                   {sessions.length} device(s)
                 </span>
               </div>
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="text-muted-foreground">Member since:</span>
+                <span className="text-muted-foreground">Member Since:</span>
                 <span className="text-foreground">
                   {formatDate(currentUser.createdAt)}
                 </span>

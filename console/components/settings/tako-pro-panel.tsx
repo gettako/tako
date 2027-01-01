@@ -399,7 +399,7 @@ function Figures({ license }: { license: LicenseFacts }) {
       {[
         { label: "Plan", value: license.plan },
         { label: license.dateLabel, value: license.date, warn: license.warn },
-        { label: "Nodes in use", value: license.nodes },
+        { label: "Nodes in Use", value: license.nodes },
       ].map(({ label, value, warn }) => (
         <div key={label} className="space-y-2 p-5 sm:px-6">
           <dt className="text-xs font-medium text-foreground">{label}</dt>

@@ -50,9 +50,9 @@ test.describe("Multi-port TCP and UDP portMappings (#3)", () => {
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: "Service settings" }).click()
+    await page.getByRole("button", { name: "Service Settings" }).click()
     await page
-      .getByRole("button", { name: /Domains & ports/i })
+      .getByRole("button", { name: /Domains & Ports/i })
       .first()
       .click()
 

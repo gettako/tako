@@ -69,7 +69,7 @@ export function LicenseUpdates({
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="space-y-1 text-sm">
           <h3 className="text-xs font-medium text-foreground">
-            License updates
+            License Updates
           </h3>
           <p className="text-foreground">
             {status.online === "off" ? choice : `${choice}, ${contact}`}
@@ -140,7 +140,7 @@ function LicenseUpdatesDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowsClockwiseIcon className="size-4 shrink-0" />
-              License updates
+              License Updates
             </DialogTitle>
             <DialogDescription>
               How this server hears about renewals and revoked licenses.
@@ -188,7 +188,7 @@ function LicenseUpdatesDialog({
           {status.lastSent && (
             <details className="text-xs text-muted-foreground">
               <summary className="cursor-pointer text-foreground max-sm:py-3">
-                What was sent last
+                What Was Sent Last
               </summary>
               <pre className="mt-2 overflow-x-auto border border-border bg-muted/40 p-3 font-mono">
                 {prettyJson(status.lastSent)}

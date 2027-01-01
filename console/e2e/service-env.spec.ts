@@ -41,9 +41,9 @@ test.describe("Service environment variables", () => {
     )
 
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: "Service settings" }).click()
+    await page.getByRole("button", { name: "Service Settings" }).click()
     await page
-      .getByRole("button", { name: /Environment & volumes/i })
+      .getByRole("button", { name: /Environment & Volumes/i })
       .first()
       .click()
 
@@ -81,9 +81,9 @@ test.describe("Service environment variables", () => {
   }) => {
     await mockApi(page, { authenticated: true })
     await page.goto(`/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}`)
-    await page.getByRole("button", { name: "Service settings" }).click()
+    await page.getByRole("button", { name: "Service Settings" }).click()
     await page
-      .getByRole("button", { name: /Environment & volumes/i })
+      .getByRole("button", { name: /Environment & Volumes/i })
       .first()
       .click()
 
@@ -156,7 +156,7 @@ test("the switch of a variable decides whether it is a secret", async ({
     `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=settings`
   )
   await page
-    .getByRole("button", { name: /Environment & volumes/i })
+    .getByRole("button", { name: /Environment & Volumes/i })
     .first()
     .click()
 

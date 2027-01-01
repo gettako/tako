@@ -106,7 +106,7 @@ export function describeLicense(
   }
   return {
     plan: PLANS[status.plan ?? ""] ?? status.plan ?? "Pro",
-    dateLabel: over ? "Ended on" : soon ? "Ends on" : "Valid until",
+    dateLabel: over ? "Ended On" : soon ? "Ends On" : "Valid Until",
     date: day(expiresAt, { month: "short" }),
     nodes: `${used} of ${max}`,
     warn: soon,

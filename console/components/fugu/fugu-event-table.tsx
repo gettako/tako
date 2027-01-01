@@ -58,7 +58,7 @@ export function FuguEventTable({
             <th className="w-36 px-3 py-2.5 @4xl:w-40 @5xl:w-44">Attack</th>
             <th className="w-18 px-3 py-2.5 @5xl:w-28">Count</th>
             <th className="px-3 py-2.5">Request</th>
-            <th className="w-36 px-3 py-2.5 @max-4xl:hidden">IP address</th>
+            <th className="w-36 px-3 py-2.5 @max-4xl:hidden">IP Address</th>
             {showService && (
               <th className="w-36 px-3 py-2.5 @max-4xl:hidden">Service</th>
             )}

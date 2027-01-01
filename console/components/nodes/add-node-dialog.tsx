@@ -103,7 +103,7 @@ export function AddNodeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HardDrivesIcon className="size-4 shrink-0 text-primary" />
-            <span>{node ? `Enroll ${node.name} again` : "Connect node"}</span>
+            <span>{node ? `Enroll ${node.name} Again` : "Connect Node"}</span>
           </DialogTitle>
           <DialogDescription>
             {node

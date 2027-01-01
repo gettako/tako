@@ -25,7 +25,7 @@ For UI, copy, people, mobile layout, code comments, or a pixel clone from a refe
 - **The create modal asks only for what is mandatory:** type, source, name and node. Everything else is set on the page of the service. (#397)
 - **Simplicity wins over completeness.**
 - **Enhancements are allowed, within scope.** Bug fixes, enhancements and modules such as the Fugu WAF addon may be added. Tako is not a super app: no application template catalog, no ads, and no features outside deployment and fleet operations. Simplicity and stability still win over completeness.
-- In the console, buttons and menu actions capitalize every word: "Deploy Now", "Back to Nodes". So do the names of menu items, also where the page, the breadcrumb or the browser title repeats them: "Status Pages", "Audit Log". Other titles, field labels and other text capitalize only the first one. Abbreviations are in capitals: CTI, DNS, 2FA.
+- In the console, everything short that names a place, a figure or an action capitalizes every word: buttons, menu items and actions, page titles, tabs, titles of panels, cards, charts and dialogs, section headings, labels of figures and table column headers. "Deploy Now", "Status Pages", "Disk Allocation". Small words inside it stay in lower case: "CPU and Memory per Container". Sentences keep sentence case: descriptions, help, messages, empty states and a title that is a question. So do values, status words and the labels of form fields. Abbreviations are in capitals: CTI, DNS, 2FA.
 
 ## Engineering Standards
 

@@ -36,7 +36,7 @@ export function ComposeVolumes({ serviceId }: { serviceId: string }) {
               <th className="hidden px-4 py-2 font-normal sm:table-cell">
                 Service
               </th>
-              <th className="px-4 py-2 font-normal">Mounted at</th>
+              <th className="px-4 py-2 font-normal">Mounted At</th>
               <th className="px-4 py-2 font-normal">Size</th>
             </tr>
           </thead>

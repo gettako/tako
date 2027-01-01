@@ -12,7 +12,7 @@ test("a dialog is centered without moving it by half its height", async ({
     await page.goto(`/projects/${MOCK_PROJECT.id}`)
     await page.getByRole("button", { name: "New Service" }).first().click()
     const dialog = page.getByRole("dialog")
-    for (const tab of ["Application", "Container image", "Compose"]) {
+    for (const tab of ["Application", "Container Image", "Compose"]) {
       await dialog.getByRole("tab", { name: tab }).click()
       // Without a translate the browser snaps the borders to whole pixels.
       await expect(dialog).toHaveCSS("translate", "none")

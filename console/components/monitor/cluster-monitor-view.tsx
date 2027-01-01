@@ -113,7 +113,7 @@ export function ClusterMonitorView() {
           <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
-                Cluster compute
+                Cluster Compute
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">
@@ -133,7 +133,7 @@ export function ClusterMonitorView() {
           <div className="bg-card p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">
-                Cluster memory
+                Cluster Memory
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between font-mono">

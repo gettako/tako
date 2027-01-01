@@ -542,7 +542,7 @@ export function NodeTopology({
           className="border border-border bg-card"
         >
           <h2 className="border-b border-border px-3 py-2.5 text-sm font-medium">
-            Without a node
+            Without a Node
           </h2>
           <ServiceGroups services={homeless} />
         </section>

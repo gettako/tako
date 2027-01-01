@@ -254,7 +254,7 @@ function S3BucketFormContent({
         <DialogTitle className="flex items-center gap-2">
           <HardDriveIcon className="size-4 shrink-0 text-primary" />
           <span>
-            {isEditing ? "Edit S3 storage bucket" : "Add S3 storage bucket"}
+            {isEditing ? "Edit S3 Storage Bucket" : "Add S3 Storage Bucket"}
           </span>
         </DialogTitle>
         <DialogDescription className="text-xs text-muted-foreground">
@@ -267,7 +267,7 @@ function S3BucketFormContent({
         <div className="mb-2 flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             <SparkleIcon className="size-3 text-primary" />
-            Quick provider presets
+            Quick Provider Presets
           </span>
           <span className="text-xs text-muted-foreground">
             Click to autofill endpoint & path style
@@ -488,7 +488,7 @@ function S3BucketFormContent({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs">
                 <span className="font-medium text-foreground">
-                  Credential verification
+                  Credential Verification
                 </span>
                 <p className="text-xs text-muted-foreground">
                   Verify bucket reachability and credentials before saving.

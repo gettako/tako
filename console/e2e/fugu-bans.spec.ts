@@ -69,7 +69,7 @@ test("a service shows who is banned, for how long, and that a change waits", asy
       "1,234 checks in the last hour: half took up to 5 ms, 95% up to 250 ms or more."
     )
   ).toBeVisible()
-  const list = page.getByRole("region", { name: "Banned addresses" })
+  const list = page.getByRole("region", { name: "Banned Addresses" })
   await expect(list.getByRole("listitem")).toHaveText([
     /^2001:db8::\/64 by hand1h (30|29)m leftLift$/,
     /^203\.0\.113\.7\ds leftLift$/,

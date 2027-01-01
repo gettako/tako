@@ -940,7 +940,7 @@ export function ServiceSettingsView({
           {activeSection === "general" && !isExternal && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="General service settings"
+                title="General Service Settings"
                 description="Service name, container registry, and deploy triggers."
               />
 
@@ -1050,7 +1050,7 @@ export function ServiceSettingsView({
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <span className="text-xs font-semibold text-foreground">
-                        Deploy triggers
+                        Deploy Triggers
                       </span>
                     </div>
                     <Segmented
@@ -1141,7 +1141,7 @@ export function ServiceSettingsView({
               <div className="flex items-center justify-between border-t border-border pt-4">
                 <span className="font-mono text-xs text-muted-foreground">
                   {!notDeployed &&
-                    `Target node: ${targetNode?.name || service.targetNodeId}`}
+                    `Target Node: ${targetNode?.name || service.targetNodeId}`}
                 </span>
                 <Button
                   type="button"
@@ -1176,7 +1176,7 @@ export function ServiceSettingsView({
           {activeSection === "domains" && !service.databaseType && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="Domains & routing"
+                title="Domains & Routing"
                 description="Manage hostnames, public and internal paths, entrypoints, and TLS termination."
                 action={
                   <Button
@@ -1379,7 +1379,7 @@ export function ServiceSettingsView({
           {activeSection === "specs" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="CPU and memory per container"
+                title="CPU and Memory per Container"
                 description="Configure hard CPU and memory limits and the replica count."
               />
 
@@ -1498,11 +1498,11 @@ export function ServiceSettingsView({
                 {targetNode && (
                   <div className="border-t border-border pt-4 text-xs first:border-t-0 first:pt-0">
                     <span className="font-semibold text-foreground">
-                      Assigned node capacity ({targetNode.name})
+                      Assigned Node Capacity ({targetNode.name})
                     </span>
                     <div className="mt-2 grid grid-cols-2 gap-3 font-mono text-xs text-muted-foreground sm:grid-cols-4">
                       <div>
-                        <span>Total cores:</span>{" "}
+                        <span>Total Cores:</span>{" "}
                         <span className="font-bold text-foreground">
                           {targetNode.totalCores} cores
                         </span>
@@ -1514,7 +1514,7 @@ export function ServiceSettingsView({
                         </span>
                       </div>
                       <div>
-                        <span>CPU limit share:</span>{" "}
+                        <span>CPU Limit Share:</span>{" "}
                         <span className="font-bold text-primary">
                           {(
                             ((specs.cpuLimit * specs.replicas) /
@@ -1525,7 +1525,7 @@ export function ServiceSettingsView({
                         </span>
                       </div>
                       <div>
-                        <span>RAM limit share:</span>{" "}
+                        <span>RAM Limit Share:</span>{" "}
                         <span className="font-bold text-primary">
                           {(
                             ((specs.memoryLimitMb * specs.replicas) /
@@ -1568,7 +1568,7 @@ export function ServiceSettingsView({
           {activeSection === "env" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="Environment variables"
+                title="Environment Variables"
                 action={
                   <Segmented
                     size="sm"
@@ -1745,7 +1745,7 @@ export function ServiceSettingsView({
           {activeSection === "env" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="Storage & persistent volumes"
+                title="Storage & Persistent Volumes"
                 description="Configure named Docker volumes and host bind mounts that persist data across container redeployments."
                 action={
                   <Button
@@ -1924,7 +1924,7 @@ export function ServiceSettingsView({
           {activeSection === "domains" && !isExternal && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="Networking & port mappings"
+                title="Networking & Port Mappings"
                 description="Configure container port ingress forwarding and network isolation."
               />
 
@@ -1975,7 +1975,7 @@ export function ServiceSettingsView({
 
               <div className="space-y-3">
                 <span className="text-xs font-semibold text-foreground">
-                  Active port forwarding
+                  Active Port Forwarding
                 </span>
 
                 <div className="space-y-2">
@@ -2101,7 +2101,7 @@ export function ServiceSettingsView({
           {activeSection === "health" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="Container health check probes"
+                title="Container Health Check Probes"
                 description="Define HTTP or TCP health checks run by the agent on the node."
               />
 
@@ -2252,7 +2252,7 @@ export function ServiceSettingsView({
           {activeSection === "backups" && (
             <div className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="Database & container backups"
+                title="Database & Container Backups"
                 description="Database dumps to S3 or local disk, on a schedule or when you press Run."
                 action={
                   <Button
@@ -2326,17 +2326,17 @@ export function ServiceSettingsView({
                       <thead className="border-b border-border tk-label text-muted-foreground">
                         <tr>
                           <th className="hidden px-3 py-3 font-medium md:table-cell">
-                            Last run
+                            Last Run
                           </th>
-                          <th className="px-3 py-3 font-medium">Plan name</th>
+                          <th className="px-3 py-3 font-medium">Plan Name</th>
                           <th className="hidden px-3 py-3 font-medium sm:table-cell">
                             Schedule
                           </th>
                           <th className="hidden px-3 py-3 font-medium lg:table-cell">
-                            Container & type
+                            Container & Type
                           </th>
                           <th className="hidden px-3 py-3 font-medium md:table-cell">
-                            S3 destination
+                            S3 Destination
                           </th>
                           <th className="px-3 py-3 text-right font-medium">
                             Actions
@@ -2471,7 +2471,7 @@ export function ServiceSettingsView({
           {activeSection === "danger" && (
             <div className="tk-enter space-y-6 overflow-clip rounded-[var(--tk-arch)] border border-destructive/40 bg-card p-5 sm:p-6">
               <SettingsSectionHeader
-                title="Danger zone"
+                title="Danger Zone"
                 description="Irreversible operations. Proceed with extreme caution."
                 className="border-destructive/30 [&_h2]:text-destructive"
               />
@@ -2480,7 +2480,7 @@ export function ServiceSettingsView({
                 <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-xs font-bold text-foreground">
-                      Move to another project
+                      Move to Another Project
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Changes the project grouping only. No redeploy and no
@@ -2501,7 +2501,7 @@ export function ServiceSettingsView({
                   <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="text-xs font-bold text-foreground">
-                        Move to another node
+                        Move to Another Node
                       </div>
                       <div className="text-xs text-muted-foreground">
                         For services without volumes. Domains need new DNS
@@ -2522,7 +2522,7 @@ export function ServiceSettingsView({
                 <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-xs font-bold text-destructive">
-                      Delete this service
+                      Delete This Service
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {isExternal
@@ -2557,7 +2557,7 @@ export function ServiceSettingsView({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <GlobeIcon className="size-4 text-primary" />
-              <span>Add domain route</span>
+              <span>Add Domain Route</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               {isExternal
@@ -2886,8 +2886,8 @@ export function ServiceSettingsView({
               <span>
                 {editingPlan &&
                 backupConfigs.some((c) => c.id === editingPlan.id)
-                  ? "Edit backup plan"
-                  : "Create backup plan"}
+                  ? "Edit Backup Plan"
+                  : "Create Backup Plan"}
               </span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">

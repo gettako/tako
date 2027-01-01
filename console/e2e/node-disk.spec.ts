@@ -49,17 +49,28 @@ async function openNode(page: Page, role = "admin") {
   return pruned
 }
 
+const dockerUsage = (page: Page) =>
+  page.getByRole("button", { name: "What Docker uses" })
+
 test("the disk of a node is split, and a large build cache can be pruned", async ({
   page,
 }) => {
   const pruned = await openNode(page)
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  const row = (label: string) =>
-    page.locator("dl > div").filter({ hasText: label })
-  await expect(row("Images")).toContainText("6 GB")
-  await expect(row("Volumes")).toContainText("3.5 GB")
-  await expect(row("Build cache")).toContainText("14 GB")
-  await expect(row("Container logs")).toContainText("5 GB")
+  await expect(page.getByText("Build Cache", { exact: true })).toHaveCount(0)
+  const popover = page.getByRole("dialog", { name: "What Docker Uses" })
+  await dockerUsage(page).press("Enter")
+  await expect(popover.locator("dl > div")).toHaveText([
+    "Build Cache14 GB",
+    "Images6 GB",
+    "Container Logs5 GB",
+    "Volumes3.5 GB",
+    "Containers2 KB",
+  ])
+  await page.keyboard.press("Escape")
+  await expect(popover).toHaveCount(0)
+  await expect(dockerUsage(page)).toBeFocused()
+
   await expect(
     page.getByRole("region", { name: "Container logs" })
   ).toContainText("take 5 GB of this disk")
@@ -72,7 +83,10 @@ test("the disk of a node is split, and a large build cache can be pruned", async
     .getByRole("button", { name: "Prune", exact: true })
     .click()
   await expect(warning).toHaveCount(0)
-  await expect(row("Build cache")).toContainText("2 GB")
+  await dockerUsage(page).click()
+  await expect(
+    popover.locator("dl > div").filter({ hasText: "Build Cache" })
+  ).toContainText("2 GB")
   expect(pruned).toEqual([{ pruneBuildCache: true }])
 })
 
@@ -93,10 +107,13 @@ test("a node that cannot measure its disk says why", async ({ page }) => {
     })
   )
   await page.goto(`/nodes/${MOCK_NODE.id}`)
+  await page
+    .getByRole("button", { name: "What Docker uses, not measured" })
+    .click()
   await expect(page.getByText(/Docker data not measured/)).toContainText(
     "update the node first"
   )
-  await expect(page.getByText("Build cache")).toHaveCount(0)
+  await expect(page.getByText("Build Cache")).toHaveCount(0)
 })
 
 test("logs that were not measured are left out", async ({ page }) => {
@@ -114,6 +131,7 @@ test("logs that were not measured are left out", async ({ page }) => {
     })
   )
   await page.goto(`/nodes/${MOCK_NODE.id}`)
-  await expect(page.getByText("Build cache")).toBeVisible()
-  await expect(page.getByText("Container logs")).toHaveCount(0)
+  await dockerUsage(page).click()
+  await expect(page.getByText("Build Cache")).toBeVisible()
+  await expect(page.getByText("Container Logs")).toHaveCount(0)
 })
