@@ -25,7 +25,7 @@ export interface NavigationItem {
   onlyWithFugu?: boolean
   /** Only shown to an admin while there is a license of Tako Pro. */
   onlyWithPro?: boolean
-  /** Only shown with reports of Tako Pro and without Fugu, whose page has a tab for them. */
+  /** Only shown while the reports of Tako Pro can be opened. */
   onlyReports?: boolean
 }
 
@@ -91,7 +91,7 @@ export const navigationGroups: NavigationGroup[] = [
         name: "Reports",
         href: "/reports",
         icon: ChartBarIcon,
-        commandLabel: "Uptime reports",
+        commandLabel: "Uptime and Fugu reports",
         onlyReports: true,
       },
       {

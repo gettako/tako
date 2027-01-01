@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { usePlatformData } from "@/context/platform-data-context"
-import { useFugu } from "@/hooks/use-fugu"
 import { isAdminRole } from "@/lib/roles"
 import { canOpenFeature, mainBrand, type TakoProFeature } from "@/lib/tako-pro"
 import {
@@ -94,9 +93,7 @@ function useCanOpen(feature: TakoProFeature, enabled: boolean): boolean {
 export const useHasStatusPages = () =>
   useCanOpen("status-pages", isAdminRole(usePlatformData().currentUser.role))
 
-/** Whether reports have a place of their own. With Fugu they are a tab of its page. */
-export const useHasReportsPage = () =>
-  useCanOpen("report-year", useFugu().data?.inUse === false)
+export const useHasReportsPage = () => useCanOpen("reports", true)
 
 export function useStatusPages(enabled: boolean) {
   return useQuery({

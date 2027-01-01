@@ -16,12 +16,13 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Choose which variables are secrets.** Each variable in **Key-value** has a **Secret** switch. It turns on by itself for a new one that looks like a secret, and an address with a password in it, such as a `DATABASE_URL`, now counts as one in **Raw .env** and **Paste .env** too. A stored variable becomes a secret without typing its value again. What is stored today stays as it is. (#664)
 - **Alerts for cron jobs and memory.** Tako sends a message when a cron job begins to fail and when it works again, and when a service was ended at its memory limit, at most once an hour. Both are rules under **Settings → Notifications** and are on by default. (#663)
 - **Invites by email.** With a mail server set, **Invite Member** emails the link to the person it is for, and **Pending invite links** can send it again. When the email does not go out, the dialog says why and you copy the link as before. The token now comes after a `#` in the link, which keeps it out of the access log. Links you already sent still work. (#665)
-- **Uptime in the reports, and a year at a glance.** With Tako Pro, each report says how long every service was up and down, also in the PDF and by email, counted like on a status page. A project without Fugu can have one too, and without Fugu on any node **Reports** is in the menu. **Year** in the reports shows the last 12 months in one chart, and **Download CSV** takes them into a spreadsheet. It needs a newer Tako Pro than 0.2.0. (#662)
+- **Uptime in the reports, and a year at a glance.** With Tako Pro, each report says how long every service was up and down, also in the PDF and by email, counted like on a status page. A project without Fugu can have one too. **Year** in the reports shows the last 12 months: a chart, the totals, and the uptime and the attacks of each service. **Download CSV** takes the months into a spreadsheet. Uptime is now kept for 13 months. It needs a newer Tako Pro than 0.2.0. (#662)
 - **Your name and logo on everything a client sees.** With Tako Pro, set a main brand once under **Settings → Tako Pro**. It is on the PDF reports, their emails and every status page, and they no longer name Tako or Fugu. A status page can still have a name or a logo of its own, and falls back to the main brand without one. The name that your reports have today becomes the name of the main brand. It needs a new Tako Pro. (#666)
 
 ### Changed
 
 - **The console shows only what your Tako Pro can do.** Tako and Tako Pro are updated apart from each other. Tako Pro now lists its features, so a tab or a button no longer appears before it works. An older Tako Pro sends no list, and the console looks as before. (#668)
+- **Reports have their own place in the menu.** They were a tab of **Fugu WAF**, but they are about uptime too. Old links to the tab open the new page. (#662)
 
 ### Fixed
 

@@ -120,24 +120,25 @@ one out. You can still read and download old reports.
 
 ## Reports
 
-With a license, **Fugu WAF** has a **Reports** tab: a report for each week and month,
-for all projects or one. It opens with what happened in a few sentences, compared with
+With a license, **Reports** is in the menu: a report for each week and month, for all
+projects or one. It opens with what happened in a few sentences, compared with
 the week or month before when there is a full one. Below are the days, the services,
 the rules in words and the countries the requests came from.
 
 Each report also has the **uptime** of every service except databases, and how long
 it was down. It is counted like on a [status page](#status-pages), so maintenance
-does not count against it. Uptime is kept for 90 days and begins on the day Tako Pro
+does not count against it. Uptime is kept for 13 months and begins on the day Tako Pro
 is activated. A report says when it has data for a part of the time only, or none. A
-project without a caught request gets a report about the uptime alone. If you do not
-use Fugu at all, **Reports** is in the menu instead.
+project without a caught request gets a report about the uptime alone, and so does a
+server without Fugu.
 
 **Download PDF** gives you the same report for a client. It names no address of a
-visitor. The tab also lists the five addresses with the most requests, taken from the
+visitor. The page also lists the five addresses with the most requests, taken from the
 requests your master still has, so an old report may show none.
 
-**Year** shows the last 12 months in one chart, with the requests that were stopped
-and that passed, for all projects or one. **Download CSV** gives you a row for each
+**Year** shows the last 12 months, for all projects or one: a chart of the requests
+that were stopped and that passed, the totals, and for each service its uptime and
+what was caught. **Download CSV** gives you a row for each
 month and service with a caught request, for a spreadsheet. It has no uptime and no
 address of a visitor. A name that a spreadsheet would read as a formula gets an
 apostrophe in front.
@@ -146,7 +147,7 @@ apostrophe in front.
 addresses an admin enters. It goes out at 06:00 UTC on Monday or on the first of the
 month, through the mail server under **Settings → Notifications**. Everybody gets
 their own email, and whoever you add gets the next report first. If the mail server
-does not answer, Tako Pro tries again for 5 days, and the tab says why a report did
+does not answer, Tako Pro tries again for 5 days, and the page says why a report did
 not go out. The addresses stay on your server and are part of the backups of the
 master.
 

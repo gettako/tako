@@ -81,16 +81,12 @@ async function mockReport(
       ],
     })
   )
-  // The page shows the requests until it knows that there are reports.
-  await page.route(/\/api\/v1\/fugu\/(events|hours|countries)/, (route) =>
-    route.fulfill({ json: [] })
-  )
   const asked: string[] = []
   await page.route("**/api/v1/fugu/sources?*", (route) => {
     asked.push(new URL(route.request().url()).search)
     return route.fulfill({ json: sources })
   })
-  await page.goto("/fugu?tab=reports")
+  await page.goto("/reports")
   await expect(page.getByRole("link", { name: "Download PDF" })).toBeVisible()
   return asked
 }
@@ -272,13 +268,15 @@ test("a report shows the uptime, also without any request", async ({
   ).toBeVisible()
 })
 
-test("without Fugu the reports have their own place", async ({ page }) => {
+test("the reports have their own place, with and without Fugu", async ({
+  page,
+}) => {
   await mockReport(
     page,
     { uptime: UPTIME, hasRequests: false },
     { requests: 0, addresses: [] },
     undefined,
-    ["reports", "report-year"]
+    ["reports"]
   )
   const link = page.getByRole("link", { name: "Reports" })
   let inUse = false
@@ -294,16 +292,22 @@ test("without Fugu the reports have their own place", async ({ page }) => {
 
   inUse = true
   await page.goto("/fugu?tab=reports")
+  await expect(page).toHaveURL(/\/reports$/)
   await expect(page.getByRole("link", { name: "Fugu WAF" })).toBeVisible()
-  await expect(link).toHaveCount(0)
+  await expect(link).toBeVisible()
 })
 
-test("a year is a chart and a CSV file", async ({ page }) => {
+test("a year has the totals, each service and a CSV file", async ({ page }) => {
   await mockReport(page, {}, { requests: 0, addresses: [] }, undefined, [
     "reports",
     "report-year",
   ])
   const asked: string[] = []
+  let services: object = {
+    hasRequests: true,
+    uptime: UPTIME,
+    services: [{ name: "shop", stopped: 7110, passed: 2520, banned: 9 }],
+  }
   await page.route(/\/api\/v1\/fugu\/pro\/api\/year(\?.*)?$/, (route) => {
     asked.push(new URL(route.request().url()).search)
     const months = Array.from({ length: 12 }, (_, i) => ({
@@ -314,10 +318,10 @@ test("a year is a chart and a CSV file", async ({ page }) => {
       },
       stopped: i < 3 ? 0 : 400 + ((i * 370) % 900),
       passed: i < 3 ? 0 : 40 * i,
-      banned: 0,
+      banned: i < 3 ? 0 : 1,
       counted: i >= 3,
     }))
-    return route.fulfill({ json: { project: "", months } })
+    return route.fulfill({ json: { project: "", months, ...services } })
   })
   await page.getByRole("button", { name: "Year" }).click()
   await expect(page.getByText("Most in one month: 1,470")).toBeVisible()
@@ -325,6 +329,13 @@ test("a year is a chart and a CSV file", async ({ page }) => {
   await expect(
     page.getByTitle("March 2027: 870 stopped, 440 passed")
   ).toBeAttached()
+  await expect(
+    page.getByRole("row", { name: "shop Since 10 March 99.90% 22 minutes" })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("row", { name: "shop 7,110 2,520 9" })
+  ).toBeVisible()
+  await expect(page.getByText("Requests stopped")).toBeVisible()
   await expect(page.getByRole("combobox", { name: "Period" })).toHaveCount(0)
   const csv = page.getByRole("link", { name: "Download CSV" })
   await expect(csv).toHaveAttribute("href", /\/api\/year\.csv$/)
@@ -333,13 +344,25 @@ test("a year is a chart and a CSV file", async ({ page }) => {
     await page.waitForTimeout(600)
     await page.screenshot({ path: `${SHOTS}/year.png` })
     await page.emulateMedia({ colorScheme: "dark" })
-    await page.setViewportSize({ width: 375, height: 812 })
+    await page.setViewportSize({ width: 375, height: 1400 })
     await page.screenshot({ path: `${SHOTS}/year-phone.png` })
   }
   await page.getByRole("combobox", { name: "Project" }).click()
   await page.getByRole("option", { name: "shop" }).click()
   await expect(csv).toHaveAttribute("href", /\?project=shop$/)
   expect(asked).toEqual(["", "?project=shop"])
-  await page.getByRole("button", { name: "Week" }).click()
+
+  // A Tako Pro older than this console sends the months only.
+  services = {}
+  await page.reload()
+  await page.getByRole("button", { name: "Year" }).click()
+  await expect(page.getByText("Most in one month: 1,470")).toBeVisible()
   await expect(page.getByText("Requests stopped")).toBeVisible()
+  await expect(page.getByRole("table")).toHaveCount(0)
+
+  services = { hasRequests: false, uptime: UPTIME, services: [] }
+  await page.reload()
+  await page.getByRole("button", { name: "Year" }).click()
+  await expect(page.getByRole("row", { name: "blog 100.00%" })).toBeVisible()
+  await expect(page.getByText("Requests stopped")).toHaveCount(0)
 })

@@ -123,6 +123,10 @@ export interface FuguYear {
     /** False for a month before the first count. */
     counted: boolean
   })[]
+  /** As in a report. All below is missing from a Tako Pro older than this console. */
+  hasRequests?: boolean
+  uptime?: ServiceUptime[]
+  services?: FuguReport["services"]
 }
 
 export interface FuguReports {
