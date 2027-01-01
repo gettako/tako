@@ -61,6 +61,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Fixed
 
+- **Settings → Notifications scrolled past its end and took the sidebar with it.** The window itself could scroll below the page. The attack list of Fugu WAF and the deployments of a service did the same on a phone. Now only the page scrolls.
 - **A busy service behind Fugu could answer `502`.** Traefik opened a new connection to Fugu for most requests and ran out of ports at a high rate. It now keeps up to 200 of them open. Nodes need the agent of this release. (#635)
 - **A banned address could get through for a few seconds after a node restarted.** Traefik can answer before Fugu runs, and then sent requests straight to the service. It now waits for Fugu, for a minute at most, and answers `502` until then. (#547)
 - **A maintenance link could answer "no available server".** Traefik's health check followed a redirect of the application to its public address, met the maintenance page there and took the service for down. (#597)

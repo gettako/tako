@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         {/* Page Content: Scrollable independent area with stable scrollbar gutter and smooth page transition */}
-        <main className="flex-1 [scrollbar-gutter:stable] overflow-y-auto bg-[var(--tk-page)] p-5 pb-28 sm:p-6 lg:p-8">
+        <main className="relative flex-1 [scrollbar-gutter:stable] overflow-y-auto bg-[var(--tk-page)] p-5 pb-28 sm:p-6 lg:p-8">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 4 }}
