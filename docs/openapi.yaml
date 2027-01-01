@@ -100,7 +100,7 @@ paths:
   /api/v1/nodes/enroll-token:
     post:
       summary: Generate node enrollment token
-      description: Generates a cryptographically random one-time token for attaching a new agent node, or for enrolling an existing one again.
+      description: Generates a cryptographically random one-time token for attaching a new agent node, or for enrolling an existing one again. Requires the admin role.
       operationId: createNodeEnrollToken
       tags:
         - Nodes
@@ -130,10 +130,12 @@ paths:
                   - ca_fingerprint
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/nodes/server-cert/regenerate:
     post:
       summary: Regenerate gRPC server certificate
-      description: Reissues the master gRPC server certificate (e.g. after an IP or domain change). Agents pin the CA and keep connecting.
+      description: Reissues the master gRPC server certificate (e.g. after an IP or domain change). Agents pin the CA and keep connecting. Requires the admin role.
       operationId: regenerateServerCert
       tags:
         - Nodes
@@ -163,9 +165,12 @@ paths:
                       - regenerated
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/system/ca-rotation:
     get:
       summary: Read the agent CA rotation status
+      description: Says whether a new certificate authority is staged, and which nodes still use the old one. Requires the admin role.
       operationId: getCARotation
       tags:
         - Nodes
@@ -178,6 +183,7 @@ paths:
           description: Administrator privileges required
     post:
       summary: Stage a new agent CA
+      description: Makes a new certificate authority next to the old one. Both are accepted until the rotation is finalized, and connected nodes get new certificates by themselves. Requires the admin role.
       operationId: startCARotation
       tags:
         - Nodes
@@ -193,7 +199,7 @@ paths:
   /api/v1/system/ca-rotation/finalize:
     post:
       summary: Activate the new CA and retire the old CA
-      description: Every enrolled node must have connected with a certificate from the new authority. Unused enrollment tokens from the old CA expire.
+      description: Every enrolled node must have connected with a certificate from the new authority. Unused enrollment tokens from the old CA expire. Requires the admin role.
       operationId: finalizeCARotation
       tags:
         - Nodes
@@ -232,7 +238,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     patch:
       summary: Update node
-      description: Changes the name the console shows for a node, or its addresses. An empty name gives the node its hostname back.
+      description: Changes the name the console shows for a node, or its addresses. An empty name gives the node its hostname back. Requires the admin role.
       operationId: updateNode
       tags:
         - Nodes
@@ -259,6 +265,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
     delete:
@@ -310,6 +318,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "409":
           description: The node's agent is offline, so `uninstall` cannot run.
           content:
@@ -397,6 +407,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
     delete:
@@ -420,6 +432,8 @@ paths:
                 $ref: "#/components/schemas/Server"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/nodes/{id}/drain/preview:
@@ -451,6 +465,8 @@ paths:
           description: The target is the node itself
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/nodes/{id}/drain:
@@ -494,6 +510,8 @@ paths:
           description: The target is the node itself
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
     delete:
@@ -513,12 +531,14 @@ paths:
           description: The node takes new deployments again
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/nodes/{id}/reboot:
     post:
       summary: Reboot agent node host
-      description: Dispatches a host reboot instruction to the node agent daemon.
+      description: Dispatches a host reboot instruction to the node agent daemon. Requires the admin role.
       operationId: rebootNode
       tags:
         - Nodes
@@ -543,6 +563,8 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/nodes/{id}/traefik:
@@ -571,7 +593,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update node Traefik configuration
-      description: Updates the dynamic Traefik v3 configuration file on the specified node.
+      description: Updates the dynamic Traefik v3 configuration file on the specified node. Requires the admin role.
       operationId: updateNodeTraefikConfig
       tags:
         - Nodes
@@ -603,10 +625,12 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/nodes/{id}/traefik/reload:
     post:
       summary: Restart Traefik on a node
-      description: Restarts Traefik on the node so it reads traefik.yml again, then checks that it keeps running for 5 seconds. Sites on the node are unreachable while it restarts, and stay down when Traefik refuses its configuration. Dynamic files need no restart.
+      description: Restarts Traefik on the node so it reads traefik.yml again, then checks that it keeps running for 5 seconds. Sites on the node are unreachable while it restarts, and stay down when Traefik refuses its configuration. Dynamic files need no restart. Requires the admin role.
       operationId: reloadNodeTraefik
       tags:
         - Nodes
@@ -634,6 +658,8 @@ paths:
                     type: string
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "502":
@@ -682,6 +708,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/nodes/{id}/traefik/version:
     get:
       summary: Traefik version on a node
@@ -718,7 +746,7 @@ paths:
   /api/v1/nodes/{id}/traefik/upgrade:
     post:
       summary: Upgrade node Traefik container
-      description: Pulls the Traefik image pinned by this Tako release and recreates the container. Ingress on the node is briefly interrupted; ACME certificates and dynamic configuration are preserved. Answers 409 when the node's agent is not connected.
+      description: Pulls the Traefik image pinned by this Tako release and recreates the container. Ingress on the node is briefly interrupted; ACME certificates and dynamic configuration are preserved. Answers 409 when the node's agent is not connected. Requires the admin role.
       operationId: upgradeNodeTraefik
       tags:
         - Nodes
@@ -743,6 +771,8 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -802,7 +832,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Write specific Traefik config file
-      description: Writes or overwrites a Traefik configuration file on the node. A YAML file that does not parse is refused with 400 and the line that breaks it. traefik.yml takes effect when Traefik restarts (POST /api/v1/nodes/{id}/traefik/reload); on a worker it can be at most 64 KB and needs an agent from this release.
+      description: Writes or overwrites a Traefik configuration file on the node. A YAML file that does not parse is refused with 400 and the line that breaks it. traefik.yml takes effect when Traefik restarts (POST /api/v1/nodes/{id}/traefik/reload); on a worker it can be at most 64 KB and needs an agent from this release. Requires the admin role.
       operationId: saveNodeTraefikFile
       tags:
         - Nodes
@@ -834,9 +864,11 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
     delete:
       summary: Delete Traefik config file
-      description: Removes a custom Traefik configuration file from the node filesystem.
+      description: Removes a custom Traefik configuration file from the node filesystem. Requires the admin role.
       operationId: deleteNodeTraefikFile
       tags:
         - Nodes
@@ -868,6 +900,8 @@ paths:
                     type: string
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/nodes/{id}/traefik/access-logs:
@@ -1182,7 +1216,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update node image retention policy
-      description: Updates the Docker image retention and automated disk pruning threshold.
+      description: Updates the Docker image retention and automated disk pruning threshold. Requires the admin role.
       operationId: updateNodeRetentionPolicy
       tags:
         - Nodes
@@ -1219,6 +1253,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/nodes/{id}/diagnostics:
@@ -1383,7 +1419,7 @@ paths:
   /api/v1/nodes/{id}/prune:
     post:
       summary: Prune Docker images and build cache on node
-      description: Triggers immediate on-demand disk cleanup on the node. It removes dangling images and, when the node's retention policy or the request asks for it, build cache. Never removes tagged images, containers or volumes. The numbers are what the agent reported removing. Answers 502 when the agent cannot prune, or is too old to know the action.
+      description: Triggers immediate on-demand disk cleanup on the node. It removes dangling images and, when the node's retention policy or the request asks for it, build cache. Never removes tagged images, containers or volumes. The numbers are what the agent reported removing. Answers 502 when the agent cannot prune, or is too old to know the action. Requires the admin role.
       operationId: pruneNodeDisk
       tags:
         - Nodes
@@ -1417,6 +1453,8 @@ paths:
                 $ref: "#/components/schemas/PruneNodeResult"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "502":
@@ -2074,7 +2112,7 @@ paths:
   /api/v1/services/{id}/exec:
     post:
       summary: Execute container command
-      description: Runs a one-shot command inside the active service container and returns stdout/stderr.
+      description: Runs a one-shot command inside the active service container and returns stdout/stderr. Requires the admin role.
       operationId: execServiceCommand
       tags:
         - Services
@@ -2125,6 +2163,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/services/{id}/container-logs:
     get:
       summary: Get service runtime logs
@@ -2168,7 +2208,7 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ForbiddenError"
+          description: The container does not belong to this service
         "502":
           description: The node is offline or could not read the log
   /api/v1/services/{id}/env:
@@ -2202,8 +2242,6 @@ paths:
                   $ref: "#/components/schemas/EnvVar"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
-        "403":
-          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
     put:
@@ -2449,7 +2487,7 @@ paths:
   /api/v1/services/{id}/maintenance:
     post:
       summary: Toggle service maintenance mode
-      description: Enables or disables 1-click maintenance mode with Traefik 503 error middleware.
+      description: Turns maintenance mode on or off. While it is on, visitors get the maintenance page with status 503.
       operationId: toggleServiceMaintenanceMode
       tags:
         - Services
@@ -2581,7 +2619,7 @@ paths:
   /api/v1/services/{id}/move-preview:
     get:
       summary: Preview moving a service to another project
-      description: Lists which shared project variables the service would gain, lose or receive with a different value after the move. Only keys are returned.
+      description: Lists which shared project variables the service would gain, lose or receive with a different value after the move. Only keys are returned. Requires the admin role.
       operationId: previewMoveService
       tags:
         - Services
@@ -2607,6 +2645,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -2646,6 +2686,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -2814,6 +2856,8 @@ paths:
           description: The service already runs on this node
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/services/{id}/move-node:
@@ -2851,6 +2895,8 @@ paths:
           description: The service already runs on this node
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -4055,7 +4101,7 @@ paths:
   /api/v1/services/{id}/fugu/events:
     get:
       summary: List what Fugu found in the requests of a service
-      description: Experimental. Newest first, 50 at a time. Events are kept for 14 days. They never hold a body, a cookie or a password.
+      description: Experimental. Newest first, 50 at a time. Events are kept for the days set at `/api/v1/fugu`, 14 unless changed. They never hold a body, a cookie or a password.
       operationId: listServiceFuguEvents
       tags:
         - Services
@@ -4221,6 +4267,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/services/{id}/health-check/test:
@@ -4305,7 +4353,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update service backup configuration
-      description: Replaces the backup plans of the service.
+      description: Replaces the backup plans of the service. Requires the admin role.
       operationId: updateServiceBackupConfig
       tags:
         - Services
@@ -4336,11 +4384,13 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
     post:
       summary: Trigger on-demand service backup snapshot
-      description: Backs up the service now, by a plan or, when it has none, with default settings. The fields of the body replace those of the plan.
+      description: Backs up the service now, by a plan or, when it has none, with default settings. The fields of the body replace those of the plan. Requires the admin role.
       operationId: triggerServiceBackup
       tags:
         - Services
@@ -4400,6 +4450,8 @@ paths:
                   - planName
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
       requestBody:
@@ -4449,7 +4501,7 @@ paths:
   /api/v1/services/{id}/backup/{backupId}/restore:
     get:
       summary: See what a restore would replace
-      description: Reads the backup and compares it with the service. Changes nothing.
+      description: Reads the backup and compares it with the service. Changes nothing. Requires the admin role.
       operationId: getServiceRestoreTarget
       tags:
         - Services
@@ -4473,6 +4525,8 @@ paths:
                 $ref: "#/components/schemas/ServiceRestoreTarget"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -4485,7 +4539,8 @@ paths:
       summary: Restore a database backup
       description: >-
         Replaces the data of the service, or fills a new service made from the image and variables of
-        this one. The restore goes on after the answer, the history shows how it ends.
+        this one. The restore goes on after the answer, the history shows how it ends. Requires the
+        admin role.
       operationId: restoreServiceBackup
       tags:
         - Services
@@ -4531,6 +4586,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -4598,7 +4655,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     post:
       summary: Create per-service volume backup configuration
-      description: Creates a new scheduled backup configuration for a service Docker volume or bind mount.
+      description: Creates a new scheduled backup configuration for a service Docker volume or bind mount. Requires the admin role.
       operationId: createServiceVolumeBackupConfig
       tags:
         - Services
@@ -4625,12 +4682,14 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/services/{id}/volume-backups/configs/{configId}:
     put:
       summary: Update per-service volume backup configuration
-      description: Updates schedule, retention count, or target bucket for a volume backup configuration.
+      description: Updates schedule, retention count, or target bucket for a volume backup configuration. Requires the admin role.
       operationId: updateServiceVolumeBackupConfig
       tags:
         - Services
@@ -4662,11 +4721,13 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
     delete:
       summary: Delete per-service volume backup configuration
-      description: Deletes a volume backup schedule configuration for a service.
+      description: Deletes a volume backup schedule configuration for a service. Requires the admin role.
       operationId: deleteServiceVolumeBackupConfig
       tags:
         - Services
@@ -4690,6 +4751,8 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "502":
@@ -4723,7 +4786,7 @@ paths:
   /api/v1/services/{id}/volume-backups/trigger:
     post:
       summary: Trigger on-demand per-service volume backup
-      description: Archives a service volume or bind mount via the agent and uploads to S3 or local storage.
+      description: Archives a service volume or bind mount via the agent and uploads to S3 or local storage. Requires the admin role.
       operationId: triggerServiceVolumeBackup
       tags:
         - Services
@@ -4752,6 +4815,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VolumeBackup"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "409":
           description: A backup of this volume is already running
         "400":
@@ -4763,7 +4828,7 @@ paths:
   /api/v1/services/{id}/volume-backups/{backupId}/restore:
     post:
       summary: Restore a per-service volume backup
-      description: Stops the service, verifies the SHA-256 checksum, extracts the archive into the volume, and starts the service again if it ran before. Deployments and moves of the service wait until it ends.
+      description: Stops the service, verifies the SHA-256 checksum, extracts the archive into the volume, and starts the service again if it ran before. Deployments and moves of the service wait until it ends. Requires the admin role.
       operationId: restoreServiceVolumeBackup
       tags:
         - Services
@@ -4800,6 +4865,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -4809,7 +4876,7 @@ paths:
   /api/v1/services/{id}/volume-backups/{backupId}:
     delete:
       summary: Delete a per-service volume backup
-      description: Deletes the archive of a volume backup and its record.
+      description: Deletes the archive of a volume backup and its record. Requires the admin role.
       operationId: deleteServiceVolumeBackup
       tags:
         - Services
@@ -4833,6 +4900,8 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/services/{id}/crons:
@@ -5456,7 +5525,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     post:
       summary: Update project shared environment variables
-      description: Sets or replaces all shared environment variables for a project.
+      description: Replaces all shared environment variables of a project. One that is not in the body is deleted. A value sent back as the mask keeps what is stored. Requires the admin role.
       operationId: updateProjectEnvVars
       tags:
         - Projects
@@ -5487,12 +5556,14 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/projects/{id}/env/{key}:
     delete:
       summary: Delete project shared environment variable
-      description: Deletes a specific shared environment variable from a project by key.
+      description: Deletes a specific shared environment variable from a project by key. Requires the admin role.
       operationId: deleteProjectEnvVar
       tags:
         - Projects
@@ -5516,12 +5587,14 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
   /api/v1/auth/login:
     post:
       summary: Password login
-      description: Validates administrator password and checks whether two-factor authentication is required.
+      description: Checks the email and password of an account. With two-factor authentication on, the answer is `requiresTwoFactor` until the request also has `totpCode`.
       operationId: login
       tags:
         - Auth
@@ -6006,7 +6079,7 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
     post:
       summary: Create user
-      description: Invites or provisions a new team member.
+      description: Creates an account at once with the given password. Without a role it is a member. Requires the admin role.
       operationId: createUser
       tags:
         - Users
@@ -6027,6 +6100,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/auth/avatar:
     put:
       summary: Upload your avatar
@@ -6067,6 +6142,7 @@ paths:
           description: Not image/png or image/jpeg
     delete:
       summary: Remove your avatar
+      description: Deletes your picture. Removing it when there is none is no error.
       operationId: deleteOwnAvatar
       tags:
         - Users
@@ -6151,6 +6227,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -6158,7 +6236,7 @@ paths:
   /api/v1/auth/users/{id}:
     delete:
       summary: Delete user
-      description: Removes a user account from the system.
+      description: Removes a user account from the system. Requires the admin role.
       operationId: deleteUser
       tags:
         - Users
@@ -6177,6 +6255,8 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "409":
           description: This is the only admin. Make someone else an admin first.
         "404":
@@ -6345,7 +6425,7 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
     post:
       summary: Create or update settings
-      description: Saves several settings by key, all of them or none.
+      description: Saves several settings by key, all of them or none. Requires the admin role.
       operationId: createSettings
       tags:
         - Settings
@@ -6368,6 +6448,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "500":
           description: Not saved, or saved but not in use yet. `error` says which.
           content:
@@ -6400,7 +6482,7 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     put:
       summary: Update setting by key
-      description: Updates or sets a specific system setting value. domain_settings is merged into what is stored; a new domain drops the verified DNS and certificate state of the old one.
+      description: Updates or sets a specific system setting value. domain_settings is merged into what is stored; a new domain drops the verified DNS and certificate state of the old one. Requires the admin role.
       operationId: updateSettingByKey
       tags:
         - Settings
@@ -6432,6 +6514,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "500":
           description: Not saved, or saved but not in use yet. `error` says which.
           content:
@@ -6441,7 +6525,7 @@ paths:
   /api/v1/settings/domain/verify:
     post:
       summary: Verify domain DNS resolution
-      description: Looks up whether the domain points to the server and which certificate it serves. It saves nothing. The state of the saved domain is in the setting domain_settings, checked within seconds of a save and every five minutes.
+      description: Looks up whether the domain points to the server and which certificate it serves. It saves nothing. The state of the saved domain is in the setting domain_settings, checked within seconds of a save and every five minutes. Requires the admin role.
       operationId: verifyDomainDNS
       tags:
         - Settings
@@ -6510,10 +6594,12 @@ paths:
                     format: date-time
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/settings/s3/test:
     post:
       summary: Test S3 bucket connection
-      description: Verifies connectivity, authentication credentials, and bucket access for remote backups.
+      description: Verifies connectivity, authentication credentials, and bucket access for remote backups. Requires the admin role.
       operationId: testS3Connection
       tags:
         - Settings
@@ -6534,6 +6620,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/settings/mail-server:
     get:
       summary: Get the mail server
@@ -6595,7 +6683,7 @@ paths:
   /api/v1/settings/notifications/test:
     post:
       summary: Test notification channel
-      description: Sends a test message to every channel in the body, saved or not. A bot token or webhook secret sent back as the mask is the saved one.
+      description: Sends a test message to every channel in the body, saved or not. A bot token or webhook secret sent back as the mask is the saved one. Requires the admin role.
       operationId: testNotificationChannel
       tags:
         - Settings
@@ -6664,6 +6752,8 @@ paths:
                       $ref: "#/components/schemas/NotificationChannelResult"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "502":
           description: No channel took it. `error` gives the reason for each.
           content:
@@ -6746,7 +6836,7 @@ paths:
   /api/v1/system/update:
     post:
       summary: Update the Traefik ingress
-      description: Restarts Traefik on every node. Only target traefik is accepted; update Tako itself with POST /api/v1/system/ota.
+      description: Restarts Traefik on every node. Only target traefik is accepted; update Tako itself with POST /api/v1/system/ota. Requires the admin role.
       operationId: triggerSystemUpdate
       tags:
         - System
@@ -6775,6 +6865,8 @@ paths:
           $ref: "#/components/responses/BadRequestError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "409":
           description: Deployments are still running (code deployments_in_progress). Repeat with force true to update anyway.
         "502":
@@ -6856,6 +6948,8 @@ paths:
                     $ref: "#/components/schemas/UpdateRun"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "409":
           description: Deployments running, an update already running, nothing to update, or a node failed its preflight (code preflight_failed, with failures naming each node and why)
         "502":
@@ -7068,7 +7162,7 @@ paths:
   /api/v1/github/manifest/convert:
     post:
       summary: Exchange GitHub App code
-      description: Exchanges temporary code from manifest flow for permanent GitHub App private key and client ID.
+      description: Exchanges temporary code from manifest flow for permanent GitHub App private key and client ID. Requires the admin role.
       operationId: convertGitHubManifest
       tags:
         - GitHub
@@ -7092,6 +7186,8 @@ paths:
                 $ref: "#/components/schemas/GitHubApp"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/github/app:
     get:
       summary: Get GitHub App connection status
@@ -7119,7 +7215,7 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
     delete:
       summary: Disconnect GitHub App
-      description: Removes connected GitHub App credentials and webhooks.
+      description: Removes connected GitHub App credentials and webhooks. Requires the admin role.
       operationId: deleteGitHubApp
       tags:
         - GitHub
@@ -7140,6 +7236,8 @@ paths:
                     type: string
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/github/installations/sync:
     post:
       summary: Sync GitHub App installations
@@ -7271,6 +7369,8 @@ paths:
           description: Unknown rule, or a value out of range
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/backups/status:
     get:
       summary: Backup freshness
@@ -7353,6 +7453,8 @@ paths:
                 $ref: "#/components/schemas/ClusterSnapshot"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           description: No such snapshot
         "502":
@@ -7368,6 +7470,8 @@ paths:
           description: Every copy is deleted
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           description: No such snapshot
         "409":
@@ -7401,6 +7505,8 @@ paths:
                 format: binary
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
         "404":
           description: No such snapshot, or no copy of it is left
         "502":
@@ -7408,7 +7514,7 @@ paths:
   /api/v1/backups/snapshot:
     post:
       summary: Trigger immediate backup snapshot
-      description: Performs an atomic SQLite database vacuum backup and uploads archive to configured storage destination.
+      description: Performs an atomic SQLite database vacuum backup and uploads archive to configured storage destination. Requires the admin role.
       operationId: createBackupSnapshot
       tags:
         - Backups
@@ -7436,10 +7542,12 @@ paths:
                     $ref: "#/components/schemas/ClusterSnapshot"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/backups/restore:
     post:
       summary: Restore backup snapshot
-      description: Replaces the database with the one in the snapshot. Encrypted snapshots require their original age private key. A database that differs from the recorded checksum, or is larger than 8 GiB, is refused and nothing changes. An archive without a recorded checksum is restored, and the message says that its checksum was not verified. Credentials, two-factor secrets and passkeys stay as they are now. Sessions end and enrollment tokens stop working.
+      description: Replaces the database with the one in the snapshot. Encrypted snapshots require their original age private key. A database that differs from the recorded checksum, or is larger than 8 GiB, is refused and nothing changes. An archive without a recorded checksum is restored, and the message says that its checksum was not verified. Credentials, two-factor secrets and passkeys stay as they are now. Sessions end and enrollment tokens stop working. Requires the admin role.
       operationId: restoreBackupSnapshot
       tags:
         - Backups
@@ -7477,6 +7585,8 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "400":
           description: Snapshot ID missing or the provided key cannot open the encrypted archive
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/backups/snapshot-encryption:
     get:
       summary: Get the cluster snapshot encryption recipient

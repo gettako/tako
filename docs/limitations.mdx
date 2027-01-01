@@ -78,14 +78,14 @@ These work through the [API](/api-reference/overview) only:
 
 ## Certificate authority and offline nodes
 
-The internal CA lasts ten years. An admin can [rotate it](/guides/nodes#rotate-the-internal-ca)
-once the master and agents support rotation. To retire the old CA, every
+The internal CA lasts ten years. An admin can [rotate
+it](/guides/nodes#rotate-the-internal-ca). To retire the old CA, every
 enrolled node must reconnect with its new certificate. If the CA is lost
 without a snapshot, every node needs to enroll again.
 
 ## Linux only
 
-Nodes need Linux with cgroups v2 and Docker. The master too.
+The master and the nodes need Linux with Docker.
 
 ## Before version 1.0
 

@@ -5,7 +5,7 @@ description: "How Tako differs from Coolify and Dokploy, and when to choose whic
 
 Coolify and Dokploy are the two tools people usually compare with Tako. This
 page comes from the maintainer of Tako and from their public documentation in
-December 2026. Check their pages for the current state.
+January 2027. Check their pages for the current state.
 
 ## Which one
 
@@ -21,17 +21,17 @@ December 2026. Check their pages for the current state.
 
 <div className="wide-table">
 
-|                                        | Tako                              | Coolify v4                   | Dokploy                          |
-| :------------------------------------- | :-------------------------------- | :--------------------------- | :------------------------------- |
-| **Built with**                         | Go and Next.js                    | PHP and Laravel              | TypeScript and Next.js           |
-| **How it reaches a server**            | An agent connects out, mutual TLS | SSH from the master          | Docker Swarm between the servers |
-| **Open ports on a server**             | None for management               | 22                           | 2377, 7946, 4789                 |
-| **Its own data**                       | One SQLite file                   | PostgreSQL and Redis         | PostgreSQL                       |
-| **Traefik**                            | One on every server               | One on every server          | One, with Swarm                  |
-| **Builds from**                        | Dockerfile, Compose, images       | Also Nixpacks and Buildpacks | Also Nixpacks and Buildpacks     |
-| **App catalog**                        | No                                | Yes, large                   | Yes                              |
-| **One app on several servers**         | No                                | No, without a load balancer  | Yes, with Swarm                  |
-| **Memory at idle,** fresh installation | 70.8 MiB                          | 479.7 MiB                    | 203.4 MiB                        |
+|                                        | Tako                              | Coolify v4                              | Dokploy                                |
+| :------------------------------------- | :-------------------------------- | :-------------------------------------- | :------------------------------------- |
+| **Built with**                         | Go and Next.js                    | PHP and Laravel                         | TypeScript and Next.js                 |
+| **How it reaches a server**            | An agent connects out, mutual TLS | SSH from the master                     | SSH from the master, or Docker Swarm   |
+| **Open ports on a server**             | None for management               | 22                                      | 22. With Swarm also 2377, 7946, 4789   |
+| **Its own data**                       | One SQLite file                   | PostgreSQL and Redis                    | PostgreSQL                             |
+| **Traefik**                            | One on every server               | One on every server, or Caddy           | One on every server, or one with Swarm |
+| **Builds from**                        | Dockerfile, Compose, images       | Also Nixpacks and Railpack              | Also Nixpacks, Railpack and Buildpacks |
+| **App catalog**                        | No                                | Yes, large                              | Yes                                    |
+| **One app on several servers**         | No                                | Yes, behind a load balancer of your own | Yes, with Swarm                        |
+| **Memory at idle,** fresh installation | 70.8 MiB                          | 479.7 MiB                               | 203.4 MiB                              |
 
 </div>
 
@@ -49,11 +49,12 @@ application does, and the master holds the SSH keys of all servers.
 
 ## Dokploy
 
-Dokploy uses Docker Swarm. Servers join a Swarm, replicas spread over them, and
-Swarm starts containers elsewhere when a server fails.
+Dokploy reaches other servers in two ways. Over SSH, each one stands on its own.
+In a Docker Swarm, replicas spread over the servers, and Swarm starts containers
+elsewhere when a server fails.
 
-For that, the servers need open ports and a working network between each other,
-and a PostgreSQL runs for Dokploy itself.
+For that, Dokploy holds the SSH keys, a Swarm needs open ports and a working
+network between its servers, and a PostgreSQL runs for Dokploy itself.
 
 ## Tako
 
