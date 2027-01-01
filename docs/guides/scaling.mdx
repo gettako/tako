@@ -25,8 +25,9 @@ A [Compose stack](/guides/compose) has no limits here. Set them in its file.
 
 ## Replicas
 
-**Container replicas** starts several equal containers on the same node. Traefik
-spreads the requests over them. This helps when one process cannot use all CPUs,
+**Container replicas** starts up to 20 equal containers on the same node. Traefik
+spreads the requests over them. When you save another number, Tako deploys the
+live version again with it. This helps when one process cannot use all CPUs,
 or when one container should be able to fail without a gap.
 
 Before you use more than one:
@@ -44,5 +45,19 @@ a load balancer in front. See
 
 Tako can change the number of replicas by itself, by CPU or memory use. For now
 this is set through the [API](/api-reference/overview) only, with the field
-`autoScaling` of a service. It looks at the use every 15 seconds and waits 60
-seconds between two changes. It does not work for Compose stacks.
+`autoScaling` of a service:
+
+| Field                 | Default | Meaning                                    |
+| :-------------------- | :------ | :----------------------------------------- |
+| `enabled`             | `false` | Turns it on                                |
+| `minReplicas`         | 1       | The fewest containers                      |
+| `maxReplicas`         | 5       | The most containers                        |
+| `metric`              | `cpu`   | What to look at: `cpu`, `memory` or `both` |
+| `targetCpuPercent`    | 80      | Above this, one container is added         |
+| `targetMemoryPercent` | 80      | The same for memory                        |
+| `scaleDownCpuPercent` | 25      | Below this, one container is removed       |
+| `cooldownSeconds`     | 60      | The shortest time between two changes      |
+
+Tako looks at the use every 15 seconds and changes one container at a time. For
+memory, it removes one when the use is below 40% of the target. Each change is a
+deploy of the live version. It does not work for Compose stacks.

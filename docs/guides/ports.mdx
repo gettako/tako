@@ -6,7 +6,7 @@ description: "Set the port of your application, publish other ports, and see whi
 Open **Service settings → Domains & ports** for an app, or **Service settings → Ports** for a database. A
 change applies with the next deploy.
 
-## App Port
+## App port
 
 **App port** is the port your application listens on inside its container, such
 as 3000 for Next.js. Traefik sends the requests of your domains there, and the
@@ -15,9 +15,9 @@ health check uses it. The default is 80.
 The application has to listen on `0.0.0.0`. One that listens on `127.0.0.1`
 inside the container cannot be reached.
 
-The App Port itself is not open to the outside:
+The App port itself is not open to the outside:
 
-| Service                                      | Who reaches the App Port directly                  |
+| Service                                      | Who reaches the App port directly                  |
 | :------------------------------------------- | :------------------------------------------------- |
 | Application or image, created in the console | Nobody. Visitors come through a domain and Traefik |
 | [Database](/guides/databases)                | Only programs on the node, at `127.0.0.1`          |

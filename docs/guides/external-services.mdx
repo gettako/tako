@@ -41,7 +41,7 @@ An address that only does not answer yet can be saved.
 
 ## Is it up?
 
-Every 30 seconds the node asks the address for `/`. The service is down when nothing answers, when the certificate
+Every 30 seconds the node asks the address for `/`. The service is down when nothing answers within 8 seconds, when the certificate
 is not valid, and when the answer is an error from 500 up. The reason is on its page and in the
 [alerts](/guides/alerts). A redirect or a sign-in page counts as up.
 

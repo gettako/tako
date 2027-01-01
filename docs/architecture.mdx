@@ -143,7 +143,7 @@ sequenceDiagram
     else Health Check Fails
         Agent->>Docker: Terminate preview container
         Agent->>Server: Report deployment status: FAILED
-        Server->>Agent: Roll back to last healthy deployment
+        Server->>Agent: Deploy the last healthy version again
     end
     Server->>DB: Update deployment record
     Server->>Console: Stream final state to UI

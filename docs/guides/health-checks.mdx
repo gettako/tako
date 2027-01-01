@@ -9,10 +9,19 @@ When a deploy starts a new container, Tako asks it for a page. Only when that
 works does traffic go to the new container. If it does not, the deploy fails,
 the new container is removed and the running version stays online.
 
-**Without a path, there is no test.** A container counts as healthy as soon as
-it runs, even if the application inside is still starting or already broken. Only
-a container that keeps restarting fails the deploy. Set a path for every service
-that visitors use.
+A new service is tested at `/` on its App port, until you choose something else.
+So an application that answers `/` with an error, such as 404, fails its first
+deploy. Give it another path, or turn the check off.
+
+**Turn the check off for a service that does not speak HTTP,** such as a queue
+worker. A container then counts as healthy as soon as it stays up, even if the
+application inside is still starting. If the image brings a `HEALTHCHECK` of its
+own, Tako goes by that.
+
+A [database](/guides/databases) is tested with its own tools, such as
+`pg_isready`, and the path is not used. For a [Compose
+stack](/guides/compose#when-a-deploy-counts-as-live), write the `healthcheck` in
+the file.
 
 ## Set it up
 
@@ -31,14 +40,22 @@ Open **Service settings → Health checks**.
 
 | Setting           | Default    | Meaning                                          |
 | :---------------- | :--------- | :----------------------------------------------- |
-| HTTP Probe Path   | None       | The page to ask for, such as `/health`           |
-| Probe Target Port | App Port   | The port to ask on                               |
+| HTTP probe path   | `/`        | The page to ask for, such as `/health`           |
+| Probe target port | App port   | The port to ask on                               |
 | Interval          | 10 seconds | The time between two tests                       |
 | Timeout           | 5 seconds  | How long the application may take to answer      |
-| Failure Retries   | 3          | How many failed tests in a row make it unhealthy |
+| Failure retries   | 3          | How many failed tests in a row make it unhealthy |
+
+**Enable periodic health checks** turns the check on and off. A change applies
+with the next deploy.
+
+The first 10 seconds after the start do not count as failures. An application
+that needs longer gets more time from a longer interval or more retries. The API
+also has the field `healthCheckInitialDelay` for it.
 
 A good path answers with status 200 when the application can do its work, and
-does little itself. **Test Health Probe Now** asks the running container at once
+does little itself. An answer from 400 up fails.
+Choose a page that does not redirect, because the check may follow it. **Test Health Probe Now** asks the running container at once
 and shows the answer.
 
 The probe runs inside the container with `wget` or `curl`. When the image has
@@ -54,10 +71,20 @@ when its program ends.
 
 ## Automatic rollback
 
-When a deploy fails after it already stopped the old container, as with a
-[database or a volume](/guides/deployments#when-the-old-container-stops-first),
-Tako starts the last healthy version again. The deployment is shown as failed,
-and its log says what went wrong.
+After a failed deploy, Tako deploys the last healthy version again by itself.
+This matters most when the deploy had already stopped the old container, as with
+a [database or a volume](/guides/deployments#when-the-old-container-stops-first).
+The failed deployment is shown as **Rolled back**, and its log says what went
+wrong.
+
+Like a rollback by hand, this also brings back the settings of that version. If
+you changed a variable, a port or the image before the failed deploy, set it
+again before the next one.
+
+There is no automatic rollback after a deploy that was refused because the node
+had too little disk or memory, or after a rollback that failed itself. To turn
+it off for a service, set `autoRollbackEnabled` to `false` through the
+[API](/api-reference/overview).
 
 ## Roll back by hand
 

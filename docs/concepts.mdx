@@ -41,20 +41,21 @@ master.
 database. It has an environment label (Production, Staging or Preview), which is
 only a label.
 
-**Service.** One thing that you deploy. There are three types:
+**Service.** One thing that you deploy. There are four types:
 
-| Type                | Tako runs                                                                |
-| :------------------ | :----------------------------------------------------------------------- |
-| **Application**     | What it builds from a [Git repository](/guides/git)                      |
-| **Container image** | An [image](/guides/images) from a registry, such as `postgres:18-alpine` |
-| **Compose**         | All containers of a [Compose file](/guides/compose) as one service       |
+| Type                | Tako runs                                                                         |
+| :------------------ | :-------------------------------------------------------------------------------- |
+| **Application**     | What it builds from a [Git repository](/guides/git)                               |
+| **Container image** | An [image](/guides/images) from a registry, such as `postgres:18-alpine`          |
+| **Compose**         | All containers of a [Compose file](/guides/compose) as one service                |
+| **External**        | Nothing. It sends a domain to [something outside Tako](/guides/external-services) |
 
 **Replica.** One of several equal containers of a service, on the same node.
 
 ## Deployments
 
 **Deployment.** One try to bring a version online. It has a log, a duration and
-a result: live, failed, cancelled or replaced by a newer one.
+a result: live, failed, rolled back, cancelled, skipped or replaced by a newer one.
 
 **Health check.** The test a new container has to pass before visitors are sent
 to it. See [Health checks and rollback](/guides/health-checks).
