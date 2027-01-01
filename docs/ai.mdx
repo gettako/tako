@@ -1,0 +1,57 @@
+---
+title: "Use these docs with AI"
+sidebarTitle: "Docs for AI"
+description: "Give ChatGPT, Claude, Cursor or another AI tool these docs to work from."
+---
+
+An AI tool that only works from memory often invents a command or a setting. Give it
+these docs first.
+
+## One page
+
+**Copy page**, at the top of every page, copies it as Markdown to paste into a chat.
+The menu beside it also opens the page in Claude or ChatGPT.
+
+Every page is also there as Markdown when you add `.md` to its address, such as
+[`/quickstart.md`](https://docs.gettako.dev/quickstart.md).
+
+## All pages
+
+| Address                                                                    | What it is                                     |
+| :------------------------------------------------------------------------- | :--------------------------------------------- |
+| [`docs.gettako.dev/llms.txt`](https://docs.gettako.dev/llms.txt)           | A list of all pages with a sentence about each |
+| [`docs.gettako.dev/llms-full.txt`](https://docs.gettako.dev/llms-full.txt) | The text of all pages in one file              |
+
+Start with `llms.txt`, and let the tool open the pages it needs. The full file is too
+long for some of them.
+
+For example:
+
+```text
+Read https://docs.gettako.dev/llms.txt and open the pages you need.
+I want to run a Next.js application and PostgreSQL with Tako on one server.
+Tell me each step, with a link to the page it comes from. Say so when the docs
+do not answer something.
+```
+
+## Connect your editor
+
+A tool that supports MCP can search the docs by itself. The server needs no account:
+
+```text
+https://docs.gettako.dev/mcp
+```
+
+In Claude Code:
+
+```bash
+claude mcp add --transport http tako-docs https://docs.gettako.dev/mcp
+```
+
+It can search and read these docs, and send us feedback about a page. It has no
+access to your Tako, and it cannot deploy or change anything there. For that there is the [API](/api-reference/overview).
+
+<Warning>
+  What you ask goes to the AI tool you use. Leave out passwords, tokens and the content of your
+  environment variables.
+</Warning>
