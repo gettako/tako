@@ -8,8 +8,8 @@ apply at once, without a deploy.
 
 ## Set a password
 
-Choose **Set Password** at the domain and add one or more users. The browser
-asks for the name and password before a request reaches your application. The
+Choose **Set Password** at the domain and add one or more users. A password has
+8 to 72 characters. The browser asks for the name and password before a request reaches your application. The
 application never sees them.
 
 - **Tako cannot show a password again.** It stores a hash. Set a new one if it
@@ -19,6 +19,7 @@ application never sees them.
 - **The sslip.io addresses of the service** follow the primary domain: they ask
   for the same users. If the primary domain is open, they stay open too.
 - **Saving without users** opens the domain to everyone.
+- **Only an admin** can remove a domain that has a password.
 
 This suits a staging site or an internal tool. It does not replace the sign-in
 of an application.

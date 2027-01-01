@@ -16,11 +16,11 @@ description: "Send a domain to a service, with a certificate that renews itself.
 
 | Field                     | Meaning                                                           |
 | :------------------------ | :---------------------------------------------------------------- |
-| Domain Name               | Such as `shop.example.com`                                        |
+| Domain name               | Such as `shop.example.com`                                        |
 | Path                      | `/` for the whole domain, or a part of it such as `/api`          |
-| Internal Path             | What the application gets instead of that path                    |
-| Target Container and Port | Where requests go. The port is the one the application listens on |
-| Entry Point               | With TLS for HTTPS, or without for plain HTTP                     |
+| Internal path             | What the application gets instead of that path                    |
+| Target container and port | Where requests go. The port is the one the application listens on |
+| Entry point               | `websecure` for HTTPS, `web` for plain HTTP                       |
 
 </Step>
 </Steps>
@@ -36,7 +36,8 @@ description: "Send a domain to a service, with a certificate that renews itself.
   alt="The domains of a service: one with HTTPS, one with HTTPS and a password, and the sslip.io address over HTTP"
 />
 
-A domain works at once, without a new deploy. The first one is the primary
+A domain works at once, without a new deploy. It belongs to one service, and
+Tako refuses to add it a second time. The first one is the primary
 domain. Tako uses it for links and for the icon of the service.
 
 A service without web traffic, such as a worker or a database, needs no domain.
@@ -62,29 +63,35 @@ The usual reasons:
 - An AAAA record points to another server. Remove it, or point it at the node.
 - Port 80 is closed in the firewall of your provider.
 - A proxy such as Cloudflare stands in front of the domain.
+- A CAA record of the domain does not allow Let's Encrypt.
 - Let's Encrypt refuses more tries for now, after too many failed ones.
 
 The **Overview** names the reason, with the message from Traefik. Once you fixed it,
-choose **Try Again**. A missing certificate is asked for at once. For one that was not renewed,
+an admin can choose **Try Again**. A missing certificate is asked for at once. For one that was not renewed,
 Traefik has to restart, and all sites on the node are offline for a few seconds.
 
 Let's Encrypt counts failed tries, so fix the cause first.
 
 ## Paths
 
-With a path, several services on the same node can share one domain:
+With a path, the service gets only the requests below it. **Internal path** is
+what the application sees in its place:
 
-| Domain and path   | Service | Internal Path | `/api/users` arrives as |
-| :---------------- | :------ | :------------ | :---------------------- |
-| `example.com/`    | `web`   | `/`           |                         |
-| `example.com/api` | `api`   | `/`           | `/users`                |
-| `example.com/api` | `api`   | `/api`        | `/api/users`            |
+| Path   | Internal path | `/api/users` arrives as |
+| :----- | :------------ | :---------------------- |
+| `/api` | `/`           | `/users`                |
+| `/api` | `/api`        | `/api/users`            |
+| `/api` | `/v1`         | `/v1/users`             |
+
+All other paths of the domain show the page **Nothing is here yet**. Another
+service cannot take them, because a domain belongs to one service. Give each
+service a subdomain, such as `api.example.com`.
 
 Compose stacks do not support paths. Give each container a domain.
 
 ## The sslip.io address
 
-Every service gets an address such as `shop-203-0-113-10.sslip.io`. The public
+Every service except a database gets an address such as `shop-203-0-113-10.sslip.io`. The public
 service [sslip.io](https://sslip.io) turns it into the IP address in the name,
 so it works without DNS. It is always plain HTTP. Use it to try things, and a
 domain of your own for visitors.
@@ -104,15 +111,15 @@ leave [rate limits](/guides/protect-domains#limit-requests) and Fugu bans off.
 Tako shows a short page that says why. It does not name your node, project or
 container.
 
-| Page                           | Status | When                                                                           |
-| :----------------------------- | :----- | :----------------------------------------------------------------------------- |
-| This domain is not in use      | `404`  | The domain points to the node, but no service has it                           |
-| Nothing is here yet            | `503`  | The service was never deployed, or its first deploy failed                     |
-| This site is being deployed    | `503`  | The first deploy is running                                                    |
-| This site has been stopped     | `503`  | You stopped the service                                                        |
-| This site is under maintenance | `503`  | [Maintenance](/guides/maintenance) is on                                       |
-| Too many requests              | `429`  | The visitor went over the [rate limit](/guides/protect-domains#limit-requests) |
-| This site needs a password     | `401`  | The visitor cancelled the [password](/guides/protect-domains#set-a-password)   |
+| Page                           | Status | When                                                                                                  |
+| :----------------------------- | :----- | :---------------------------------------------------------------------------------------------------- |
+| This domain is not in use      | `404`  | The domain points to the node, but no service has it                                                  |
+| Nothing is here yet            | `503`  | The service was never deployed, its first deploy failed, or the request is outside its [path](#paths) |
+| This site is being deployed    | `503`  | The first deploy is running                                                                           |
+| This site has been stopped     | `503`  | You stopped the service                                                                               |
+| This site is under maintenance | `503`  | [Maintenance](/guides/maintenance) is on                                                              |
+| Too many requests              | `429`  | The visitor went over the [rate limit](/guides/protect-domains#limit-requests)                        |
+| This site needs a password     | `401`  | The visitor cancelled the [password](/guides/protect-domains#set-a-password)                          |
 
 A program that asks for `application/json` gets the same as JSON. To leave out
 the name Tako, turn off **Show Tako on the pages for visitors** under **Settings
