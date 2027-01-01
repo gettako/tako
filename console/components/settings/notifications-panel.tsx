@@ -31,7 +31,6 @@ import { isHttpUrl } from "@/lib/validation"
 
 const notificationsSchema = z
   .object({
-    notificationsEnabled: z.boolean(),
     telegramEnabled: z.boolean(),
     discordWebhook: z
       .string()
@@ -76,8 +75,6 @@ const notificationsSchema = z
       ),
   })
   .superRefine((values, context) => {
-    if (!values.notificationsEnabled) return
-
     if (values.telegramEnabled) {
       if (!values.telegramBotToken) {
         context.addIssue({
@@ -176,7 +173,6 @@ export function NotificationsPanel() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     const valid = validate({
-      notificationsEnabled,
       telegramEnabled,
       discordWebhook,
       slackWebhook,
@@ -191,7 +187,7 @@ export function NotificationsPanel() {
     setSaveError("")
     setIsSaving(true)
     try {
-      await updateSettings({
+      const stored = await updateSettings({
         notificationsEnabled,
         webhookUrl: discordWebhook.trim(),
         slackWebhookUrl: slackWebhook.trim(),
@@ -203,6 +199,7 @@ export function NotificationsPanel() {
         emailRecipients: emailRecipients.trim(),
         heartbeatUrl: heartbeatUrl.trim(),
       })
+      setNotificationsEnabled(stored.notificationsEnabled)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch (err) {
@@ -227,7 +224,7 @@ export function NotificationsPanel() {
               variant="outline"
               size="sm"
               onClick={handleSendTestAlert}
-              disabled={testStatus === "testing" || !notificationsEnabled}
+              disabled={testStatus === "testing"}
             >
               {testStatus === "testing" ? (
                 <span>Sending Alert...</span>
@@ -290,7 +287,6 @@ export function NotificationsPanel() {
                     setDiscordWebhook(e.target.value)
                     clearError("discordWebhook")
                   }}
-                  disabled={!notificationsEnabled}
                   aria-invalid={Boolean(errors.discordWebhook)}
                   aria-describedby={
                     errors.discordWebhook ? "discord-webhook-error" : undefined
@@ -315,7 +311,6 @@ export function NotificationsPanel() {
                     setSlackWebhook(e.target.value)
                     clearError("slackWebhook")
                   }}
-                  disabled={!notificationsEnabled}
                   aria-invalid={Boolean(errors.slackWebhook)}
                   aria-describedby={
                     errors.slackWebhook ? "slack-webhook-error" : undefined
@@ -343,7 +338,6 @@ export function NotificationsPanel() {
                     aria-label="Telegram bot"
                     checked={telegramEnabled}
                     onChange={(e) => setTelegramEnabled(e.target.checked)}
-                    disabled={!notificationsEnabled}
                   />
                 </div>
 
@@ -417,7 +411,6 @@ export function NotificationsPanel() {
                       setAlertWebhookUrl(e.target.value)
                       clearError("alertWebhookUrl")
                     }}
-                    disabled={!notificationsEnabled}
                     aria-invalid={Boolean(errors.alertWebhookUrl)}
                     aria-describedby={
                       errors.alertWebhookUrl
@@ -443,7 +436,6 @@ export function NotificationsPanel() {
                     autoComplete="off"
                     value={alertWebhookSecret}
                     onChange={(e) => setAlertWebhookSecret(e.target.value)}
-                    disabled={!notificationsEnabled}
                     className="font-mono"
                   />
                 </Field>
@@ -466,7 +458,6 @@ export function NotificationsPanel() {
                   }}
                   autoCapitalize="none"
                   spellCheck={false}
-                  disabled={!notificationsEnabled}
                   aria-invalid={Boolean(errors.emailRecipients)}
                   aria-describedby="email-recipients-error"
                   className="font-mono"

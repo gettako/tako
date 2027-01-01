@@ -176,7 +176,9 @@ interface PlatformDataContextType {
   activeDeployingId: string | null
   deploymentLogs: DeploymentLogEntry[]
 
-  updateSettings: (updates: Partial<PlatformSettings>) => Promise<void>
+  updateSettings: (
+    updates: Partial<PlatformSettings>
+  ) => Promise<PlatformSettings>
 
   invites: PlatformUserInvite[]
 
@@ -1111,9 +1113,10 @@ export function PlatformDataProvider({
   )
 
   const persistSetting = React.useCallback(
-    async (key: string, value: unknown) => {
-      await apiPut(`/settings/${encodeURIComponent(key)}`, { value })
-    },
+    (key: string, value: unknown) =>
+      apiPut<{ value?: string }>(`/settings/${encodeURIComponent(key)}`, {
+        value,
+      }),
     []
   )
 
@@ -1165,7 +1168,13 @@ export function PlatformDataProvider({
         keys.push("domain_settings")
       }
 
-      await persistSetting("platform_settings", next)
+      const saved = await persistSetting("platform_settings", next)
+      // The first channel turns notifications on, and the server decides that.
+      if (saved?.value) {
+        next.notificationsEnabled = Boolean(
+          JSON.parse(saved.value).notificationsEnabled
+        )
+      }
       keys.push("platform_settings")
 
       setSettings(next)
@@ -1182,6 +1191,7 @@ export function PlatformDataProvider({
           customDnsIp: next.customDnsIp ?? current.customDnsIp,
         }))
       }
+      return next
     },
     [persistSetting, domainConfig.domain]
   )

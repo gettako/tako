@@ -37,6 +37,14 @@ type NotificationSettings struct {
 	HeartbeatURL       string `json:"heartbeatUrl"`
 }
 
+// HasChannel reports whether there is somewhere to send a message, also when notifications are off. The
+// heartbeat is no channel: it carries no message.
+func (s NotificationSettings) HasChannel() bool {
+	return s.DiscordWebhook != "" || s.WebhookURL != "" || s.SlackWebhook != "" || s.SlackWebhookURL != "" ||
+		s.AlertWebhookURL != "" || len(emailRecipients(s.EmailRecipients)) > 0 ||
+		s.TelegramEnabled && s.TelegramBotToken != "" && s.TelegramChatID != ""
+}
+
 // DeploymentNotificationData encapsulates deployment results for outbound webhooks.
 type DeploymentNotificationData struct {
 	ServiceName string

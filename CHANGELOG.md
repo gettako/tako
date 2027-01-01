@@ -31,6 +31,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Fixed
 
+- **The first notification channel turns alerts on.** On a new installation, **Global notification dispatch** was off, and a channel could not be filled in or tested before you found the switch. Saving the first channel now turns it on. Turn it off later and it stays off. (#689)
 - **A rollback no longer makes a secret readable.** Going back to a version from before a variable became a secret stored it in plain text again. The API also refuses an encrypted value, which it would have decrypted when read. (#664)
 
 ## [0.9.0] - 2027-01-01

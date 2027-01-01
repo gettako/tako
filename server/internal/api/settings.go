@@ -645,11 +645,21 @@ func storeSetting(ctx context.Context, q *db.Queries, key string, value any) (db
 	if settings, ok := value.(map[string]any); ok && key == "domain_settings" {
 		delete(settings, "lastCheckedAt") // due for StartConsoleDomainWatcher
 	}
+	// The switch is off on a new installation, and whoever fills in a channel wants its messages (#689).
+	if settings, ok := value.(map[string]any); ok && key == "platform_settings" && hasChannel(settings) && !hasChannel(stored) {
+		settings["notificationsEnabled"] = true
+	}
 	raw, err := json.Marshal(encryptSettingValue(key, value))
 	if err != nil {
 		return db.ClusterSetting{}, err
 	}
 	return q.SetSetting(ctx, db.SetSettingParams{Key: key, Value: string(raw)})
+}
+
+func hasChannel(platformSettings any) bool {
+	var cfg orchestrator.NotificationSettings
+	raw, err := json.Marshal(platformSettings)
+	return err == nil && json.Unmarshal(raw, &cfg) == nil && cfg.HasChannel()
 }
 
 // applySettings brings the ingress in line with settings that were just saved.
