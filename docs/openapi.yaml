@@ -8197,7 +8197,7 @@ components:
           type: string
         newPassword:
           type: string
-          minLength: 8
+          minLength: 10
       required:
         - currentPassword
         - newPassword
