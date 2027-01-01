@@ -52,6 +52,7 @@ Strict does not suit services that receive long texts or large JSON.
 - **Pass requests** keeps the service online, without a check.
   After a restart of the node, visitors get `502` until Fugu runs, for a minute
   at most. The same happens after a deploy on the node while Fugu is down.
+  A flood that keeps Fugu from answering for 10 seconds counts as down too.
 - **Refuse them** answers `503` until both run again. Choose it for a service
   that must never answer an unchecked request. New rules cause a few seconds
   of this. In Monitor mode only Fugu itself being down has this effect.
