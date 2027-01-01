@@ -99,6 +99,20 @@ test("without a mail server an invite is a link to copy", async ({ page }) => {
   ).toBeVisible()
 })
 
+// #688: the server and the profile ask for the same.
+test("the invite page asks for ten characters", async ({ page }) => {
+  await mockApi(page)
+  await page.goto("/invite#token=inv_a")
+  const password = page.getByLabel("Password", { exact: true })
+  const refusal = page.getByText("Password must be at least 10 characters.")
+  await password.fill("ninechars")
+  await password.press("Enter")
+  await expect(refusal).toBeVisible()
+  await password.fill("tenletters")
+  await password.press("Enter")
+  await expect(refusal).toBeHidden()
+})
+
 test("the invite page takes the token from new and old links", async ({
   page,
 }) => {

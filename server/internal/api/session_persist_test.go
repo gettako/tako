@@ -37,7 +37,7 @@ func authed(h http.Handler, method, path, token, body string) *httptest.Response
 
 func login(t *testing.T, h http.Handler) string {
 	t.Helper()
-	w := authed(h, http.MethodPost, "/api/v1/auth/login", "", `{"email":"admin@gettako.dev","password":"secret123"}`)
+	w := authed(h, http.MethodPost, "/api/v1/auth/login", "", `{"email":"admin@gettako.dev","password":"secret12345"}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("login: %d %s", w.Code, w.Body.String())
 	}
@@ -59,7 +59,7 @@ func TestLoginSurvivesARestart(t *testing.T) {
 	if err := storetest.Migrate(database); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatal(err)
 	}
 

@@ -869,6 +869,11 @@ if [[ "$NO_TRAEFIK" == "1" && $IS_AGENT -ne 1 ]]; then
   echo -e "${RED}[ERROR] --no-traefik is only for worker nodes (--agent). The master always runs Traefik.${NC}" >&2
   exit 1
 fi
+# The shortest password that the server takes, MinPasswordLength there.
+if [[ $IS_AGENT -ne 1 && -n "$ADMIN_PASSWORD" && ${#ADMIN_PASSWORD} -lt 10 ]]; then
+  echo -e "${RED}[ERROR] The admin password needs at least 10 characters.${NC}" >&2
+  exit 1
+fi
 if [[ "$NO_TRAEFIK" == "1" && "$ENABLE_TRAEFIK" == "1" ]]; then
   echo -e "${RED}[ERROR] --no-traefik and --enable-traefik cannot be used together.${NC}" >&2
   exit 1
@@ -1293,9 +1298,9 @@ if [[ -z "$ADMIN_EMAIL" ]]; then
   prompt_input "Enter Admin Email" "admin@gettako.dev" ADMIN_EMAIL
 fi
 
-if [[ -z "$ADMIN_PASSWORD" ]]; then
-  prompt_secret "Enter Admin Password (Press Enter to use secure random password)" "$DEFAULT_ADMIN_PASS" ADMIN_PASSWORD
-fi
+while [[ ${#ADMIN_PASSWORD} -lt 10 ]]; do
+  prompt_secret "Enter Admin Password, at least 10 characters (Press Enter to use secure random password)" "$DEFAULT_ADMIN_PASS" ADMIN_PASSWORD
+done
 
 if [[ -z "${TAKO_PUBLIC_IP:-}" ]]; then
   prompt_input "Enter Server Public IP" "$SERVER_IP" SERVER_IP

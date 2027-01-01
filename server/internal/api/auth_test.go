@@ -30,7 +30,7 @@ func TestAuthLogin(t *testing.T) {
 	}
 
 	// Seed admin user
-	if err := store.SeedDefaultAdmin(context.Background(), db, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(context.Background(), db, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatalf("SeedDefaultAdmin failed: %v", err)
 	}
 
@@ -55,7 +55,7 @@ func TestAuthLogin(t *testing.T) {
 	// Case 2: Correct password
 	validBody, _ := json.Marshal(LoginRequest{
 		Email:    "admin@gettako.dev",
-		Password: "secret123",
+		Password: "secret12345",
 	})
 	req2 := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(validBody))
 	req2.Header.Set("Content-Type", "application/json")
@@ -101,7 +101,7 @@ func TestAuthLogin(t *testing.T) {
 		Name:      "Alex Lead",
 		Email:     "alex@gettako.dev",
 		AvatarURL: "https://example.com/avatar.png",
-		Password:  "secret123",
+		Password:  "secret12345",
 	})
 	reqProf := httptest.NewRequest(http.MethodPut, "/api/v1/auth/profile", bytes.NewReader(profBody))
 	reqProf.Header.Set("Content-Type", "application/json")
@@ -137,7 +137,7 @@ func TestAuthLogin(t *testing.T) {
 
 	// Case 6: PUT /api/v1/auth/password (valid current password)
 	goodPwdBody, _ := json.Marshal(ChangePasswordRequest{
-		CurrentPassword: "secret123",
+		CurrentPassword: "secret12345",
 		NewPassword:     "newsecret123456",
 	})
 	reqGoodPwd := httptest.NewRequest(http.MethodPut, "/api/v1/auth/password", bytes.NewReader(goodPwdBody))
@@ -231,7 +231,7 @@ func TestUserManagementAndPermissions(t *testing.T) {
 		t.Fatalf("Migrate failed: %v", err)
 	}
 
-	if err := store.SeedDefaultAdmin(context.Background(), db, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(context.Background(), db, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatalf("SeedDefaultAdmin failed: %v", err)
 	}
 
@@ -610,7 +610,7 @@ func TestProfileUpdateScopedToAuthenticatedUser(t *testing.T) {
 	}
 
 	// Seed admin
-	if err := store.SeedDefaultAdmin(context.Background(), sqlDB, "admin@gettako.dev", "secret123"); err != nil {
+	if err := store.SeedDefaultAdmin(context.Background(), sqlDB, "admin@gettako.dev", "secret12345"); err != nil {
 		t.Fatalf("SeedDefaultAdmin failed: %v", err)
 	}
 
@@ -638,7 +638,7 @@ func TestProfileUpdateScopedToAuthenticatedUser(t *testing.T) {
 	updateBody, _ := json.Marshal(UpdateProfileRequest{
 		Name:     "Updated Member Name",
 		Email:    "newmemberemail@gettako.dev",
-		Password: "secret123",
+		Password: "secret12345",
 	})
 	req := httptest.NewRequest(http.MethodPut, "/api/v1/auth/profile", bytes.NewReader(updateBody))
 	req.Header.Set("Content-Type", "application/json")

@@ -31,6 +31,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Fixed
 
+- **One rule for a new password.** It needs at least 10 characters of any kind, in the installer, an invite, your profile, the API and `tako user reset-password`. An invite took 8, and your profile also asked for a capital, a number and a symbol. Passwords you have today keep working. (#688)
 - **A rollback no longer makes a secret readable.** Going back to a version from before a variable became a secret stored it in plain text again. The API also refuses an encrypted value, which it would have decrypted when read. (#664)
 
 ## [0.9.0] - 2027-01-01

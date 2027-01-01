@@ -27,7 +27,7 @@ func (tr *internalTestRouterWrapper) ServeHTTP(w http.ResponseWriter, r *http.Re
 
 func newTestRouter(t *testing.T, database *sql.DB, orch *orchestrator.Orchestrator) http.Handler {
 	t.Helper()
-	_ = store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret123")
+	_ = store.SeedDefaultAdmin(context.Background(), database, "admin@gettako.dev", "secret12345")
 	user, err := orch.Queries().GetUserByEmail(context.Background(), "admin@gettako.dev")
 	if err != nil {
 		t.Fatalf("GetAdminUser failed: %v", err)

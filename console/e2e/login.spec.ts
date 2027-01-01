@@ -24,6 +24,21 @@ test.describe("Login", () => {
     await expect(page.getByText("Enter a valid email address.")).toBeVisible()
   })
 
+  // #688: a password from before the rule of ten characters still signs in.
+  test("sends a password of any length", async ({ page }) => {
+    await mockApi(page, { authenticated: false })
+    await page.goto("/login")
+
+    await page.getByLabel("Email").fill(MOCK_USER.email)
+    await page.getByLabel("Password", { exact: true }).fill("old")
+    await page
+      .getByRole("button", { name: /sign in|login/i })
+      .first()
+      .click()
+
+    await expect(page.getByText("Invalid email or password.")).toBeVisible()
+  })
+
   test("shows an error on invalid credentials", async ({ page }) => {
     await mockApi(page, { authenticated: false })
     await page.goto("/login")

@@ -125,7 +125,7 @@ func TestTwoFactorCodeSignsInOnce(t *testing.T) {
 	}
 	code, _ := security.GenerateTOTPCode(secret, time.Now())
 	login := func() int {
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"admin@gettako.dev","password":"secret123","totpCode":"`+code+`"}`))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(`{"email":"admin@gettako.dev","password":"secret12345","totpCode":"`+code+`"}`))
 		w := httptest.NewRecorder()
 		rig.router.ServeHTTP(w, req)
 		return w.Code

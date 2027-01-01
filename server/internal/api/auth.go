@@ -574,13 +574,8 @@ func handleChangePassword(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		if req.CurrentPassword == "" || len(req.NewPassword) < 8 {
-			http.Error(w, `{"error":"New password must be at least 8 characters"}`, http.StatusBadRequest)
-			return
-		}
-
-		if store.IsPublicPassword(req.NewPassword) {
-			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
+		if err := store.CheckNewPassword(req.NewPassword); err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 
@@ -1036,8 +1031,8 @@ func handleCreateUser(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			RespondError(w, http.StatusBadRequest, unknownRoleMessage)
 			return
 		}
-		if store.IsPublicPassword(req.Password) {
-			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
+		if err := store.CheckNewPassword(req.Password); err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), store.PasswordCost)
@@ -1209,8 +1204,12 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			http.Error(w, `{"error":"Invitation token is required"}`, http.StatusBadRequest)
 			return
 		}
-		if req.Email == "" || req.Name == "" || len(req.Password) < 8 {
-			http.Error(w, `{"error":"Email, name, and password (min 8 chars) are required"}`, http.StatusBadRequest)
+		if req.Email == "" || req.Name == "" {
+			RespondError(w, http.StatusBadRequest, "email and name are required")
+			return
+		}
+		if err := store.CheckNewPassword(req.Password); err != nil {
+			RespondError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 
@@ -1269,10 +1268,6 @@ func handleAcceptInvite(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
-		if store.IsPublicPassword(req.Password) {
-			RespondError(w, http.StatusBadRequest, store.ErrPublicPassword.Error())
-			return
-		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), store.PasswordCost)
 		if err != nil {
 			http.Error(w, `{"error":"Failed to hash password"}`, http.StatusInternalServerError)
