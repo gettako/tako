@@ -71,7 +71,11 @@ One person maintains Tako. These are targets and not guarantees, and there is no
   attackers already use the problem, we warn users sooner.
 - **Credit:** we name you in the advisory and the release notes, unless you ask us not to.
 
-There is no bug bounty. We do not pay for reports.
+## Rewards
+
+There is no bug bounty yet, because we do not have a budget for one. We know that good research takes
+real work, and we would like to reward it once we can. For now we offer our thanks and credit in the
+advisory and the release notes.
 
 ## Safe harbor
 
