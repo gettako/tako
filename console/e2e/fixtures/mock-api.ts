@@ -352,6 +352,7 @@ export async function mockApi(
       },
     ],
     ["**/api/v1/fugu/rules", []],
+    ["**/api/v1/fugu/shared-bans", { enabled: false, except: [], bans: [] }],
     ["**/api/v1/fugu/services", []],
     ["**/api/v1/nodes/*/fugu/usage", []],
     [

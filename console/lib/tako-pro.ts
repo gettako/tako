@@ -92,7 +92,7 @@ export function describeLicense(
   } else if (soon && hasNoGrace) {
     const days = Math.ceil(left / DAY)
     notes.push(
-      `Tako Pro ends in ${days > 1 ? `${days} days` : "less than a day"}. Reports, status pages and rules on countries and networks stop then. All other protection stays.`
+      `Tako Pro ends in ${days > 1 ? `${days} days` : "less than a day"}. Reports, status pages, shared bans and rules on countries and networks stop then. All other protection stays.`
     )
   } else if (phase === "grace" && status.until) {
     const last = new Date(new Date(status.until).getTime() - DAY)
@@ -120,10 +120,12 @@ export function describeStopped({
   pages = 0,
   mailings = 0,
   rules = [],
+  sharesBans = false,
 }: {
   pages?: number
   mailings?: number
   rules?: Pick<FuguOwnRule, "action" | "enabled" | "any">[]
+  sharesBans?: boolean
 }): string[] {
   const needsPro = (is: string) => is === "country" || is === "asn"
   // A group without a country or network still counts, and then the rule does too.
@@ -147,6 +149,7 @@ export function describeStopped({
       "rule on countries or networks stops nobody.",
       "rules on countries or networks stop nobody."
     ),
+    ...(sharesBans ? ["Services no longer share their bans."] : []),
   ]
 }
 

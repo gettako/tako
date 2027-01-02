@@ -24,6 +24,8 @@ type FuguBan struct {
 	rules []FuguRule
 	Since time.Time
 	Until time.Time // when it was lifted, if it was
+	// SharedFrom has the IDs of the services whose bans made this one. Only a shared ban has them.
+	SharedFrom []string
 }
 
 // Covers says whether an address is shut out.
@@ -152,7 +154,10 @@ func (o *Orchestrator) addFuguBans(ctx context.Context, services map[string]Fugu
 		policy.Services[slug] = out
 		carried++
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	return o.addFuguShares(ctx, services, policy)
 }
 
 // FuguBans returns the bans of a node, also those that ended in the last day. recent adds the ones
@@ -257,6 +262,18 @@ func (o *Orchestrator) FuguBans(ctx context.Context, nodeID string, recent FuguL
 		}
 		add(s, FuguBan{ID: l.ID, From: fuguFrom(ip), Since: l.TS, Until: l.TS.Add(s.length)}, l.Host)
 	}
+	shares, err := o.fuguShares(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, share := range shares {
+		for _, s := range byID {
+			if s.length > 0 && !fuguLetsIn(rules, s.id, share.From.Addr()) {
+				share.ServiceID, share.Hosts = s.id, s.hosts
+				bans = append(bans, share)
+			}
+		}
+	}
 	return bans, nil
 }
 
@@ -269,6 +286,8 @@ type FuguBanned struct {
 	Until   time.Time `json:"until"`
 	// Manual is true when an operator banned it.
 	Manual bool `json:"manual"`
+	// SharedFrom are the services whose bans made all others refuse it too.
+	SharedFrom []FuguBanSource `json:"sharedFrom,omitempty"`
 }
 
 // ServiceFuguBans returns the addresses that this service refuses now, without those of rules, the
@@ -279,22 +298,37 @@ func (o *Orchestrator) ServiceFuguBans(ctx context.Context, nodeID, serviceID st
 	if err != nil {
 		return nil, err
 	}
+	bans = slices.DeleteFunc(bans, func(b FuguBan) bool {
+		return b.rules != nil || b.ServiceID != serviceID || !b.Until.After(time.Now())
+	})
 	slices.SortFunc(bans, func(a, b FuguBan) int {
 		return cmp.Or(b.Until.Compare(a.Until), cmp.Compare(a.ID, b.ID))
 	})
-	seen := map[netip.Prefix]bool{}
+	names, err := o.fuguServiceNames(ctx)
+	if err != nil {
+		return nil, err
+	}
+	at := map[netip.Prefix]int{}
 	for _, b := range bans {
-		if b.rules != nil || b.ServiceID != serviceID || !b.Until.After(time.Now()) || seen[b.From] {
-			continue
+		i, seen := at[b.From]
+		if !seen {
+			i = len(out)
+			at[b.From] = i
+			out = append(out, b.describe())
 		}
-		seen[b.From] = true
-		address := b.From.String()
-		if b.From.IsSingleIP() {
-			address = b.From.Addr().String()
+		if b.SharedFrom != nil {
+			out[i].SharedFrom = names.of(b.SharedFrom)
 		}
-		out = append(out, FuguBanned{ID: b.ID, Address: address, Since: b.Since.UTC(), Until: b.Until.UTC(), Manual: b.Manual})
 	}
 	return out, nil
+}
+
+func (b FuguBan) describe() FuguBanned {
+	address := b.From.String()
+	if b.From.IsSingleIP() {
+		address = b.From.Addr().String()
+	}
+	return FuguBanned{ID: b.ID, Address: address, Since: b.Since.UTC(), Until: b.Until.UTC(), Manual: b.Manual}
 }
 
 // ErrFuguBan is why an address cannot be banned.
@@ -342,9 +376,18 @@ func (o *Orchestrator) BanFuguAddress(ctx context.Context, nodeID, serviceID str
 	return id, err
 }
 
-// LiftFuguBan ends all bans of an address, which one of them names. It returns false when there is
-// no such ban.
+// LiftFuguBan ends all bans of an address, which one of them names, and those of all services when the
+// ban is shared. It returns false when there is no such ban. SyncAllFugu brings it to the nodes.
 func (o *Orchestrator) LiftFuguBan(ctx context.Context, serviceID, id string) (bool, error) {
+	s, _, err := o.FuguSettings(ctx, serviceID)
+	if err != nil {
+		return false, err
+	}
+	if s.sharesBans() {
+		if lifted, err := o.LiftSharedFuguBan(ctx, id); lifted || err != nil {
+			return lifted, err
+		}
+	}
 	now := time.Now().UnixMilli()
 	res, err := o.db.ExecContext(ctx, `UPDATE fugu_bans SET ended_at = ?1 WHERE service_id = ?2 AND ended_at = 0 AND until > ?1
 		AND address = (SELECT address FROM fugu_bans WHERE id = ?3 AND service_id = ?2)`, now, serviceID, id)

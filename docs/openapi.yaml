@@ -3037,6 +3037,88 @@ paths:
                   $ref: "#/components/schemas/FuguServiceMode"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+  /api/v1/fugu/shared-bans:
+    get:
+      summary: Get the shared bans of Fugu
+      description: Experimental. Part of Tako Pro. An address that Fugu banned on two services at the same time is refused by all services in Block mode that ban addresses, on every node. Without a license the list is empty.
+      operationId: getFuguSharing
+      tags:
+        - Services
+      responses:
+        "200":
+          description: The choice, and the bans that are shared now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguSharing"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    put:
+      summary: Turn the sharing of bans on or off
+      description: Experimental. Turning it on needs an active license of Tako Pro. Turning it off ends the shared bans, and each service keeps the ones that Fugu began there. Admin only.
+      operationId: setFuguSharing
+      tags:
+        - Services
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - enabled
+                - except
+              properties:
+                enabled:
+                  type: boolean
+                except:
+                  type: array
+                  description: Addresses and networks whose bans are never shared. Replaces the list.
+                  maxItems: 100
+                  items:
+                    type: string
+                  example:
+                    - 198.51.100.7
+      responses:
+        "200":
+          description: The new state. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguSharing"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  /api/v1/fugu/shared-bans/{ban}:
+    delete:
+      summary: Lift a shared ban
+      description: Experimental. Ends all bans of the address on all services, also those by hand. Rules stay. Admin only.
+      operationId: liftSharedFuguBan
+      tags:
+        - Services
+      parameters:
+        - name: ban
+          in: path
+          required: true
+          description: The id of the ban.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The new state. The nodes get the change in the background.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguSharing"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   /api/v1/fugu/rules:
     get:
       summary: List the rules of Fugu
@@ -4149,7 +4231,7 @@ paths:
   /api/v1/services/{id}/fugu/bans/{ban}:
     delete:
       summary: Lift a ban
-      description: Experimental. Ends all bans of the same address from this service. Admin only.
+      description: Experimental. Ends all bans of the same address from this service. When the address is shut out from all services by a shared ban, it ends all of them. Admin only.
       operationId: liftFuguBan
       tags:
         - Services
@@ -10224,6 +10306,74 @@ components:
         manual:
           type: boolean
           description: Whether an operator banned it, and not Fugu itself.
+        sharedFrom:
+          type: array
+          description: The services that banned it by themselves. Only there when the ban is shared with all services.
+          items:
+            $ref: "#/components/schemas/FuguBanSource"
+    FuguBanSource:
+      type: object
+      required:
+        - id
+        - name
+        - projectId
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        projectId:
+          type: string
+    FuguSharedBan:
+      type: object
+      required:
+        - id
+        - address
+        - since
+        - until
+        - from
+      properties:
+        id:
+          type: string
+          description: The id of the second of the bans it came from. The page of a banned visitor shows it.
+        address:
+          type: string
+          description: One address, or a whole `/64` network for IPv6.
+          example: 203.0.113.7
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+          description: The later end of the two bans, and a day after the second one at most.
+        from:
+          type: array
+          items:
+            $ref: "#/components/schemas/FuguBanSource"
+    FuguSharing:
+      type: object
+      required:
+        - enabled
+        - except
+        - bans
+      properties:
+        enabled:
+          type: boolean
+          description: What an admin chose. It has no effect without a license.
+        except:
+          type: array
+          description: Addresses and networks whose bans are never shared
+          items:
+            type: string
+        yourAddress:
+          type: string
+          description: The address you come from. Missing when it is private.
+        bans:
+          type: array
+          description: Those that go on, the longest first
+          items:
+            $ref: "#/components/schemas/FuguSharedBan"
     MountedVolume:
       type: object
       required:

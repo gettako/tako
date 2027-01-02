@@ -373,3 +373,45 @@ func TestRulesOfFugu(t *testing.T) {
 		t.Errorf("%d audited, %d with the address, %v", audited, named, err)
 	}
 }
+
+func TestSharingBansOfFugu(t *testing.T) {
+	rig := newAlertRig(t)
+	is := func(method, path, body string, code int, want string) {
+		t.Helper()
+		rec := rig.request(method, "/fugu/shared-bans"+path, body)
+		if rec.Code != code || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%s %s %s = %d %s", method, path, body, rec.Code, rec.Body)
+		}
+	}
+	is("GET", "", "", 200, `{"enabled":false,"except":[],"yourAddress":"192.0.2.1","bans":[]}`)
+	is("PUT", "", `{"enabled":true}`, 400, "license of Tako Pro")
+	rig.exec(`INSERT INTO cluster_settings (key, value) VALUES ('tako_pro_until', ?)`, fmt.Sprint(time.Now().Add(time.Hour).Unix()))
+	for _, bad := range []string{`{`, `{"enabled":true,"except":["office"]}`} {
+		is("PUT", "", bad, 400, "")
+	}
+	is("PUT", "", `{"enabled":true,"except":["192.0.2.1"," 192.0.2.1 ","2001:db8::5/48"]}`, 200, `{"enabled":true,"except":["192.0.2.1/32","2001:db8::/48"]`)
+
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('p', 'P', 'p')`)
+	now := time.Now().UnixMilli()
+	for _, s := range []string{"shop", "blog", "docs"} {
+		rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, image) VALUES (?1, 'p', 'n1', ?1, ?1, 'web')`, s)
+		rig.exec(`INSERT INTO service_fugu (service_id, settings) VALUES (?, '{"mode":"block","profile":"standard","ban":"30m"}')`, s)
+		if s != "docs" {
+			rig.exec(`INSERT INTO fugu_bans (id, service_id, address, since, until) VALUES ('ban' || ?1, ?1, '203.0.113.7/32', ?2, ?3)`, s, now-1000, now+1_000_000)
+		}
+	}
+	rig.exec(`INSERT INTO node_fugu (node_id) VALUES ('n1')`)
+	is("GET", "", "", 200, `"from":[{"id":"blog","name":"blog","projectId":"p"},{"id":"shop","name":"shop","projectId":"p"}]`)
+	if rec := rig.request("GET", "/services/docs/fugu", ""); !strings.Contains(rec.Body.String(), `"sharedFrom":[{"id":"blog"`) {
+		t.Error(rec.Body)
+	}
+	is("DELETE", "/none", "", 404, "")
+	is("DELETE", "/banshop", "", 200, `"bans":[]`)
+	is("DELETE", "/banshop", "", 404, "")
+	is("PUT", "", `{"enabled":false,"except":[]}`, 200, `"enabled":false`)
+
+	var audited, named int
+	if err := rig.orch.DB().QueryRow(`SELECT COUNT(*), COALESCE(SUM(metadata LIKE '%192.0.2%' OR metadata LIKE '%203.0%'), 0) FROM audit_logs WHERE action IN ('set_fugu_sharing', 'lift_shared_fugu_ban')`).Scan(&audited, &named); err != nil || audited != 3 || named != 0 {
+		t.Errorf("%d audited, %d with an address, %v", audited, named, err)
+	}
+}

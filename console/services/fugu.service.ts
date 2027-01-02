@@ -86,6 +86,32 @@ export interface FuguBanned {
   until: string
   /** An operator banned it, and not Fugu itself. */
   manual: boolean
+  /** The services whose bans made all others refuse it too. Missing when it is not shared. */
+  sharedFrom?: FuguBanSource[]
+}
+
+/** A service that banned an address by itself. */
+export interface FuguBanSource {
+  id: string
+  name: string
+  projectId: string
+}
+
+/** Part of Tako Pro. */
+export interface FuguSharing {
+  enabled: boolean
+  /** Addresses and networks whose bans are never shared. */
+  except: string[]
+  /** Missing when it is private. */
+  yourAddress?: string
+  /** Without a license there are none. */
+  bans: {
+    id: string
+    address: string
+    since: string
+    until: string
+    from: FuguBanSource[]
+  }[]
 }
 
 export interface FuguRule {
@@ -347,6 +373,18 @@ export const liftFuguBan = (serviceId: string, banId: string) =>
   apiDelete<ServiceFugu>(
     `${servicePath(serviceId)}/bans/${encodeURIComponent(banId)}`
   )
+
+const SHARED_BANS = "/fugu/shared-bans"
+
+export const getFuguSharing = () => apiGet<FuguSharing>(SHARED_BANS)
+
+export const saveFuguSharing = (
+  choice: Pick<FuguSharing, "enabled" | "except">
+) => apiPut<FuguSharing>(SHARED_BANS, choice)
+
+/** Ends all bans of its address, on all services. */
+export const liftSharedFuguBan = (banId: string) =>
+  apiDelete<FuguSharing>(`${SHARED_BANS}/${encodeURIComponent(banId)}`)
 
 /** Newest first. `before` is the seq of the oldest event already loaded. */
 export const getFuguEvents = (filters: FuguEventFilters, before?: number) =>

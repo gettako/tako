@@ -956,6 +956,7 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	}
 	if banned {
 		o.carryFuguBans(nodeID)
+		return o.carryFuguShares(ctx)
 	}
 	return nil
 }

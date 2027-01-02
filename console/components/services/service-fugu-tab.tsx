@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
+import { BanList, useGoingOn } from "@/components/fugu/ban-list"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
 import { FuguTestPanel } from "@/components/services/fugu-test-panel"
@@ -39,7 +40,6 @@ import {
   FUGU_PROFILES,
   isOwnRule,
 } from "@/lib/fugu"
-import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
 import type {
   FuguEvent,
@@ -279,12 +279,7 @@ function BansPanel({
   canEdit,
 }: Pick<ServiceFugu, "bans"> & Omit<PanelProps, "saved">) {
   const lift = useLiftFuguBan(serviceId)
-  const [now, setNow] = React.useState(Date.now)
-  React.useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  const left = bans.filter((ban) => Date.parse(ban.until) > now)
+  const left = useGoingOn(bans)
   if (left.length === 0) return null
 
   return (
@@ -298,46 +293,10 @@ function BansPanel({
       >
         Banned Addresses
       </h2>
-      {lift.error && (
-        <p role="alert" className="px-5 py-3 text-xs text-destructive sm:px-6">
-          {failureMessage("lift the ban", lift.error)}
-        </p>
-      )}
-      <ul className="max-h-72 divide-y divide-border overflow-y-auto">
-        {left.map((ban) => (
-          <li
-            key={ban.address}
-            className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs sm:px-6"
-          >
-            <span className="min-w-0 flex-1 text-muted-foreground">
-              <span className="font-mono wrap-anywhere text-foreground">
-                {ban.address}
-              </span>
-              {ban.manual && " by hand"}
-            </span>
-            <time
-              dateTime={ban.until}
-              title={`Since ${new Date(ban.since).toLocaleString()}, until ${new Date(ban.until).toLocaleString()}`}
-              className="shrink-0 text-muted-foreground tabular-nums"
-            >
-              {formatSpan(Date.parse(ban.until) - now)} left
-            </time>
-            {canEdit && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="max-sm:min-h-11"
-                aria-label={`Lift the ban of ${ban.address}`}
-                disabled={lift.isPending}
-                onClick={() => lift.mutate(ban.id)}
-              >
-                Lift
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <BanList
+        bans={left.map((ban) => ({ ...ban, from: ban.sharedFrom }))}
+        lift={canEdit ? lift : undefined}
+      />
     </section>
   )
 }
