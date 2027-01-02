@@ -1,13 +1,16 @@
 "use client"
 
+import * as React from "react"
 import {
   CheckCircleIcon,
   CircleNotchIcon,
+  EyeIcon,
   GearIcon,
   ShieldCheckIcon,
   WarningIcon,
 } from "@phosphor-icons/react"
 
+import { FuguImpactDialog } from "@/components/services/fugu-impact-dialog"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { Button } from "@/components/ui/button"
@@ -66,6 +69,14 @@ export function FuguStatusPanel({
 }) {
   const test = useTestServiceFugu(service.id)
   const save = useSaveServiceFugu(service.id)
+  const [isPreviewing, setIsPreviewing] = React.useState(false)
+  // In Monitor, Strict blocks nothing either, so only Block needs a preview there.
+  const stricter =
+    saved.mode === "monitor"
+      ? "Block"
+      : saved.mode === "block" && saved.profile === "standard"
+        ? "Strict"
+        : undefined
   // A result says nothing about other settings.
   const result =
     test.data?.mode === saved.mode && test.data.profile === saved.profile
@@ -108,7 +119,18 @@ export function FuguStatusPanel({
             {saved.checks ? describeChecks(saved.checks) : mode?.hint}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {stricter && (
+            <Button
+              type="button"
+              variant="outline"
+              className="max-sm:min-h-11 max-sm:flex-1"
+              onClick={() => setIsPreviewing(true)}
+            >
+              <EyeIcon />
+              Preview {stricter}
+            </Button>
+          )}
           {canEdit && saved.mode !== "off" && (
             <Button
               type="button"
@@ -153,6 +175,15 @@ export function FuguStatusPanel({
         <p role="alert" className="text-xs wrap-anywhere text-destructive">
           {failureMessage("save the Fugu settings", save.error)}
         </p>
+      )}
+
+      {isPreviewing && stricter && (
+        <FuguImpactDialog
+          serviceId={service.id}
+          saved={saved}
+          canEdit={canEdit}
+          onClose={() => setIsPreviewing(false)}
+        />
       )}
 
       {result && verdict && (

@@ -23,6 +23,7 @@ import {
   deleteFuguRule,
   getFuguEvents,
   getFuguHours,
+  getFuguImpact,
   getFuguReputation,
   getFuguRules,
   getFuguServices,
@@ -42,6 +43,7 @@ import {
   saveServiceFugu,
   setCtiKey,
   setFuguEventDays,
+  setFuguStrictTrial,
   testServiceFugu,
   updateNodeFugu,
   type FuguEventFilters,
@@ -60,6 +62,7 @@ const fuguKeys = {
   sharing: () => [...fuguKeys.all, "sharing"] as const,
   services: () => [...fuguKeys.all, "services"] as const,
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
+  impact: (id: string) => [...fuguKeys.all, "impact", id] as const,
   events: (filters: FuguEventFilters) =>
     [...fuguKeys.all, "events", filters] as const,
   hours: (filters: FuguEventFilters, days: number) =>
@@ -215,6 +218,29 @@ export function useSaveServiceFugu(serviceId: string) {
       // The mode decides whether a rule denies.
       void queryClient.invalidateQueries({ queryKey: fuguKeys.services() })
       return queryClient.invalidateQueries({ queryKey: fuguKeys.rules() })
+    },
+  })
+}
+
+export function useFuguImpact(serviceId: string) {
+  return useQuery({
+    queryKey: fuguKeys.impact(serviceId),
+    queryFn: () => getFuguImpact(serviceId),
+    refetchInterval: 30_000,
+  })
+}
+
+/** Starts or stops a week in which Strict only takes notes. */
+export function useFuguStrictTrial(serviceId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (on: boolean) => setFuguStrictTrial(serviceId, on),
+    onSuccess: (impact) => {
+      queryClient.setQueryData(fuguKeys.impact(serviceId), impact)
+      // The node begins to change.
+      return queryClient.invalidateQueries({
+        queryKey: fuguKeys.service(serviceId),
+      })
     },
   })
 }
