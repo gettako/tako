@@ -14,6 +14,9 @@ the web services of a Compose stack and for [external
 services](/guides/external-services), but not for a database. The tab is there once
 the node has Fugu.
 
+<Nightly /> The tab starts with the mode and the caught requests. The settings on this page are
+behind **Settings**.
+
 <img
   className="block dark:hidden"
   src="/images/fugu-service-light.png"
@@ -54,12 +57,48 @@ of a banned address. A dash means that Fugu does not check the service.
 
 ## Detection
 
-| Detection    | Stops                                                                                                                                          |
-| :----------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Standard** | Attacks on known holes in popular software. It makes few mistakes, but does **not** stop ordinary SQL injection or cross-site scripting        |
-| **Strict**   | Also those, with the [OWASP Core Rule Set](https://coreruleset.org/). It uses more memory and time, and takes more honest requests for attacks |
+| Attack                                                            | Standard | Strict  |
+| :---------------------------------------------------------------- | :------- | :------ |
+| Known holes in popular software, where CrowdSec has a rule for it | Blocked  | Blocked |
+| `.env` files and `/.git/config`                                   | Blocked  | Blocked |
+| Other private files, such as `/.aws/credentials` or `/backup.sql` | Let in   | Blocked |
+| SQL injection, such as `1' OR '1'='1`                             | Let in   | Blocked |
+| Cross-site scripting (XSS), such as `<script>alert(1)</script>`   | Let in   | Blocked |
+| Paths to files of the server, such as `../../etc/passwd`          | Let in   | Blocked |
+| Commands for the server, such as `; cat /etc/passwd`              | Let in   | Blocked |
+| Log4Shell, such as `${jndi:ldap://…}`                             | Let in   | Blocked |
+| Uploads of files that end in `.php`                               | Let in   | Blocked |
+| Scanners that give their name, such as `sqlmap` or `Nikto`        | Let in   | Blocked |
 
-Strict does not suit services that receive long texts or large JSON.
+We sent samples of each to Fugu 0.2.1 in Block mode on 2 January 2027. Strict
+does not catch every form of them, for example not an attack written in Base64. See
+[Limitations](/fugu/limitations#attacks-it-lets-through).
+
+**Why does Standard let SQL injection in?** Most of its rules fit one hole in one program:
+a certain address, often with a certain field. Honest requests rarely look like that. It does stop SQL
+injection and XSS in the holes it knows. To find them everywhere, Strict
+reads every field with the [OWASP Core Rule Set](https://coreruleset.org/). Honest text can look like
+an attack there, and the check takes more time.
+
+- **Choose Strict** for a site with a login, forms or data of customers. Begin with
+  [Monitor](#start-with-monitor).
+- **Choose Standard** for a service that receives long texts or large JSON. Strict
+  refuses text, forms and JSON of more than 32 KB.
+
+### When you write about code
+
+With Strict and Block, an article that contains `1' OR '1'='1` as an example is
+refused when you save it. An article that only talks about SQL injection is
+not. For a blog or CMS there are two ways out:
+
+- **Skip the rules for the text of the article.** Choose **Not an Attack** at the
+  refused request, then **Only where it matched**. The other fields and pages stay
+  protected. See [Skip a rule](/fugu/requests#skip-a-rule).
+- **Let yourself in without a check.** Add a [rule](#your-own-rules) that allows
+  **Path** at or below `/admin`, AND **Source IP** equals your own address. This
+  suits a fixed address.
+
+Only the second way also lifts the limit of 32 KB. Skipping rules does not.
 
 ## Test the protection
 

@@ -8,12 +8,26 @@ import FuguExperimental from "/snippets/fugu-experimental.mdx";
 
 <FuguExperimental />
 
-Fugu lowers the risk from common attacks. This is what we know it does not do,
-or does wrong. It is experimental, so there may be more.
+**Fugu and CrowdSec lower the risk from common attacks. They do not make your app
+100% safe.** Keep your app and its dependencies up to date, and fix its holes as if
+Fugu were not there.
+
+This is what we know Fugu does not do, or does wrong. It is experimental, so there may be more.
+
+A limit comes from one of two parts:
+
+- **CrowdSec and its rules** decide what an attack is. Standard has CrowdSec's
+  own rules for known holes, Strict adds the [OWASP Core Rule
+  Set](https://coreruleset.org/). Fugu writes no rules. It can only
+  [skip one](/fugu/requests#skip-a-rule).
+- **Fugu** decides what CrowdSec gets to see, how long it waits for the answer, and
+  what happens without one.
 
 ## Honest requests it refuses
 
 Start in Monitor, and look at the list before you choose Block.
+
+### Because of CrowdSec and its rules
 
 | Request                                                                                                                                         | Rules    | What you can do                                           |
 | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- | :-------------------------------------------------------- |
@@ -22,28 +36,44 @@ Start in Monitor, and look at the list before you choose Block.
 | Bodies of types such as `text/plain`, `application/octet-stream`, `application/vnd.api+json`, `application/graphql` or `application/x-protobuf` | Strict   | Skip rule `native_rule:920420` for that path only         |
 | Bodies sent with `Content-Encoding: gzip`                                                                                                       | Strict   | Send them uncompressed                                    |
 | Text that contains SQL or HTML, as in a blog editor                                                                                             | Strict   | Skip the rules that matched, for that field               |
-| Text, a form, JSON or XML of more than 32 KB                                                                                                    | Strict   | Use Standard for that service. File uploads may be larger |
-| Text, a form, JSON or XML below 32 KB, when the CPU is too small or busy to check it in 150 ms                                                  | Strict   | Send smaller parts, add CPU, or use Standard              |
-| An upload with a long text field                                                                                                                | Strict   | Use Standard for that service                             |
+
+### Because of Fugu
+
+Fugu waits 150 ms for an answer. In Block mode it refuses what CrowdSec could not check by then, or a slow
+request would be a way in. Strict needs longer than that for long text, so Fugu refuses it at once.
+
+| Request                                                                                        | Rules  | What you can do                                           |
+| :--------------------------------------------------------------------------------------------- | :----- | :-------------------------------------------------------- |
+| Text, a form, JSON or XML of more than 32 KB                                                   | Strict | Use Standard for that service. File uploads may be larger |
+| Text, a form, JSON or XML below 32 KB, when the CPU is too small or busy to check it in 150 ms | Strict | Send smaller parts, add CPU, or use Standard              |
+| An upload with a long text field                                                               | Strict | Use Standard for that service                             |
 
 ## Attacks it lets through
 
+### Because of CrowdSec and its rules
+
 - **Ordinary SQL injection and cross-site scripting with Standard.** Choose
   Strict for those.
-- **Flaws in your own code.** Reading the order of somebody else by changing
-  its number looks like an ordinary request.
-- **Guessed passwords.** Fugu does not limit attempts to sign in.
 - **Encoded attacks,** for example in Base64.
 - **Attacks in headers of your own,** such as `X-Custom`.
-- **Everything after the first 128 KB of a body.** The list shows such
-  requests as checked in part.
 - **A body without a `Content-Type`.**
 - **A body of a type such as `text/plain`, where you skipped rule
   `native_rule:920420`.** Its content is not checked. Many applications still read
   it as JSON, so skip the rule only for a path that needs it, never for `/*`.
-- **Harmful files.** Fugu is no virus scanner.
+- **Harmful files.** Neither CrowdSec nor Fugu is a virus scanner.
+
+### Because of Fugu
+
+- **Everything after the first 128 KB of a body.** The list shows such
+  requests as checked in part.
 - **Messages in a WebSocket.** Only the request that opens it is checked.
 - **Leaked data in the answers of your service.**
+- **Guessed passwords.** Fugu does not limit attempts to sign in.
+
+### Because it is a WAF on your server
+
+- **Flaws in your own code.** Reading the order of somebody else by changing
+  its number looks like an ordinary request.
 - **Denial of service.** That needs a network in front of your server.
 
 ## When nothing is checked
@@ -62,6 +92,8 @@ bans](/fugu/protect#shared-bans). A ban from
 the last minute before Fugu restarts can be lost.
 
 ## What it does not work with
+
+These come from Fugu, not from CrowdSec.
 
 - **gRPC,** because Fugu speaks HTTP/1.1 to your service.
 - **Anything but HTTP,** such as the port of a database.

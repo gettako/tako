@@ -447,7 +447,7 @@ export const FUGU_MODES: { id: FuguMode; label: string; hint: string }[] = [
   {
     id: "monitor",
     label: "Monitor",
-    hint: "All requests pass. The list below shows what Block would stop.",
+    hint: "All requests pass. Caught Requests shows what Block would stop.",
   },
   { id: "block", label: "Block", hint: "Attacks get a 403 error page." },
 ]

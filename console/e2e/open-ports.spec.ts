@@ -48,6 +48,7 @@ test("names published ports that go around what protects a service", async ({
   await page.goto(`${url}?tab=fugu`)
   await expect(page.getByText("Requests are not checked.")).toBeVisible()
   await expect(warning("Fugu")).toHaveCount(0)
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   await page.getByText("Block", { exact: true }).click()
   await expect(warning("Fugu")).toBeVisible() // before saving
 
