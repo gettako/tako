@@ -289,8 +289,7 @@ func handleLiftFuguBan(orch *orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 		auditFugu(r, orch, "lift_fugu_ban", "service", srv.ID, srv.Name, map[string]any{"ban": id})
-		orch.RequestFuguChange(srv.NodeID)
-		respondServiceFugu(w, r, orch, srv)
+		respondFuguChange(w, r, orch, func(w http.ResponseWriter, r *http.Request) { respondServiceFugu(w, r, orch, srv) })
 	}
 }
 

@@ -26,14 +26,17 @@ import {
   getFuguReputation,
   getFuguRules,
   getFuguServices,
+  getFuguSharing,
   getFuguSources,
   getNodeFugu,
   getNodeFuguUsage,
   getServiceFugu,
   installNodeFugu,
   liftFuguBan,
+  liftSharedFuguBan,
   orderFuguRules,
   saveFuguRule,
+  saveFuguSharing,
   type FuguOwnRule,
   removeNodeFugu,
   saveServiceFugu,
@@ -54,6 +57,7 @@ const fuguKeys = {
   overview: () => [...fuguKeys.all, "inUse"] as const,
   node: (id: string) => [...fuguKeys.all, "node", id] as const,
   rules: () => [...fuguKeys.all, "rules"] as const,
+  sharing: () => [...fuguKeys.all, "sharing"] as const,
   services: () => [...fuguKeys.all, "services"] as const,
   service: (id: string) => [...fuguKeys.all, "service", id] as const,
   events: (filters: FuguEventFilters) =>
@@ -300,9 +304,33 @@ export function useLiftFuguBan(serviceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (banId: string) => liftFuguBan(serviceId, banId),
-    // It can be over already.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: fuguKeys.service(serviceId) }),
+    // It can be over already, and a shared one ends on other services too.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: fuguKeys.all }),
+  })
+}
+
+export function useFuguSharing(enabled = true) {
+  return useQuery({
+    queryKey: fuguKeys.sharing(),
+    queryFn: getFuguSharing,
+    enabled,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useSaveFuguSharing() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: saveFuguSharing,
+    onSuccess: (saved) => queryClient.setQueryData(fuguKeys.sharing(), saved),
+  })
+}
+
+export function useLiftSharedFuguBan() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: liftSharedFuguBan,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: fuguKeys.all }),
   })
 }
 

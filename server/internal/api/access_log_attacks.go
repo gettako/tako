@@ -190,7 +190,7 @@ func sameQuery(sent, logged string) bool {
 }
 
 // matchBans marks what a banned address was refused. An answer other than a refusal shows that the
-// ban is over.
+// ban is over, or that a shared one has not reached this node yet.
 func matchBans(entries []TraefikAccessLogEntry, bans []orchestrator.FuguBan) {
 	for _, ban := range bans {
 		until := ban.Until
@@ -205,7 +205,7 @@ func matchBans(entries []TraefikAccessLogEntry, bans []orchestrator.FuguBan) {
 			switch {
 			case mayBeBanned(e):
 				refused = append(refused, i)
-			case e.StatusCode != http.StatusForbidden && e.StatusCode != 499 && began.Before(until):
+			case ban.SharedFrom == nil && e.StatusCode != http.StatusForbidden && e.StatusCode != 499 && began.Before(until):
 				until = began
 			}
 		}

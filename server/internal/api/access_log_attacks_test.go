@@ -126,6 +126,18 @@ func TestABanMarksWhatItRefused(t *testing.T) {
 	}
 }
 
+// It reaches a node up to a minute after it began, and requests pass until then.
+func TestASharedBanMarksWhatItRefusedLater(t *testing.T) {
+	entries := []TraefikAccessLogEntry{request("/", 200, 10, 1), request("/", 403, 500, 1), request("/", 403, 1001, 1)}
+	matchBans(entries, []orchestrator.FuguBan{{
+		ID: "ban", From: netip.MustParsePrefix("203.0.113.7/32"), Hosts: []string{"shop.example.com"},
+		Since: attackBase, Until: attackBase.Add(time.Second), SharedFrom: []string{"a", "b"},
+	}})
+	if got, want := results(entries), "- banned:ban - "; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestSameQueryDoesNotTakeStarsForAnything(t *testing.T) {
 	for _, tc := range []struct {
 		sent, logged string

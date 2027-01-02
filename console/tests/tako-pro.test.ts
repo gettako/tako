@@ -148,11 +148,13 @@ describe("a license", () => {
           { ...rule("country"), enabled: false },
           { ...rule("country"), action: "allow" },
         ],
+        sharesBans: true,
       })
     ).toEqual([
       "2 status pages are offline.",
       "1 report is no longer sent by email.",
       "1 rule on countries or networks stops nobody.",
+      "Services no longer share their bans.",
     ])
     expect(describeStopped({})).toEqual([])
   })

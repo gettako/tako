@@ -152,6 +152,32 @@ has left. **Lift** ends a ban early. A banned visitor gets `403` for every page,
 address is blocked for now". The page of a single blocked request says "This
 request was blocked" instead.
 
+### Shared bans
+
+<Nightly /> With [Tako Pro](/tako-pro), services can share their bans. When Fugu bans an address on
+two services at the same time, every other service that bans addresses refuses it too, on every
+node. Turn it on under **Fugu WAF → Rules → Shared Bans**. It is off at first.
+
+- **Add the addresses you work from when you turn it on,** such as your office. A
+  false alarm there then stays on the services it began on. Change the list later
+  under **Never Shared**.
+- Only services in Block mode with a ban of 30 minutes or 4 hours take part.
+  Choose **Never** to keep a service out.
+- A new one reaches all nodes within about a minute. It ends with the longer of
+  the two bans, and after 24 hours at the latest.
+- **Lift Everywhere** ends all bans of the address on all services, also those
+  you made by hand. A rule that denies the address stays.
+- Bans you make by hand are not shared and do not count toward the two. Your
+  allow rules come first, as with any ban.
+- While the master is down, the nodes keep the shared bans they have until each
+  one ends. New ones wait.
+- Nothing leaves your servers.
+
+Tako never shares a ban of Cloudflare, of your nodes, of a private address or of
+a network in `TAKO_FUGU_TRUSTED_PROXIES`. It cannot recognize another CDN. Set
+that up [first](/fugu/reference#behind-a-cdn), or leave the bans of the services
+behind it on **Never**.
+
 ## Your own rules
 
 **Fugu WAF → Rules** decides what comes in before bans and CrowdSec do. The first

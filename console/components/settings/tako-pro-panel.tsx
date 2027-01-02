@@ -26,7 +26,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
-import { useFuguRules } from "@/hooks/use-fugu"
+import { useFuguRules, useFuguSharing } from "@/hooks/use-fugu"
 import {
   useActivateTakoPro,
   useCheckTakoPro,
@@ -386,7 +386,8 @@ function Stopped() {
   const pages = useStatusPages(true).data?.pages.length
   const mailings = useReportMailings(true).data?.mailings.length
   const rules = useFuguRules().data
-  return describeStopped({ pages, mailings, rules }).map((line) => (
+  const sharesBans = useFuguSharing().data?.enabled
+  return describeStopped({ pages, mailings, rules, sharesBans }).map((line) => (
     <p key={line} className="text-sm font-medium text-foreground">
       {line}
     </p>

@@ -11,6 +11,7 @@ import { FuguReviewTab } from "@/components/fugu/fugu-review-tab"
 import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
 import { FuguSettingsDialog } from "@/components/fugu/fugu-settings-dialog"
 import { FuguServicesTab } from "@/components/fugu/fugu-services-tab"
+import { SharedBansPanel } from "@/components/fugu/shared-bans-panel"
 import { PageHeader } from "@/components/layout/page-header"
 import { TabBar } from "@/components/ui/tab-bar"
 import { usePlatformData } from "@/context/platform-data-context"
@@ -85,7 +86,12 @@ export function FuguView() {
       >
         {tab === "requests" && <FuguEventsView />}
         {tab === "services" && <FuguServicesTab />}
-        {tab === "rules" && <FuguRulesPanel />}
+        {tab === "rules" && (
+          <div className="space-y-6">
+            <FuguRulesPanel />
+            {status?.pro && <SharedBansPanel />}
+          </div>
+        )}
         {tab === "review" && <FuguReviewTab />}
       </motion.div>
 

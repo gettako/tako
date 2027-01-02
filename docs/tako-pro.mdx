@@ -4,6 +4,8 @@ sidebarTitle: "Overview"
 description: "A paid license that adds client reports and public status pages to Tako and Fugu."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
+
 Tako stays completely free. Tako Pro is an extra license for people who want to
 save work, and it helps to pay for the development. It is not a fuller version of
 Tako.
@@ -24,6 +26,7 @@ Tako.
 | Statistics for 13 months, without addresses                |      | Yes |
 | Skipping a rule for many services at once                  |      | Yes |
 | Denying countries and networks for a service               |      | Yes |
+| Sharing bans between your services and nodes <Nightly />   |      | Yes |
 | Public status pages, with emails to subscribers            |      | Yes |
 | A message when a service becomes slow                      |      | Yes |
 | One name and logo for reports and status pages             |      | Yes |
@@ -47,6 +50,11 @@ See [Review and alerts](/tako-pro/review).
 
 A rule of Fugu can deny visitors by country or by the network they come from. See
 [Protect a service](/fugu/protect#countries-and-networks).
+
+## Shared bans
+
+<Nightly /> An address that Fugu banned on two of your services is refused by the others too, on
+every node. See [Protect a service](/fugu/protect#shared-bans).
 
 ## Prices
 
@@ -110,7 +118,7 @@ source. Tako downloads it when you activate a license. It works on the caught
 requests the master already has, and never sees a request to your services.
 
 Fugu does not depend on it. While Tako Pro is down, rules on countries and
-networks go on until the last day it reported.
+networks, and shared bans, go on until the last day it reported.
 
 It stores the number of requests for each day, service, rule, country and result
 for 13 months, and for 14 days who matched what, with a code in place of the
