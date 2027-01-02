@@ -55,6 +55,8 @@ var specResponses = map[string]any{
 	"FuguCountry":               orchestrator.FuguCountry{},
 	"FiringAlert":               FiringAlert{},
 	"FuguHour":                  orchestrator.FuguHour{},
+	"FuguImpact":                orchestrator.FuguImpact{},
+	"FuguImpactPath":            orchestrator.FuguImpactPath{},
 	"FuguBanned":                orchestrator.FuguBanned{},
 	"FuguBanSource":             orchestrator.FuguBanSource{},
 	"FuguSharedBan":             orchestrator.FuguSharedBan{},

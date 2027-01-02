@@ -15,6 +15,7 @@ import {
   describeFuguAction,
   describeFuguTest,
   describeHealth,
+  describeImpact,
   describeProtection,
   isOwnRule,
   parseLines,
@@ -493,5 +494,49 @@ describe("a test of the protection", () => {
     })
     expect(elsewhere.ok).toBe(false)
     expect(elsewhere.text).toEndWith("It has no DNS record.")
+  })
+})
+
+describe("describeImpact", () => {
+  const impact = {
+    of: "strict",
+    requests: 0,
+    addresses: 0,
+    pathCount: 0,
+  } as const
+  const since = "2027-01-01T12:00:00Z"
+
+  it("says what a trial does before the first one", () => {
+    expect(describeImpact({ ...impact, paths: [] })).toStartWith("For 7 days")
+  })
+
+  it("counts, and says whether the trial goes on", () => {
+    expect(
+      describeImpact({ ...impact, paths: [], since, requests: 1, addresses: 1 })
+    ).toBe(
+      "Strict would have refused 1 request from 1 address since Jan 01, 2027. The trial is over."
+    )
+    expect(
+      describeImpact({
+        ...impact,
+        paths: [],
+        since,
+        until: "2027-01-08T12:00:00Z",
+      })
+    ).toBe(
+      "Strict would have refused nothing since Jan 01, 2027. The trial ends on Jan 08, 2027."
+    )
+    expect(
+      describeImpact({
+        ...impact,
+        of: "block",
+        paths: [],
+        since,
+        requests: 2,
+        addresses: 1,
+      })
+    ).toBe(
+      "Block would have refused 2 requests from 1 address since Jan 01, 2027."
+    )
   })
 })

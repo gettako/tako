@@ -234,6 +234,53 @@ func handleTestServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func respondFuguImpact(w http.ResponseWriter, r *http.Request, orch *orchestrator.Orchestrator, serviceID string) {
+	impact, err := orch.FuguImpact(r.Context(), serviceID)
+	if err != nil {
+		respondFuguImpactError(w, err)
+		return
+	}
+	RespondJSON(w, http.StatusOK, impact)
+}
+
+func respondFuguImpactError(w http.ResponseWriter, err error) {
+	code := http.StatusInternalServerError
+	if why := orchestrator.ErrFuguImpact(""); errors.As(err, &why) {
+		code = http.StatusConflict
+	}
+	RespondError(w, code, err.Error())
+}
+
+func handleGetFuguImpact(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if srv, ok := fuguService(w, r, orch); ok {
+			respondFuguImpact(w, r, orch, srv.ID)
+		}
+	}
+}
+
+func handleFuguStrictTrial(orch *orchestrator.Orchestrator, start bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, ok := fuguService(w, r, orch)
+		if !ok {
+			return
+		}
+		action, err := "stop_fugu_strict_trial", error(nil)
+		if start {
+			action, err = "start_fugu_strict_trial", orch.TryFuguStrict(r.Context(), srv.ID, srv.NodeID)
+		} else {
+			err = orch.StopFuguStrictTrial(r.Context(), srv.ID)
+		}
+		if err != nil {
+			respondFuguImpactError(w, err)
+			return
+		}
+		auditFugu(r, orch, action, "service", srv.ID, srv.Name, nil)
+		orch.RequestFuguChange(srv.NodeID)
+		respondFuguImpact(w, r, orch, srv.ID)
+	}
+}
+
 // handleBanFuguAddress takes the address in the body, so that no access log keeps it. The audit log
 // names the ban instead, as in handleForgetFuguAddress.
 func handleBanFuguAddress(orch *orchestrator.Orchestrator) http.HandlerFunc {

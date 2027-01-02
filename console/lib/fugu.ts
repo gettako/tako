@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/adapters"
 import { formatSpan } from "@/lib/health-history"
 import type { ClusterNode } from "@/types/platform"
 import type {
@@ -5,6 +6,7 @@ import type {
   FuguExclusion,
   FuguHealth,
   FuguHour,
+  FuguImpact,
   FuguMode,
   FuguNode,
   FuguProfile,
@@ -451,6 +453,28 @@ export const FUGU_MODES: { id: FuguMode; label: string; hint: string }[] = [
   },
   { id: "block", label: "Block", hint: "Attacks get a 403 error page." },
 ]
+
+/** What Block or Strict would have refused, in a sentence or two. */
+export function describeImpact({
+  of,
+  since,
+  until,
+  requests,
+  addresses,
+}: FuguImpact): string {
+  if (!since) {
+    return "For 7 days, Strict checks the requests too and only notes what it would refuse. Standard goes on protecting the service. CrowdSec needs more memory and CPU meanwhile."
+  }
+  const many = (n: number, one: string, more: string) =>
+    `${n.toLocaleString("en")} ${n === 1 ? one : more}`
+  const what =
+    requests === 0
+      ? "nothing"
+      : `${many(requests, "request", "requests")} from ${many(addresses, "address", "addresses")}`
+  const found = `${of === "block" ? "Block" : "Strict"} would have refused ${what} since ${formatDate(since)}.`
+  if (of === "block") return found
+  return `${found} ${until ? `The trial ends on ${formatDate(until)}.` : "The trial is over."}`
+}
 
 /** Whether a service is protected, in one sentence. */
 export function describeFuguTest(test: FuguTest): {

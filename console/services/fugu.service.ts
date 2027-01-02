@@ -297,6 +297,43 @@ export interface FuguTest {
 export const testServiceFugu = (id: string) =>
   apiPost<FuguTest>(`${servicePath(id)}/test`)
 
+/** What the next stricter setting of a service would have refused. */
+export interface FuguImpact {
+  of: "block" | "strict"
+  /** Missing before the first trial of Strict. */
+  since?: string
+  /** The end of a trial that goes on. */
+  until?: string
+  requests: number
+  addresses: number
+  /** With those that `paths` leaves out. */
+  pathCount: number
+  /** The most addresses first. */
+  paths: FuguImpactPath[]
+}
+
+export interface FuguImpactPath {
+  path: string
+  reason: "rules" | "too_large" | "timeout"
+  /** All that matched on this path and are not skipped. */
+  rules: FuguRule[]
+  requests: number
+  addresses: number
+  /** The newest request. */
+  at: string
+  method: string
+  query?: string
+}
+
+export const getFuguImpact = (id: string) =>
+  apiGet<FuguImpact>(`${servicePath(id)}/impact`)
+
+/** Starting one forgets what the last one found. */
+export const setFuguStrictTrial = (id: string, on: boolean) =>
+  on
+    ? apiPost<FuguImpact>(`${servicePath(id)}/strict-trial`)
+    : apiDelete<FuguImpact>(`${servicePath(id)}/strict-trial`)
+
 export type FuguField = "ip" | "path" | "host" | "user_agent" | "method"
 
 export interface FuguCondition {

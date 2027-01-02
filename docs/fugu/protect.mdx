@@ -55,6 +55,12 @@ of a banned address. A dash means that Fugu does not check the service.
   <Step title="Choose Block">Once only attacks are left in the list.</Step>
 </Steps>
 
+<Nightly /> **Preview Block** on the **Fugu** tab sums that up: the paths where Block would have
+refused requests, how many, and from how many addresses. It looks back 7 days, or to the last change
+of the mode or the detection. The paths with the most addresses come first, because many visitors on
+one path are more often honest than an attack. **Not an Attack** skips a rule right there, and **Use
+Block** switches.
+
 ## Detection
 
 | Attack                                                            | Standard | Strict  |
@@ -81,9 +87,25 @@ reads every field with the [OWASP Core Rule Set](https://coreruleset.org/). Hone
 an attack there, and the check takes more time.
 
 - **Choose Strict** for a site with a login, forms or data of customers. Begin with
-  [Monitor](#start-with-monitor).
+  [Monitor](#start-with-monitor), or [try it](#try-strict-first) on a service that already blocks.
 - **Choose Standard** for a service that receives long texts or large JSON. Strict
   refuses text, forms and JSON of more than 32 KB.
+
+### Try Strict first
+
+<Nightly /> A service on Block and Standard can try Strict without refusing anybody. Choose
+**Preview Strict** on the **Fugu** tab, then **Try Strict**. For 7 days Standard goes on protecting
+the service, and Tako notes what Strict would have refused on top of it. The list is the same as
+that of **Preview Block**. Skip the rules that match honest requests, then choose **Use Strict**.
+
+- **Visitors do not wait for it.** The second check runs after the request went on to the service.
+- CrowdSec needs the memory and CPU of Strict meanwhile, see [Install](/fugu/install).
+- It is a sample on a busy service. When too many requests wait for the second check, the others are
+  left out.
+- Requests that one of your rules allows are not tried.
+- What it finds counts for no ban, attack figure or report.
+- **Stop Trial** ends it early and keeps the list. **Try Again** begins a new one with an empty list.
+- A change of the mode or the detection ends the trial and deletes the list.
 
 ### When you write about code
 

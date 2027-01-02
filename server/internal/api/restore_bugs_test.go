@@ -452,7 +452,7 @@ func TestRestoreBringsBackEveryTable(t *testing.T) {
 		"user_sessions": "everyone signs in again", "enrollment_tokens": "a spent one would work again",
 		"maintenance_bypass_links": "a revoked link or its cookie could work again",
 		"user_passkeys":            "the current ones stay", "alert_states": "the current alerts stay", "notification_failures": "the current ones stay",
-		"fugu_events": "they only last for days",
+		"fugu_events": "they only last for days", "fugu_strict_finds": "they only last for days",
 	}
 	rows, err := rig.orch.DB().Query(`SELECT name FROM sqlite_master WHERE type = 'table'`)
 	if err != nil {

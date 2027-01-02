@@ -4183,6 +4183,87 @@ paths:
           description: There can be no test now, such as when Fugu is off for the service, the service does not run, or the last test was less than 30 seconds ago
         "502":
           description: The node did not answer
+  /api/v1/services/{id}/fugu/impact:
+    get:
+      summary: Preview what Block or Strict would refuse
+      description: Experimental. For a service in `monitor` mode, what `block` would have refused in the last 7 days, or since the mode or profile changed. For one in `block` mode with `standard`, what `strict` would have refused during its last trial. Rules that are skipped by now do not count, and neither do requests that a ban would refuse.
+      operationId: getFuguImpact
+      tags:
+        - Services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: What would have been refused
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguImpact"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: Fugu is off for the service, or nothing is stricter than its settings
+  /api/v1/services/{id}/fugu/strict-trial:
+    post:
+      summary: Try the strict profile
+      description: Experimental. For 7 days, requests that passed `standard` are checked with `strict` too, after they went on to the service. Nothing more is refused. A new trial deletes what the one before found. A change of the mode or profile ends it. Admin only.
+      operationId: startFuguStrictTrial
+      tags:
+        - Services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The trial has begun. The node gets the change in the background.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguImpact"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: The service is not in `block` mode with `standard`, or its node has no Fugu
+    delete:
+      summary: Stop trying the strict profile
+      description: Experimental. Keeps what the trial found. Admin only.
+      operationId: stopFuguStrictTrial
+      tags:
+        - Services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The trial is over. The node gets the change in the background.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguImpact"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: Nothing is stricter than the settings of the service
   /api/v1/services/{id}/fugu/bans:
     post:
       summary: Ban an address from a service
@@ -10558,6 +10639,88 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FuguSampleResult"
+    FuguImpact:
+      type: object
+      required:
+        - of
+        - requests
+        - addresses
+        - pathCount
+        - paths
+      properties:
+        of:
+          type: string
+          enum: [block, strict]
+          description: The setting that would have refused the requests.
+        since:
+          type: string
+          format: date-time
+          description: Missing before the first trial of `strict`.
+        until:
+          type: string
+          format: date-time
+          description: The end of a trial of `strict` that goes on.
+        requests:
+          type: integer
+        addresses:
+          type: integer
+          description: How many client addresses they came from.
+        pathCount:
+          type: integer
+          description: The number of entries, with those that `paths` leaves out.
+        paths:
+          type: array
+          description: At most 50, those with the most addresses first.
+          items:
+            $ref: "#/components/schemas/FuguImpactPath"
+    FuguImpactPath:
+      type: object
+      required:
+        - path
+        - reason
+        - rules
+        - requests
+        - addresses
+        - at
+        - method
+      properties:
+        path:
+          type: string
+          example: /posts/edit
+        reason:
+          type: string
+          enum: [rules, too_large, timeout]
+          description: "`too_large` would have been refused with `413`, and `timeout` with `503` because there was no verdict in time."
+        rules:
+          type: array
+          description: All rules that matched on this path and still apply, each with all of its fields.
+          items:
+            type: object
+            required:
+              - name
+              - variables
+            properties:
+              name:
+                type: string
+                example: native_rule:942100
+              variables:
+                type: array
+                items:
+                  type: string
+                  example: ARGS.content
+        requests:
+          type: integer
+        addresses:
+          type: integer
+        at:
+          type: string
+          format: date-time
+          description: The time of the newest request. `method` and `query` are of it too.
+        method:
+          type: string
+        query:
+          type: string
+          description: Without credentials. Missing when there was none.
     FuguSampleResult:
       type: object
       required:

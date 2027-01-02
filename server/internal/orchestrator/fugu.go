@@ -52,6 +52,8 @@ type FuguSettings struct {
 	// Ban is how long an address stays out after repeated attacks, such as 30m or 4h. Empty: never.
 	Ban        string          `json:"ban"`
 	Exclusions []FuguExclusion `json:"exclusions"`
+	// strictUntil is the end of a trial of the strict profile, in Unix milliseconds.
+	strictUntil int64
 }
 
 // FuguExclusion switches a rule off for a path, or for all below it when the path ends in /*.
@@ -122,17 +124,26 @@ func (o *Orchestrator) FuguSettings(ctx context.Context, serviceID string) (Fugu
 	return s, true, json.Unmarshal([]byte(raw), &s)
 }
 
+const sameFuguCheck = "settings ->> '$.mode' IS excluded.settings ->> '$.mode' AND settings ->> '$.profile' IS excluded.settings ->> '$.profile'"
+
 // SetFuguSettings stores checked settings. RequestFuguChange brings them to the node.
 func (o *Orchestrator) SetFuguSettings(ctx context.Context, serviceID string, s FuguSettings) error {
 	raw, err := json.Marshal(s)
 	if err != nil {
 		return err
 	}
-	// Fugu forgets the bans of a service when one of these two changes.
 	now := time.Now().UnixMilli()
-	if _, err = o.db.ExecContext(ctx, `INSERT INTO service_fugu (service_id, settings, bans_from) VALUES (?1, ?2, ?3)
+	// A trial of the strict profile is about the mode and profile it began with.
+	if _, err = o.db.ExecContext(ctx, `DELETE FROM fugu_strict_finds WHERE service_id = ?1 AND EXISTS (SELECT 1 FROM service_fugu
+		WHERE service_id = ?1 AND (settings ->> '$.mode' IS NOT ?2 ->> '$.mode' OR settings ->> '$.profile' IS NOT ?2 ->> '$.profile'))`, serviceID, string(raw)); err != nil {
+		return err
+	}
+	// Fugu forgets the bans of a service when its mode or ban changes.
+	if _, err = o.db.ExecContext(ctx, `INSERT INTO service_fugu (service_id, settings, bans_from, settings_from) VALUES (?1, ?2, ?3, ?3)
 		ON CONFLICT(service_id) DO UPDATE SET settings = excluded.settings, bans_from = iif(
-			settings ->> '$.mode' IS excluded.settings ->> '$.mode' AND settings ->> '$.ban' IS excluded.settings ->> '$.ban', bans_from, excluded.bans_from)`,
+			settings ->> '$.mode' IS excluded.settings ->> '$.mode' AND settings ->> '$.ban' IS excluded.settings ->> '$.ban', bans_from, excluded.bans_from),
+			settings_from = iif(`+sameFuguCheck+`, settings_from, excluded.settings_from),
+			strict_from = iif(`+sameFuguCheck+`, strict_from, 0), strict_until = iif(`+sameFuguCheck+`, strict_until, 0)`,
 		serviceID, string(raw), now); err != nil {
 		return err
 	}
@@ -371,7 +382,8 @@ func (o *Orchestrator) forgetFugu(ctx context.Context, nodeID string, purge bool
 	if purge {
 		statements = append(statements,
 			"DELETE FROM service_fugu WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)",
-			"DELETE FROM fugu_events WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)")
+			"DELETE FROM fugu_events WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)",
+			"DELETE FROM fugu_strict_finds WHERE service_id IN (SELECT id FROM services WHERE node_id = ?)")
 	}
 	for _, s := range statements {
 		if _, err := tx.ExecContext(ctx, s, nodeID); err != nil {
@@ -432,6 +444,8 @@ type fuguService struct {
 	// A Fugu from before these two keeps accepting the policy while there are none.
 	Bans   []fuguShutOut `json:"bans,omitempty"`
 	Lifted []string      `json:"lifted,omitempty"`
+	// TryStrictUntil is in seconds, and missing without a trial for the same reason.
+	TryStrictUntil int64 `json:"try_strict_until,omitempty"`
 }
 
 // fuguSync makes changes on one node follow each other.
@@ -570,10 +584,15 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 	}
 	req.Protection = map[string]bool{}
 	for slug, s := range services {
-		policy.Services[slug] = fuguService{Mode: s.Mode, Profile: s.Profile, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
+		trial := s.strictUntil > time.Now().UnixMilli()
+		service := fuguService{Mode: s.Mode, Profile: s.Profile, Exclusions: s.Exclusions, Ban: s.Ban, FailClosed: s.FailClosed}
+		if trial {
+			service.TryStrictUntil = s.strictUntil / 1000
+		}
+		policy.Services[slug] = service
 		if s.Mode != "off" {
 			req.Protection[slug] = s.FailClosed
-			req.Strict = req.Strict || s.Profile == "strict"
+			req.Strict = req.Strict || s.Profile == "strict" || trial
 		}
 	}
 	if err := o.addFuguRules(ctx, nodeID, &policy); err != nil {
@@ -682,7 +701,7 @@ const fuguOnNode = `(s.node_id = ?1 OR s.id IN (
 
 // fuguServices returns the settings of the services on a node, and of those that move there.
 func (o *Orchestrator) fuguServices(ctx context.Context, nodeID string) (map[string]FuguSettings, error) {
-	rows, err := o.db.QueryContext(ctx, `SELECT s.slug, f.settings FROM services s JOIN service_fugu f ON f.service_id = s.id
+	rows, err := o.db.QueryContext(ctx, `SELECT s.slug, f.settings, f.strict_until FROM services s JOIN service_fugu f ON f.service_id = s.id
 		WHERE `+fuguOnNode, nodeID)
 	if err != nil {
 		return nil, err
@@ -692,7 +711,7 @@ func (o *Orchestrator) fuguServices(ctx context.Context, nodeID string) (map[str
 	for rows.Next() {
 		var slug, raw string
 		var s FuguSettings
-		if err := rows.Scan(&slug, &raw); err != nil {
+		if err := rows.Scan(&slug, &raw, &s.strictUntil); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(raw), &s); err != nil {
@@ -866,8 +885,14 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 	if err := o.repairFugu(ctx, nodeID); err != nil {
 		return err
 	}
+	if err := o.endFuguStrictTrials(ctx, nodeID); err != nil {
+		return err
+	}
 	if len(req.GetFuguLog()) == 0 {
 		return nil
+	}
+	if err := o.recordFuguStrictFinds(ctx, nodeID, req); err != nil {
+		return err
 	}
 	tx, err := o.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -905,7 +930,7 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 				return err
 			}
 		}
-		if l.ID == "" || l.Service == "" || o.fuguTests.ours(l.ID, l.Path) {
+		if l.ID == "" || l.Service == "" || strings.HasPrefix(l.Action, "strict_") || o.fuguTests.ours(l.ID, l.Path) {
 			continue
 		}
 		service, known := services[l.Service]
@@ -1389,8 +1414,10 @@ func (c *RetentionCleaner) pruneFugu(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err := c.db.ExecContext(ctx, "DELETE FROM fugu_events WHERE at < ?", now.AddDate(0, 0, -days).UnixMilli()); err != nil {
-		return err
+	for _, table := range []string{"fugu_events", "fugu_strict_finds"} {
+		if _, err := c.db.ExecContext(ctx, "DELETE FROM "+table+" WHERE at < ?", now.AddDate(0, 0, -days).UnixMilli()); err != nil {
+			return err
+		}
 	}
 	// The Live page still finds the requests of the last day that a ban refused.
 	dayAgo := now.AddDate(0, 0, -1).UnixMilli()
@@ -1421,6 +1448,9 @@ func (o *Orchestrator) ForgetFuguAddress(ctx context.Context, address netip.Addr
 		return out, err
 	}
 	if out.Events, err = res.RowsAffected(); err != nil {
+		return out, err
+	}
+	if _, err := o.db.ExecContext(ctx, "DELETE FROM fugu_strict_finds WHERE client_ip = ?", address.String()); err != nil {
 		return out, err
 	}
 	// One that goes on needs its address.
