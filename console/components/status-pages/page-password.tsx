@@ -28,8 +28,8 @@ export function PagePassword({
       <FieldLabel htmlFor={id} className="text-xs">
         Password
       </FieldLabel>
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+      <div className="grid gap-2 sm:grid-cols-2 sm:gap-5">
+        <div className="relative min-w-0">
           <Input
             id={id}
             type={isShown ? "text" : "password"}
@@ -61,7 +61,7 @@ export function PagePassword({
           <Button
             type="button"
             variant="outline"
-            className="max-sm:min-h-11"
+            className="justify-self-start max-sm:min-h-11"
             onClick={() => onChange("")}
           >
             Remove Password
