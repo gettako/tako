@@ -3621,6 +3621,10 @@ paths:
                 logo:
                   type: string
                   description: A PNG, JPEG or WebP image of up to 256 KB in base64. Absent, the logo stays, and empty removes it. A page without one shows the logo of the main brand.
+                password:
+                  type: string
+                  maxLength: 128
+                  description: What visitors have to enter, at least 8 characters. Absent, the password stays, and empty removes it. Only a hash is stored, and the reply has just `hasPassword` for each page. It needs a Tako Pro with the feature `page-password`.
       responses:
         "200":
           description: All pages
@@ -3636,7 +3640,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
-          description: The domain is taken, or the master has no Traefik
+          description: The domain is taken, the master has no Traefik, or there is a password and Tako Pro is too old for it
   /api/v1/fugu/pro/api/settings:
     put:
       summary: Change the settings of Tako Pro

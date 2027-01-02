@@ -12,6 +12,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Added
 
 - **Announcements with formatting.** The message of an announcement on a status page is now written in Markdown, with buttons for bold, italic, links, code and lists, and a preview. Visitors see it formatted on the page and in their email. Announcements from before stay as they are. It needs a new Tako Pro. With an older one, the field takes plain text and says so.
+- **A password for a status page.** Set one in the editor of a page that is not for everybody. Visitors enter it once and stay signed in for 30 days. Before that they see nothing of the page, not even its name, and search engines are asked not to list it. Pages without a password stay open as before. It needs a new Tako Pro. (#721)
 
 ### Changed
 

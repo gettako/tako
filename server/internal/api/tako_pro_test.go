@@ -44,6 +44,9 @@ func TestStatusPageDomain(t *testing.T) {
 			t.Errorf("%s = %d %s", domain, rec.Code, rec.Body)
 		}
 	}
+	if rec := rig.request("PUT", "/fugu/pro/api/page", `{"domain":"status.example.com","password":"long enough"}`); rec.Code != 404 {
+		t.Errorf("with a password = %d %s", rec.Code, rec.Body)
+	}
 	member := rig.as("member")
 	for _, name := range []string{"pages", "mailings"} { // both name email addresses
 		if code, body := member("GET", "/fugu/pro/api/"+name, ""); code != 403 {

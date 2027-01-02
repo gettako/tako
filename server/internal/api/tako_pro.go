@@ -90,7 +90,8 @@ func handleSaveStatusPage(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		}
 		raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxTakoProBody))
 		var page struct {
-			Domain string `json:"domain"`
+			Domain   string `json:"domain"`
+			Password string `json:"password"`
 		}
 		if err != nil || json.Unmarshal(raw, &page) != nil {
 			RespondError(w, http.StatusBadRequest, "invalid request body")
@@ -109,6 +110,22 @@ func handleSaveStatusPage(orch *orchestrator.Orchestrator) http.HandlerFunc {
 		if taken {
 			RespondError(w, http.StatusConflict, domain+" already belongs to a service or the console")
 			return
+		}
+		if page.Password != "" {
+			// An older one ignores the password, and everybody could open the page.
+			isOld, err := orch.IsTakoProTooOldFor(r.Context(), "page-password")
+			if errors.Is(err, orchestrator.ErrNoTakoPro) {
+				RespondError(w, http.StatusNotFound, err.Error())
+				return
+			}
+			if err != nil {
+				RespondError(w, http.StatusBadGateway, err.Error())
+				return
+			}
+			if isOld {
+				RespondError(w, http.StatusConflict, "this Tako Pro is too old for a password, so the page was not saved")
+				return
+			}
 		}
 		r.Body = io.NopCloser(bytes.NewReader(raw))
 		askTakoPro(w, r, orch, "page")

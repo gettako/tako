@@ -37,7 +37,7 @@ You can have up to 50 pages.
 
 ## What visitors see
 
-Everybody can open the page. It shows the label of each chosen service, whether it
+Everybody can open the page, unless it has a [password](#password). It shows the label of each chosen service, whether it
 is up, down or in maintenance, and a bar for each of its last 90 days. Point at a
 bar to see how long the service was up and down that day. A service with a domain
 also shows how fast it answered in the last 24 hours. The page never shows a node,
@@ -74,6 +74,26 @@ an address or an error. The history begins on the day Tako Pro is activated.
   traffic of the service.
 - **The page runs on the master.** When that server is down, so is the page. A monitor
   outside your servers notices that too.
+
+## Password
+
+<Nightly /> Enter a **Password** in the editor when a page is not for everybody, such as one for
+internal systems. It needs at least 8 characters, and all visitors of the page share it. It is
+optional, and needs a new Tako Pro. With an older one the field is not there.
+
+- **Visitors enter it once**, and stay signed in on that browser for 30 days. Before that they see
+  neither the name and the logo of the page nor anything about your services. The domain is no
+  secret: it is in the public logs of certificates.
+- **Search engines are asked not to list the page**, and it is not kept in shared caches.
+- **Change or remove it** in the editor. Everybody who was signed in has to enter the new one. Tako Pro
+  stores only a hash, so nobody can read the password again. If you forget it, set a new one.
+- **After 10 wrong passwords** in 15 minutes, an address has to wait for the rest of that time. Behind
+  a proxy, such as Cloudflare, many visitors can share one address.
+- **Subscribers keep getting emails**, which name the services. The links to confirm and to stop them
+  work without the password.
+- **A monitor or a script** without the password gets the status code `401`.
+- **With an older Tako Pro**, such as after going back to an earlier Tako, the page is offline and not open.
+  It comes back with the update.
 
 ## Past outages
 
