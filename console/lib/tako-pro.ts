@@ -167,6 +167,7 @@ export type TakoProFeature =
   | "review"
   | "status-pages"
   | "announcements"
+  | "announcement-markdown"
   | "network-rules"
   | "slow-alerts"
   | "brand"

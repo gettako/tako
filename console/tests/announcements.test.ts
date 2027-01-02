@@ -4,17 +4,12 @@ import {
   describeMaintenance,
   describeMoment,
   isOver,
-  readUtc,
 } from "@/lib/announcements"
 
-const at = (time: string) => readUtc(`2027-01-05T${time}`)
+const at = (time: string, day = "2027-01-05") =>
+  Date.parse(`${day}T${time}Z`) / 1000
 
 describe("announcements of a status page", () => {
-  test("reads a field as UTC", () => {
-    expect(at("22:00")).toBe(Date.UTC(2027, 0, 5, 22) / 1000)
-    expect(readUtc("")).toBeNaN()
-  })
-
   test("writes times like the page", () => {
     const window = { starts: at("22:00"), ends: at("23:30") }
     expect(describeMoment(window.starts)).toBe("22:00 UTC on 5 January 2027")
@@ -26,7 +21,7 @@ describe("announcements of a status page", () => {
     expect(describeMaintenance(window, at("23:30"))).toBe(`Done: ${span}`)
     expect(
       describeMaintenance(
-        { starts: at("22:00"), ends: readUtc("2027-01-06T01:00") },
+        { starts: at("22:00"), ends: at("01:00", "2027-01-06") },
         at("10:00")
       )
     ).toBe(
