@@ -26,6 +26,7 @@ import {
   useSaveServiceFugu,
   useServiceFugu,
 } from "@/hooks/use-fugu"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
 import {
@@ -84,35 +85,96 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
   }
 
   return (
-    <div className="space-y-6">
+    <>
       <LoadError what="the Fugu settings" query={query} />
-      <SettingsPanel
+      <Sections
         key={service.id}
         service={service}
         saved={query.data}
         canEdit={canEdit}
       />
-      {canEdit && <FuguTestPanel serviceId={service.id} saved={query.data} />}
-      <FuguRulesPanel serviceId={service.id} />
-      {query.data.bans.length > 0 && (
-        <BansPanel
-          serviceId={service.id}
-          bans={query.data.bans}
-          canEdit={canEdit}
+    </>
+  )
+}
+
+const SECTIONS = [
+  { id: "requests", label: "Requests" },
+  { id: "rules", label: "Rules" },
+  { id: "settings", label: "Settings" },
+] as const
+
+type Section = (typeof SECTIONS)[number]["id"]
+
+function Sections({
+  service,
+  saved,
+  canEdit,
+}: Omit<PanelProps, "serviceId"> & { service: ProjectService }) {
+  // There are no requests to see until Fugu is on. Turning it on does not change the page.
+  const [first] = React.useState<Section>(
+    saved.mode === "off" ? "settings" : "requests"
+  )
+  const [section, setSection] = useUrlParam<Section>("section", [
+    first,
+    ...SECTIONS.map(({ id }) => id).filter((id) => id !== first),
+  ])
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          label="Fugu sections"
+          options={[...SECTIONS]}
+          value={section}
+          onChange={setSection}
+          className="max-sm:w-full max-sm:[&_button]:min-h-11"
         />
+        {saved.node.applying ? (
+          <output className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <CircleNotchIcon
+              aria-hidden="true"
+              className="size-3.5 animate-spin"
+            />
+            {describeApplying(saved.node)}
+          </output>
+        ) : (
+          section !== "settings" && (
+            <p className="text-xs text-muted-foreground">
+              {FUGU_MODES.find(({ id }) => id === saved.mode)?.label}
+              {saved.mode !== "off" &&
+                `, ${FUGU_PROFILES[saved.profile].label}`}
+            </p>
+          )
+        )}
+      </div>
+
+      {section === "requests" && (
+        <EventsPanel serviceId={service.id} saved={saved} canEdit={canEdit} />
       )}
-      {query.data.exclusions.length > 0 && (
-        <SkippedRulesPanel
-          serviceId={service.id}
-          saved={query.data}
-          canEdit={canEdit}
-        />
+      {section === "rules" && (
+        <>
+          <FuguRulesPanel serviceId={service.id} />
+          {saved.bans.length > 0 && (
+            <BansPanel
+              serviceId={service.id}
+              bans={saved.bans}
+              canEdit={canEdit}
+            />
+          )}
+          {saved.exclusions.length > 0 && (
+            <SkippedRulesPanel
+              serviceId={service.id}
+              saved={saved}
+              canEdit={canEdit}
+            />
+          )}
+        </>
       )}
-      <EventsPanel
-        serviceId={service.id}
-        saved={query.data}
-        canEdit={canEdit}
-      />
+      {/* It stays, so that a look at the requests loses no unsaved change. */}
+      <div hidden={section !== "settings"} className="space-y-6">
+        <SettingsPanel service={service} saved={saved} canEdit={canEdit} />
+        {canEdit && <FuguTestPanel serviceId={service.id} saved={saved} />}
+      </div>
     </div>
   )
 }
@@ -186,17 +248,6 @@ function SettingsPanel({
     >
       <SettingsSectionHeader
         title="Fugu"
-        badge={
-          saved.node.applying && (
-            <output className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <CircleNotchIcon
-                aria-hidden="true"
-                className="size-3.5 animate-spin"
-              />
-              {describeApplying(saved.node)}
-            </output>
-          )
-        }
         action={
           canEdit && (
             <Button

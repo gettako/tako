@@ -64,11 +64,13 @@ test("a service shows who is banned, for how long, and that a change waits", asy
   await expect(
     page.getByText("Applying changes, the next ones wait...")
   ).toBeVisible()
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   await expect(
     page.getByText(
       "1,234 checks in the last hour: half took up to 5 ms, 95% up to 250 ms or more."
     )
   ).toBeVisible()
+  await page.getByRole("button", { name: "Rules", exact: true }).click()
   const list = page.getByRole("region", { name: "Banned Addresses" })
   await expect(list.getByRole("listitem")).toHaveText([
     /^2001:db8::\/64 by hand1h (30|29)m leftLift$/,

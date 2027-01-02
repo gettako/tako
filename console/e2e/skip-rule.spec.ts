@@ -84,7 +84,9 @@ test("Not an attack makes the narrowest exception, and says what it skips", asyn
   await dialog.getByRole("checkbox").nth(1).uncheck()
   await dialog.getByRole("button", { name: "Skip Rule" }).click()
   await expect(dialog).toBeHidden()
+  await page.getByRole("button", { name: "Rules", exact: true }).click()
   await expect(page.getByText("/posts/1, ARGS.content")).toBeVisible()
+  await page.getByRole("button", { name: "Requests", exact: true }).click()
 
   // The other rule has no field, so nothing narrower than the path is offered.
   await page.getByRole("button", { name: "Not an Attack" }).click()

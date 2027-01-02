@@ -59,7 +59,7 @@ test("shows the address Fugu recorded before an automatic ban is saved", async (
       ],
     })
   )
-  await page.goto(`${url}?tab=fugu`)
+  await page.goto(`${url}?tab=fugu&section=settings`)
   const address = page.getByText(`Fugu recorded ${edge} as a visitor address`, {
     exact: false,
   })

@@ -59,7 +59,7 @@ test("Test Protection says what each sample did, and offers Strict", async ({
     })
   })
   await page.goto(
-    `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=fugu`
+    `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=fugu&section=settings`
   )
 
   const panel = page.getByRole("region", { name: "Protection Test" })
