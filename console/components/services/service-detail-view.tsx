@@ -413,7 +413,7 @@ export function ServiceDetailView({
             currentTab === SERVICE_DETAIL_TAB.OVERVIEW && (
               <p className="mt-2 text-xs text-muted-foreground">
                 <Link
-                  href="?tab=fugu&section=settings"
+                  href="?tab=fugu"
                   className="tk-hit underline underline-offset-4"
                 >
                   Fugu {FUGU_PROFILES[fugu.profile].label}

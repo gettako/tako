@@ -3,18 +3,28 @@
 import {
   CheckCircleIcon,
   CircleNotchIcon,
+  GearIcon,
   ShieldCheckIcon,
   WarningIcon,
 } from "@phosphor-icons/react"
 
-import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
+import { OpenPortsWarning } from "@/components/services/open-ports-warning"
+import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { Button } from "@/components/ui/button"
 import { useSaveServiceFugu, useTestServiceFugu } from "@/hooks/use-fugu"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
-import { describeFuguTest, fuguSettings } from "@/lib/fugu"
+import {
+  describeApplying,
+  describeChecks,
+  describeFuguTest,
+  FUGU_MODES,
+  FUGU_PROFILES,
+  fuguSettings,
+} from "@/lib/fugu"
 import { cn } from "@/lib/utils"
 import type { FuguSampleResult, ServiceFugu } from "@/services/fugu.service"
+import type { ProjectService } from "@/types/platform"
 
 const SAMPLES: Record<
   FuguSampleResult["name"],
@@ -42,28 +52,27 @@ const RESULTS: Record<
   untested: { label: "Not tested", className: "text-[var(--tk-warn)]" },
 }
 
-/** Sends harmless sample attacks to the service and shows what Fugu did with them. */
-export function FuguTestPanel({
-  serviceId,
+/** How Fugu protects the service, and a test that sends it harmless sample attacks. */
+export function FuguStatusPanel({
+  service,
   saved,
+  canEdit,
+  onOpenSettings,
 }: {
-  serviceId: string
+  service: ProjectService
   saved: ServiceFugu
+  canEdit: boolean
+  onOpenSettings: () => void
 }) {
-  const test = useTestServiceFugu(serviceId)
-  const save = useSaveServiceFugu(serviceId)
+  const test = useTestServiceFugu(service.id)
+  const save = useSaveServiceFugu(service.id)
   // A result says nothing about other settings.
   const result =
     test.data?.mode === saved.mode && test.data.profile === saved.profile
       ? test.data
       : undefined
   const verdict = result && describeFuguTest(result)
-  const why =
-    saved.mode === "off"
-      ? "Fugu is off for this service. Save Monitor or Block first."
-      : saved.node.applying
-        ? "The last change is still on its way to the node."
-        : undefined
+  const mode = FUGU_MODES.find(({ id }) => id === saved.mode)
 
   const handleStrict = async () => {
     const confirmed = await confirmAction({
@@ -76,34 +85,65 @@ export function FuguTestPanel({
   }
 
   return (
-    <section
-      aria-label="Protection Test"
-      className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6"
-    >
-      <SettingsSectionHeader
-        title="Protection Test"
-        description={
-          why ??
-          "Sends three harmless sample attacks. No attack figure, report or ban counts them."
-        }
-        action={
+    <section aria-label="Protection" className="space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              {saved.mode === "off"
+                ? "Off"
+                : `${mode?.label}, ${FUGU_PROFILES[saved.profile].label}`}
+            </h2>
+            {saved.node.applying && (
+              <output className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CircleNotchIcon
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin"
+                />
+                {describeApplying(saved.node)}
+              </output>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {saved.checks ? describeChecks(saved.checks) : mode?.hint}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {canEdit && saved.mode !== "off" && (
+            <Button
+              type="button"
+              variant="outline"
+              className="max-sm:min-h-11 max-sm:flex-1"
+              title="Sends three harmless sample attacks. No attack figure, report or ban counts them."
+              disabled={saved.node.applying || test.isPending}
+              onClick={() => test.mutate()}
+            >
+              {test.isPending ? (
+                <CircleNotchIcon className="animate-spin" />
+              ) : (
+                <ShieldCheckIcon />
+              )}
+              {test.isPending ? "Testing..." : "Test Protection"}
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
-            className="max-sm:min-h-11 max-sm:w-full"
-            disabled={why !== undefined || test.isPending}
-            onClick={() => test.mutate()}
+            className="max-sm:min-h-11 max-sm:flex-1"
+            onClick={onOpenSettings}
           >
-            {test.isPending ? (
-              <CircleNotchIcon className="animate-spin" />
-            ) : (
-              <ShieldCheckIcon />
-            )}
-            {test.isPending ? "Testing..." : "Test Protection"}
+            <GearIcon />
+            Settings
           </Button>
-        }
-      />
+        </div>
+      </div>
 
+      {saved.mode !== "off" && (
+        <OpenPortsWarning ports={service.openPorts ?? []} without="Fugu" />
+      )}
+      {saved.mode === "block" && saved.ban && (
+        <ProxyAddressWarning service={service} kind="fugu" />
+      )}
       {test.error && (
         <p role="alert" className="text-xs wrap-anywhere text-destructive">
           {failureMessage("test the protection", test.error)}
@@ -116,7 +156,7 @@ export function FuguTestPanel({
       )}
 
       {result && verdict && (
-        <>
+        <div className="tk-enter space-y-5 border border-border bg-card p-5 sm:p-6">
           <output className="flex gap-2 text-sm wrap-anywhere text-foreground">
             {verdict.ok ? (
               <CheckCircleIcon
@@ -177,7 +217,7 @@ export function FuguTestPanel({
               </Button>
             </div>
           )}
-        </>
+        </div>
       )}
     </section>
   )

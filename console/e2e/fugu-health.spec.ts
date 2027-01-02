@@ -94,6 +94,7 @@ test("the service overview and Rules picker explain Fugu coverage", async ({
   await expect(coverage).toBeVisible()
   await page.getByRole("link", { name: "Fugu Standard" }).click()
   await expect(coverage).toBeVisible()
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   await page.getByRole("button", { name: "Strict", exact: true }).click()
   await expect(
     page.getByText(/uses more CPU and can block legitimate requests/)

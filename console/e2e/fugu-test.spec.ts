@@ -59,10 +59,10 @@ test("Test Protection says what each sample did, and offers Strict", async ({
     })
   })
   await page.goto(
-    `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=fugu&section=settings`
+    `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=fugu`
   )
 
-  const panel = page.getByRole("region", { name: "Protection Test" })
+  const panel = page.getByRole("region", { name: "Protection" })
   const button = panel.getByRole("button", { name: "Test Protection" })
   await button.click()
   await expect(

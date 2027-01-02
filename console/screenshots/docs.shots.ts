@@ -638,14 +638,13 @@ shoot([
   },
   {
     name: "fugu-service",
-    path: `${PAGE}?tab=fugu&section=settings`,
+    path: `${PAGE}?tab=fugu`,
     more: storefront([
       [`services/${STOREFRONT}/fugu`, fugu],
       ["fugu/rules", ownRules],
       ["fugu/events*", FUGU_EVENTS.filter((e) => e.serviceId === STOREFRONT)],
     ]),
-    ready: (page) =>
-      expect(page.getByText("Strict", { exact: true })).toBeVisible(),
+    ready: (page) => expect(page.getByText("GET /.env").first()).toBeVisible(),
   },
   {
     name: "fugu-rules",

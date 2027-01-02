@@ -320,7 +320,6 @@ test("a service lists the rules that count for it", async ({ page }) => {
   await page.goto(
     `/projects/${MOCK_PROJECT.id}/services/${MOCK_SERVICE.id}?tab=fugu`
   )
-  await page.getByRole("button", { name: "Rules", exact: true }).click()
   const panel = page.getByRole("region", { name: "Rules" })
   await expect(panel.locator("tbody tr")).toHaveCount(2)
   await expect(panel.getByText("Another service")).toHaveCount(0)
@@ -336,7 +335,6 @@ test("a service lists the rules that count for it", async ({ page }) => {
   await page.keyboard.press("Escape")
 
   // It is the choice of the operator, so there is no rule to skip.
-  await page.getByRole("button", { name: "Requests", exact: true }).click()
   await expect(page.getByText("Your rule")).toBeVisible()
   await expect(page.getByRole("button", { name: "Not an Attack" })).toHaveCount(
     0

@@ -18,7 +18,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Changed
 
-- **The Fugu tab of a service is three short pages.** **Requests** has the caught requests, **Rules** has your rules, the banned addresses and the skipped rules, and **Settings** has the mode, the detection and the test. It opens on **Requests**, or on **Settings** while Fugu is off.
+- **The Fugu tab of a service starts with the caught requests.** The mode, the detection, outages and bans moved into a dialog behind **Settings**, and your rules follow below the requests. **Test Protection** is a button beside it and shows its result only after a test.
 - **Maintenance is planned in your own time.** The start and the end of planned maintenance are chosen from a calendar in the time zone of your browser, no longer typed in UTC. Visitors still read UTC, and the form shows both.
 
 ### Fixed
