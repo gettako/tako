@@ -41,6 +41,7 @@ func TestResultsOfSamplesSayWhy(t *testing.T) {
 		"block, strict":     {"block", "strict", block(env, sqli, xss), nil, "blocked blocked blocked: "},
 		"block, standard":   {"block", "standard", block(env), nil, "blocked expected expected: "},
 		"monitor, standard": {"monitor", "standard", []fuguLine{caught(0, "would_block", env)}, nil, "caught expected expected: "},
+		"monitor, strict":   {"monitor", "strict", []fuguLine{caught(0, "would_block", env), caught(1, "would_block", sqli), caught(2, "would_block", xss)}, nil, "caught caught caught: "},
 		"a 403 of the service proves nothing": {"block", "standard", nil, func(t *fuguTrial) { t.answers = answers(403, "") },
 			"missed untested untested: Fugu logged nothing about it, and the answer was 403. Deploy the service again, so that its route leads to Fugu."},
 		"strict finds only one": {"block", "strict", block(env), nil, "blocked missed missed: "},
