@@ -19,7 +19,8 @@ own. With a license, an admin has **Status Pages** in the menu, and adds one the
 5. Optionally choose **Add Group**, and drag services into it. A group starts open
    or folded, and a folded one opens by itself while one of its services is down.
    A service without a group stands above the groups.
-6. Point an A record of the domain to the master. Tako gets the certificate by
+6. <Nightly /> Optionally set a [password](#password) for the page.
+7. Point an A record of the domain to the master. Tako gets the certificate by
    itself.
 
 You can have up to 50 pages.
@@ -79,7 +80,18 @@ an address or an error. The history begins on the day Tako Pro is activated.
 
 <Nightly /> Enter a **Password** in the editor when a page is not for everybody, such as one for
 internal systems. It needs at least 8 characters, and all visitors of the page share it. It is
-optional, and needs a new Tako Pro. With an older one the field is not there.
+optional, and needs a new Tako Pro. With an older one, and in 0.10.0, the field is not there.
+
+<img
+  className="block dark:hidden"
+  src="/images/status-page-password-light.webp"
+  alt="The page that asks a visitor for the password, without the name of the status page"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/status-page-password-dark.webp"
+  alt="The page that asks a visitor for the password, without the name of the status page"
+/>
 
 - **Visitors enter it once**, and stay signed in on that browser for 30 days. Before that they see
   neither the name and the logo of the page nor anything about your services. The domain is no
@@ -87,7 +99,7 @@ optional, and needs a new Tako Pro. With an older one the field is not there.
 - **Search engines are asked not to list the page**, and it is not kept in shared caches.
 - **Change or remove it** in the editor. Everybody who was signed in has to enter the new one. Tako Pro
   stores only a hash, so nobody can read the password again. If you forget it, set a new one.
-- **After 10 wrong passwords** in 15 minutes, an address has to wait for the rest of that time. Behind
+- **After 10 wrong passwords** in 15 minutes, an address has to wait, and the page says how long. Behind
   a proxy, such as Cloudflare, many visitors can share one address.
 - **Subscribers keep getting emails**, which name the services. The links to confirm and to stop them
   work without the password.
