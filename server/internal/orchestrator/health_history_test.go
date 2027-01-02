@@ -250,6 +250,21 @@ func TestHealthHistoryCrashLoop(t *testing.T) {
 	current(HealthRunning)
 }
 
+// #726: a container that is gone from the reports of its node was only down after 90 seconds, so an
+// outage of three minutes was too short for a status page.
+func TestHealthHistorySeesAStoppedContainerSoon(t *testing.T) {
+	rig := newHealthRig(t)
+	rig.check(box("1"))
+	rig.now = rig.now.Add(20 * time.Second) // a few missed heartbeats are no outage
+	rig.check()
+	rig.expect("running")
+	rig.now = rig.now.Add(20 * time.Second)
+	rig.check()
+	rig.expect("running down")
+	rig.check(box("1"))
+	rig.expect("running down running")
+}
+
 func TestHealthHistoryWithoutReports(t *testing.T) {
 	rig := newHealthRig(t)
 	rig.check() // an agent that never reported is no proof of an outage

@@ -35,6 +35,9 @@ const (
 	// times within healthSettle counts as restarting until it has stayed up that long.
 	healthSettle = 5 * time.Minute
 	healthLoop   = 3
+	// Agents report every few seconds, and one that does not is offline after 15. So a container
+	// that is missing for this long while its node reports does not run.
+	healthMissing = 30 * time.Second
 )
 
 // HealthChange is the state a service went into, and when.
@@ -327,7 +330,7 @@ func (o *Orchestrator) serviceHealth(ctx context.Context, srv db.Service, last H
 		}
 		return HealthChange{State: HealthRunning}
 	}
-	if now.Sub(latest.Timestamp) > TelemetryFreshness {
+	if now.Sub(latest.Timestamp) > healthMissing {
 		return HealthChange{State: HealthDown, Detail: "No container is running"}
 	}
 	for _, c := range containers {
