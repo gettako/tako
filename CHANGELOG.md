@@ -49,6 +49,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **The memory alert works for Compose services.** When a container of a Compose service was ended at its memory limit, Tako did not know which service it belonged to and stayed silent. This also holds for a container with its own `container_name`. (#719)
 - **Database backups use the prefix of their plan.** The API took a `prefix` and ignored it, so each archive went to the root of the bucket. New archives now go to that folder, or to `services/<slug>/backups/` when the plan names none. Older ones stay where they are, and restore and retention still find them. (#727)
 - **A stopped container is noticed after 30 seconds.** It took 90 before the service counted as down. So an outage of up to about three and a half minutes was missing in the list of a status page, sent no email to subscribers, and a longer one looked shorter than it was. (#726)
+- **No request is lost when Fugu gets a new version.** A protected service answered `502` for about 4 seconds when a route of its node had changed in the minute before. At other times its requests passed unchecked. The new Fugu now starts beside the old one and takes over when it is ready. When it does not start, the old one goes on. Nodes need the agent of this release. (#728)
 
 ## [0.9.0] - 2027-01-01
 

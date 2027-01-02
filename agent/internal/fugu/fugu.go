@@ -44,6 +44,7 @@ const (
 	engineName   = "tako-fugu-crowdsec"
 	proxyVolume  = "tako-fugu-policy"
 	engineVolume = "tako-fugu-crowdsec" // of installations from before 2026-12-28
+	nextProxy    = proxyName + "-next"  // one that is about to take over
 	// The names of an engine that is about to take over, and of the one it takes over from.
 	nextEngine   = engineName + "-next"
 	formerEngine = engineName + "-former"
@@ -73,6 +74,8 @@ var (
 	engineStart = 3 * time.Minute
 	proxyStart  = 20 * time.Second
 	policyWait  = 10 * time.Second
+	// Traefik takes a change of its files at most every 2 seconds.
+	traefikReads = 5 * time.Second
 )
 
 // The most memory each may use, in MB. Measured under a flood of large bodies: docs/TESTING.md in
@@ -105,7 +108,7 @@ type Result struct {
 
 // Owns says whether a container is one of Fugu.
 func Owns(name string) bool {
-	return slices.Contains([]string{proxyName, engineName, nextEngine, formerEngine, proName}, name)
+	return slices.Contains([]string{proxyName, nextProxy, engineName, nextEngine, formerEngine, proName}, name)
 }
 
 // Exec runs a command in a container and returns what it printed and its exit code.
@@ -187,7 +190,7 @@ func (m *Manager) apply(ctx context.Context, req Request) ([]string, error) {
 			return nil, err
 		}
 	}
-	if err := traefik.WriteFuguConfig(m.dynamicDir, "http://"+proxyName+":8480"); err != nil {
+	if err := m.leadTo(proxyName); err != nil {
 		return nil, err
 	}
 	if err := traefik.SetProtection(m.dynamicDir, req.Protection); err != nil {
@@ -255,7 +258,7 @@ func (m *Manager) remove(ctx context.Context, req Request) ([]string, error) {
 	if err := traefik.WriteFuguConfig(m.dynamicDir, ""); err != nil {
 		return nil, err
 	}
-	if err := m.discard(ctx, proxyName, engineName, nextEngine, formerEngine); err != nil {
+	if err := m.discard(ctx, proxyName, nextProxy, engineName, nextEngine, formerEngine); err != nil {
 		return nil, err
 	}
 	if isNightly(req.Image) { // so that the next installation gets the newest
@@ -465,8 +468,34 @@ func (m *Manager) runProxy(ctx context.Context, req Request, key string) error {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	started, err := m.ensure(ctx, proxyName, spec, proxyVolume+":"+policyDir, proxyMemory, func() error {
-		return m.copyPolicy(ctx, req.Policy)
+	const volume = proxyVolume + ":" + policyDir
+	host, err := m.plan(ctx, proxyName, &spec, volume, proxyMemory)
+	if err != nil {
+		return err
+	}
+	// The agent may have stopped in the middle of an earlier change.
+	if _, err := m.docker.ContainerInspect(ctx, nextProxy); err == nil {
+		if err := m.leadTo(proxyName); err != nil {
+			return err
+		}
+		if err := m.discard(ctx, nextProxy); err != nil {
+			return err
+		}
+	} else if !client.IsErrNotFound(err) {
+		return err
+	}
+	old, err := m.docker.ContainerInspect(ctx, proxyName)
+	if err != nil && !client.IsErrNotFound(err) {
+		return err
+	}
+	if err == nil && old.Config.Labels[specLabel] != spec.Labels[specLabel] {
+		if err := m.replaceProxy(ctx, spec, host, req.Policy, before); err != nil {
+			return err
+		}
+		return writeFile(saved, req.Policy)
+	}
+	started, err := m.ensure(ctx, proxyName, spec, volume, proxyMemory, func() error {
+		return m.copyPolicy(ctx, proxyName, req.Policy)
 	})
 	if err != nil {
 		return err
@@ -474,8 +503,8 @@ func (m *Manager) runProxy(ctx context.Context, req Request, key string) error {
 	if started {
 		if err := m.wait(ctx, proxyName, proxyStart, healthy); err != nil {
 			// It does not start with a policy it refuses, so the old one has to come back.
-			why := m.lastLine(ctx)
-			if before != nil && m.copyPolicy(ctx, before) == nil {
+			why := m.lastLine(ctx, proxyName)
+			if before != nil && m.copyPolicy(ctx, proxyName, before) == nil {
 				_ = m.docker.ContainerRestart(ctx, proxyName, container.StopOptions{})
 			}
 			return fmt.Errorf("%w. %s", err, why)
@@ -488,10 +517,54 @@ func (m *Manager) runProxy(ctx context.Context, req Request, key string) error {
 	return writeFile(saved, req.Policy)
 }
 
+// leadTo has Traefik send the requests of protected services to this host.
+func (m *Manager) leadTo(host string) error {
+	return traefik.WriteFuguConfig(m.dynamicDir, "http://"+host+":8480")
+}
+
+// replaceProxy starts another Fugu beside the old one, which goes on until Traefik uses the new one.
+// So no request is lost or passes unchecked.
+func (m *Manager) replaceProxy(ctx context.Context, spec container.Config, host *container.HostConfig, policy, before []byte) error {
+	// Traefik keeps its connections to a host open. Only another name leads it away from the old one.
+	alias := proxyName + "-" + spec.Labels[specLabel][:12]
+	err := m.create(ctx, nextProxy, spec, host, func() error {
+		return m.copyPolicy(ctx, nextProxy, policy)
+	}, alias)
+	if err == nil {
+		if err = m.wait(ctx, nextProxy, proxyStart, healthy); err != nil {
+			err = fmt.Errorf("%w. %s", err, m.lastLine(ctx, nextProxy))
+		}
+	}
+	if err != nil {
+		ctx = context.WithoutCancel(ctx)
+		if before != nil { // both read the same file
+			err = errors.Join(err, m.copyPolicy(ctx, proxyName, before))
+		}
+		return errors.Join(err, m.discard(ctx, nextProxy))
+	}
+
+	ctx = context.WithoutCancel(ctx) // no stop halfway
+	if err := m.leadTo(alias); err != nil {
+		return err
+	}
+	time.Sleep(traefikReads)
+	// A clean stop lets it answer what it was asked.
+	if err := m.docker.ContainerStop(ctx, proxyName, container.StopOptions{}); err != nil {
+		return err
+	}
+	if err := m.discard(ctx, proxyName); err != nil {
+		return err
+	}
+	if err := m.docker.ContainerRename(ctx, nextProxy, proxyName); err != nil {
+		return err
+	}
+	return m.leadTo(proxyName)
+}
+
 // reload puts the new policy in force, or the old file back.
 func (m *Manager) reload(ctx context.Context, req Request, before []byte) error {
 	since := time.Now()
-	err := m.copyPolicy(ctx, req.Policy)
+	err := m.copyPolicy(ctx, proxyName, req.Policy)
 	if err == nil {
 		err = m.docker.ContainerKill(ctx, proxyName, "SIGHUP")
 	}
@@ -503,7 +576,7 @@ func (m *Manager) reload(ctx context.Context, req Request, before []byte) error 
 	if before != nil {
 		// Fugu may have applied it without the answer arriving, so it reads the old one again.
 		ctx = context.WithoutCancel(ctx)
-		if back := m.copyPolicy(ctx, before); back != nil {
+		if back := m.copyPolicy(ctx, proxyName, before); back != nil {
 			return fmt.Errorf("%w, and the old policy could not be put back: %w", err, back)
 		}
 		_ = m.docker.ContainerKill(ctx, proxyName, "SIGHUP")
@@ -598,7 +671,6 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 		}
 		return true, m.docker.ContainerRestart(ctx, name, container.StopOptions{})
 	default:
-		// Fugu needs a few seconds to let Traefik switch to the direct route.
 		if err := m.docker.ContainerStop(ctx, name, container.StopOptions{}); err != nil {
 			return false, err
 		}
@@ -609,9 +681,9 @@ func (m *Manager) ensure(ctx context.Context, name string, spec container.Config
 	return true, m.create(ctx, name, spec, host, before)
 }
 
-// create starts a new container. before runs ahead of the start.
-func (m *Manager) create(ctx context.Context, name string, spec container.Config, host *container.HostConfig, before func() error) error {
-	nets := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{networkName: {}}}
+// create starts a new container, which also answers to the aliases. before runs ahead of the start.
+func (m *Manager) create(ctx context.Context, name string, spec container.Config, host *container.HostConfig, before func() error, aliases ...string) error {
+	nets := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{networkName: {Aliases: aliases}}}
 	if _, err := m.docker.ContainerCreate(ctx, &spec, host, nets, nil, name); err != nil {
 		return err
 	}
@@ -659,7 +731,7 @@ func streamError(r io.Reader) error {
 	}
 }
 
-func (m *Manager) copyPolicy(ctx context.Context, policy []byte) error {
+func (m *Manager) copyPolicy(ctx context.Context, name string, policy []byte) error {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
 	if err := tw.WriteHeader(&tar.Header{Name: "policy.json", Mode: 0o644, Size: int64(len(policy))}); err != nil {
@@ -671,7 +743,7 @@ func (m *Manager) copyPolicy(ctx context.Context, policy []byte) error {
 	if err := tw.Close(); err != nil {
 		return err
 	}
-	return m.docker.CopyToContainer(ctx, proxyName, policyDir, &buf, container.CopyToContainerOptions{})
+	return m.docker.CopyToContainer(ctx, name, policyDir, &buf, container.CopyToContainerOptions{})
 }
 
 // wait asks ready until it agrees, or the container has stopped.
@@ -739,9 +811,9 @@ func (m *Manager) lines(ctx context.Context, since time.Time, f func(at, line st
 	return scan.Err()
 }
 
-// lastLine is what Fugu said before it stopped.
-func (m *Manager) lastLine(ctx context.Context) string {
-	rc, err := m.docker.ContainerLogs(ctx, proxyName, container.LogsOptions{ShowStderr: true, Tail: "1"})
+// lastLine is what this Fugu said before it stopped.
+func (m *Manager) lastLine(ctx context.Context, name string) string {
+	rc, err := m.docker.ContainerLogs(ctx, name, container.LogsOptions{ShowStderr: true, Tail: "1"})
 	if err != nil {
 		return ""
 	}
