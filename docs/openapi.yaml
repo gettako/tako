@@ -710,6 +710,52 @@ paths:
           $ref: "#/components/responses/UnauthorizedError"
         "403":
           $ref: "#/components/responses/ForbiddenError"
+  /api/v1/traefik/cloudflare:
+    get:
+      summary: Behind Cloudflare setting
+      description: Whether Traefik and Fugu take the address of a visitor from Cloudflare on every node, and how far the last change is.
+      operationId: getBehindCloudflare
+      tags:
+        - Nodes
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BehindCloudflare"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    put:
+      summary: Turn Behind Cloudflare on or off
+      description: "Stores the choice and answers at once. In the background it adds the networks of Cloudflare to `forwardedHeaders.trustedIPs` of the entry points `web` and `websecure` in traefik.yml, one node after the other, and restarts Traefik where the file changed. Fugu gets the same networks, next to those of `TAKO_FUGU_TRUSTED_PROXIES`. Off removes only what was added. Turning it on again brings the nodes the networks that this Tako knows. A node that is offline gets the change when it connects again. Admin only."
+      operationId: setBehindCloudflare
+      tags:
+        - Nodes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - enabled
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "202":
+          description: The setting, while the nodes change. Read it again to follow them.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BehindCloudflare"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
   /api/v1/nodes/{id}/traefik/version:
     get:
       summary: Traefik version on a node
@@ -7855,6 +7901,46 @@ components:
           schema:
             $ref: "#/components/schemas/SuccessResponse"
   schemas:
+    BehindCloudflare:
+      type: object
+      required:
+        - enabled
+        - outdated
+        - applying
+        - nodes
+      properties:
+        enabled:
+          type: boolean
+        outdated:
+          type: boolean
+          description: This Tako knows other networks of Cloudflare than the nodes trust. Turn it on again to bring them to the nodes, which restarts Traefik.
+        applying:
+          type: boolean
+          description: A change is on its way to the nodes
+        nodes:
+          type: array
+          description: Empty until an admin chose for the first time
+          items:
+            type: object
+            required:
+              - id
+              - name
+              - result
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              result:
+                type: string
+                enum:
+                  - done
+                  - waiting
+                  - offline
+                  - failed
+              error:
+                type: string
+                description: Why the node did not get the change
     TraefikAccessLog:
       type: object
       required:
@@ -9351,6 +9437,9 @@ components:
             record:
               type: string
               description: The A record to create, for example `A app.example.com 203.0.113.5`.
+            cloudflare:
+              type: boolean
+              description: The domain points to the proxy of Cloudflare. Left out when it does not.
     AddDomainRequest:
       type: object
       properties:
@@ -10601,6 +10690,9 @@ components:
         record:
           type: string
           description: The A record to create. Left out when the address of the node is unknown.
+        cloudflare:
+          type: boolean
+          description: The domain points to the proxy of Cloudflare. Left out when it does not.
     MoveNodeDomain:
       type: object
       required:

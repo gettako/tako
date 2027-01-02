@@ -7,9 +7,11 @@ import {
   getNodeTraefikFile,
   getNodeTraefikFiles,
   getNodeTraefikVersion,
+  getBehindCloudflare,
   getTraefikAccessLog,
   reloadNodeTraefik,
   saveNodeTraefikFile,
+  setBehindCloudflare,
   setTraefikAccessLog,
   updateDomainConfig,
   verifyDomain,
@@ -29,6 +31,7 @@ export const domainKeys = {
   traefikFile: (nodeId: string, filename: string) =>
     [...domainKeys.all, "traefikFile", nodeId, filename] as const,
   accessLog: () => [...domainKeys.all, "accessLog"] as const,
+  cloudflare: () => [...domainKeys.all, "cloudflare"] as const,
 }
 
 export function useDomainConfig() {
@@ -144,6 +147,25 @@ export function useSetTraefikAccessLog() {
       })
       // traefik.yml changed on the nodes.
       queryClient.invalidateQueries({ queryKey: domainKeys.all })
+    },
+  })
+}
+
+/** Keeps asking while the nodes change, also when the restart cuts off the console itself. */
+export function useBehindCloudflare() {
+  return useQuery({
+    queryKey: domainKeys.cloudflare(),
+    queryFn: () => getBehindCloudflare(),
+    refetchInterval: (query) => (query.state.data?.applying ? 2000 : false),
+  })
+}
+
+export function useSetBehindCloudflare() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (enabled: boolean) => setBehindCloudflare(enabled),
+    onSuccess: (answer) => {
+      queryClient.setQueryData(domainKeys.cloudflare(), answer)
     },
   })
 }

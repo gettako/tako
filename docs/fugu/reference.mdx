@@ -4,6 +4,7 @@ sidebarTitle: "Reference"
 description: "Environment variables, limits and containers."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
 import FuguExperimental from "/snippets/fugu-experimental.mdx";
 
 <FuguExperimental />
@@ -22,8 +23,9 @@ The master keeps 100,000 caught requests at most, and 20,000 for each service.
 
 ## Behind a CDN
 
-A CDN such as Cloudflare hides the address of the visitor. Two settings bring
-it back:
+A CDN hides the address of the visitor. For Cloudflare, turn on [Behind
+Cloudflare](/guides/traefik#behind-cloudflare) <Nightly />. For another CDN, and
+for Cloudflare before that, two settings bring the address back:
 
 1. Traefik has to trust the CDN, so that it passes `X-Forwarded-For` on, see [Real
    visitor addresses](/guides/traefik#real-visitor-addresses).

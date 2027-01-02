@@ -3,6 +3,8 @@ title: "Traefik"
 description: "Change the configuration of Traefik, restart it, and move routes from another Traefik."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
+
 Tako runs its own Traefik on every node and writes its routes. You need this
 page only for what the console has no setting for.
 
@@ -33,7 +35,40 @@ node are unreachable for a few seconds.
 ## Real visitor addresses
 
 Behind Cloudflare or a load balancer, Traefik sees the address of that proxy
-instead of your visitor. Add the networks of the proxy to both entry points in
+instead of your visitor. Fugu and the rate limit then take all visitors behind
+it for one.
+
+### Behind Cloudflare
+
+An admin turns on **Settings → Overview → Behind Cloudflare** <Nightly />. On
+every node, Tako then
+
+- adds the networks of Cloudflare to `trustedIPs` of both entry points in
+  `traefik.yml`,
+- gives Fugu the same networks,
+- makes the [rate limit](/guides/protect-domains#limit-requests) count the
+  visitor.
+
+Traefik restarts on one node after the other, and the sites on a node are
+unreachable for a few seconds. A node that is offline or joins later gets the
+change when it connects. Domains without Cloudflare keep working as before.
+
+The lines that Tako added end with `# Behind Cloudflare`. Turning it off removes
+only those, and Traefik restarts again. Networks you wrote yourself stay.
+
+The list of networks comes with Tako. When a new version has another one, the
+console says so and waits for you, because the change restarts Traefik.
+
+<Note>
+  Cloudflare shares its networks between all of its customers. A request from there does not prove
+  that it went through your own Cloudflare account and its rules. Visitors also still reach your
+  server directly by its IP address, unless a firewall lets only
+  [Cloudflare](https://www.cloudflare.com/ips/) use ports 80 and 443.
+</Note>
+
+### Behind another proxy
+
+Add the networks of the proxy to both entry points in
 `traefik.yml`, then restart Traefik:
 
 ```yaml
@@ -49,9 +84,12 @@ entryPoints:
 ```
 
 Your provider publishes its networks. Keep the rest of the file as it is. Fugu
-has a [setting of its own](/fugu/reference#behind-a-cdn) for this. The [rate
-limit](/guides/protect-domains#limit-requests) of a domain still counts the
-address of the proxy, so leave it off.
+has a [setting of its own](/fugu/reference#behind-a-cdn) for this. The rate limit
+of a domain follows the next time Tako writes its route, for example when you
+save the limit.
+
+Do not use `insecure: true` instead. Every visitor could then choose their own
+address.
 
 ## Turn the access log off
 

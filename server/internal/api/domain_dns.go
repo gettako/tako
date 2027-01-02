@@ -14,6 +14,8 @@ type DomainDNS struct {
 	ResolvedIPs []string `json:"resolvedIps"`
 	// Record is the A record to create, empty when the node address is unknown.
 	Record string `json:"record,omitempty"`
+	// Cloudflare says that it points to the proxy of Cloudflare.
+	Cloudflare bool `json:"cloudflare,omitempty"`
 }
 
 // checkDomainDNS resolves domain and compares the answer with the node's address.
@@ -34,6 +36,7 @@ func checkDomainDNS(ctx context.Context, domain, nodeIP string) DomainDNS {
 	for _, ip := range ips {
 		s := ip.String()
 		out.ResolvedIPs = append(out.ResolvedIPs, s)
+		out.Cloudflare = out.Cloudflare || isCloudflare(ip)
 		if s == nodeIP {
 			out.Status = "resolves_here"
 		}

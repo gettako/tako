@@ -3,6 +3,8 @@ title: "Domains and HTTPS"
 description: "Send a domain to a service, with a certificate that renews itself."
 ---
 
+import { Nightly } from "/snippets/nightly.jsx";
+
 ## Add a domain
 
 <Steps>
@@ -102,13 +104,11 @@ Get the certificate first, with the proxy turned off for that record. Then turn
 it on and choose the mode **Full (strict)**, so that the way from Cloudflare to
 your server is encrypted too.
 
-A proxy hides the addresses of your visitors. Tell Traefik to trust it, see
-[Real visitor addresses](/guides/traefik#real-visitor-addresses). Leave Fugu
-bans off until [Fugu knows it too](/fugu/reference#behind-a-cdn).
-
-Leave the [rate limit](/guides/protect-domains#limit-requests) of Tako off behind
-a proxy, also after that. It counts the address of the proxy, not of the
-visitor. Set the limit at the proxy instead.
+A proxy hides the addresses of your visitors. For Cloudflare, turn on [Behind
+Cloudflare](/guides/traefik#behind-cloudflare) <Nightly />. For another one, tell
+[Traefik](/guides/traefik#behind-another-proxy) and
+[Fugu](/fugu/reference#behind-a-cdn) to trust it. Until then, leave Fugu bans and
+the [rate limit](/guides/protect-domains#limit-requests) off.
 
 ## What visitors see when nothing answers
 
