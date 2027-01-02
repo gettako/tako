@@ -3,8 +3,6 @@ title: "Reports"
 description: "Weekly, monthly and yearly reports for your clients, by email, with your own name and logo."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 With a license, **Fugu WAF → Reports** has a report for each week and month, for all
 projects or one. Each one opens with what happened in a few sentences, compared with
 the week or month before when there is a full one. Below are the days, the services,
@@ -21,9 +19,9 @@ the rules in words and the countries the requests came from.
   alt="A weekly report: a summary, the requests of each day, the uptime, the rules and the countries"
 />
 
-<Nightly /> **Reports** has its own place in the menu.
+**Reports** has its own place in the menu.
 
-<Nightly /> Each report also has the **uptime** of every service except databases, and how long it
+Each report also has the **uptime** of every service except databases, and how long it
 was down. It is counted like on a [status page](/tako-pro/status-pages), so maintenance does not
 count against it, and it does [not show whether visitors reached the
 site](/tako-pro/status-pages#what-visitors-see). Uptime is kept for 13 months and begins on the day
@@ -39,7 +37,7 @@ requests your master still has, so an old report may show none.
 
 ## The last 12 months
 
-<Nightly /> **Year** shows the last 12 months, for all projects or one: a chart of the requests that
+**Year** shows the last 12 months, for all projects or one: a chart of the requests that
 were stopped and that passed, the totals, and for each service its uptime and what was caught.
 **Download CSV** gives you a row for each month and service with a caught request, for a
 spreadsheet. It has no uptime and no address of a visitor. A name that a spreadsheet would read as a
@@ -64,7 +62,7 @@ formula gets an apostrophe in front.
 
 ## Your own name and logo
 
-<Nightly /> An admin sets a **main brand** under **Settings → Tako Pro → Brand**: a name, and a logo
+An admin sets a **main brand** under **Settings → Tako Pro → Brand**: a name, and a logo
 as a PNG, JPEG or WebP image of up to 256 KB and 4000 by 4000 pixels. A logo needs a name beside it.
 Everything that a client gets then carries them:
 
@@ -85,5 +83,3 @@ always use the main brand.
 
 The name is part of the backups of the master. The logo is not: like the status
 pages, it is in the volume of Tako Pro.
-
-In v0.9.0 there is only **Your name on reports**, without a logo.

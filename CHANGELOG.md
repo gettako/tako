@@ -11,6 +11,16 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Added
 
+- **Announcements with formatting.** The message of an announcement on a status page is now written in Markdown, with buttons for bold, italic, links, code and lists, and a preview. Visitors see it formatted on the page and in their email. Announcements from before stay as they are. It needs a new Tako Pro. With an older one, the field takes plain text and says so.
+
+### Changed
+
+- **Maintenance is planned in your own time.** The start and the end of planned maintenance are chosen from a calendar in the time zone of your browser, no longer typed in UTC. Visitors still read UTC, and the form shows both.
+
+## [0.10.0] - 2027-01-02
+
+### Added
+
 - **Past outages on a status page.** A page of Tako Pro lists each outage of two minutes or more with its start and its length, without any work of yours. The list begins with the update and keeps 90 days. It needs a new Tako Pro. (#667)
 - **A message when a service becomes slow.** Tako Pro tells your notification channels when a service on a status page answers at least three times slower than usual three times in a row, and when that is over. Turn it off under **Settings → Notifications**. It needs a new Tako Pro. (#667)
 - **Choose which variables are secrets.** Each variable in **Key-value** has a **Secret** switch. It turns on by itself for a new one that looks like a secret, and an address with a password in it, such as a `DATABASE_URL`, now counts as one in **Raw .env** and **Paste .env** too. A stored variable becomes a secret without typing its value again. What is stored today stays as it is. (#664)
@@ -18,14 +28,12 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Invites by email.** With a mail server set, **Invite Member** emails the link to the person it is for, and **Pending Invite Links** can send it again. When the email does not go out, the dialog says why and you copy the link as before. The token now comes after a `#` in the link, which keeps it out of the access log. Links you already sent still work. (#665)
 - **Uptime in the reports, and a year at a glance.** With Tako Pro, each report says how long every service was up and down, also in the PDF and by email, counted like on a status page. A project without Fugu can have one too. **Year** in the reports shows the last 12 months: a chart, the totals, and the uptime and the attacks of each service. **Download CSV** takes the months into a spreadsheet. Uptime is now kept for 13 months. It needs a newer Tako Pro than 0.2.0. (#662)
 - **Your name and logo on everything a client sees.** With Tako Pro, set a main brand once under **Settings → Tako Pro**. It is on the PDF reports, their emails and every status page, and they no longer name Tako or Fugu. A status page can still have a name or a logo of its own, and falls back to the main brand without one. The name that your reports have today becomes the name of the main brand. It needs a new Tako Pro. (#666)
-- **Announcements with formatting.** The message of an announcement on a status page is now written in Markdown, with buttons for bold, italic, links, code and lists, and a preview. Visitors see it formatted on the page and in their email. Announcements from before stay as they are. It needs a new Tako Pro. With an older one, the field takes plain text and says so.
 
 - **See what Tako Pro makes before you buy it.** Without a license, **Settings → Tako Pro** shows an example of a client report and of a public status page. Under the charts of **Fugu WAF → Requests**, one line tells an admin that Tako Pro can make a report of it. Close it and it stays away in that browser. Everything in **Requests** stays free.
 - **The end of a Tako Pro trial comes with a warning.** In its last week, **Settings → Tako Pro** says in how many days it ends and what stops then. After the end of any license, the page counts what stopped: status pages, reports by email, and rules on countries and networks.
 
 ### Changed
 
-- **Maintenance is planned in your own time.** The start and the end of planned maintenance are chosen from a calendar in the time zone of your browser, no longer typed in UTC. Visitors still read UTC, and the form shows both.
 - **Try Tako Pro first.** Without a license, **Start a Trial** is now the main button under **Settings → Tako Pro**. It is gone when Tako Pro knows that this installation had a license.
 - **Settings of Tako Pro and of email are easier to find.** **Settings → Tako Pro** now has the license and your brand only. **Renew or Add Nodes** opens the order page with your license, the installation ID is in view, and how the server hears about renewals is one line with a dialog. The Monday summary and the message about slow services are now alert rules under **Settings → Notifications**, where the mail server has its own place at the top. (#678)
 - **The console shows only what your Tako Pro can do.** Tako and Tako Pro are updated apart from each other. Tako Pro now lists its features, so a tab or a button no longer appears before it works. An older Tako Pro sends no list, and the console looks as before. (#668)
