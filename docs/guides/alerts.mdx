@@ -3,8 +3,6 @@ title: "Alerts"
 description: "Get a message when a deploy finishes, a node goes offline, or a backup or cron job fails."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 ## Choose where messages go
 
 Open **Settings → Notifications** and fill in one or more channels. Saving the
@@ -48,18 +46,18 @@ back. A deploy that you cancel sends none.
 
 **By rules,** which you can change or turn off on the same page:
 
-| Rule                                  | Sends a message when                                                          | Default            |
-| :------------------------------------ | :---------------------------------------------------------------------------- | :----------------- |
-| Node disk is full                     | The disk stays above a limit                                                  | 85% for 5 minutes  |
-| Node memory is full                   | The memory stays above a limit                                                | 90% for 10 minutes |
-| Node is offline                       | The agent does not report                                                     | 5 minutes          |
-| Service is down                       | No container runs, it keeps restarting, or its health check fails             | 5 minutes          |
-| Service ran out of memory <Nightly /> | A container was ended at its [memory limit](/guides/monitoring#memory-limits) | At once            |
-| Cron job failed <Nightly />           | A run of a [cron job](/guides/cron) fails                                     | At once            |
-| Fugu does not protect                 | [Fugu](/fugu) or CrowdSec is down on a node that has it                       | 5 minutes          |
-| Domain points elsewhere               | The DNS of a domain pointed to the node of its service and stopped            | 15 minutes         |
-| Backup failed                         | A snapshot, a database or volume backup, or an upload to S3 failed            | At once            |
-| Backup is overdue                     | A planned backup did not happen                                               | At once            |
+| Rule                      | Sends a message when                                                          | Default            |
+| :------------------------ | :---------------------------------------------------------------------------- | :----------------- |
+| Node disk is full         | The disk stays above a limit                                                  | 85% for 5 minutes  |
+| Node memory is full       | The memory stays above a limit                                                | 90% for 10 minutes |
+| Node is offline           | The agent does not report                                                     | 5 minutes          |
+| Service is down           | No container runs, it keeps restarting, or its health check fails             | 5 minutes          |
+| Service ran out of memory | A container was ended at its [memory limit](/guides/monitoring#memory-limits) | At once            |
+| Cron job failed           | A run of a [cron job](/guides/cron) fails                                     | At once            |
+| Fugu does not protect     | [Fugu](/fugu) or CrowdSec is down on a node that has it                       | 5 minutes          |
+| Domain points elsewhere   | The DNS of a domain pointed to the node of its service and stopped            | 15 minutes         |
+| Backup failed             | A snapshot, a database or volume backup, or an upload to S3 failed            | At once            |
+| Backup is overdue         | A planned backup did not happen                                               | At once            |
 
 You get one message when a problem begins and one when it is over. Tako checks
 every minute and needs three equal results in a row, so a short peak sends
@@ -70,12 +68,12 @@ When a node goes offline, you get one message for the node, not one for each
 service on it. A service that you stopped or put into maintenance sends none, and
 neither does one that never had a successful deploy.
 
-<Nightly /> A cron job sends one message when it begins to fail and one when it works again, not one
+A cron job sends one message when it begins to fail and one when it works again, not one
 for each run. The message has the exit code but not the output, which may hold secrets. Pausing or
 deleting the job ends its alert without a message. A run that was missed because the node was
 offline counts as failed once the node is back.
 
-<Nightly /> A service that ran out of memory sends at most one message an hour, and none when it is
+A service that ran out of memory sends at most one message an hour, and none when it is
 over. The alert ends after an hour in which it did not happen again.
 
 Tako looks up your domains every 5 minutes. A domain that never pointed to its
@@ -87,17 +85,16 @@ channel. Choose a row to go to the node or service. It disappears when the probl
 
 ## Email
 
-Enter one or more **Email addresses**, separated by commas. Then choose **Mail Server**
-and enter the SMTP account that sends. Tako tests it when you save.
-
-<Nightly /> The mail server has its own place at the top of the page: choose **Set Up** there.
+Enter one or more **Email addresses**, separated by commas. Then choose **Set Up** beside
+the mail server at the top of the page, and enter the SMTP account that sends. Tako tests it when
+you save.
 
 Port 465 uses TLS from the start. On any other port, such as 587, the server must
 offer STARTTLS. Tako never sends a password without encryption, and stores it encrypted.
 
 Tako has one mail server. The [reports](/tako-pro/reports) of Tako Pro and the
 emails to the subscribers of a [status page](/tako-pro/status-pages) go out through it
-too. <Nightly /> So do [invites](/guides/team#invite-someone).
+too. So do [invites](/guides/team#invite-someone).
 
 ## Webhook
 

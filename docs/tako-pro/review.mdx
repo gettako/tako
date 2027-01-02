@@ -3,8 +3,6 @@ title: "Review and alerts"
 description: "Find rules that stop honest visitors, and get a message about attacks and slow services."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 ## Find false alarms
 
 Fugu sometimes takes an honest request for an attack, such as a form in which
@@ -49,12 +47,12 @@ These go to your [notification channels](/guides/alerts).
 | Fugu may stop honest visitors              | The review finds a place where requests were blocked. In Monitor mode it waits in the list without a message                 |
 | The week before, every Monday at 06:00 UTC | How many requests were stopped and passed, and how many addresses were banned                                                |
 
-An admin turns the Monday summary off under **Settings → Tako Pro**. <Nightly /> It has
-moved to **Settings → Notifications → Alert Rules**.
+An admin turns the Monday summary off under **Settings → Notifications → Alert
+Rules**.
 
 ## When a service becomes slow
 
-<Nightly /> A service that still answers, but far slower than usual, is not down. Tako Pro sends you
+A service that still answers, but far slower than usual, is not down. Tako Pro sends you
 a message through your [notification channels](/guides/alerts) when that begins and one when it is
 over. Subscribers do not get it.
 

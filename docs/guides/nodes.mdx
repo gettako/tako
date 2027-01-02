@@ -3,8 +3,6 @@ title: "Nodes"
 description: "Add servers to the cluster, look after them and remove them."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 One server is a complete setup. Add another when you need more room, another
 location, or a separate machine for a client.
 
@@ -98,7 +96,7 @@ map. An empty name gives the hostname back. The **⋯** menu beside it has:
 
 ### What fills the disk
 
-<Nightly /> The info button on **Disk Allocation** shows what Docker uses: images, containers,
+The info button on **Disk Allocation** shows what Docker uses: images, containers,
 volumes, build cache and container logs, measured when you open the page. The numbers are those of
 `docker system df`, in units of 1024 as everywhere in the console, so Docker shows them about 7%
 higher in GB. The rest of the disk is the system and your own files.

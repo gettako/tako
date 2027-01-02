@@ -3,8 +3,6 @@ title: "Environment variables"
 description: "Pass settings and secrets to a service."
 ---
 
-import { Nightly } from "/snippets/nightly.jsx";
-
 Open **Service Settings → Environment & Volumes**.
 
 <img
@@ -32,7 +30,7 @@ container gets its variables only when it is created.
 - **They are not available during a build.** A Dockerfile that needs a value
   while it builds has to get it another way, such as a default in the file.
 - **Names that start with `_TAKO_`** belong to Tako and are ignored.
-- **A rollback brings back the variables** of the version you go back to. <Nightly /> What
+- **A rollback brings back the variables** of the version you go back to. What
   is a secret now stays a secret.
 - **They are part of a snapshot** of the cluster.
 
@@ -47,10 +45,7 @@ A variable is stored either as a secret or in plain text:
 
 In **Raw .env** and **Paste .env**, a line becomes a secret when it contains the
 word `secret`, `key`, `token` or `password`. It stays one when you change its
-value later. In 0.9.0, a new line in **Key-value** is always plain, so add a
-secret through one of the other two. A connection string such as `DATABASE_URL`
-often has none of the four words. If Tako shows its value after you saved it, it is
-not a secret.
+value later. In **Key-value**, each line has a [switch](#the-secret-switch) for it.
 
 Through the API nothing is guessed: set `isSecret` to `true`.
 
@@ -60,7 +55,7 @@ copy](/guides/security#what-is-encrypted).
 
 ### The Secret switch
 
-<Nightly /> Each line in **Key-value** has a **Secret** switch. A new variable is a secret from the
+Each line in **Key-value** has a **Secret** switch. A new variable is a secret from the
 start when:
 
 - its name or value contains the word `secret`, `key`, `token` or `password`, or
