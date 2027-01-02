@@ -34,19 +34,27 @@ export function describeMoment(seconds: number): string {
   return `${clock(at)} UTC on ${day(at)}`
 }
 
-/** As the page writes it, such as "Planned: 22:00 to 23:00 UTC on 5 January 2027". */
-export function describeMaintenance(
-  { starts, ends }: NonNullable<Announcement["maintenance"]>,
-  now: number
-): string {
+/** As the page writes it, such as "22:00 to 23:00 UTC on 5 January 2027". */
+export function describeWindow({
+  starts,
+  ends,
+}: NonNullable<Announcement["maintenance"]>): string {
   const [from, to] = [new Date(starts * 1000), new Date(ends * 1000)]
-  const state = now >= ends ? "Done" : now >= starts ? "In progress" : "Planned"
-  const span =
-    day(from) === day(to)
-      ? `${clock(from)} to ${clock(to)} UTC on ${day(to)}`
-      : `${describeMoment(starts)} to ${describeMoment(ends)}`
-  return `${state}: ${span}`
+  return day(from) === day(to)
+    ? `${clock(from)} to ${clock(to)} UTC on ${day(to)}`
+    : `${describeMoment(starts)} to ${describeMoment(ends)}`
 }
 
-/** Reads a datetime-local field as UTC, in seconds. Not a number while it is incomplete. */
-export const readUtc = (value: string) => Date.parse(`${value}Z`) / 1000
+/** As the page writes it, such as "Planned: 22:00 to 23:00 UTC on 5 January 2027". */
+export function describeMaintenance(
+  window: NonNullable<Announcement["maintenance"]>,
+  now: number
+): string {
+  const state =
+    now >= window.ends
+      ? "Done"
+      : now >= window.starts
+        ? "In progress"
+        : "Planned"
+  return `${state}: ${describeWindow(window)}`
+}

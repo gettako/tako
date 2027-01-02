@@ -222,7 +222,13 @@ export interface Announcement {
   /** In seconds since 1970. Absent, it is a problem. */
   maintenance?: { starts: number; ends: number }
   /** The newest first. Only those of a problem have a status. */
-  updates: { status?: AnnouncementStatus; text: string; at: number }[]
+  updates: {
+    status?: AnnouncementStatus
+    text: string
+    /** Absent, visitors see the text as it is. */
+    markdown?: boolean
+    at: number
+  }[]
 }
 
 export interface AnnouncementDraft {
@@ -232,6 +238,8 @@ export interface AnnouncementDraft {
   services: string[]
   maintenance?: Announcement["maintenance"]
   text: string
+  /** Only for a Tako Pro that knows it. */
+  markdown?: boolean
   /** Whether the subscribers get it by email. */
   mail: boolean
 }
@@ -240,6 +248,7 @@ export interface AnnouncementUpdate {
   id: string
   status?: AnnouncementStatus
   text: string
+  markdown?: boolean
   /** Ends maintenance before its time. */
   end: boolean
   mail: boolean

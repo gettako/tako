@@ -17,15 +17,19 @@ import { RowActions } from "@/components/ui/actions-menu"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { DateTimePicker } from "@/components/ui/date-time-picker"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { LoadError } from "@/components/ui/load-error"
+import { Markdown } from "@/components/ui/markdown"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { Segmented } from "@/components/ui/segmented"
 import { Textarea } from "@/components/ui/textarea"
 import { usePlatformData } from "@/context/platform-data-context"
 import { useMailServer } from "@/hooks/use-mail-server"
 import {
   useDeleteAnnouncement,
+  useHasMarkdown,
   useHasStatusPages,
   useMainBrand,
   usePostAnnouncement,
@@ -36,10 +40,11 @@ import {
   ANNOUNCEMENT_STATUS,
   describeMaintenance,
   describeMoment,
+  describeWindow,
   isOver,
-  readUtc,
 } from "@/lib/announcements"
 import { confirmAction } from "@/lib/confirm"
+import { nextHour } from "@/lib/date-time"
 import { toLayout } from "@/lib/status-page-layout"
 import { pageLogo, pageName } from "@/lib/tako-pro"
 import {
@@ -49,6 +54,7 @@ import {
 } from "@/services/tako-pro.service"
 
 const MAX_TEXT = 2000
+const HOUR_SECONDS = 3600
 const STATUSES = (Object.keys(ANNOUNCEMENT_STATUS) as AnnouncementStatus[]).map(
   (id) => ({ id, label: ANNOUNCEMENT_STATUS[id] })
 )
@@ -108,6 +114,7 @@ function Announcements({
   const { services } = usePlatformData()
   const mail = useMailServer(true).data
   const main = useMainBrand()
+  const hasMarkdown = useHasMarkdown()
   const now = useNow()
   const [draft, setDraft] = React.useState<Announcement>()
   const labelOf = (id: string) => ({
@@ -132,7 +139,16 @@ function Announcements({
   const past = announcements.filter((it) => isOver(it, now))
   // Nobody would get it without a mail server.
   const subscribers = mail?.host ? page.subscribers : 0
-  const shown = draft ? [draft, ...open] : open
+  // The draft looks as it will be sent.
+  const shown = draft
+    ? [
+        {
+          ...draft,
+          updates: [{ ...draft.updates[0], markdown: hasMarkdown }],
+        },
+        ...open,
+      ]
+    : open
 
   return (
     <div className="space-y-6">
@@ -252,17 +268,17 @@ function AnnouncementText({
         )}
       </div>
       {updates.map(
-        ({ status, text, at }) =>
+        ({ status, text, markdown, at }) =>
           text && (
             <div key={`${at}-${text}`} className="space-y-0.5">
-              <p className="whitespace-pre-line">
-                {status && (
-                  <span className="font-medium">
-                    {ANNOUNCEMENT_STATUS[status]}:{" "}
-                  </span>
-                )}
-                {text}
-              </p>
+              {status && (
+                <p className="font-medium">{ANNOUNCEMENT_STATUS[status]}</p>
+              )}
+              {markdown ? (
+                <Markdown>{text}</Markdown>
+              ) : (
+                <p className="whitespace-pre-line">{text}</p>
+              )}
               <p className="text-xs text-muted-foreground">
                 {describeMoment(at)}
               </p>
@@ -270,6 +286,38 @@ function AnnouncementText({
           )
       )}
     </div>
+  )
+}
+
+function MessageField({
+  ref,
+  id,
+  value,
+  onChange,
+}: {
+  ref?: React.Ref<HTMLTextAreaElement>
+  id: string
+  value: string
+  onChange: (text: string) => void
+}) {
+  const hasMarkdown = useHasMarkdown()
+  const field = { ref, id, value, maxLength: MAX_TEXT }
+  return (
+    <Field>
+      <FieldLabel htmlFor={id} className="text-xs">
+        Message
+      </FieldLabel>
+      {hasMarkdown ? (
+        <MarkdownEditor {...field} onChange={onChange} />
+      ) : (
+        <>
+          <Textarea {...field} onChange={(e) => onChange(e.target.value)} />
+          <FieldDescription className="text-xs">
+            Visitors see this text as it is. Formatting needs a newer Tako Pro.
+          </FieldDescription>
+        </>
+      )}
+    </Field>
   )
 }
 
@@ -320,8 +368,9 @@ function NewAnnouncement({
 }) {
   const id = React.useId()
   const post = usePostAnnouncement()
-  const [starts, setStarts] = React.useState("")
-  const [ends, setEnds] = React.useState("")
+  const hasMarkdown = useHasMarkdown()
+  // It outlives a look at the other type. Not a number while a side is missing.
+  const [planned, setPlanned] = React.useState({ starts: NaN, ends: NaN })
   const [mail, setMail] = React.useState(false)
   const [problem, setProblem] = React.useState("")
   const titleRef = React.useRef<HTMLInputElement>(null)
@@ -330,22 +379,19 @@ function NewAnnouncement({
 
   React.useEffect(() => titleRef.current?.focus(), [])
 
-  const setWindow = (from: string, to: string) => {
-    setStarts(from)
-    setEnds(to)
-    onDraft({
-      ...draft,
-      maintenance: { starts: readUtc(from), ends: readUtc(to) },
-    })
+  const plan = (next: typeof planned) => {
+    setPlanned(next)
+    onDraft({ ...draft, maintenance: next })
   }
+  const toDate = (seconds: number) =>
+    Number.isNaN(seconds) ? undefined : new Date(seconds * 1000)
+  const starts = toDate(planned.starts)
+  const inAnHour = nextHour(new Date(draft.updates[0].at * 1000))
 
   const setKind = (kind: "problem" | "maintenance") =>
     onDraft({
       ...draft,
-      maintenance:
-        kind === "problem"
-          ? undefined
-          : { starts: readUtc(starts), ends: readUtc(ends) },
+      maintenance: kind === "problem" ? undefined : planned,
       updates: [
         {
           ...draft.updates[0],
@@ -374,6 +420,7 @@ function NewAnnouncement({
         services,
         ...(maintenance && { maintenance }),
         text: text.trim(),
+        ...(hasMarkdown && { markdown: true }),
         mail: mail && subscribers > 0,
       },
       { onSuccess: () => onDraft(undefined) }
@@ -410,48 +457,64 @@ function NewAnnouncement({
         />
       </Field>
       {maintenance && (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor={`${id}-starts`} className="text-xs">
-              Starts (UTC)
-            </FieldLabel>
-            <Input
-              id={`${id}-starts`}
-              type="datetime-local"
-              value={starts}
-              onChange={(e) => setWindow(e.target.value, ends)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-ends`} className="text-xs">
-              Ends (UTC)
-            </FieldLabel>
-            <Input
-              id={`${id}-ends`}
-              type="datetime-local"
-              value={ends}
-              min={starts || undefined}
-              onChange={(e) => setWindow(starts, e.target.value)}
-            />
-          </Field>
+        <div className="space-y-2">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field>
+              <FieldLabel
+                id={`${id}-starts-label`}
+                htmlFor={`${id}-starts`}
+                className="text-xs"
+              >
+                Starts
+              </FieldLabel>
+              <DateTimePicker
+                id={`${id}-starts`}
+                labelId={`${id}-starts-label`}
+                value={starts}
+                suggested={inAnHour}
+                onChange={(at) => {
+                  const from = at.getTime() / 1000
+                  // An end that is missing or too early follows the start.
+                  const ends =
+                    planned.ends > from ? planned.ends : from + HOUR_SECONDS
+                  plan({ starts: from, ends })
+                }}
+              />
+            </Field>
+            <Field>
+              <FieldLabel
+                id={`${id}-ends-label`}
+                htmlFor={`${id}-ends`}
+                className="text-xs"
+              >
+                Ends
+              </FieldLabel>
+              <DateTimePicker
+                id={`${id}-ends`}
+                labelId={`${id}-ends-label`}
+                value={toDate(planned.ends)}
+                min={starts}
+                suggested={starts ?? inAnHour}
+                onChange={(at) =>
+                  plan({ ...planned, ends: at.getTime() / 1000 })
+                }
+              />
+            </Field>
+          </div>
+          {planned.starts < planned.ends && (
+            <FieldDescription className="text-xs">
+              Visitors see {describeWindow(planned)}.
+            </FieldDescription>
+          )}
         </div>
       )}
-      <Field>
-        <FieldLabel htmlFor={`${id}-text`} className="text-xs">
-          Message
-        </FieldLabel>
-        <Textarea
-          id={`${id}-text`}
-          value={text}
-          maxLength={MAX_TEXT}
-          onChange={(e) =>
-            onDraft({
-              ...draft,
-              updates: [{ ...draft.updates[0], text: e.target.value }],
-            })
-          }
-        />
-      </Field>
+      <MessageField
+        id={`${id}-text`}
+        value={text}
+        onChange={(text) =>
+          onDraft({ ...draft, updates: [{ ...draft.updates[0], text }] })
+        }
+      />
       <fieldset>
         <legend className="text-xs font-medium text-foreground">
           Affected services
@@ -590,6 +653,7 @@ function UpdateForm({
 }) {
   const id = React.useId()
   const update = useUpdateAnnouncement()
+  const hasMarkdown = useHasMarkdown()
   const [status, setStatus] = React.useState(announcement.updates[0]?.status)
   const [text, setText] = React.useState("")
   const [mail, setMail] = React.useState(false)
@@ -607,6 +671,7 @@ function UpdateForm({
         id: announcement.id,
         ...(status && { status }),
         text: text.trim(),
+        ...(hasMarkdown && { markdown: true }),
         end: isEnd,
         mail: mail && subscribers > 0,
       },
@@ -630,18 +695,12 @@ function UpdateForm({
           onChange={setStatus}
         />
       )}
-      <Field>
-        <FieldLabel htmlFor={`${id}-text`} className="text-xs">
-          Message
-        </FieldLabel>
-        <Textarea
-          ref={textRef}
-          id={`${id}-text`}
-          value={text}
-          maxLength={MAX_TEXT}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </Field>
+      <MessageField
+        ref={textRef}
+        id={`${id}-text`}
+        value={text}
+        onChange={setText}
+      />
       <MailField subscribers={subscribers} checked={mail} onChange={setMail} />
       <Problem>{problem || update.error?.message}</Problem>
       <div className="flex flex-wrap gap-2">

@@ -4,7 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { usePlatformData } from "@/context/platform-data-context"
 import { isAdminRole } from "@/lib/roles"
-import { canOpenFeature, mainBrand, type TakoProFeature } from "@/lib/tako-pro"
+import {
+  canOpenFeature,
+  hasFeature,
+  mainBrand,
+  type TakoProFeature,
+} from "@/lib/tako-pro"
 import {
   activateTakoPro,
   checkTakoPro,
@@ -81,6 +86,9 @@ const useQuietTakoPro = (enabled: boolean) =>
   })
 
 export const useMainBrand = () => mainBrand(useQuietTakoPro(true).data?.status)
+
+export const useHasMarkdown = () =>
+  hasFeature(useQuietTakoPro(true).data?.status, "announcement-markdown")
 
 /** False until the server says otherwise. What is there stays in reach after the end of a license. */
 function useCanOpen(feature: TakoProFeature, enabled: boolean): boolean {
