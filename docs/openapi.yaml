@@ -9736,6 +9736,7 @@ components:
           type: string
         prefix:
           type: string
+          description: The folder in the bucket for new archives. `services/<slug>/backups/` when left out.
         lastBackupAt:
           type: string
           format: date-time

@@ -2,6 +2,7 @@ package api
 
 import (
 	"archive/tar"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -42,7 +43,7 @@ type ServiceBackupRun struct {
 	SizeBytes int64  `json:"sizeBytes"`
 	BucketID  string `json:"bucketId,omitempty"`
 
-	planID, filename, checksum string
+	planID, filename, key, checksum string
 }
 
 // ServiceRestore is one restore of a backup, into the service it is from or into a new one.
@@ -87,10 +88,10 @@ func registerServiceRestoreRoutes(r chi.Router, orch *orchestrator.Orchestrator)
 	r.With(RequireAdmin).Post("/{id}/backup/{backupId}/restore", handleServiceRestore(orch))
 }
 
-const serviceBackupColumns = "SELECT id, started_at, status, error_message, size_bytes, s3_bucket_id, plan_id, filename, checksum FROM service_backups"
+const serviceBackupColumns = "SELECT id, started_at, status, error_message, size_bytes, s3_bucket_id, s3_key, plan_id, filename, checksum FROM service_backups"
 
 func scanServiceBackup(row interface{ Scan(...any) error }) (b ServiceBackupRun, err error) {
-	err = row.Scan(&b.ID, &b.StartedAt, &b.Status, &b.Error, &b.SizeBytes, &b.BucketID, &b.planID, &b.filename, &b.checksum)
+	err = row.Scan(&b.ID, &b.StartedAt, &b.Status, &b.Error, &b.SizeBytes, &b.BucketID, &b.key, &b.planID, &b.filename, &b.checksum)
 	return b, err
 }
 
@@ -369,7 +370,7 @@ func openServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, b S
 	if bucket == nil || bucket.ID != b.BucketID {
 		return nil, errRestoreRefused("the S3 bucket holding the copy is not configured any more")
 	}
-	resp, err := openSnapshotFromS3(ctx, bucket, b.filename)
+	resp, err := openS3Object(ctx, bucket, cmp.Or(b.key, b.filename))
 	if err != nil {
 		return nil, fmt.Errorf("could not read the copy in S3: %w", err)
 	}

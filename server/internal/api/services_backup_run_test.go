@@ -9,12 +9,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -420,6 +423,84 @@ func TestAnUnknownBackupPlanRunsNothing(t *testing.T) {
 		}
 		if got := rig.plans(id)[plan].LastBackupStatus; got != "failed" {
 			t.Errorf("%q: plan %d has status %q", body, plan, got)
+		}
+	}
+}
+
+// #727: the prefix of a plan was stored and never used.
+func TestDatabaseBackupUsesThePrefixOfItsPlan(t *testing.T) {
+	rig := newSnapshotRig(t)
+	srv := rig.service("postgres")
+	rig.agent(func(*takov1.MasterTask) *takov1.AgentTaskResult { return dumpResult("x") })
+	var mu sync.Mutex
+	objects := map[string][]byte{}
+	s3 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch r.Method {
+		case http.MethodPut:
+			objects[r.URL.Path], _ = io.ReadAll(r.Body)
+		case http.MethodDelete:
+			delete(objects, r.URL.Path)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			body, ok := objects[r.URL.Path]
+			if !ok {
+				w.WriteHeader(http.StatusNotFound)
+			}
+			_, _ = w.Write(body)
+		}
+	}))
+	defer s3.Close()
+	rig.set("s3_buckets", []S3BucketConfig{{ID: "main", Endpoint: s3.URL, Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s"}})
+	has := func(key string) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		_, ok := objects[key]
+		return ok
+	}
+	ctx := context.Background()
+	// The last one is from before the key was recorded: it is at the root.
+	for prefix, folder := range map[string]string{"/rc1/pg/": "/b/rc1/pg/", "": "/b/services/store/backups/", "../up": "/b/services/store/backups/", "root": "/b/"} {
+		plan := databasePlan("p", "0 2 * * *")
+		plan.DestinationBucketID, plan.Prefix = "main", prefix
+		rig.savePlans(srv.ID, plan)
+		res, err := runServiceBackup(ctx, rig.orch, srv, plan, plan.ID)
+		if err != nil || res.CopyError != nil {
+			t.Fatal(err, res.CopyError)
+		}
+		if prefix == "root" {
+			mu.Lock()
+			objects["/b/"+res.Filename] = objects["/b/root/"+res.Filename]
+			delete(objects, "/b/root/"+res.Filename)
+			mu.Unlock()
+			if _, err := rig.orch.DB().Exec("UPDATE service_backups SET s3_key = ''"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if !has(folder + res.Filename) {
+			t.Errorf("prefix %q: the archive is not in %s: %v", prefix, folder, slices.Collect(maps.Keys(objects)))
+			continue
+		}
+		if err := os.Remove(filepath.Join(rig.dir, res.Filename)); err != nil {
+			t.Fatal(err)
+		}
+		b, err := scanServiceBackup(rig.orch.DB().QueryRow(serviceBackupColumns+" WHERE filename = ?", res.Filename))
+		if err != nil {
+			t.Fatal(err)
+		}
+		archive, err := openServiceBackup(ctx, rig.orch, b)
+		if err != nil {
+			t.Errorf("prefix %q: a restore does not find the copy: %v", prefix, err)
+		} else {
+			_ = archive.Close()
+		}
+		if _, err := rig.orch.DB().Exec("UPDATE service_backups SET status = 'failed', started_at = '2020-01-01T00:00:00Z'"); err != nil {
+			t.Fatal(err)
+		}
+		pruneServiceBackups(ctx, rig.orch, srv.ID, plan, time.Now().UTC())
+		if has(folder + res.Filename) {
+			t.Errorf("prefix %q: the retention left the copy", prefix)
 		}
 	}
 }

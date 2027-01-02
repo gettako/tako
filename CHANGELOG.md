@@ -47,6 +47,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **A slow service behind Fugu no longer gets `504` after 60 seconds.** An export or a report may take as long to begin its answer as it does without Fugu. Nodes need the agent of this release. (#690)
 - **A node stays usable after the master was down.** When the master came back after more than 15 seconds, it could drop the connection of a node that had just returned. The node looked online, but a deploy or an update said that its agent was not connected, sometimes until the agent was restarted. (#720)
 - **The memory alert works for Compose services.** When a container of a Compose service was ended at its memory limit, Tako did not know which service it belonged to and stayed silent. This also holds for a container with its own `container_name`. (#719)
+- **Database backups use the prefix of their plan.** The API took a `prefix` and ignored it, so each archive went to the root of the bucket. New archives now go to that folder, or to `services/<slug>/backups/` when the plan names none. Older ones stay where they are, and restore and retention still find them. (#727)
 
 ## [0.9.0] - 2027-01-01
 

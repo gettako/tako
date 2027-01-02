@@ -1227,11 +1227,16 @@ func openSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filename st
 	if !isSafeClusterSnapshotFilename(filename) {
 		return nil, fmt.Errorf("unsafe snapshot filename: %s", filename)
 	}
+	return openS3Object(ctx, bucket, filename)
+}
+
+// openS3Object starts the download of an object. The caller closes it.
+func openS3Object(ctx context.Context, bucket *S3BucketConfig, key string) (*http.Response, error) {
 	if bucket == nil {
 		return nil, errNoS3Bucket
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bucket.objectURL(filename), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bucket.objectURL(key), nil)
 	if err != nil {
 		return nil, fmt.Errorf("create s3 get request: %w", err)
 	}
@@ -1287,7 +1292,7 @@ func downloadSnapshotFromS3(ctx context.Context, bucket *S3BucketConfig, filenam
 // errNoS3Bucket says an upload was skipped because no bucket is configured.
 var errNoS3Bucket = errors.New("no S3 bucket configured")
 
-func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, archivePath, filename string, targetBucketIDs ...string) error {
+func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, archivePath, key string, targetBucketIDs ...string) error {
 	targetBucket := selectTargetS3Bucket(ctx, orch, targetBucketIDs...)
 	if targetBucket == nil {
 		return errNoS3Bucket
@@ -1300,12 +1305,12 @@ func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, ar
 
 	contentHash := sha256Hex(data)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, targetBucket.objectURL(filename), bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, targetBucket.objectURL(key), bytes.NewReader(data))
 	if err != nil {
 		return fmt.Errorf("create put request: %w", err)
 	}
 
-	req.Header.Set("Content-Type", snapshotArchiveMediaType(filename))
+	req.Header.Set("Content-Type", snapshotArchiveMediaType(key))
 	req.Header.Set("Content-Length", fmt.Sprintf("%d", len(data)))
 	signS3Request(req, targetBucket, contentHash, "")
 
@@ -1317,7 +1322,7 @@ func uploadSnapshotToS3(ctx context.Context, orch *orchestrator.Orchestrator, ar
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-		log.Printf("[tako-backups] successfully uploaded %s to S3 bucket %s (%d bytes)", filename, targetBucket.Bucket, len(data))
+		log.Printf("[tako-backups] successfully uploaded %s to S3 bucket %s (%d bytes)", key, targetBucket.Bucket, len(data))
 		return nil
 	}
 
