@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/base64"
@@ -37,6 +38,7 @@ type serviceBackupResult struct {
 	DatabaseType string
 	HasDump      bool
 	BucketID     string // where the S3 copy is, empty without one
+	Key          string // of the S3 copy
 	CopyError    error  // why there is no S3 copy, nil when none was asked for
 	StartedAt    time.Time
 }
@@ -155,8 +157,9 @@ func takeServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, srv
 	bucket := selectTargetS3Bucket(ctx, orch, cfg.DestinationBucketID)
 	switch {
 	case bucket != nil:
-		if res.CopyError = uploadSnapshotToS3(ctx, orch, path, res.Filename, bucket.ID); res.CopyError == nil {
-			res.BucketID = bucket.ID
+		key := cmp.Or(sanitizeS3Prefix(cfg.Prefix), sanitizeS3Prefix(defaultServiceBackupPrefix(srv))) + "/" + res.Filename
+		if res.CopyError = uploadSnapshotToS3(ctx, orch, path, key, bucket.ID); res.CopyError == nil {
+			res.BucketID, res.Key = bucket.ID, key
 		}
 	case cfg.DestinationBucketID != "":
 		res.CopyError = errors.New("the S3 bucket of the backup plan is not configured any more")
@@ -178,8 +181,8 @@ func finishServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, i
 	}
 	if _, err := orch.DB().ExecContext(ctx, `
 		UPDATE service_backups
-		SET status = ?, error_message = ?, s3_bucket_id = ?, size_bytes = ?, checksum = ?, completed_at = ?
-		WHERE id = ?`, status, message, res.BucketID, res.SizeBytes, res.Checksum, time.Now().UTC().Format(time.RFC3339), id); err != nil {
+		SET status = ?, error_message = ?, s3_bucket_id = ?, s3_key = ?, size_bytes = ?, checksum = ?, completed_at = ?
+		WHERE id = ?`, status, message, res.BucketID, res.Key, res.SizeBytes, res.Checksum, time.Now().UTC().Format(time.RFC3339), id); err != nil {
 		return fmt.Errorf("could not record the backup: %w", err)
 	}
 	if planID == "" {
@@ -227,7 +230,7 @@ func pruneServiceBackups(ctx context.Context, orch *orchestrator.Orchestrator, s
 	}
 	cutoff := now.AddDate(0, 0, -days).Format(time.RFC3339)
 	rows, err := orch.DB().QueryContext(ctx, `
-		SELECT id, filename, s3_bucket_id FROM service_backups
+		SELECT id, filename, s3_bucket_id, s3_key FROM service_backups
 		WHERE service_id = ?1 AND plan_id = ?2 AND status != 'running' AND started_at < ?3
 		  AND rowid IS NOT (SELECT MAX(rowid) FROM service_backups WHERE service_id = ?1 AND plan_id = ?2 AND status = 'completed')`,
 		serviceID, cfg.ID, cutoff)
@@ -235,11 +238,11 @@ func pruneServiceBackups(ctx context.Context, orch *orchestrator.Orchestrator, s
 		log.Printf("[tako-service-backups] retention of %s: %v", serviceID, err)
 		return
 	}
-	type archive struct{ id, filename, bucket string }
+	type archive struct{ id, filename, bucket, key string }
 	var old []archive
 	for rows.Next() {
 		var a archive
-		if err = rows.Scan(&a.id, &a.filename, &a.bucket); err != nil {
+		if err = rows.Scan(&a.id, &a.filename, &a.bucket, &a.key); err != nil {
 			break
 		}
 		old = append(old, a)
@@ -250,7 +253,7 @@ func pruneServiceBackups(ctx context.Context, orch *orchestrator.Orchestrator, s
 	}
 	for _, a := range old {
 		// The record stays until every copy is gone, so the next run tries again.
-		if err := deleteServiceBackup(ctx, orch, a.filename, a.bucket); err != nil {
+		if err := deleteServiceBackup(ctx, orch, a.filename, a.bucket, a.key); err != nil {
 			log.Printf("[tako-service-backups] retention: %s: %v", a.filename, err)
 			continue
 		}
@@ -260,7 +263,7 @@ func pruneServiceBackups(ctx context.Context, orch *orchestrator.Orchestrator, s
 	}
 }
 
-func deleteServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, filename, bucketID string) error {
+func deleteServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, filename, bucketID, key string) error {
 	if !isSafeSnapshotFilename(filename) {
 		return errors.New("unsafe file name")
 	}
@@ -274,7 +277,7 @@ func deleteServiceBackup(ctx context.Context, orch *orchestrator.Orchestrator, f
 	if bucket == nil {
 		return errors.New("the S3 bucket holding the copy is not configured any more")
 	}
-	return deleteS3Object(ctx, bucket, filename)
+	return deleteS3Object(ctx, bucket, cmp.Or(key, filename))
 }
 
 type serviceBackupScheduler struct {

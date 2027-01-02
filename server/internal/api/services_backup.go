@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -60,8 +61,12 @@ func defaultServiceBackupConfig(srv db.Service) ServiceBackupConfig {
 		TargetContainer: "tako-app-" + slug,
 		DatabaseType:    dbType,
 		RetentionDays:   defaultServiceRetentionDays,
-		Prefix:          fmt.Sprintf("services/%s/backups/", slug),
+		Prefix:          defaultServiceBackupPrefix(srv),
 	}
+}
+
+func defaultServiceBackupPrefix(srv db.Service) string {
+	return fmt.Sprintf("services/%s/backups/", cmp.Or(srv.Slug, srv.ID))
 }
 
 var errUnreadablePlans = errors.New("the stored backup plans are unreadable")
@@ -168,7 +173,7 @@ func handleUpdateServiceBackup(orch *orchestrator.Orchestrator) http.HandlerFunc
 				configs[i].DatabaseType = "auto"
 			}
 			if configs[i].Prefix == "" {
-				configs[i].Prefix = fmt.Sprintf("services/%s/backups/", srv.Slug)
+				configs[i].Prefix = defaultServiceBackupPrefix(srv)
 			}
 		}
 
