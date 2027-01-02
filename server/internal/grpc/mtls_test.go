@@ -559,3 +559,41 @@ func TestReconnectedAgentOutlivesItsOldStream(t *testing.T) {
 	closeNew()
 	waitFor(t, func() bool { return e.orch.GetAgentSession(id) == nil })
 }
+
+// #720: after the master was down, an agent can open its stream before its first heartbeat. The
+// watcher then saw an old heartbeat and dropped the session, while the agent kept the stream open
+// and had no reason to connect again.
+func TestALateHeartbeatDoesNotEndTheSession(t *testing.T) {
+	e := newEnv(t)
+	id, cert := e.mustEnroll("returning")
+	ac := takov1.NewAgentServiceClient(e.dial(cert))
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	nodeIs := func(status string) bool {
+		node, err := e.orch.Queries().GetNodeByID(ctx, id)
+		return err == nil && node.Status == status
+	}
+	if _, err := ac.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.orch.DB().Exec(`UPDATE nodes SET last_heartbeat = datetime('now', '-5 minutes') WHERE id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	stream, err := ac.StreamTasks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := stream.Send(&takov1.AgentTaskResult{NodeId: id}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { return e.orch.GetAgentSession(id) != nil })
+
+	e.orch.StartLivenessWatcher(ctx, 10*time.Millisecond, 15)
+	waitFor(t, func() bool { return nodeIs("offline") })
+	if _, err := ac.Heartbeat(ctx, &takov1.HeartbeatRequest{NodeId: id}); err != nil {
+		t.Fatal(err)
+	}
+	if !nodeIs("online") || e.orch.GetAgentSession(id) == nil {
+		t.Fatal("the node is online and its stream is open, but the master has no session for it")
+	}
+}
