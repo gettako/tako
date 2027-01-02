@@ -562,7 +562,7 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 		return err
 	}
 	policy := fuguPolicy{Services: map[string]fuguService{}}
-	if policy.TrustedProxies, err = fuguTrustedProxies(); err != nil {
+	if policy.TrustedProxies, err = o.fuguTrustedProxies(ctx); err != nil {
 		return err
 	}
 	if branding := o.pageBranding(ctx); !branding {
@@ -625,10 +625,14 @@ func (o *Orchestrator) syncFuguLocked(ctx context.Context, nodeID string, force 
 	return err
 }
 
-// fuguTrustedProxies reads TAKO_FUGU_TRUSTED_PROXIES, networks separated by commas. Without it a CDN
-// counts as one visitor, and a ban shuts out everybody behind it.
-func fuguTrustedProxies() ([]string, error) {
-	var out []string
+// fuguTrustedProxies are the networks of Cloudflare, once an admin turned that on, and those of
+// TAKO_FUGU_TRUSTED_PROXIES, separated by commas. Without them a CDN counts as one visitor, and a ban
+// shuts out everybody behind it.
+func (o *Orchestrator) fuguTrustedProxies(ctx context.Context) ([]string, error) {
+	out, _, err := o.CloudflareNetworks(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for text := range strings.SplitSeq(os.Getenv("TAKO_FUGU_TRUSTED_PROXIES"), ",") {
 		if text = strings.TrimSpace(text); text == "" {
 			continue
@@ -637,7 +641,9 @@ func fuguTrustedProxies() ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("TAKO_FUGU_TRUSTED_PROXIES: %w", err)
 		}
-		out = append(out, network)
+		if !slices.Contains(out, network) {
+			out = append(out, network)
+		}
 	}
 	return out, nil
 }

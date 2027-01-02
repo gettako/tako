@@ -305,6 +305,7 @@ const pro: TakoPro = {
       "status-pages",
       "network-rules",
       "brand",
+      "page-password",
     ],
     licenseId: "EXAMPLE",
     plan: "pro",

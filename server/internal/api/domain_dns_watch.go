@@ -15,7 +15,7 @@ import (
 )
 
 // cloudflareRanges are from https://www.cloudflare.com/ips/. The DNS of a domain behind its proxy
-// says nothing about the node.
+// says nothing about the node. After a change here, the console offers to bring it to the nodes.
 var cloudflareRanges = func() (out []netip.Prefix) {
 	for text := range strings.FieldsSeq(`
 		173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18
@@ -26,6 +26,14 @@ var cloudflareRanges = func() (out []netip.Prefix) {
 	}
 	return out
 }()
+
+func cloudflareNetworks() []string {
+	out := make([]string, len(cloudflareRanges))
+	for i, p := range cloudflareRanges {
+		out[i] = p.String()
+	}
+	return out
+}
 
 func isCloudflare(ip net.IP) bool {
 	addr, ok := netip.AddrFromSlice(ip)

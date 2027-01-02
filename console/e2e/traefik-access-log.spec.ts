@@ -44,7 +44,9 @@ test("turning the access log off warns of the restart and shows what each node d
   await expect(nodes).toContainText(
     "Offline: it gets the change when it connects again"
   )
-  await expect(page.getByRole("button", { name: "Turn On" })).toBeVisible()
+  await expect(
+    page.locator("#access-log").getByRole("button", { name: "Turn On" })
+  ).toBeVisible()
 })
 
 test("the live page says the access log is off and links to the setting", async ({

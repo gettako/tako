@@ -171,6 +171,7 @@ export type TakoProFeature =
   | "network-rules"
   | "slow-alerts"
   | "brand"
+  | "page-password"
 
 /** Whether Tako Pro can do this now. */
 export function hasFeature(

@@ -167,6 +167,32 @@ export async function setTraefikAccessLog(
   return apiPut<TraefikAccessLog>("/traefik/access-log", { enabled })
 }
 
+export interface BehindCloudflareNode {
+  id: string
+  name: string
+  result: "done" | "waiting" | "offline" | "failed"
+  error?: string
+}
+
+export interface BehindCloudflare {
+  enabled: boolean
+  /** This Tako knows other networks of Cloudflare than the nodes trust. */
+  outdated: boolean
+  applying: boolean
+  nodes: BehindCloudflareNode[]
+}
+
+export async function getBehindCloudflare(): Promise<BehindCloudflare> {
+  return apiGet<BehindCloudflare>("/traefik/cloudflare")
+}
+
+/** Answers before the nodes have it. Read it again to follow them. */
+export async function setBehindCloudflare(
+  enabled: boolean
+): Promise<BehindCloudflare> {
+  return apiPut<BehindCloudflare>("/traefik/cloudflare", { enabled })
+}
+
 export async function upgradeNodeTraefik(nodeId: string): Promise<void> {
   await withDeployDrain((force) =>
     apiPost(`/nodes/${nodeId}/traefik/upgrade${force ? "?force=true" : ""}`, {})

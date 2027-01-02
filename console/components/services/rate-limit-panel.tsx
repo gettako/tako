@@ -125,7 +125,7 @@ export function RateLimitPanel({
             />
           </div>
           <p className="max-w-prose text-xs text-muted-foreground">
-            Counted for each address that connects to Traefik.
+            Counted for each visitor address.
           </p>
         </>
       )}

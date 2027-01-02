@@ -12,6 +12,8 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Added
 
 - **Announcements with formatting.** The message of an announcement on a status page is now written in Markdown, with buttons for bold, italic, links, code and lists, and a preview. Visitors see it formatted on the page and in their email. Announcements from before stay as they are. It needs a new Tako Pro. With an older one, the field takes plain text and says so.
+- **A password for a status page.** Set one in the editor of a page that is not for everybody. Visitors enter it once and stay signed in for 30 days. Before that they see nothing of the page, not even its name, and search engines are asked not to list it. Pages without a password stay open as before. It needs a new Tako Pro. (#721)
+- **Behind Cloudflare.** A switch under **Settings → Overview** for sites that use the proxy of Cloudflare. Fugu then shows, limits and bans your visitors instead of Cloudflare, and the rate limit counts each of them. Tako writes the networks of Cloudflare into `traefik.yml` of every node and gives them to Fugu, which you had to do by hand before. Traefik restarts on one node after the other. Networks you wrote yourself stay, also when you turn it off. Nodes need the agent of this release for the rate limit. (#716)
 - **Test the protection of a service.** **Test Protection** on the **Fugu** tab of a service sends three harmless sample attacks to it and says what Fugu did with each: blocked, caught or let in, and why. It says so when Standard lets SQL injection through on purpose, and when the domain does not lead to the node. The samples are in no list of requests, and no attack figure, report or ban counts them. Nodes need the agent of this release. (#722)
 
 ### Changed
@@ -20,6 +22,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 ### Fixed
 
+- **The rate limit works behind a proxy.** It took all visitors behind a CDN or load balancer for one, also when `traefik.yml` trusted that proxy. It now counts the address that the trusted proxy names. Routes follow with the next deploy, or when you save the limit. (#716)
 - **No request is lost when Fugu gets a new version.** A protected service answered `502` for about 4 seconds when a route of its node had changed in the minute before. At other times its requests passed unchecked. The new Fugu now starts beside the old one and takes over when it is ready. When it does not start, the old one goes on. Nodes need the agent of this release. (#728)
 
 ## [0.10.0] - 2027-01-02

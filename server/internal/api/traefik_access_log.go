@@ -33,8 +33,8 @@ const traefikReloadTimeout = 45 * time.Second
 // workerTraefikStaticLimit is the largest traefik.yml an agent writes (docker.TraefikStaticFileLimit).
 const workerTraefikStaticLimit = 64 * 1024
 
-// traefikAccessLogMu lets one change of the access log finish on a node before the next starts.
-var traefikAccessLogMu sync.Mutex
+// traefikStaticMu lets one change of traefik.yml finish on a node before the next starts.
+var traefikStaticMu sync.Mutex
 
 var (
 	topLevelAccessLog    = regexp.MustCompile(`^accessLog\s*:`)
@@ -163,9 +163,10 @@ func reloadTraefik(ctx context.Context, orch *orchestrator.Orchestrator, nodeID 
 	return err
 }
 
-// syncTraefikAccessLog makes traefik.yml of a node follow on and restarts Traefik there when the file
-// changed. A node that is offline is left alone: it gets the change when it connects again.
-func syncTraefikAccessLog(ctx context.Context, orch *orchestrator.Orchestrator, node db.Node, on bool) (bool, error) {
+// changeTraefikStatic edits traefik.yml of a node and restarts Traefik there when the file changed, or
+// when restart says that an earlier change still needs it. A node that is offline is left alone: it
+// gets the change when it connects again.
+func changeTraefikStatic(ctx context.Context, orch *orchestrator.Orchestrator, node db.Node, restart bool, edit func(string) (string, bool, error)) (bool, error) {
 	if orch.GetAgentSession(node.ID) == nil {
 		return false, errNodeOffline
 	}
@@ -173,17 +174,25 @@ func syncTraefikAccessLog(ctx context.Context, orch *orchestrator.Orchestrator, 
 	if err != nil {
 		return false, err
 	}
-	updated, changed, err := setTraefikAccessLogYAML(content, on)
-	if err != nil || !changed {
+	updated, changed, err := edit(content)
+	if err != nil || (!changed && !restart) {
 		return false, err
 	}
-	if err := writeTraefikStatic(ctx, orch, node, updated); err != nil {
-		return false, err
+	if changed {
+		if err := writeTraefikStatic(ctx, orch, node, updated); err != nil {
+			return false, err
+		}
 	}
 	finish := orch.BeginTraefikRestart(node.ID)
 	err = reloadTraefik(ctx, orch, node.ID)
 	finish(ctx, err == nil)
 	return true, err
+}
+
+func syncTraefikAccessLog(ctx context.Context, orch *orchestrator.Orchestrator, node db.Node, on bool) (bool, error) {
+	return changeTraefikStatic(ctx, orch, node, false, func(content string) (string, bool, error) {
+		return setTraefikAccessLogYAML(content, on)
+	})
 }
 
 // syncTraefikAccessLogOnConnect brings a node that connects in line with the access log setting, once
@@ -202,8 +211,8 @@ func syncTraefikAccessLogOnConnect(ctx context.Context, orch *orchestrator.Orche
 		log.Printf("[tako-server] access log of node %s: %v", nodeID, err)
 		return
 	}
-	traefikAccessLogMu.Lock()
-	defer traefikAccessLogMu.Unlock()
+	traefikStaticMu.Lock()
+	defer traefikStaticMu.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	if changed, err := syncTraefikAccessLog(ctx, orch, node, on); err != nil {
@@ -261,8 +270,8 @@ func handleSetTraefikAccessLog(orch *orchestrator.Orchestrator) http.HandlerFunc
 			return
 		}
 
-		traefikAccessLogMu.Lock()
-		defer traefikAccessLogMu.Unlock()
+		traefikStaticMu.Lock()
+		defer traefikStaticMu.Unlock()
 		if _, err := storeSetting(r.Context(), orch.Queries(), traefikAccessLogKey, map[string]any{"enabled": on}); err != nil {
 			RespondError(w, http.StatusInternalServerError, err.Error())
 			return

@@ -336,6 +336,10 @@ export async function mockApi(
     ["**/api/v1/services/*/rate-limit", { average: 0, burst: 0 }],
     ["**/api/v1/deployments/queue", []],
     ["**/api/v1/traefik/access-log", { enabled: true }],
+    [
+      "**/api/v1/traefik/cloudflare",
+      { enabled: false, outdated: false, applying: false, nodes: [] },
+    ],
     ["**/api/v1/fugu", { inUse: false, eventDays: 14, ctiKey: false }],
     [
       "**/api/v1/fugu/pro",

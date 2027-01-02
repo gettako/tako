@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -33,6 +34,7 @@ type proRig struct {
 	domains  []string
 	until    string // the end of the license
 	mail     *MailServer
+	features []string
 }
 
 func newProRig(t *testing.T) *proRig {
@@ -72,6 +74,10 @@ func newProRig(t *testing.T) *proRig {
 		}
 		if q.Header.Get("Authorization") != "Bearer "+r.token {
 			t.Error("asked without the token")
+		}
+		if q.URL.Path == "/api/status" {
+			_ = json.NewEncoder(w).Encode(map[string]any{"pro": r.wants, "features": r.features})
+			return
 		}
 		if q.URL.Path != "/tick" {
 			body, _ := io.ReadAll(q.Body)
@@ -163,6 +169,34 @@ func TestTakoProGetsEachEvent(t *testing.T) {
 	p, err := r.orch.TakoPro(ctx)
 	if err != nil || !p.Installed || p.Error != "" || p.Status["pro"] != true || p.InstallationID != first.InstallationID {
 		t.Errorf("%+v %v", p, err)
+	}
+}
+
+func TestTakoProIsAskedForAFeature(t *testing.T) {
+	r := newProRig(t)
+	ctx := context.Background()
+	if _, err := r.orch.IsTakoProTooOldFor(ctx, "new"); !errors.Is(err, ErrNoTakoPro) {
+		t.Errorf("not installed: %v", err)
+	}
+	r.install()
+	for _, tc := range []struct {
+		licensed bool
+		features []string
+		want     bool
+	}{
+		{true, nil, true}, // before the list
+		{true, []string{"old"}, true},
+		{true, []string{"old", "new"}, false},
+		{false, []string{}, false},
+	} {
+		r.wants, r.features = tc.licensed, tc.features
+		if got, err := r.orch.IsTakoProTooOldFor(ctx, "new"); err != nil || got != tc.want {
+			t.Errorf("%+v = %v, %v", tc, got, err)
+		}
+	}
+	r.down = true
+	if _, err := r.orch.IsTakoProTooOldFor(ctx, "new"); err == nil {
+		t.Error("no answer counts as new enough")
 	}
 }
 

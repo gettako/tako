@@ -391,6 +391,7 @@ export interface DomainDnsResult {
   status: "resolves_here" | "resolves_elsewhere" | "unresolved"
   resolvedIps: string[]
   record?: string
+  cloudflare?: boolean
 }
 
 /** Looks the domain up from the server and compares it with the service's node. */

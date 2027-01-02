@@ -97,7 +97,7 @@ type accessLogRig struct {
 
 func newAccessLogRig(t *testing.T) *accessLogRig {
 	t.Helper()
-	database, err := store.OpenDB(":memory:")
+	database, err := store.OpenDB(filepath.Join(t.TempDir(), "tako.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

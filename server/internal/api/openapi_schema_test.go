@@ -88,6 +88,7 @@ var specResponses = map[string]any{
 	"NodeRetentionPolicy":       NodeRetentionPolicyResponse{},
 	"NodeTraefikConfig":         NodeTraefikConfig{},
 	"TraefikAccessLog":          TraefikAccessLogResponse{},
+	"BehindCloudflare":          BehindCloudflareResponse{},
 	"NodeUpdateResult":          NodeUpdateResult{},
 	"NotificationChannelResult": NotificationChannelResult{},
 	"MailServer":                shownMailServer{},
