@@ -29,12 +29,18 @@ func TestTheRateLimitCoversEveryRouterThatReachesTheService(t *testing.T) {
 	var f struct {
 		HTTP struct {
 			Routers map[string]struct {
+				Rule        string   `yaml:"rule"`
 				Middlewares []string `yaml:"middlewares"`
 			} `yaml:"routers"`
 			Middlewares map[string]struct {
 				RateLimit *struct {
 					Average int `yaml:"average"`
 					Burst   int `yaml:"burst"`
+					Source  struct {
+						IPStrategy struct {
+							Depth int `yaml:"depth"`
+						} `yaml:"ipStrategy"`
+					} `yaml:"sourceCriterion"`
 				} `yaml:"rateLimit"`
 			} `yaml:"middlewares"`
 			Services map[string]any `yaml:"services"`
@@ -43,22 +49,31 @@ func TestTheRateLimitCoversEveryRouterThatReachesTheService(t *testing.T) {
 	if err := yaml.Unmarshal(raw, &f); err != nil {
 		t.Fatalf("%v\n%s", err, raw)
 	}
-	want := []string{"app_limited", "app_limit_page", "app_limit"}
 	limited := 0
 	for name, r := range f.HTTP.Routers {
 		if slices.Contains(r.Middlewares, "app-redirect-ssl") {
 			continue // only sends the visitor to HTTPS
 		}
 		limited++
+		// Traefik only keeps X-Forwarded-For of a proxy it trusts.
+		want, rule := []string{"app_limited", "app_limit_page", "app_limit"}, ") && !HeaderRegexp(`X-Forwarded-For`, `.`)"
+		if strings.HasSuffix(name, "-proxied") {
+			want[2], rule = "app_limit_proxied", ") && HeaderRegexp(`X-Forwarded-For`, `.`)"
+		}
+		if !strings.HasSuffix(r.Rule, rule) {
+			t.Errorf("%s takes the wrong requests: %s", name, r.Rule)
+		}
 		if len(r.Middlewares) < 3 || !slices.Equal(r.Middlewares[:3], want) {
 			t.Errorf("%s does not start with the limit: %v", name, r.Middlewares)
 		}
 	}
-	if limited != 5 {
-		t.Errorf("%d routers, want the open, the locked, the one that asks, the preview and the path", limited)
+	if limited != 10 {
+		t.Errorf("%d routers, want the open, the locked, the one that asks, the preview and the path, each also behind a proxy", limited)
 	}
-	if l := f.HTTP.Middlewares["app_limit"].RateLimit; l == nil || l.Average != 50 || l.Burst != 100 {
-		t.Errorf("limit %+v", l)
+	for name, depth := range map[string]int{"app_limit": 0, "app_limit_proxied": 1} {
+		if l := f.HTTP.Middlewares[name].RateLimit; l == nil || l.Average != 50 || l.Burst != 100 || l.Source.IPStrategy.Depth != depth {
+			t.Errorf("%s %+v", name, l)
+		}
 	}
 	if f.HTTP.Services["app_page"] == nil {
 		t.Error("the page has no service")

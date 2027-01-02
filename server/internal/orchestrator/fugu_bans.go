@@ -320,7 +320,7 @@ func (o *Orchestrator) BanFuguAddress(ctx context.Context, nodeID, serviceID str
 	if err != nil {
 		return "", err
 	}
-	proxies, err := fuguTrustedProxies()
+	proxies, err := o.fuguTrustedProxies(ctx)
 	if err != nil {
 		return "", err
 	}

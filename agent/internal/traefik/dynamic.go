@@ -93,7 +93,8 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		return r.EnableTLS && cfg.EnableTLS && !IsWildcardDomain(r.Domain)
 	}))
 	fugu := fuguRoute{service: cfg.ServiceName, on: protected && (!cfg.MaintenanceMode || secureMaintenance), closed: closed}
-	route := func(service string, tls bool, middlewares []string) (string, []string) {
+	route := func(service string, tls bool, r lockedRoute) (string, []string) {
+		middlewares := r.middlewares
 		if cfg.MaintenanceMode && !tls {
 			if secureMaintenance {
 				service = configName + "_maintenance_page"
@@ -108,7 +109,7 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			}
 			service, middlewares = fugu.target(service), fugu.middlewares(service, middlewares)
 		}
-		return service, cfg.RateLimit.middlewares(configName, middlewares)
+		return service, cfg.RateLimit.middlewares(configName, r.proxied, middlewares)
 	}
 
 	auth := &authGroups{auth: cfg.Auth, configName: configName}
@@ -129,13 +130,13 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		// HTTPS router
 		for _, p := range ports.split(tlsDomains) {
 			for _, g := range auth.split(p.domains, cfg.Middlewares) {
-				for _, r := range auth.routes(once(cfg, BuildHostRule(g.domains, cfg.PathPrefix)), g.middlewares, g.locked) {
+				for _, r := range cfg.RateLimit.routes(auth.routes(once(cfg, BuildHostRule(g.domains, cfg.PathPrefix)), g.middlewares, g.locked)) {
 					b.WriteString(fmt.Sprintf("    %s-secure%s%s:\n", p.service, g.suffix, r.suffix))
 					b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", r.rule))
 					b.WriteString("      entryPoints:\n        - websecure\n")
 					b.WriteString("      priority: 100\n")
 					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
-					target, middlewares := route(p.service, true, r.middlewares)
+					target, middlewares := route(p.service, true, r)
 					b.WriteString(fmt.Sprintf("      service: %s\n", target))
 					writeMiddlewares(&b, middlewares)
 				}
@@ -158,12 +159,12 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 			if priority <= 0 {
 				priority = DefaultPriority
 			}
-			for _, r := range auth.routes(once(cfg, BuildHostRule(g.domains, cfg.PathPrefix)), g.middlewares, g.locked) {
+			for _, r := range cfg.RateLimit.routes(auth.routes(once(cfg, BuildHostRule(g.domains, cfg.PathPrefix)), g.middlewares, g.locked)) {
 				b.WriteString(fmt.Sprintf("    %s-preview%s%s:\n", p.service, g.suffix, r.suffix))
 				b.WriteString(fmt.Sprintf("      rule: \"%s\"\n", r.rule))
 				b.WriteString("      entryPoints:\n        - web\n")
 				b.WriteString(fmt.Sprintf("      priority: %d\n", priority))
-				target, middlewares := route(p.service, false, r.middlewares)
+				target, middlewares := route(p.service, false, r)
 				b.WriteString(fmt.Sprintf("      service: %s\n", target))
 				writeMiddlewares(&b, middlewares)
 			}
@@ -197,12 +198,12 @@ func WriteDynamicConfig(dir string, cfg RouteConfig) error {
 		}
 		writeRouter := func(name string, entry string, tls bool, extra []string) {
 			service := ports.service(pr.Port)
-			for _, r := range auth.routes(once(cfg, rule), append(append([]string{}, extra...), cfg.Middlewares...), mw != "") {
+			for _, r := range cfg.RateLimit.routes(auth.routes(once(cfg, rule), append(append([]string{}, extra...), cfg.Middlewares...), mw != "")) {
 				b.WriteString(fmt.Sprintf("    %s%s:\n      rule: \"%s\"\n      entryPoints:\n        - %s\n      priority: %d\n", name, r.suffix, r.rule, entry, priority))
 				if tls {
 					b.WriteString(fmt.Sprintf("      tls:\n        certResolver: %s\n", certResolver))
 				}
-				target, middlewares := route(service, tls, r.middlewares)
+				target, middlewares := route(service, tls, r)
 				b.WriteString(fmt.Sprintf("      service: %s\n", target))
 				writeMiddlewares(&b, middlewares)
 			}

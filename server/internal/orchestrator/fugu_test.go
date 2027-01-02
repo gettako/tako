@@ -1018,6 +1018,15 @@ func TestTrustedProxiesReachThePolicy(t *testing.T) {
 	if got := r.policy("a"); !strings.Contains(got, `"trusted_proxies":["203.0.113.0/24","192.0.2.7/32"]`) {
 		t.Errorf("policy: %s", got)
 	}
+	if _, err := r.orch.Queries().SetSetting(context.Background(), db.SetSettingParams{Key: CloudflareSettingKey, Value: `{"networks":["198.51.100.0/24","203.0.113.0/24"]}`}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.orch.syncFugu(context.Background(), "a", false); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.policy("a"); !strings.Contains(got, `"trusted_proxies":["198.51.100.0/24","203.0.113.0/24","192.0.2.7/32"]`) {
+		t.Errorf("policy with Cloudflare: %s", got)
+	}
 	t.Setenv("TAKO_FUGU_TRUSTED_PROXIES", "cdn.example")
 	if err := r.orch.syncFugu(context.Background(), "a", true); err == nil {
 		t.Error("a name was taken for a network")

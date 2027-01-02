@@ -140,7 +140,7 @@ test("distinguishes a DNS mismatch from a recorded proxy address in rate limit s
     })
   ).toBeVisible()
   await expect(
-    proxy.getByText(/Set the limit on that proxy instead/)
+    proxy.getByText(/Configure trusted proxies in Traefik/)
   ).toBeVisible()
   await expect(proxy.getByRole("button", { name: "Save" })).toBeEnabled()
 })

@@ -81,6 +81,7 @@ type hostGroup struct {
 type lockedRoute struct {
 	suffix, rule string
 	middlewares  []string
+	proxied      bool // see RateLimit.routes
 }
 
 // routes returns the routers for rule, whose middlewares start with a basicAuth one when it is

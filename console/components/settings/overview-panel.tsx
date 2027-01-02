@@ -18,6 +18,7 @@ import {
   type ApiChannelInfo,
 } from "@/lib/api"
 import { AccessLogSection } from "@/components/settings/access-log-section"
+import { BehindCloudflareSection } from "@/components/settings/behind-cloudflare-section"
 import { OtaProgress } from "@/components/settings/ota-progress"
 import { Disclosure } from "@/components/settings/update-dialog-parts"
 import { Segmented } from "@/components/ui/segmented"
@@ -450,6 +451,8 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
       </div>
 
       <AccessLogSection />
+
+      <BehindCloudflareSection />
 
       <Dialog open={updateModalOpen} onOpenChange={setUpdateModalOpen}>
         <DialogContent className="sm:max-w-2xl">

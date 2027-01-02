@@ -34,10 +34,10 @@ What goes over the limit gets a `429` page, and your application never sees it.
 | Requests per second | What one address may keep sending                         |
 | Burst               | How many may come at once, such as a page with its images |
 
-- **Behind a CDN such as Cloudflare, leave it off,** also when Traefik knows the
-  [real visitor addresses](/guides/traefik#real-visitor-addresses). It counts
-  the address that connects to Traefik, which is the CDN, so visitors share a
-  few limits. Set the limit at the CDN instead.
+- **Behind a CDN such as Cloudflare, leave it off** until Traefik knows the
+  [real visitor addresses](/guides/traefik#real-visitor-addresses). Before that,
+  it counts the address of the CDN, so visitors share a few limits. Tako
+  0.10.0 and older always do that, so leave it off there.
 - An office or a mobile network can share one address. An IPv6 address counts
   with its whole `/64` network.
 - Domains with a path, port or password of their own count apart from the
