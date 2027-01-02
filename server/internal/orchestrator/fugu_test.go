@@ -136,11 +136,13 @@ func (r *fuguRig) settle(node string) FuguNode {
 	r.t.Helper()
 	var n FuguNode
 	r.wait("Fugu does not settle", func() bool {
+		// Asked first: work that ends after the node was read would leave an old answer.
+		idle := r.orch.fuguSync(node).running.Load() == 0
 		var err error
 		if n, err = r.orch.FuguNode(context.Background(), node); err != nil {
 			r.t.Fatal(err)
 		}
-		return r.orch.fuguSync(node).running.Load() == 0
+		return idle
 	})
 	return n
 }
