@@ -248,6 +248,29 @@ export const getServiceFugu = (id: string) =>
 export const saveServiceFugu = (id: string, settings: FuguSettings) =>
   apiPut<ServiceFugu>(servicePath(id), settings)
 
+export interface FuguSampleResult {
+  name: "known_hole" | "sql_injection" | "cross_site_scripting"
+  /**
+   * "caught" was seen and let in on purpose, "expected" is what Standard does not look for, and
+   * "untested" never got to the check.
+   */
+  result: "blocked" | "caught" | "expected" | "missed" | "untested"
+  reason?: string
+}
+
+/** What Fugu did with sample attacks on a service. */
+export interface FuguTest {
+  domain: string
+  mode: FuguMode
+  profile: FuguProfile
+  /** Why visitors may not get to the node. */
+  domainProblem?: string
+  samples: FuguSampleResult[]
+}
+
+export const testServiceFugu = (id: string) =>
+  apiPost<FuguTest>(`${servicePath(id)}/test`)
+
 export type FuguField = "ip" | "path" | "host" | "user_agent" | "method"
 
 export interface FuguCondition {

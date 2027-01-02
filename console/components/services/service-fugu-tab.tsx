@@ -10,6 +10,7 @@ import {
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
+import { FuguTestPanel } from "@/components/services/fugu-test-panel"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
@@ -91,6 +92,7 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
         saved={query.data}
         canEdit={canEdit}
       />
+      {canEdit && <FuguTestPanel serviceId={service.id} saved={query.data} />}
       <FuguRulesPanel serviceId={service.id} />
       {query.data.bans.length > 0 && (
         <BansPanel

@@ -12,6 +12,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 ### Added
 
 - **Announcements with formatting.** The message of an announcement on a status page is now written in Markdown, with buttons for bold, italic, links, code and lists, and a preview. Visitors see it formatted on the page and in their email. Announcements from before stay as they are. It needs a new Tako Pro. With an older one, the field takes plain text and says so.
+- **Test the protection of a service.** **Test Protection** on the **Fugu** tab of a service sends three harmless sample attacks to it and says what Fugu did with each: blocked, caught or let in, and why. It says so when Standard lets SQL injection through on purpose, and when the domain does not lead to the node. The samples are in no list of requests, and no attack figure, report or ban counts them. Nodes need the agent of this release. (#722)
 
 ### Changed
 

@@ -1024,17 +1024,7 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 	})
 
 	// Include canonical sslip.io domain for non-database services
-	node, errNode := o.queries.GetNodeByID(ctx, srv.NodeID)
-	nodeIP := "127.0.0.1"
-	if errNode == nil {
-		if node.PublicIp != "" {
-			nodeIP = node.PublicIp
-		} else if node.IpAddress != "" {
-			nodeIP = node.IpAddress
-		}
-	}
-	cleanIP := strings.Split(nodeIP, ":")[0]
-	canonicalDomain := fmt.Sprintf("%s-%s.sslip.io", srv.Slug, strings.ReplaceAll(cleanIP, ".", "-"))
+	canonicalDomain := o.canonicalDomain(ctx, srv)
 	hasCanonical := false
 	for _, d := range domainList {
 		if d == canonicalDomain {
@@ -1088,6 +1078,21 @@ func (o *Orchestrator) SyncServiceRoutes(ctx context.Context, serviceID string) 
 		payload.HealthCheckPath = ""
 	}
 	return o.sendRoutes(ctx, srv, payload)
+}
+
+// canonicalDomain is the sslip.io name that every web service has, whatever its own domains are.
+func (o *Orchestrator) canonicalDomain(ctx context.Context, srv db.Service) string {
+	node, err := o.queries.GetNodeByID(ctx, srv.NodeID)
+	nodeIP := "127.0.0.1"
+	if err == nil {
+		if node.PublicIp != "" {
+			nodeIP = node.PublicIp
+		} else if node.IpAddress != "" {
+			nodeIP = node.IpAddress
+		}
+	}
+	cleanIP := strings.Split(nodeIP, ":")[0]
+	return fmt.Sprintf("%s-%s.sslip.io", srv.Slug, strings.ReplaceAll(cleanIP, ".", "-"))
 }
 
 // RecordSkippedDeployment persists a skipped deployment record when a webhook push does not match watch paths.

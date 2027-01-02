@@ -10,6 +10,7 @@ import type {
   FuguProfile,
   FuguRule,
   FuguSettings,
+  FuguTest,
   ServiceFugu,
   SkippedRule,
 } from "@/services/fugu.service"
@@ -450,3 +451,38 @@ export const FUGU_MODES: { id: FuguMode; label: string; hint: string }[] = [
   },
   { id: "block", label: "Block", hint: "Attacks get a 403 error page." },
 ]
+
+/** Whether a service is protected, in one sentence. */
+export function describeFuguTest(test: FuguTest): {
+  ok: boolean
+  text: string
+} {
+  const count = (result: string) =>
+    test.samples.filter((sample) => sample.result === result).length
+  const missed = count("missed")
+  if (missed > 0) {
+    return {
+      ok: false,
+      text: `Fugu did not catch ${missed === test.samples.length ? "any" : missed} of the ${test.samples.length} sample attacks on ${test.domain}.`,
+    }
+  }
+  if (count("untested") > 0) {
+    return {
+      ok: false,
+      text: `Not every sample attack on ${test.domain} got to the check.`,
+    }
+  }
+  if (test.domainProblem) {
+    return {
+      ok: false,
+      text: `Fugu works on this node, but ${test.domain} may lead elsewhere. ${test.domainProblem}.`,
+    }
+  }
+  if (count("caught") > 0) {
+    return {
+      ok: test.mode === "monitor",
+      text: `Fugu sees attacks on ${test.domain} and lets them in${test.mode === "monitor" ? ", because the mode is Monitor" : ""}.`,
+    }
+  }
+  return { ok: true, text: `Fugu blocks attacks on ${test.domain}.` }
+}

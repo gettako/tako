@@ -39,6 +39,7 @@ import {
   saveServiceFugu,
   setCtiKey,
   setFuguEventDays,
+  testServiceFugu,
   updateNodeFugu,
   type FuguEventFilters,
   type FuguMode,
@@ -291,6 +292,9 @@ function useRuleChange<V>(change: (v: V) => Promise<FuguOwnRule[]>) {
 export const useSaveFuguRule = () => useRuleChange(saveFuguRule)
 export const useOrderFuguRules = () => useRuleChange(orderFuguRules)
 export const useDeleteFuguRule = () => useRuleChange(deleteFuguRule)
+
+export const useTestServiceFugu = (serviceId: string) =>
+  useMutation({ mutationFn: () => testServiceFugu(serviceId) })
 
 export function useLiftFuguBan(serviceId: string) {
   const queryClient = useQueryClient()

@@ -899,7 +899,7 @@ func (o *Orchestrator) recordFugu(ctx context.Context, nodeID string, req *takov
 				return err
 			}
 		}
-		if l.ID == "" || l.Service == "" {
+		if l.ID == "" || l.Service == "" || o.fuguTests.ours(l.ID, l.Path) {
 			continue
 		}
 		service, known := services[l.Service]

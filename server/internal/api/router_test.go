@@ -306,6 +306,7 @@ func TestAuthSecurityAndRBAC(t *testing.T) {
 			{http.MethodPost, "/api/v1/system/update"},
 			{http.MethodPost, "/api/v1/backups/snapshot"},
 			{http.MethodPost, "/api/v1/backups/restore"},
+			{http.MethodPost, "/api/v1/services/s/fugu/test"},
 		}
 
 		for _, ep := range adminEndpoints {

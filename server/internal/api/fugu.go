@@ -208,6 +208,32 @@ func handleSetServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
 	}
 }
 
+func handleTestServiceFugu(orch *orchestrator.Orchestrator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		srv, ok := fuguService(w, r, orch)
+		if !ok {
+			return
+		}
+		out, err := orch.TestFugu(r.Context(), srv)
+		if why := orchestrator.ErrFuguTest(""); errors.As(err, &why) {
+			RespondError(w, http.StatusConflict, why.Error())
+			return
+		}
+		if err != nil {
+			RespondError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		auditFugu(r, orch, "test_service_fugu", "service", srv.ID, srv.Name, map[string]any{"domain": out.Domain})
+		if ip := serviceNodeIP(r.Context(), orch, srv.NodeID); ip != "" && !orchestrator.IsWildcardDNSHost(out.Domain) {
+			// A failed lookup says nothing about the domain.
+			if _, problem, ok := lookupProblem(r.Context(), out.Domain, ip); ok {
+				out.DomainProblem = problem
+			}
+		}
+		RespondJSON(w, http.StatusOK, out)
+	}
+}
+
 // handleBanFuguAddress takes the address in the body, so that no access log keeps it. The audit log
 // names the ban instead, as in handleForgetFuguAddress.
 func handleBanFuguAddress(orch *orchestrator.Orchestrator) http.HandlerFunc {

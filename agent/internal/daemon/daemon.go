@@ -1267,7 +1267,8 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 		forPro, isPro := strings.CutPrefix(action, fugu.ProActionPrefix)
 		forgotten, isForget := strings.CutPrefix(action, fugu.ForgetActionPrefix)
 		forAddon, isAddon := strings.CutPrefix(action, fugu.AddonActionPrefix)
-		if isFugu || isPro || isForget || isAddon {
+		samples, isTest := strings.CutPrefix(action, fugu.TestActionPrefix)
+		if isFugu || isPro || isForget || isAddon || isTest {
 			msg, err := "", errors.New("docker client not available")
 			if d.fugu != nil && isFugu {
 				msg, err = d.fugu.Handle(ctx, forFugu)
@@ -1275,6 +1276,8 @@ func (d *Daemon) handleTask(ctx context.Context, stream takov1.AgentService_Stre
 				err = d.fugu.Forget(ctx, forgotten)
 			} else if d.fugu != nil && isAddon {
 				msg, err = d.fugu.HandleAddon(ctx, forAddon)
+			} else if d.fugu != nil && isTest {
+				msg, err = d.fugu.Test(ctx, samples)
 			} else if d.fugu != nil {
 				err = d.fugu.HandlePro(ctx, forPro)
 			}

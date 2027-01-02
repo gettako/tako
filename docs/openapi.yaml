@@ -4021,6 +4021,36 @@ paths:
           $ref: "#/components/responses/ForbiddenError"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /api/v1/services/{id}/fugu/test:
+    post:
+      summary: Test the protection of a service
+      description: Experimental. Sends three harmless sample attacks to a domain of the service, from its node through Traefik, and says what Fugu did with each. No event, attack figure or report has them. A service can be tested once every 30 seconds. Admin only.
+      operationId: testServiceFugu
+      tags:
+        - Services
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: What Fugu did
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FuguTest"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: There can be no test now, such as when Fugu is off for the service, the service does not run, or the last test was less than 30 seconds ago
+        "502":
+          description: The node did not answer
   /api/v1/services/{id}/fugu/bans:
     post:
       summary: Ban an address from a service
@@ -10260,6 +10290,47 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FuguExclusion"
+    FuguTest:
+      type: object
+      required:
+        - domain
+        - mode
+        - profile
+        - samples
+      properties:
+        domain:
+          type: string
+          description: The one that was asked for.
+          example: shop.example.com
+        mode:
+          type: string
+          enum: [monitor, block]
+        profile:
+          type: string
+          enum: [standard, strict]
+        domainProblem:
+          type: string
+          description: Why visitors of the domain may not get to this node. The samples start on the node, so they do not show it.
+        samples:
+          type: array
+          items:
+            $ref: "#/components/schemas/FuguSampleResult"
+    FuguSampleResult:
+      type: object
+      required:
+        - name
+        - result
+      properties:
+        name:
+          type: string
+          enum: [known_hole, sql_injection, cross_site_scripting]
+        result:
+          type: string
+          enum: [blocked, caught, expected, missed, untested]
+          description: "`caught` was seen and let in on purpose. `expected` was let in because the standard profile does not look for it. `untested` was answered by something else before the check."
+        reason:
+          type: string
+          description: Why, where the result alone does not say it.
     FuguChecks:
       type: object
       description: How long the checks of the last hour took, those of requests that passed included. Missing without any.

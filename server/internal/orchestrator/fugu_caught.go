@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 )
@@ -33,7 +34,9 @@ func (o *Orchestrator) ReadFuguLog(ctx context.Context, nodeID string, lines int
 	if err != nil {
 		return FuguLog{}, err
 	}
-	return parseFuguLog(text), nil
+	out := parseFuguLog(text)
+	out.Caught = slices.DeleteFunc(out.Caught, func(c FuguCaught) bool { return o.fuguTests.ours(c.ID, c.Path) })
+	return out, nil
 }
 
 func parseFuguLog(text string) FuguLog {

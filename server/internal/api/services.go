@@ -1654,6 +1654,7 @@ func registerServiceRoutes(r chi.Router, orch *orchestrator.Orchestrator) {
 		r.Get("/{id}/fugu", handleGetServiceFugu(orch))
 		r.With(RequireAdmin).Put("/{id}/fugu", handleSetServiceFugu(orch))
 		r.Get("/{id}/fugu/events", handleListServiceFuguEvents(orch))
+		r.With(RequireAdmin).Post("/{id}/fugu/test", handleTestServiceFugu(orch))
 		r.With(RequireAdmin).Post("/{id}/fugu/bans", handleBanFuguAddress(orch))
 		r.With(RequireAdmin).Delete("/{id}/fugu/bans/{ban}", handleLiftFuguBan(orch))
 		r.With(RequireAdmin).Put("/{id}/upstream", handleSetUpstream(orch))
