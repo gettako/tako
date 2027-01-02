@@ -42,11 +42,11 @@ Start in Monitor, and look at the list before you choose Block.
 Fugu waits 150 ms for an answer. In Block mode it refuses what CrowdSec could not check by then, or a slow
 request would be a way in. Strict needs longer than that for long text, so Fugu refuses it at once.
 
-| Request                                                                                                                                         | Rules    | What you can do                                           |
-| :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- | :-------------------------------------------------------- |
-| Text, a form, JSON or XML of more than 32 KB                                                                                                    | Strict   | Use Standard for that service. File uploads may be larger |
-| Text, a form, JSON or XML below 32 KB, when the CPU is too small or busy to check it in 150 ms                                                  | Strict   | Send smaller parts, add CPU, or use Standard              |
-| An upload with a long text field                                                                                                                | Strict   | Use Standard for that service                             |
+| Request                                                                                        | Rules  | What you can do                                           |
+| :--------------------------------------------------------------------------------------------- | :----- | :-------------------------------------------------------- |
+| Text, a form, JSON or XML of more than 32 KB                                                   | Strict | Use Standard for that service. File uploads may be larger |
+| Text, a form, JSON or XML below 32 KB, when the CPU is too small or busy to check it in 150 ms | Strict | Send smaller parts, add CPU, or use Standard              |
+| An upload with a long text field                                                               | Strict | Use Standard for that service                             |
 
 ## Attacks it lets through
 
