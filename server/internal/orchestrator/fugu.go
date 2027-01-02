@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	defaultFuguImage = "ghcr.io/gettako/fugu:0.2.1@sha256:a5b10664692213e0caae171d7fdb6eb40b2a96620024ad8d61cacbd9acc70929"
+	defaultFuguImage = "ghcr.io/gettako/fugu:0.3.0-rc.1@sha256:fcfee949947fa83fe52d6f6ad013c107d94c9dc48eaeb742186e218340f5ba28"
 	// The newest commit of main. Nodes download it again after each update of Tako.
 	nightlyFuguImage = "ghcr.io/gettako/fugu:nightly"
 	// Straight from CrowdSec, never a copy of ours. The digest is the version that was tested.
