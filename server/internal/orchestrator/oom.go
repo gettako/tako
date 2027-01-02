@@ -25,14 +25,7 @@ func (o *Orchestrator) recordContainerEvents(ctx context.Context, nodeID string,
 		if ev.GetKind() != "oom" {
 			continue
 		}
-		var serviceID, slug string
-		for _, cand := range extractSlugCandidatesFromContainerName(ev.GetContainerName()) {
-			err := o.db.QueryRowContext(ctx, "SELECT id, slug FROM services WHERE slug = ? AND node_id = ?", cand, nodeID).Scan(&serviceID, &slug)
-			if err == nil {
-				break
-			}
-			serviceID = ""
-		}
+		serviceID, slug := o.serviceOfContainer(ctx, nodeID, ev.GetContainerName())
 		if serviceID == "" {
 			continue
 		}
@@ -63,6 +56,29 @@ func (o *Orchestrator) recordContainerEvents(ctx context.Context, nodeID string,
 			},
 		})
 	}
+}
+
+// serviceOfContainer returns the service on nodeID that a container belongs to, or nothing. A Compose
+// file may give a container a name of its own, which only the samples of the agent can place.
+func (o *Orchestrator) serviceOfContainer(ctx context.Context, nodeID, container string) (id, slug string) {
+	for id := range o.servicesOwningContainers(ctx, nodeID, []string{container}) {
+		if srv, err := o.queries.GetServiceByID(ctx, id); err == nil {
+			return srv.ID, srv.Slug
+		}
+	}
+	services, err := o.queries.ListServicesByNode(ctx, nodeID)
+	if err != nil {
+		log.Printf("[orchestrator] could not find the service of %s: %v", container, err)
+		return "", ""
+	}
+	for _, srv := range services {
+		for _, c := range o.GetServiceContainerRuntimes(srv.ID, srv.Slug) {
+			if c.Name == container {
+				return srv.ID, srv.Slug
+			}
+		}
+	}
+	return "", ""
 }
 
 // OOMSummaries returns the OOM kills of each service inside OOMWindow, keyed by service id.

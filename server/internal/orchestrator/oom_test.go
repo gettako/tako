@@ -61,3 +61,38 @@ func TestOOMKillIsRecordedOnce(t *testing.T) {
 		t.Fatalf("want 2 audit entries, got %d", n)
 	}
 }
+
+// #719: the names of Compose containers end in the Compose service and an index, or are the user's own.
+func TestOOMKillOfAComposeContainer(t *testing.T) {
+	orch, _, cleanup := setupTestOrchestrator(t)
+	defer cleanup()
+	ctx := context.Background()
+	if _, err := orch.Queries().CreateNode(ctx, db.CreateNodeParams{ID: "n1", Name: "n1", Role: "worker", IpAddress: "10.0.0.1", Status: "online"}); err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]string{}
+	for _, slug := range []string{"shop", "shop-api"} {
+		srv, err := orch.CreateService(ctx, orchestrator.CreateServiceParams{ProjectID: "p", NodeID: "n1", Name: slug, Slug: slug, Type: "app", Image: "nginx", Ports: []int32{80}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[slug] = srv.ID
+	}
+	for i, c := range []struct{ container, slug string }{
+		{"tako-app-shop-web-1", "shop"},
+		{"tako-app-shop-api-web-1", "shop-api"},
+		{"my-worker", "shop-api"}, // container_name in the Compose file
+	} {
+		before := orch.OOMSummaries(ctx)[ids[c.slug]].Kills
+		if _, err := orch.Heartbeat(ctx, &takov1.HeartbeatRequest{
+			NodeId:          "n1",
+			Containers:      []*takov1.ContainerTelemetry{{Name: "my-worker", ServiceSlug: "shop-api", ComposeService: "worker"}},
+			ContainerEvents: []*takov1.ContainerEvent{{ContainerName: c.container, Kind: "oom", Timestamp: time.Now().Unix() + int64(i)}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if got := orch.OOMSummaries(ctx)[ids[c.slug]].Kills; got != before+1 {
+			t.Errorf("%s: %d kills of %s, want %d", c.container, got, c.slug, before+1)
+		}
+	}
+}
