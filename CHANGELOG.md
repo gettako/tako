@@ -45,6 +45,7 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 - **Old volume backups are deleted from the node.** Without a bucket, only the entry in the list went, and the file stayed in `/opt/tako/data/agent/volume-backups`. Now the file goes first, and the entry stays as long as the file could not be deleted. Files left there by earlier versions are not in the list, so Tako does not touch them: delete those you no longer need by hand. Nodes need the agent of this release. (#685)
 - **A volume backup waits for its node.** One that was due while the node was offline failed at once and was not made up for. It now runs once when the node is back, and does not count as failed until then. (#686)
 - **A slow service behind Fugu no longer gets `504` after 60 seconds.** An export or a report may take as long to begin its answer as it does without Fugu. Nodes need the agent of this release. (#690)
+- **A node stays usable after the master was down.** When the master came back after more than 15 seconds, it could drop the connection of a node that had just returned. The node looked online, but a deploy or an update said that its agent was not connected, sometimes until the agent was restarted. (#720)
 
 ## [0.9.0] - 2027-01-01
 

@@ -396,8 +396,8 @@ func (o *Orchestrator) StartLivenessWatcher(ctx context.Context, interval time.D
 					continue
 				}
 
+				// The session stays: it ends with its stream, and gRPC closes the stream of a dead node.
 				for _, node := range timedOutNodes {
-					o.UnregisterAgentSession(node.ID)
 					log.Printf("[orchestrator] node %s (%s) marked offline due to inactivity (>%ds)", node.ID, node.Name, timeoutSec)
 					o.bus.Publish(events.Event{
 						Type: events.EventNodeStatusChanged,
