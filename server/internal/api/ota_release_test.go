@@ -11,7 +11,10 @@ import (
 	"gettako.dev/tako/internal/buildinfo"
 )
 
-const releaseCommit = "cccccccccccccccccccccccccccccccccccccccc"
+const (
+	releaseCommit = "cccccccccccccccccccccccccccccccccccccccc"
+	olderCommit   = "dddddddddddddddddddddddddddddddddddddddd"
+)
 
 // githubReleases serves the two GitHub endpoints a stable cluster reads: the releases listing
 // (newest first, pre-releases included) and the commit a tag points at.
@@ -26,6 +29,8 @@ func githubReleases(t *testing.T, listing string) {
 			_, _ = w.Write([]byte(listing))
 		case "/repos/gettako/tako/commits/v0.3.1":
 			_, _ = w.Write([]byte(releaseCommit + "\n"))
+		case "/repos/gettako/tako/tags":
+			_, _ = w.Write([]byte(tagListing))
 		default:
 			http.NotFound(w, r)
 		}
@@ -34,6 +39,14 @@ func githubReleases(t *testing.T, listing string) {
 	githubAPI = srv.URL
 	t.Cleanup(func() { githubAPI = old; srv.Close() })
 }
+
+// The release candidates of v0.3.1 and v0.3.0 are on the commit of their release, on either side of it.
+const tagListing = `[
+	{"name":"v0.3.1","commit":{"sha":"` + releaseCommit + `"}},
+	{"name":"v0.3.1-rc.2","commit":{"sha":"` + releaseCommit + `"}},
+	{"name":"v0.3.0-rc.1","commit":{"sha":"` + olderCommit + `"}},
+	{"name":"v0.3.0","commit":{"sha":"` + olderCommit + `"}}
+]`
 
 const prereleaseListing = `[{"tag_name":"v0.3.1","html_url":"https://example.test/r","body":"notes","prerelease":true}]`
 
@@ -58,13 +71,16 @@ func TestLatestReleaseTargetWithoutReleases(t *testing.T) {
 func TestStableVersionCheckComparesTheReleaseCommit(t *testing.T) {
 	githubReleases(t, prereleaseListing)
 	oldChannel, oldCommit := buildinfo.Channel, buildinfo.Commit
-	t.Cleanup(func() { buildinfo.Channel, buildinfo.Commit = oldChannel, oldCommit })
+	t.Cleanup(func() {
+		buildinfo.Channel, buildinfo.Commit = oldChannel, oldCommit
+		buildinfo.SetReleases(nil)
+	})
 	buildinfo.Channel = "stable"
 
-	for name, c := range map[string]struct{ commit, want string }{
-		"running the release":    {releaseCommit, updateUpToDate},
-		"running an older one":   {"dddddddddddddddddddddddddddddddddddddddd", updateAvailable},
-		"a build with no commit": {"", updateUnknown},
+	for name, c := range map[string]struct{ commit, want, current string }{
+		"running the release":    {releaseCommit, updateUpToDate, "v0.3.1"},
+		"running an older one":   {olderCommit, updateAvailable, "v0.3.0"},
+		"a build with no commit": {"", updateUnknown, "stable+unknown"},
 	} {
 		buildinfo.Commit = c.commit
 		versionCacheMu.Lock()
@@ -73,6 +89,9 @@ func TestStableVersionCheckComparesTheReleaseCommit(t *testing.T) {
 		got := getOrCheckSystemVersion(context.Background())
 		if got.UpdateStatus != c.want || got.LatestVersion != "v0.3.1" || got.UpdateAvailable != (c.want == updateAvailable) {
 			t.Errorf("%s: status %q latest %q available %v, want %q", name, got.UpdateStatus, got.LatestVersion, got.UpdateAvailable, c.want)
+		}
+		if got.CurrentVersion != c.current || got.Commit != c.commit {
+			t.Errorf("%s: runs %q at %q, want %q", name, got.CurrentVersion, got.Commit, c.current)
 		}
 	}
 	versionCacheMu.Lock()
@@ -95,6 +114,9 @@ func TestStableRunSendsTheTagWithTheCommit(t *testing.T) {
 	done := waitRun(t, c)
 	if done.State != "succeeded" {
 		t.Fatalf("run %+v", done)
+	}
+	if done.Message != "every node is on v0.3.1" || done.Nodes[0].Message != "now on v0.3.1" {
+		t.Errorf("the run does not name the release: %q, %q", done.Message, done.Nodes[0].Message)
 	}
 	if len(h.targets) != 1 || h.targets[0] != "v0.3.1@"+otaTarget {
 		t.Fatalf("a stable node is told the tag and the commit, got %v", h.targets)

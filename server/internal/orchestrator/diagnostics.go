@@ -104,10 +104,10 @@ func (o *Orchestrator) NodeReport(ctx context.Context, n db.Node) string {
 	fmt.Fprintf(&b, "# Tako node report\n\n")
 	item("Time", time.Now().UTC().Format(time.RFC3339))
 	item("Node", fmt.Sprintf("%s (%s)", n.Name, n.Role))
-	item("Tako server", buildinfo.String())
+	item("Tako server", fmt.Sprintf("%s, commit %s", buildinfo.String(), buildinfo.ShortCommit(buildinfo.Commit)))
 	agent := ""
 	if n.AgentCommit != "" {
-		agent = fmt.Sprintf("%s (compared to the server: %s)", buildinfo.Label(n.AgentChannel, n.AgentCommit), buildinfo.Compare(n.AgentCommit, n.AgentBuildTime))
+		agent = fmt.Sprintf("%s, commit %s (compared to the server: %s)", buildinfo.Label(n.AgentChannel, n.AgentCommit), buildinfo.ShortCommit(n.AgentCommit), buildinfo.Compare(n.AgentCommit, n.AgentBuildTime))
 	}
 	item("Tako agent", agent)
 	connected := "connected"

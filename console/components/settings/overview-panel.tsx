@@ -387,7 +387,13 @@ export function OverviewPanel({ onNavigateToTab }: OverviewPanelProps) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1 basis-72">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-xs font-semibold text-foreground">
+              <span
+                className="text-xs font-semibold text-foreground"
+                title={
+                  systemVersion?.commit &&
+                  `Commit ${systemVersion.commit.slice(0, 7)}`
+                }
+              >
                 Tako {systemVersion?.currentVersion || "unknown"}
               </span>
               {systemVersion?.updateAvailable ? (

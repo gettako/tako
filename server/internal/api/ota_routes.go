@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -96,7 +97,7 @@ func registerUpdateRoutes(r chi.Router, orch *orchestrator.Orchestrator, coord *
 			return
 		}
 		if len(pending) == 0 {
-			RespondJSON(w, http.StatusConflict, map[string]any{"error": "every node already runs " + short(target), "status": http.StatusConflict, "code": "up_to_date"})
+			RespondJSON(w, http.StatusConflict, map[string]any{"error": "every node already runs " + cmp.Or(tag, short(target)), "status": http.StatusConflict, "code": "up_to_date"})
 			return
 		}
 		if failures, err := coord.Preflight(r.Context(), req.NodeIDs); err != nil {
@@ -112,7 +113,7 @@ func registerUpdateRoutes(r chi.Router, orch *orchestrator.Orchestrator, coord *
 			return
 		}
 
-		snap, err := snapshotBeforeUpdate(r.Context(), orch, "before updating to "+short(target))
+		snap, err := snapshotBeforeUpdate(r.Context(), orch, "before updating to "+cmp.Or(tag, short(target)))
 		if err != nil {
 			channelRefusal(w, http.StatusBadGateway, "snapshot_failed", "Could not take the snapshot that comes before an update, so nothing was changed: "+err.Error())
 			return

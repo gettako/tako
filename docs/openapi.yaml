@@ -11484,6 +11484,7 @@ components:
       properties:
         currentVersion:
           type: string
+          description: "The release on stable, such as `v0.10.0`. Otherwise the channel and the commit, such as `nightly+43ddb30`."
         commit:
           type: string
         channel:

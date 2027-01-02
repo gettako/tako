@@ -39,3 +39,25 @@ func TestCompare(t *testing.T) {
 		t.Errorf("server without build info: got %s, want %s", got, StatusDiffers)
 	}
 }
+
+func TestLabelNamesTheRelease(t *testing.T) {
+	commit, version := Commit, Version
+	t.Cleanup(func() { Commit, Version = commit, version; SetReleases(nil) })
+	Commit, Version = "aaaaaaaaaa", "v0.3.1-rc.2"
+
+	check := func(channel, commit, want string) {
+		t.Helper()
+		if got := Label(channel, commit); got != want {
+			t.Errorf("Label(%q, %q) = %q, want %q", channel, commit, got, want)
+		}
+	}
+	// GitHub was not reached so far: only this build and agents of the same one have a name.
+	check("stable", "aaaaaaaaaa", "v0.3.1-rc.2")
+	check("stable", "bbbbbbbbbb", "stable+bbbbbbb")
+	check("nightly", "aaaaaaaaaa", "nightly+aaaaaaa")
+
+	SetReleases(map[string]string{"aaaaaaaaaa": "v0.3.1", "bbbbbbbbbb": "v0.3.0"})
+	check("stable", "aaaaaaaaaa", "v0.3.1")
+	check("stable", "bbbbbbbbbb", "v0.3.0")
+	check("nightly", "bbbbbbbbbb", "nightly+bbbbbbb")
+}

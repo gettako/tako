@@ -18,7 +18,10 @@ const run = (state: "running" | "succeeded") => ({
 
 /** The server's latest run; assign `current` to move it on. */
 async function serveRun(page: Page, state: "running" | "succeeded") {
-  const server = { current: run(state), down: false }
+  const server: {
+    current: ReturnType<typeof run> & { tag?: string }
+    down: boolean
+  } = { current: run(state), down: false }
   await mockApi(page)
   await page.route("**/api/v1/system/ota", (route) =>
     server.down
@@ -59,6 +62,30 @@ test("a running update holds the update button after a reload", async ({
   await expect(
     dialog.getByRole("button", { name: "Start Update" })
   ).toBeEnabled({ timeout: 10_000 })
+})
+
+test("an update to a release names it, not its commit", async ({ page }) => {
+  const server = await serveRun(page, "succeeded")
+  server.current = { ...run("succeeded"), tag: "v0.10.0" }
+  await page.route("**/api/v1/system/version", (route) =>
+    route.fulfill({
+      json: {
+        currentVersion: "v0.10.0",
+        commit: "0123456789abcdef",
+        channel: "stable",
+        latestVersion: "v0.10.0",
+        updateAvailable: false,
+        updateStatus: "up_to_date",
+      },
+    })
+  )
+  await page.goto("/settings")
+  await expect(page.getByTitle("Commit 0123456")).toHaveText("Tako v0.10.0")
+  await page.getByRole("button", { name: "Update Tako" }).click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByText("Update to v0.10.0")).toBeVisible()
+  await expect(dialog.getByText("v0.10.0", { exact: true })).toBeVisible()
+  await expect(dialog.getByText("0123456")).toBeHidden()
 })
 
 test("an update cannot start before the server said whether one runs", async ({
