@@ -7,6 +7,7 @@ import { BrowserIcon, FloppyDiskIcon, XIcon } from "@phosphor-icons/react"
 import { PageHeader } from "@/components/layout/page-header"
 import { LogoField, logoSource } from "@/components/status-pages/logo-field"
 import { ServiceLayout } from "@/components/status-pages/service-layout"
+import { PagePassword } from "@/components/status-pages/page-password"
 import { StatusPagePreview } from "@/components/status-pages/status-page-preview"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -18,10 +19,11 @@ import {
   useMainBrand,
   useSaveStatusPage,
   useStatusPages,
+  useTakoPro,
 } from "@/hooks/use-tako-pro"
 import { confirmAction } from "@/lib/confirm"
 import { fromLayout, toLayout } from "@/lib/status-page-layout"
-import { pageLogo, pageName } from "@/lib/tako-pro"
+import { hasFeature, pageLogo, pageName } from "@/lib/tako-pro"
 import type { StatusPage, StatusPageLabel } from "@/services/tako-pro.service"
 import { NODE_ROLE } from "@/types/platform"
 
@@ -71,6 +73,7 @@ function Editor({
   const { services, projects, nodes } = usePlatformData()
   const save = useSaveStatusPage()
   const main = useMainBrand()
+  const canLock = hasFeature(useTakoPro().data?.status, "page-password")
   const [name, setName] = React.useState(page?.name ?? "")
   const [domain, setDomain] = React.useState(page?.domain ?? "")
   const [stored, setLayout] = React.useState(() =>
@@ -79,6 +82,8 @@ function Editor({
   const [labels, setLabels] = React.useState(page?.labels ?? {})
   // Undefined keeps the stored logo, and empty removes it.
   const [logo, setLogo] = React.useState<string>()
+  // Undefined keeps the stored password, and empty removes it.
+  const [password, setPassword] = React.useState<string>()
   const [isDirty, setDirty] = React.useState(false)
   const [problem, setProblem] = React.useState("")
   const id = React.useId()
@@ -150,7 +155,9 @@ function Editor({
               ? "Every group needs a name."
               : empty
                 ? `Move a service to the group ${empty.name}, or delete the group.`
-                : ""
+                : password && password.length < 8
+                  ? "The password needs at least 8 characters."
+                  : ""
     setProblem(why)
     if (why) return
     save.mutate(
@@ -162,6 +169,7 @@ function Editor({
         groups,
         ...(hasLabels && { labels }),
         ...(logo !== undefined && { logo }),
+        ...(canLock && password !== undefined && { password }),
       },
       {
         onSuccess: () => {
@@ -249,6 +257,14 @@ function Editor({
                 onChange={change(setLogo)}
               />
             </div>
+            {canLock && (
+              <PagePassword
+                value={password}
+                isStored={page?.hasPassword ?? false}
+                subscribers={page?.subscribers ?? 0}
+                onChange={change(setPassword)}
+              />
+            )}
           </section>
           <ServiceLayout
             choices={choices}

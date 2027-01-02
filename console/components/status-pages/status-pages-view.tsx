@@ -155,6 +155,7 @@ export function StatusPagesView() {
                   </a>
                   , {count(page.services.length, "service")},{" "}
                   {count(page.subscribers, "subscriber")}
+                  {page.hasPassword && ", with a password"}
                 </p>
               </div>
               <div className="flex items-center sm:gap-1.5">

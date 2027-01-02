@@ -644,9 +644,10 @@ test.describe("the editor of a status page", () => {
     subscribers: 0,
   }
 
-  async function openEditor(page: Page, answer: object) {
+  async function openEditor(page: Page, answer: object, features?: string[]) {
     await mockPro(page, {
       license: true,
+      features,
       path: "/status-pages",
       heading: "Status Pages",
     })
@@ -807,6 +808,64 @@ test.describe("the editor of a status page", () => {
     await save.click()
     await expect.poll(() => saved.length).toBe(1)
     expect(saved[0]).not.toHaveProperty("labels")
+  })
+
+  test("sets, changes and removes a password", async ({ page }) => {
+    const features = ["status-pages", "page-password"]
+    const saved = await openEditor(
+      page,
+      { pages: [{ ...PAGE, hasPassword: false, subscribers: 2 }] },
+      features
+    )
+    const field = page.getByLabel("Password", { exact: true })
+    const save = page.getByRole("button", { name: "Save Page" })
+    const note = page.getByText("2 subscribers keep getting emails")
+    await expect(field).toHaveAttribute(
+      "placeholder",
+      "Anyone can open the page"
+    )
+    await expect(note).toHaveCount(0)
+    await field.fill("short")
+    await expect(note).toBeVisible()
+    await save.click()
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "at least 8 characters"
+    )
+    await field.fill("long enough")
+    await expect(field).toHaveAttribute("type", "password")
+    await page.getByRole("button", { name: "Show Password" }).click()
+    await expect(field).toHaveAttribute("type", "text")
+    await save.click()
+    await expect(page).toHaveURL(/\/status-pages$/)
+    expect(saved[0]).toHaveProperty("password", "long enough")
+
+    // Now it has one.
+    await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+      route.fulfill({
+        json: { mailError: "", pages: [{ ...PAGE, hasPassword: true }] },
+      })
+    )
+    await page.reload()
+    await expect(page.getByText("with a password")).toBeVisible()
+    const edit = page.getByRole("button", { name: "Edit Studio North" })
+    await edit.click()
+    await expect(field).toHaveAttribute("placeholder", "Unchanged")
+    await field.fill("typed")
+    await field.fill("")
+    await save.click()
+    await expect.poll(() => saved.length).toBe(2)
+    expect(saved[1]).not.toHaveProperty("password")
+    await edit.click()
+    await page.getByRole("button", { name: "Remove Password" }).click()
+    await save.click()
+    await expect.poll(() => saved.length).toBe(3)
+    expect(saved[2]).toHaveProperty("password", "")
+  })
+
+  test("offers no password that Tako Pro would ignore", async ({ page }) => {
+    await openEditor(page, { pages: [PAGE] }, ["status-pages"])
+    await expect(page.getByLabel("Domain")).toBeVisible()
+    await expect(page.getByLabel("Password")).toHaveCount(0)
   })
 })
 

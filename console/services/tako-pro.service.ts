@@ -270,6 +270,8 @@ export interface StatusPage {
   hasLogo: boolean
   /** Those who confirmed their address. */
   subscribers: number
+  /** Visitors have to enter a password. Missing from a Tako Pro that knows none. */
+  hasPassword?: boolean
 }
 
 export interface StatusPageDraft {
@@ -283,6 +285,8 @@ export interface StatusPageDraft {
   labels?: Record<string, StatusPageLabel>
   /** In base64. Absent, the logo stays, and empty removes it. */
   logo?: string
+  /** Absent, the password stays, and empty removes it. Only for a Tako Pro that knows it. */
+  password?: string
 }
 
 export interface StatusPages {

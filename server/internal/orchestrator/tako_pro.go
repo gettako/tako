@@ -528,6 +528,32 @@ func (o *Orchestrator) takoProServices(ctx context.Context) ([]takoProService, e
 	return out, nil
 }
 
+// IsTakoProTooOldFor asks for the features right now, because the last report may be from before a
+// downgrade. Without a license there are none, and then it refuses what needs one by itself.
+func (o *Orchestrator) IsTakoProTooOldFor(ctx context.Context, feature string) (bool, error) {
+	token, err := o.takoProToken(ctx, false)
+	if err != nil {
+		return false, err
+	}
+	if token == "" {
+		return false, ErrNoTakoPro
+	}
+	res, err := o.askTakoPro(ctx, token, http.MethodGet, "/api/status", nil)
+	if err != nil {
+		return false, err
+	}
+	defer res.Body.Close()
+	var status struct {
+		Pro      bool     `json:"pro"`
+		Features []string `json:"features"`
+	}
+	if res.StatusCode != http.StatusOK {
+		return false, fmt.Errorf("Tako Pro answers %s", res.Status)
+	}
+	err = json.NewDecoder(res.Body).Decode(&status)
+	return status.Pro && !slices.Contains(status.Features, feature), err
+}
+
 var takoProClient = &http.Client{Timeout: 40 * time.Second}
 
 func (o *Orchestrator) askTakoPro(ctx context.Context, token, method, path string, body []byte) (*http.Response, error) {
