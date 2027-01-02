@@ -86,7 +86,8 @@ entryPoints:
 Your provider publishes its networks. Keep the rest of the file as it is. Fugu
 has a [setting of its own](/fugu/reference#behind-a-cdn) for this. The rate limit
 of a domain follows the next time Tako writes its route, for example when you
-save the limit.
+save the limit <Nightly />. In Tako 0.10.0 and older it keeps counting the proxy,
+so leave it off there.
 
 Do not use `insecure: true` instead. Every visitor could then choose their own
 address.
