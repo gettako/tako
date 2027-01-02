@@ -13,6 +13,7 @@ import {
   axisTop,
   banOptions,
   describeFuguAction,
+  describeFuguTest,
   describeHealth,
   describeProtection,
   isOwnRule,
@@ -39,6 +40,7 @@ import {
   type FuguEvent,
   type FuguExclusion,
   type FuguNode,
+  type FuguTest,
   type ServiceFugu,
 } from "@/services/fugu.service"
 
@@ -449,5 +451,47 @@ describe("a rule of the operator", () => {
     expect(disabled("ip", { ...pro, isPro: false })).toBe(6)
     expect(disabled("ip", { ...pro, denies: false })).toBe(6)
     expect(disabled("path", { isPro: false, denies: false })).toBe(0)
+  })
+})
+
+describe("a test of the protection", () => {
+  const say = (
+    results: FuguTest["samples"][number]["result"][],
+    more: Partial<FuguTest> = {}
+  ) =>
+    describeFuguTest({
+      domain: "shop.test",
+      mode: "block",
+      profile: "standard",
+      samples: results.map((result) => ({ name: "known_hole", result })),
+      ...more,
+    })
+
+  it("is no failure when Standard lets in what it does not look for", () => {
+    expect(say(["blocked", "expected", "expected"])).toEqual({
+      ok: true,
+      text: "Fugu blocks attacks on shop.test.",
+    })
+  })
+
+  it("names Monitor as the reason", () => {
+    const seen = say(["caught", "expected", "expected"], { mode: "monitor" })
+    expect(seen).toEqual({
+      ok: true,
+      text: "Fugu sees attacks on shop.test and lets them in, because the mode is Monitor.",
+    })
+    expect(say(["caught", "caught", "caught"]).ok).toBe(false)
+  })
+
+  it("is never good news when something is in the way", () => {
+    expect(say(["missed", "missed", "missed"]).text).toContain("any of the 3")
+    expect(say(["blocked", "missed", "blocked"]).text).toContain("1 of the 3")
+    expect(say(["missed", "untested", "untested"]).ok).toBe(false)
+    expect(say(["untested", "untested", "untested"]).ok).toBe(false)
+    const elsewhere = say(["blocked", "blocked", "blocked"], {
+      domainProblem: "It has no DNS record",
+    })
+    expect(elsewhere.ok).toBe(false)
+    expect(elsewhere.text).toEndWith("It has no DNS record.")
   })
 })

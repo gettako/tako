@@ -70,6 +70,8 @@ var specResponses = map[string]any{
 	"DeployLimits":              orchestrator.DeployLimits{},
 	"FuguForgotten":             orchestrator.FuguForgotten{},
 	"FuguOverview":              FuguOverview{},
+	"FuguTest":                  orchestrator.FuguTest{},
+	"FuguSampleResult":          orchestrator.FuguSampleResult{},
 	"TakoPro":                   orchestrator.TakoPro{},
 	"FuguUsage":                 orchestrator.FuguUsage{},
 	"FuguUsagePoint":            orchestrator.FuguUsagePoint{},

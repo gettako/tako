@@ -292,6 +292,41 @@ func TestBanningAndLiftingAnAddress(t *testing.T) {
 	}
 }
 
+func TestTestingTheProtection(t *testing.T) {
+	rig := newAlertRig(t)
+	rig.exec(`INSERT INTO projects (id, name, slug) VALUES ('pb', 'pb', 'pb')`)
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, image, status) VALUES ('sb', 'pb', 'n1', 'web', 'web', 'web', 'running')`)
+	rig.exec(`INSERT INTO service_domains (id, service_id, domain) VALUES ('d', 'sb', 'shop.nip.io')`)
+	is := func(id string, code int, want string) {
+		t.Helper()
+		if rec := rig.request("POST", "/services/"+id+"/fugu/test", ""); rec.Code != code || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%s = %d %s", id, rec.Code, rec.Body)
+		}
+	}
+	is("none", 404, "")
+	is("sb", 409, "Fugu is off")
+	rig.exec(`INSERT INTO node_fugu (node_id) VALUES ('n1')`)
+	rig.exec(`INSERT INTO service_fugu (service_id, settings) VALUES ('sb', '{"mode":"block","profile":"standard"}')`)
+	is("sb", 502, "") // the node is not there
+
+	// An agent from before the test.
+	rig.exec(`INSERT INTO services (id, project_id, node_id, name, slug, image, status) VALUES ('sc', 'pb', 'n1', 'api', 'api', 'api', 'running')`)
+	rig.exec(`INSERT INTO service_fugu (service_id, settings) VALUES ('sc', '{"mode":"block","profile":"standard"}')`)
+	tasks := make(chan *takov1.MasterTask, 1)
+	session := rig.orch.RegisterAgentSession("n1", tasks)
+	t.Cleanup(func() { rig.orch.UnregisterAgentSession("n1") })
+	go func() {
+		for task := range tasks {
+			if action := task.GetContainerAction(); action != nil {
+				session.HandleResult(&takov1.AgentTaskResult{TaskId: task.GetTaskId(), Result: &takov1.AgentTaskResult_ContainerActionResult{
+					ContainerActionResult: &takov1.ContainerActionResponse{Message: "unsupported action: " + action.GetAction()},
+				}})
+			}
+		}
+	}()
+	is("sc", 409, "too old")
+}
+
 func TestRulesOfFugu(t *testing.T) {
 	rig := newAlertRig(t)
 	is := func(method, path, body string, code int, want string) string {

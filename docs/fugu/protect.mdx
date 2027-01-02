@@ -4,6 +4,7 @@ description: "Modes, detection, outages, bans and your own rules."
 ---
 
 import FuguExperimental from "/snippets/fugu-experimental.mdx";
+import { Nightly } from "/snippets/nightly.jsx";
 
 <FuguExperimental />
 
@@ -59,6 +60,28 @@ of a banned address. A dash means that Fugu does not check the service.
 | **Strict**   | Also those, with the [OWASP Core Rule Set](https://coreruleset.org/). It uses more memory and time, and takes more honest requests for attacks |
 
 Strict does not suit services that receive long texts or large JSON.
+
+## Test the protection
+
+<Nightly /> **Test Protection** on the **Fugu** tab sends three harmless sample attacks to a domain
+of the service, and says what Fugu did with each:
+
+| Result                  | Meaning                                                             |
+| :---------------------- | :------------------------------------------------------------------ |
+| **Blocked**             | It got a `403` page                                                 |
+| **Caught, let in**      | Fugu saw it. Monitor mode or one of your rules let it in            |
+| **Let in, as expected** | Standard does not look for SQL injection and cross-site scripting   |
+| **Not caught**          | It came in without being noticed. The line below says why           |
+| **Not tested**          | Something else answered first, such as a password or the rate limit |
+
+- **The samples start on the node** and go through Traefik, so they do not pass
+  a CDN or a firewall in front of it. Tako looks up the domain too, and says
+  so when it does not lead to the node.
+- They do not count under **Requests**, in the figures of attacks, in reports or for
+  a ban. Only the number of checks in the last hour has them. The access log of
+  Traefik, the log of your app and the log of CrowdSec can show them, with
+  `/tako-test-` in the path.
+- You can test a service once every 30 seconds.
 
 ## While Fugu or CrowdSec is down
 

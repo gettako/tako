@@ -156,12 +156,41 @@ func (r FuguRule) onlyAddresses() bool {
 // fuguDecides returns the rule that decides about every request of an address to a service, if there is
 // one.
 func fuguDecides(rules []FuguRule, serviceID string, ip netip.Addr) *FuguRule {
+	return fuguDecidesOn(rules, serviceID, fuguSeen{ip: ip})
+}
+
+// fuguSeen is a request as the rules see it. Without a method, only the address is known.
+type fuguSeen struct {
+	ip                        netip.Addr
+	method, host, path, agent string
+}
+
+// holds compares like Fugu does for a path without tricks.
+func (s fuguSeen) holds(c FuguCondition) bool {
+	sent, value := map[string]string{"method": s.method, "host": s.host, "path": s.path, "user_agent": s.agent}[c.Field], c.Value
+	if c.Field == "host" || c.Field == "user_agent" {
+		sent, value = strings.ToLower(sent), strings.ToLower(value)
+	}
+	switch c.Is {
+	case "contains":
+		return strings.Contains(sent, value)
+	case "below":
+		return sent == value || strings.HasPrefix(sent, strings.TrimRight(value, "/")+"/")
+	}
+	return sent == value
+}
+
+// fuguDecidesOn returns the rule that decides about one request.
+func fuguDecidesOn(rules []FuguRule, serviceID string, seen fuguSeen) *FuguRule {
+	ip := seen.ip
 	var geo *fuguGeo
 	holds := func(group []FuguCondition) bool {
 		return !slices.ContainsFunc(group, func(c FuguCondition) bool {
 			switch {
-			case c.Field != "ip":
+			case c.Field != "ip" && seen.method == "":
 				return true // it depends on the request
+			case c.Field != "ip":
+				return seen.holds(c) == c.Not
 			case c.geo():
 				return !geo.holds(c, ip)
 			}
