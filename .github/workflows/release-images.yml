@@ -111,6 +111,7 @@ jobs:
             TAKO_COMMIT=${{ needs.meta.outputs.commit }}
             TAKO_CHANNEL=stable
             TAKO_BUILD_TIME=${{ needs.meta.outputs.built_at }}
+            TAKO_VERSION=${{ needs.meta.outputs.tag }}
           outputs: type=image,name=${{ env.REGISTRY_PREFIX }}-${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"gettako.dev/tako/internal/buildinfo"
 )
 
 // Node states of an OTA run.
@@ -50,6 +53,9 @@ type OTARun struct {
 	FinishedAt time.Time `json:"finishedAt,omitzero"`
 	Nodes      []OTANode `json:"nodes"`
 }
+
+// build names what the run installs: the release, or the commit on nightly.
+func (r OTARun) build() string { return cmp.Or(r.Tag, short(r.Target)) }
 
 // otaNodeInfo is what the coordinator needs to know about a node right now.
 type otaNodeInfo struct {
@@ -331,9 +337,9 @@ func (c *otaCoordinator) execute(ctx context.Context) {
 					ok = false
 				}
 			}
-			msg := "every node is on " + short(c.run.Target)
+			msg := "every node is on " + c.run.build()
 			if c.run.Channel != "" {
-				msg = "every node now runs the " + c.run.Channel + " channel at " + short(c.run.Target)
+				msg = "every node now runs the " + c.run.Channel + " channel at " + c.run.build()
 			}
 			for _, n := range c.run.Nodes {
 				if n.State == otaSkipped {
@@ -393,13 +399,13 @@ func (c *otaCoordinator) start(ctx context.Context, i int) bool {
 // counts as failed, and stays watched in case it only was slow.
 func (c *otaCoordinator) await(ctx context.Context, i int) bool {
 	c.mu.Lock()
-	n, id, target, channel := c.run.Nodes[i], c.run.ID, c.run.Target, c.run.Channel
+	n, run := c.run.Nodes[i], *c.run
 	c.mu.Unlock()
 	limit := n.StartedAt.Add(c.nodeLimit)
 	deadline, seen := n.StartedAt.Add(c.nodeWindow), ""
 
 	for {
-		state, st := c.outcome(ctx, n, target, channel)
+		state, st := c.outcome(ctx, n, run)
 		if state != "" {
 			c.setNode(i, state, st.Message, st.Log)
 			return state == otaSucceeded
@@ -409,12 +415,12 @@ func (c *otaCoordinator) await(ctx context.Context, i int) bool {
 			seen, deadline = progress, time.Now().Add(c.nodeWindow)
 		}
 		if now := time.Now(); now.After(deadline) || now.After(limit) {
-			msg := fmt.Sprintf("did not report %s and showed no progress for %s", short(target), c.nodeWindow.Round(time.Minute))
+			msg := fmt.Sprintf("did not report %s and showed no progress for %s", run.build(), c.nodeWindow.Round(time.Minute))
 			if now.After(limit) {
-				msg = fmt.Sprintf("did not report %s within %s", short(target), c.nodeLimit.Round(time.Minute))
+				msg = fmt.Sprintf("did not report %s within %s", run.build(), c.nodeLimit.Round(time.Minute))
 			}
 			if info := c.info(ctx, n.NodeID); info != nil && info.Connected && info.Commit != "" {
-				msg += "; it still runs " + short(info.Commit)
+				msg += "; it still runs " + buildinfo.Label(info.Channel, info.Commit)
 			}
 			if st.State != "" {
 				msg += ". Its updater says: " + st.State + ", " + st.Message
@@ -423,7 +429,7 @@ func (c *otaCoordinator) await(ctx context.Context, i int) bool {
 			c.run.Nodes[i].TimedOut = true
 			c.mu.Unlock()
 			c.setNode(i, otaFailed, msg, st.Log)
-			go c.watchLate(ctx, id, i)
+			go c.watchLate(ctx, run.ID, i)
 			return false
 		}
 		select {
@@ -437,21 +443,21 @@ func (c *otaCoordinator) await(ctx context.Context, i int) bool {
 // outcome returns how the update of node n ended, or "" and what its updater says while it runs. The
 // master needs its own updater to say done, which it only does after server, console and agent all
 // passed their checks.
-func (c *otaCoordinator) outcome(ctx context.Context, n OTANode, target, channel string) (string, otaMasterStatus) {
+func (c *otaCoordinator) outcome(ctx context.Context, n OTANode, run OTARun) (string, otaMasterStatus) {
 	var st *otaMasterStatus
 	done := false
 	if n.Master {
 		st = c.masterStatus()
-		done = st != nil && sameCommit(st.Target, target) && st.State == "done"
+		done = st != nil && sameCommit(st.Target, run.Target) && st.State == "done"
 	} else if info := c.info(ctx, n.NodeID); info != nil && info.Connected {
-		if done = sameCommit(info.Commit, target) && channelOK(info.Channel, channel); !done {
+		if done = sameCommit(info.Commit, run.Target) && channelOK(info.Channel, run.Channel); !done {
 			st = c.workerStatus(ctx, n.NodeID)
 		}
 	}
 	if done {
-		return otaSucceeded, otaMasterStatus{Message: "now on " + short(target)}
+		return otaSucceeded, otaMasterStatus{Message: "now on " + run.build()}
 	}
-	if st == nil || !sameCommit(st.Target, target) {
+	if st == nil || !sameCommit(st.Target, run.Target) {
 		return "", otaMasterStatus{}
 	}
 	switch st.State {
@@ -477,12 +483,12 @@ func (c *otaCoordinator) watchLate(ctx context.Context, id string, i int) {
 			c.mu.Unlock()
 			return
 		}
-		n, target, channel, running := c.run.Nodes[i], c.run.Target, c.run.Channel, c.run.State == "running"
+		n, run := c.run.Nodes[i], *c.run
 		c.mu.Unlock()
-		if running { // the run has not taken in the timeout yet
+		if run.State == "running" { // the run has not taken in the timeout yet
 			continue
 		}
-		state, st := c.outcome(ctx, n, target, channel)
+		state, st := c.outcome(ctx, n, run)
 		if state == "" {
 			continue
 		}

@@ -65,11 +65,6 @@ var (
 	lastVersionCheck  time.Time
 )
 
-// getCurrentVersion reads the current Tako version from environment or default fallback.
-func getCurrentVersion() string {
-	return buildinfo.String()
-}
-
 // fetchLatestGitHubRelease returns the newest release, pre-releases included: /releases/latest
 // hides them, and every release so far is one.
 func fetchLatestGitHubRelease(ctx context.Context) (string, string, string, error) {
@@ -115,6 +110,37 @@ func latestReleaseTarget(ctx context.Context) (tag, commit string) {
 	return tag, commitOf(ctx, tag)
 }
 
+// fetchReleaseCommits returns the version tag of each tagged commit, or nothing when GitHub cannot
+// say. A release has the same commit as its last release candidate, and its own tag wins.
+func fetchReleaseCommits(ctx context.Context) map[string]string {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+"/repos/gettako/tako/tags?per_page=100", nil)
+	if err != nil {
+		return nil
+	}
+	req.Header.Set("User-Agent", "Tako-Platform-Updater")
+	resp, err := (&http.Client{Timeout: 4 * time.Second}).Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	var tags []struct {
+		Name   string `json:"name"`
+		Commit struct {
+			SHA string `json:"sha"`
+		} `json:"commit"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&tags) != nil {
+		return nil
+	}
+	out := make(map[string]string, len(tags))
+	for _, t := range tags {
+		if _, seen := out[t.Commit.SHA]; !seen || !strings.Contains(t.Name, "-") {
+			out[t.Commit.SHA] = t.Name
+		}
+	}
+	return out
+}
+
 func truncateNotes(body string) string {
 	if len(body) > 300 {
 		return body[:297] + "..."
@@ -131,7 +157,12 @@ func getOrCheckSystemVersion(ctx context.Context) SystemVersionResponse {
 	}
 	versionCacheMu.RUnlock()
 
-	current := getCurrentVersion()
+	if buildinfo.Channel == "stable" {
+		if releases := fetchReleaseCommits(ctx); len(releases) > 0 {
+			buildinfo.SetReleases(releases)
+		}
+	}
+	current := buildinfo.String()
 	latest := current
 	releaseURL := "https://github.com/gettako/tako/commits/main"
 	releaseNotes := ""

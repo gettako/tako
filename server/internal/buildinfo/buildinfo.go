@@ -2,13 +2,15 @@
 //
 //	-ldflags "-X gettako.dev/tako/internal/buildinfo.Commit=<sha> \
 //	          -X gettako.dev/tako/internal/buildinfo.Channel=<dev|nightly|stable> \
-//	          -X gettako.dev/tako/internal/buildinfo.BuildTime=<RFC 3339>"
+//	          -X gettako.dev/tako/internal/buildinfo.BuildTime=<RFC 3339> \
+//	          -X gettako.dev/tako/internal/buildinfo.Version=<tag, releases only>"
 //
 // A binary built without them reports itself as an unidentified dev build.
 package buildinfo
 
 import (
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -19,7 +21,15 @@ var (
 	Channel = "dev"
 	// BuildTime is the build time in RFC 3339.
 	BuildTime = ""
+	// Version is the release tag the binary was built from, empty for any other build.
+	Version = ""
 )
+
+// releases holds the tag of each released commit, as GitHub last listed them.
+var releases atomic.Pointer[map[string]string]
+
+// SetReleases tells Label the tags of released commits.
+func SetReleases(tags map[string]string) { releases.Store(&tags) }
 
 // ShortCommit returns the first 7 characters of commit, or "unknown" when empty.
 func ShortCommit(commit string) string {
@@ -33,8 +43,17 @@ func ShortCommit(commit string) string {
 	return commit
 }
 
-// Label renders an identity as "<channel>+<short commit>", for example "dev+43ddb30".
+// Label names a build: a stable one by its release, for example "v0.10.0", and any other one, or a
+// stable one whose release is not known, as "<channel>+<short commit>", for example "dev+43ddb30".
 func Label(channel, commit string) string {
+	if channel == "stable" && commit != "" {
+		if tags := releases.Load(); tags != nil && (*tags)[commit] != "" {
+			return (*tags)[commit]
+		}
+		if commit == Commit && Version != "" {
+			return Version
+		}
+	}
 	if channel == "" {
 		channel = "dev"
 	}

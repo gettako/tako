@@ -22,9 +22,10 @@ COPY server/ /src/server/
 ARG TAKO_COMMIT=""
 ARG TAKO_CHANNEL="dev"
 ARG TAKO_BUILD_TIME=""
+ARG TAKO_VERSION=""
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X gettako.dev/tako/internal/buildinfo.Commit=${TAKO_COMMIT} -X gettako.dev/tako/internal/buildinfo.Channel=${TAKO_CHANNEL} -X gettako.dev/tako/internal/buildinfo.BuildTime=${TAKO_BUILD_TIME}" -o /bin/tako-server ./cmd/server
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X gettako.dev/tako/internal/buildinfo.Commit=${TAKO_COMMIT} -X gettako.dev/tako/internal/buildinfo.Channel=${TAKO_CHANNEL} -X gettako.dev/tako/internal/buildinfo.BuildTime=${TAKO_BUILD_TIME} -X gettako.dev/tako/internal/buildinfo.Version=${TAKO_VERSION}" -o /bin/tako-server ./cmd/server
 
 # Country and network (ASN) databases (DB-IP Lite, CC BY 4.0). Fetched while the
 # image is built, never at runtime. The newest published month is used; if none

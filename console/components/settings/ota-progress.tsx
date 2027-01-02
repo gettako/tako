@@ -85,7 +85,7 @@ export function OtaProgress({
     <div className="space-y-3 text-xs">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="text-sm font-medium text-foreground">
-          Update to {run.target.slice(0, 7)}
+          Update to {run.tag || run.target.slice(0, 7)}
         </span>
         <span className="text-muted-foreground tabular-nums">
           {otaSummary(run)}
