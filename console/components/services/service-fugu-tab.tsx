@@ -2,20 +2,26 @@
 
 import * as React from "react"
 import {
-  CircleNotchIcon,
-  ShieldCheckIcon,
   FloppyDiskIcon,
+  GearIcon,
+  ShieldCheckIcon,
 } from "@phosphor-icons/react"
 
 import { AttackLabel } from "@/components/fugu/attack-label"
 import { FuguEventTable } from "@/components/fugu/fugu-event-table"
 import { FuguRulesPanel } from "@/components/fugu/fugu-rules-panel"
-import { FuguTestPanel } from "@/components/services/fugu-test-panel"
+import { FuguStatusPanel } from "@/components/services/fugu-status-panel"
 import { OpenPortsWarning } from "@/components/services/open-ports-warning"
 import { ProxyAddressWarning } from "@/components/services/proxy-address-warning"
 import { SkipRuleDialog } from "@/components/services/skip-rule-dialog"
-import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LoadError } from "@/components/ui/load-error"
 import { Segmented } from "@/components/ui/segmented"
@@ -31,8 +37,6 @@ import { failureMessage } from "@/lib/failure"
 import {
   activeRules,
   banOptions,
-  describeApplying,
-  describeChecks,
   describeRule,
   FUGU_MODES,
   fuguSettings,
@@ -72,6 +76,7 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
   const { currentUser } = usePlatformData()
   const query = useServiceFugu(service.id)
   const canEdit = isAdminRole(currentUser.role)
+  const [isChangingSettings, setIsChangingSettings] = React.useState(false)
 
   if (!query.data) {
     return query.error ? (
@@ -86,13 +91,18 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
   return (
     <div className="space-y-6">
       <LoadError what="the Fugu settings" query={query} />
-      <SettingsPanel
+      <FuguStatusPanel
         key={service.id}
         service={service}
         saved={query.data}
         canEdit={canEdit}
+        onOpenSettings={() => setIsChangingSettings(true)}
       />
-      {canEdit && <FuguTestPanel serviceId={service.id} saved={query.data} />}
+      <EventsPanel
+        serviceId={service.id}
+        saved={query.data}
+        canEdit={canEdit}
+      />
       <FuguRulesPanel serviceId={service.id} />
       {query.data.bans.length > 0 && (
         <BansPanel
@@ -108,11 +118,14 @@ export function ServiceFuguTab({ service }: { service: ProjectService }) {
           canEdit={canEdit}
         />
       )}
-      <EventsPanel
-        serviceId={service.id}
-        saved={query.data}
-        canEdit={canEdit}
-      />
+      {isChangingSettings && (
+        <SettingsDialog
+          service={service}
+          saved={query.data}
+          canEdit={canEdit}
+          onClose={() => setIsChangingSettings(false)}
+        />
+      )}
     </div>
   )
 }
@@ -154,11 +167,15 @@ function Choice<T extends string>({
   )
 }
 
-function SettingsPanel({
+function SettingsDialog({
   service,
   saved,
   canEdit,
-}: Omit<PanelProps, "serviceId"> & { service: ProjectService }) {
+  onClose,
+}: Omit<PanelProps, "serviceId"> & {
+  service: ProjectService
+  onClose: () => void
+}) {
   // Only what was touched. The rest follows the server.
   const [edits, setEdits] = React.useState<
     Partial<Omit<FuguSettings, "exclusions">>
@@ -175,101 +192,88 @@ function SettingsPanel({
   }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (dirty && !locked) {
-          save.mutate(next, { onSuccess: () => setEdits({}) })
-        }
-      }}
-      className="tk-enter space-y-6 border border-border bg-card p-5 sm:p-6"
-    >
-      <SettingsSectionHeader
-        title="Fugu"
-        badge={
-          saved.node.applying && (
-            <output className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <CircleNotchIcon
-                aria-hidden="true"
-                className="size-3.5 animate-spin"
-              />
-              {describeApplying(saved.node)}
-            </output>
-          )
-        }
-        action={
-          canEdit && (
-            <Button
-              type="submit"
-              variant="outline"
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (dirty && !locked) save.mutate(next, { onSuccess: onClose })
+          }}
+          className="space-y-5"
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <GearIcon className="size-4 shrink-0" />
+              Fugu Settings
+            </DialogTitle>
+          </DialogHeader>
 
-              disabled={!dirty || locked}
-              className="max-sm:min-h-11 max-sm:w-full"
-            >
-              <FloppyDiskIcon />
-              {save.isPending ? "Saving..." : "Save"}
-            </Button>
-          )
-        }
-      />
+          {save.error && (
+            <p role="alert" className="text-xs wrap-anywhere text-destructive">
+              {failureMessage("save the Fugu settings", save.error)}
+            </p>
+          )}
 
-      {save.error && (
-        <p role="alert" className="text-xs wrap-anywhere text-destructive">
-          {failureMessage("save the Fugu settings", save.error)}
-        </p>
-      )}
+          {next.mode !== "off" && (
+            <OpenPortsWarning ports={service.openPorts ?? []} without="Fugu" />
+          )}
+          {next.mode === "block" && next.ban && (
+            <ProxyAddressWarning service={service} kind="fugu" />
+          )}
 
-      {saved.checks && (
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {describeChecks(saved.checks)}
-        </p>
-      )}
-      {next.mode !== "off" && (
-        <OpenPortsWarning ports={service.openPorts ?? []} without="Fugu" />
-      )}
-      {next.mode === "block" && next.ban && (
-        <ProxyAddressWarning service={service} kind="fugu" />
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Choice
-          label="Mode"
-          options={FUGU_MODES}
-          value={next.mode}
-          onChange={(mode) => edit({ mode })}
-          disabled={locked}
-          hint={FUGU_MODES.find((m) => m.id === next.mode)?.hint}
-        />
-        <Choice
-          label="Detection"
-          options={PROFILES}
-          value={next.profile}
-          onChange={(profile) => edit({ profile })}
-          disabled={locked}
-          hint={PROFILES.find((p) => p.id === next.profile)?.hint}
-        />
-        <Choice
-          label="While Fugu or CrowdSec is down"
-          options={FAIL_POLICIES}
-          value={next.failClosed ? "closed" : "open"}
-          onChange={(policy) => edit({ failClosed: policy === "closed" })}
-          disabled={locked}
-          hint={FAIL_POLICIES[next.failClosed ? 1 : 0].hint}
-        />
-        <Choice
-          label="Ban an address after 10 attacks in a minute"
-          options={banOptions(saved.ban)}
-          value={next.ban}
-          onChange={(ban) => edit({ ban })}
-          disabled={locked}
-          hint={
-            next.ban
-              ? "Shuts out everyone sharing that address. Changing this choice ends the bans that Fugu began."
-              : undefined
-          }
-        />
-      </div>
-    </form>
+          <div className="space-y-5">
+            <Choice
+              label="Mode"
+              options={FUGU_MODES}
+              value={next.mode}
+              onChange={(mode) => edit({ mode })}
+              disabled={locked}
+              hint={FUGU_MODES.find((m) => m.id === next.mode)?.hint}
+            />
+            <Choice
+              label="Detection"
+              options={PROFILES}
+              value={next.profile}
+              onChange={(profile) => edit({ profile })}
+              disabled={locked}
+              hint={PROFILES.find((p) => p.id === next.profile)?.hint}
+            />
+            <Choice
+              label="While Fugu or CrowdSec is down"
+              options={FAIL_POLICIES}
+              value={next.failClosed ? "closed" : "open"}
+              onChange={(policy) => edit({ failClosed: policy === "closed" })}
+              disabled={locked}
+              hint={FAIL_POLICIES[next.failClosed ? 1 : 0].hint}
+            />
+            <Choice
+              label="Ban an address after 10 attacks in a minute"
+              options={banOptions(saved.ban)}
+              value={next.ban}
+              onChange={(ban) => edit({ ban })}
+              disabled={locked}
+              hint={
+                next.ban
+                  ? "Shuts out everyone sharing that address. Changing this choice ends the bans that Fugu began."
+                  : undefined
+              }
+            />
+          </div>
+          {canEdit && (
+            <DialogFooter>
+              <Button
+                type="submit"
+                disabled={!dirty || locked}
+                className="max-sm:min-h-11"
+              >
+                <FloppyDiskIcon />
+                {save.isPending ? "Saving..." : "Save"}
+              </Button>
+            </DialogFooter>
+          )}
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -430,7 +434,7 @@ function EventsPanel({ serviceId, saved, canEdit }: PanelProps) {
         title="No attacks recorded"
         description={
           saved.mode === "off"
-            ? "Choose Monitor or Block to have the requests checked."
+            ? "Choose Monitor or Block in Settings to have the requests checked."
             : "Requests that match a rule appear here."
         }
       />

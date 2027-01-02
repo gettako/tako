@@ -64,6 +64,7 @@ test("shows the address Fugu recorded before an automatic ban is saved", async (
     exact: false,
   })
   await expect(address).toHaveCount(0)
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
   await page.getByRole("button", { name: /^30 min/ }).click()
   await expect(address).toBeVisible()
   await expect(
