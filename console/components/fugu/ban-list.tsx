@@ -31,6 +31,21 @@ export function useGoingOn<T extends Ban>(bans: T[]): (T & { left: number })[] {
     .filter(({ left }) => left > 0)
 }
 
+/** The services whose bans made a shared one. */
+export function BanSources({ services }: { services: FuguBanSource[] }) {
+  return services.map((service, i) => (
+    <React.Fragment key={service.id}>
+      {i > 0 && (i === services.length - 1 ? " and " : ", ")}
+      <Link
+        href={`/projects/${service.projectId}/services/${service.id}?tab=fugu`}
+        className="underline underline-offset-4 hover:text-primary"
+      >
+        {service.name}
+      </Link>
+    </React.Fragment>
+  ))
+}
+
 /** Without `lift` nobody can end them here. */
 export function BanList({
   bans,
@@ -67,17 +82,7 @@ export function BanList({
               {ban.from && (
                 <>
                   {" shared from "}
-                  {ban.from.map((service, i) => (
-                    <React.Fragment key={service.id}>
-                      {i > 0 && (i === ban.from!.length - 1 ? " and " : ", ")}
-                      <Link
-                        href={`/projects/${service.projectId}/services/${service.id}?tab=fugu`}
-                        className="underline underline-offset-4 hover:text-primary"
-                      >
-                        {service.name}
-                      </Link>
-                    </React.Fragment>
-                  ))}
+                  <BanSources services={ban.from} />
                 </>
               )}
             </span>

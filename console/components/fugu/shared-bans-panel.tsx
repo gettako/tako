@@ -1,14 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react"
 
-import { BanList, useGoingOn } from "@/components/fugu/ban-list"
+import { BanSources, useGoingOn } from "@/components/fugu/ban-list"
+import { NeverSharedDialog } from "@/components/fugu/never-shared-dialog"
 import { SettingsSectionHeader } from "@/components/settings/settings-section-header"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { LoadError } from "@/components/ui/load-error"
-import { Textarea } from "@/components/ui/textarea"
 import { usePlatformData } from "@/context/platform-data-context"
 import {
   useFuguSharing,
@@ -17,19 +15,22 @@ import {
 } from "@/hooks/use-fugu"
 import { confirmAction } from "@/lib/confirm"
 import { failureMessage } from "@/lib/failure"
+import { formatSpan } from "@/lib/health-history"
 import { isAdminRole } from "@/lib/roles"
-import type { FuguSharing } from "@/services/fugu.service"
+import { formatRelativeTime } from "@/lib/adapters"
 
 /** Part of Tako Pro: a ban on two services counts for all (#723). */
 export function SharedBansPanel() {
   const { currentUser } = usePlatformData()
   const canEdit = isAdminRole(currentUser.role)
   const query = useFuguSharing()
-  const save = useSaveFuguSharing()
+  const turnOff = useSaveFuguSharing()
   const lift = useLiftSharedFuguBan()
   const bans = useGoingOn(query.data?.bans ?? [])
+  const [isEditing, setIsEditing] = React.useState(false)
+  const { enabled, except = [] } = query.data ?? {}
 
-  const handleTurnOff = async (except: string[]) => {
+  const handleTurnOff = async () => {
     const confirmed = await confirmAction({
       title: "Turn Shared Bans off?",
       description:
@@ -37,7 +38,7 @@ export function SharedBansPanel() {
       label: "Turn Off",
       destructive: true,
     })
-    if (confirmed) save.mutate({ enabled: false, except })
+    if (confirmed) turnOff.mutate({ enabled: false, except })
   }
 
   return (
@@ -47,123 +48,138 @@ export function SharedBansPanel() {
     >
       <SettingsSectionHeader
         title="Shared Bans"
-        description="When Fugu bans an address on two services at the same time, all services that ban addresses refuse it, on every node."
+        description="When Fugu bans an address on two services at once, every service with bans on refuses it, on all nodes."
         action={
           canEdit &&
-          query.data?.enabled && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={save.isPending}
-              onClick={() => void handleTurnOff(query.data.except)}
-            >
-              Turn Off
+          query.data &&
+          (enabled ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditing(true)}
+              >
+                Never Shared
+                <span className="text-muted-foreground tabular-nums">
+                  {except.length}
+                </span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={turnOff.isPending}
+                onClick={() => void handleTurnOff()}
+              >
+                Turn Off
+              </Button>
+            </>
+          ) : (
+            <Button type="button" onClick={() => setIsEditing(true)}>
+              Turn On
             </Button>
-          )
+          ))
         }
       />
       <LoadError what="the shared bans" query={query} />
+      {turnOff.error && (
+        <p role="alert" className="text-xs text-destructive">
+          {failureMessage("turn shared bans off", turnOff.error)}
+        </p>
+      )}
+      {lift.error && (
+        <p role="alert" className="text-xs text-destructive">
+          {failureMessage("lift the ban", lift.error)}
+        </p>
+      )}
       {query.isPending && (
         <p className="text-xs text-muted-foreground">Loading...</p>
       )}
-      {query.data && canEdit && (
-        <Exceptions
-          // A change of the state starts with what is saved.
-          key={String(query.data.enabled)}
-          saved={query.data}
-          save={save}
-        />
-      )}
-      {query.data?.enabled &&
-        (bans.length > 0 ? (
-          <div className="-mx-5 -mb-5 border-t border-border sm:-mx-6 sm:-mb-6">
-            <BanList bans={bans} lift={canEdit ? lift : undefined} />
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            No address is banned everywhere now.
-          </p>
-        ))}
-      {query.data && !query.data.enabled && !canEdit && (
+      {query.data && !enabled && !canEdit && (
         <p className="text-xs text-muted-foreground">Off</p>
       )}
-    </section>
-  )
-}
-
-/** The server writes one address as a network. */
-const shown = (network: string) =>
-  network.replace(network.includes(":") ? /\/128$/ : /\/32$/, "")
-
-function Exceptions({
-  saved: { enabled, except, yourAddress },
-  save,
-}: {
-  saved: FuguSharing
-  save: ReturnType<typeof useSaveFuguSharing>
-}) {
-  const kept = except.map(shown).join("\n")
-  // Nobody should lock themselves out of every site with the first click.
-  const start = enabled || kept ? kept : (yourAddress ?? "")
-  const [text, setText] = React.useState<string>()
-  const value = text ?? start
-  const lines = value.split(/[\s,]+/).filter(Boolean)
-  const isDirty = lines.join("\n") !== kept
-
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        save.mutate(
-          { enabled: true, except: lines },
-          { onSuccess: () => setText(undefined) }
-        )
-      }}
-    >
-      <Field>
-        <FieldLabel htmlFor="never-share" className="text-xs">
-          Never share bans of
-        </FieldLabel>
-        <Textarea
-          id="never-share"
-          value={value}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="203.0.113.0/24"
-          spellCheck={false}
-          aria-describedby="never-share-help"
-          className="max-w-lg font-mono"
-        />
-        <FieldDescription id="never-share-help" className="text-xs">
-          One address or network per line, such as your office.
-        </FieldDescription>
-        {save.error && (
-          <p role="alert" className="text-xs text-destructive">
-            {failureMessage("change the shared bans", save.error)}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="submit"
-            variant={enabled ? "outline" : "default"}
-            className="max-sm:min-h-11"
-            disabled={save.isPending || (enabled && !isDirty)}
-          >
-            {enabled && <FloppyDiskIcon />}
-            {enabled ? "Save" : "Turn On"}
-          </Button>
-          {yourAddress && !lines.includes(yourAddress) && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="max-sm:min-h-11"
-              onClick={() => setText([...lines, yourAddress].join("\n"))}
-            >
-              <PlusIcon />
-              Add My Address
-            </Button>
-          )}
+      {enabled && bans.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          No address is banned everywhere now.
+        </p>
+      )}
+      {enabled && bans.length > 0 && (
+        <div
+          data-slot="panel-table"
+          className="-mx-5 -mb-5 max-h-96 overflow-auto sm:-mx-6 sm:-mb-6"
+        >
+          <table className="table-bleed w-full text-left text-xs">
+            <thead className="border-b border-border tk-label text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3">Address</th>
+                <th className="hidden px-4 py-3 sm:table-cell">Banned On</th>
+                <th className="hidden px-4 py-3 lg:table-cell">Since</th>
+                <th className="hidden px-4 py-3 sm:table-cell">Ends</th>
+                {canEdit && (
+                  <th className="px-4 py-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {bans.map((ban) => (
+                <tr key={ban.id} className="hover:bg-muted/20">
+                  <td className="px-4 py-3">
+                    <span className="font-mono wrap-anywhere text-foreground">
+                      {ban.address}
+                    </span>
+                    <div className="mt-1 space-y-1 text-muted-foreground sm:hidden">
+                      <p className="wrap-anywhere">
+                        <BanSources services={ban.from} />
+                      </p>
+                      <p className="tabular-nums">
+                        Ends in {formatSpan(ban.left)}
+                      </p>
+                    </div>
+                  </td>
+                  <td className="hidden px-4 py-3 wrap-anywhere text-muted-foreground sm:table-cell">
+                    <BanSources services={ban.from} />
+                  </td>
+                  <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums lg:table-cell">
+                    {formatRelativeTime(ban.since)}
+                  </td>
+                  <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
+                    <time
+                      dateTime={ban.until}
+                      title={new Date(ban.until).toLocaleString()}
+                    >
+                      In {formatSpan(ban.left)}
+                    </time>
+                  </td>
+                  {canEdit && (
+                    <td className="px-4 py-3">
+                      <div className="-my-1.5 flex justify-end">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="max-sm:min-h-11"
+                          aria-label={`Lift the ban of ${ban.address} everywhere`}
+                          disabled={lift.isPending}
+                          onClick={() => lift.mutate(ban.id)}
+                        >
+                          Lift Everywhere
+                        </Button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </Field>
-    </form>
+      )}
+      {isEditing && query.data && (
+        <NeverSharedDialog
+          saved={query.data}
+          onClose={() => setIsEditing(false)}
+        />
+      )}
+    </section>
   )
 }

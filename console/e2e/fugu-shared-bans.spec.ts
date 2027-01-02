@@ -75,25 +75,40 @@ test("an admin turns shared bans on, lifts one and turns them off", async ({
   const sent = await mockSharing(page)
   await page.goto("/fugu?tab=rules")
   const panel = page.getByRole("region", { name: "Shared Bans" })
-  const never = panel.getByLabel("Never share bans of")
+  await panel.getByRole("button", { name: "Turn On" }).click()
+  const dialog = page.getByRole("dialog")
+  const never = dialog.getByRole("list", { name: "Never shared" })
+  const input = dialog.getByLabel("Address or network")
   // The own address is there before anybody can lock themselves out.
-  await expect(never).toHaveValue("198.51.100.7")
-  await never.fill("office")
-  await panel.getByRole("button", { name: "Turn On" }).click()
-  await expect(panel.getByRole("alert")).toContainText("not an address")
-  await never.fill("192.0.2.0/24")
-  await panel.getByRole("button", { name: "Add My Address" }).click()
-  await expect(never).toHaveValue("192.0.2.0/24\n198.51.100.7")
-  await panel.getByRole("button", { name: "Turn On" }).click()
+  await expect(never.getByRole("listitem")).toHaveText([
+    "198.51.100.7Your address",
+  ])
+  await input.fill("office")
+  await dialog.getByRole("button", { name: "Turn On" }).click()
+  await expect(dialog.getByRole("alert")).toContainText("not an address")
+  await input.fill("192.0.2.0/24")
+  await input.press("Enter")
+  await expect(never.getByRole("listitem")).toHaveCount(2)
+  await dialog.getByRole("button", { name: "Remove 198.51.100.7" }).click()
+  await dialog.getByRole("button", { name: "Add My Address" }).click()
+  await dialog.getByRole("button", { name: "Turn On" }).click()
+  await expect(dialog).toBeHidden()
 
-  await expect(panel.getByRole("listitem")).toHaveText(
-    /^203\.0\.113\.7 shared from shop and blog1h (30|29)m leftLift Everywhere$/
-  )
-  await expect(never).toHaveValue("192.0.2.0/24\n198.51.100.7")
-  await expect(panel.getByRole("button", { name: "Save" })).toBeDisabled()
   await expect(
-    panel.getByRole("button", { name: "Add My Address" })
-  ).toBeHidden()
+    panel.getByRole("row", { name: "203.0.113.7" }).getByRole("cell")
+  ).toHaveText([
+    /^203\.0\.113\.7/,
+    "shop and blog",
+    "1m ago",
+    /^In 1h (30|29)m$/,
+    "Lift Everywhere",
+  ])
+  await panel.getByRole("button", { name: "Never Shared 2" }).click()
+  await expect(never.getByRole("listitem")).toHaveText([
+    "192.0.2.0/24",
+    "198.51.100.7Your address",
+  ])
+  await dialog.getByRole("button", { name: "Cancel" }).click()
   await panel
     .getByRole("button", { name: "Lift the ban of 203.0.113.7 everywhere" })
     .click()
@@ -136,7 +151,7 @@ test("a member sees the shared bans and changes nothing", async ({ page }) => {
   )
   await page.goto("/fugu?tab=rules")
   const panel = page.getByRole("region", { name: "Shared Bans" })
-  await expect(panel.getByRole("listitem")).toContainText("203.0.113.7")
+  await expect(panel.getByRole("table")).toContainText("203.0.113.7")
   await expect(panel.getByRole("button")).toHaveCount(0)
   await expect(panel.getByRole("textbox")).toHaveCount(0)
 })
