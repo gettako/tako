@@ -486,14 +486,16 @@ func TestFuguUsageIsNotThatOfAService(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	beat("tako-app-web-abc1234-r0", "tako-fugu", "tako-fugu-crowdsec")
+	beat("tako-app-web-abc1234-r0", "tako-fugu", "tako-fugu-next", "tako-fugu-crowdsec")
 	n := r.settle("a")
 	if u := n.Usage["crowdsec"]; len(n.Usage) != 2 || u.CPUPercent != 1.5 || u.MemoryUsedMB != 105 {
 		t.Errorf("usage %+v", n.Usage)
 	}
 	r.orch.telemetry.mu.RLock()
 	defer r.orch.telemetry.mu.RUnlock()
-	if _, ok := r.orch.telemetry.latest["tako-fugu"]; ok || len(r.orch.telemetry.latest) == 0 {
+	_, proxy := r.orch.telemetry.latest["tako-fugu"]
+	_, next := r.orch.telemetry.latest["tako-fugu-next"]
+	if proxy || next || len(r.orch.telemetry.latest) == 0 {
 		t.Errorf("the telemetry of the services: %v", r.orch.telemetry.latest)
 	}
 }

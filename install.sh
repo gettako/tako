@@ -390,7 +390,7 @@ PURGE=0
 ASSUME_YES=0
 DRY_RUN=0
 TAKO_TRAEFIK_ROOT="${TAKO_TRAEFIK_ROOT:-/etc/tako/traefik}"
-TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik tako-fugu tako-fugu-crowdsec tako-fugu-crowdsec-next tako-fugu-crowdsec-former tako-pro)
+TAKO_CONTAINERS=(tako-server tako-console tako-agent tako-traefik tako-fugu tako-fugu-next tako-fugu-crowdsec tako-fugu-crowdsec-next tako-fugu-crowdsec-former tako-pro)
 
 uninstall_run() {
   if [[ "$DRY_RUN" == "1" ]]; then

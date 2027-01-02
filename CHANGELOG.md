@@ -17,6 +17,10 @@ Enhancements and modules such as the Fugu WAF addon may be added. Tako stays foc
 
 - **Maintenance is planned in your own time.** The start and the end of planned maintenance are chosen from a calendar in the time zone of your browser, no longer typed in UTC. Visitors still read UTC, and the form shows both.
 
+### Fixed
+
+- **No request is lost when Fugu gets a new version.** A protected service answered `502` for about 4 seconds when a route of its node had changed in the minute before. At other times its requests passed unchecked. The new Fugu now starts beside the old one and takes over when it is ready. When it does not start, the old one goes on. Nodes need the agent of this release. (#728)
+
 ## [0.10.0] - 2027-01-02
 
 ### Added

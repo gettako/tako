@@ -799,8 +799,8 @@ func (o *Orchestrator) takeFuguUsage(nodeID string, all []*takov1.ContainerTelem
 
 var fuguContainers = map[string]string{
 	"tako-fugu": "fugu", "tako-fugu-crowdsec": "crowdsec", takoProName: "",
-	// While one engine takes over from another.
-	"tako-fugu-crowdsec-next": "", "tako-fugu-crowdsec-former": "",
+	// While one takes over from another.
+	"tako-fugu-next": "", "tako-fugu-crowdsec-next": "", "tako-fugu-crowdsec-former": "",
 }
 
 // fuguLine is a line of Fugu's log.
