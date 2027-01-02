@@ -914,123 +914,255 @@ test("only what Tako Pro lists is shown, and old reports stay", async ({
   await expect(review).toHaveCount(0)
 })
 
-test("announcements tell visitors about problems and maintenance", async ({
-  page,
-}) => {
-  const PAGE = {
-    id: "p1",
-    name: "Studio North",
-    domain: "status.example.com",
-    services: ["web", "api"],
-    groups: [],
-    labels: { web: { name: "Website", about: "" } },
-    announcements: [] as Record<string, unknown>[],
-    hasLogo: false,
-    subscribers: 12,
-  }
-  const posted: Record<string, unknown>[] = []
-  await mockPro(page, { license: true })
-  await page.route("**/api/v1/services", (route) =>
-    route.fulfill({
-      json: ["web", "api"].map((name) => ({ ...MOCK_SERVICE, id: name, name })),
-    })
-  )
-  await page.route("**/api/v1/settings/mail-server", (route) =>
-    route.fulfill({ json: { host: "smtp.example.com", port: 587 } })
-  )
-  await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
-    route.fulfill({
-      json: { mailError: "", hasLabels: true, pages: [PAGE] },
-    })
-  )
-  await page.route("**/api/v1/fugu/pro/api/announcement*", (route) => {
-    const body = route.request().postDataJSON()
-    posted.push(body)
-    const at = Math.floor(Date.now() / 1000)
-    const path = new URL(route.request().url()).pathname
-    if (path.endsWith("-delete")) {
-      PAGE.announcements = PAGE.announcements.filter(({ id }) => id !== body.id)
-    } else if (path.endsWith("-update")) {
-      const it = PAGE.announcements.find(({ id }) => id === body.id)!
-      const { status, text } = body
-      it.updates = [{ status, text, at }, ...(it.updates as object[])]
-    } else {
-      const { title, services, maintenance, text } = body
-      const status = maintenance ? undefined : "investigating"
-      const updates = [{ status, text, at }]
-      const id = `a${posted.length}`
-      PAGE.announcements.unshift({ id, title, services, maintenance, updates })
+test.describe("announcements", () => {
+  test.use({ timezoneId: "Asia/Jakarta" })
+
+  test("tell visitors about problems and maintenance", async ({ page }) => {
+    // The days that are clicked have to be in the month that opens.
+    await page.clock.setFixedTime(new Date("2027-01-02T03:00:00Z"))
+    const PAGE = {
+      id: "p1",
+      name: "Studio North",
+      domain: "status.example.com",
+      services: ["web", "api"],
+      groups: [],
+      labels: { web: { name: "Website", about: "" } },
+      announcements: [] as Record<string, unknown>[],
+      hasLogo: false,
+      subscribers: 12,
     }
-    return route.fulfill({ json: {} })
-  })
-  await page.goto("/status-pages")
-  await page.getByRole("button", { name: "Announcements Studio North" }).click()
-  await expect(page.getByText("No announcements yet")).toBeVisible()
-  const preview = page.getByRole("region", { name: "Preview" })
-  const past = page.getByRole("region", { name: "Past" })
+    const posted: Record<string, unknown>[] = []
+    await mockPro(page, { license: true })
+    await page.route("**/api/v1/services", (route) =>
+      route.fulfill({
+        json: ["web", "api"].map((name) => ({
+          ...MOCK_SERVICE,
+          id: name,
+          name,
+        })),
+      })
+    )
+    await page.route("**/api/v1/settings/mail-server", (route) =>
+      route.fulfill({ json: { host: "smtp.example.com", port: 587 } })
+    )
+    await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+      route.fulfill({
+        json: { mailError: "", hasLabels: true, pages: [PAGE] },
+      })
+    )
+    await page.route("**/api/v1/fugu/pro/api/announcement*", (route) => {
+      const body = route.request().postDataJSON()
+      posted.push(body)
+      const at = Math.floor(Date.now() / 1000)
+      const path = new URL(route.request().url()).pathname
+      if (path.endsWith("-delete")) {
+        PAGE.announcements = PAGE.announcements.filter(
+          ({ id }) => id !== body.id
+        )
+      } else if (path.endsWith("-update")) {
+        const it = PAGE.announcements.find(({ id }) => id === body.id)!
+        const { status, text } = body
+        it.updates = [{ status, text, at }, ...(it.updates as object[])]
+      } else {
+        const { title, services, maintenance, text } = body
+        const status = maintenance ? undefined : "investigating"
+        const updates = [{ status, text, at }]
+        const id = `a${posted.length}`
+        PAGE.announcements.unshift({
+          id,
+          title,
+          services,
+          maintenance,
+          updates,
+        })
+      }
+      return route.fulfill({ json: {} })
+    })
+    await page.goto("/status-pages")
+    await page
+      .getByRole("button", { name: "Announcements Studio North" })
+      .click()
+    await expect(page.getByText("No announcements yet")).toBeVisible()
+    const preview = page.getByRole("region", { name: "Preview" })
+    const past = page.getByRole("region", { name: "Past" })
 
-  // A problem, which the preview shows before it is posted.
-  await page.getByRole("button", { name: "New Announcement" }).click()
-  await expect(page.getByLabel("Title")).toBeFocused()
-  await page.getByRole("button", { name: "Post Announcement" }).click()
-  await expect(page.getByText("The announcement needs a title.")).toBeVisible()
-  await page.getByLabel("Title").fill("Payments fail")
-  await page.getByLabel("Message").fill("We are looking into it.")
-  await page.getByLabel("Website").check()
-  await page.getByLabel("Email the 12 subscribers").check()
-  await expect(preview).toContainText("Payments failWebsiteInvestigating: We")
-  await page.getByRole("button", { name: "Post Announcement" }).click()
-  await expect(page.getByLabel("Title")).toHaveCount(0)
-  expect(posted.pop()).toEqual({
-    page: "p1",
-    title: "Payments fail",
-    services: ["web"],
-    text: "We are looking into it.",
-    mail: true,
+    // A problem, which the preview shows before it is posted.
+    await page.getByRole("button", { name: "New Announcement" }).click()
+    await expect(page.getByLabel("Title")).toBeFocused()
+    await page.getByRole("button", { name: "Post Announcement" }).click()
+    await expect(
+      page.getByText("The announcement needs a title.")
+    ).toBeVisible()
+    await page.getByLabel("Title").fill("Payments fail")
+    await page.getByLabel("Message").fill("We are looking into it.")
+    await page.getByLabel("Website").check()
+    await page.getByLabel("Email the 12 subscribers").check()
+    await expect(preview).toContainText("Payments failWebsiteInvestigatingWe")
+    await page.getByRole("button", { name: "Post Announcement" }).click()
+    await expect(page.getByLabel("Title")).toHaveCount(0)
+    expect(posted.pop()).toEqual({
+      page: "p1",
+      title: "Payments fail",
+      services: ["web"],
+      text: "We are looking into it.",
+      mail: true,
+    })
+
+    // Once it is fixed it is history.
+    await page.getByRole("button", { name: "Add Update" }).click()
+    await page.getByRole("button", { name: "Fixed" }).click()
+    await page.getByLabel("Message").fill("It works again.")
+    await page.getByRole("button", { name: "Post Update" }).click()
+    await expect(past).toContainText("FixedIt works again.")
+    await expect(preview).not.toContainText("Payments fail")
+    expect(posted.pop()).toEqual({
+      id: "a1",
+      status: "fixed",
+      text: "It works again.",
+      end: false,
+      mail: false,
+    })
+    await page.getByRole("button", { name: "Delete Payments fail" }).click()
+    await page.getByRole("button", { name: "Delete Announcement" }).click()
+    await expect(past).toHaveCount(0)
+
+    // Maintenance is planned in the zone of the browser, and visitors read UTC.
+    await page.getByRole("button", { name: "New Announcement" }).click()
+    await page.getByRole("button", { name: "Planned maintenance" }).click()
+    await page.getByLabel("Title").fill("A new server")
+    await page.getByLabel("Message").fill("We move.")
+    await page.getByRole("button", { name: "Post Announcement" }).click()
+    await expect(page.getByText("and an end after it")).toBeVisible()
+    await page.getByRole("button", { name: "Starts" }).click()
+    await page.getByRole("button", { name: /\D 5 January 2027/ }).click()
+    await page.getByRole("button", { name: "22:00", exact: true }).click()
+    await page.getByRole("button", { name: "Done" }).click()
+    // The end follows the start until it is set.
+    await expect(page.getByRole("button", { name: "Ends" })).toContainText(
+      "5 Jan 2027, 23:00"
+    )
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await page.getByRole("button", { name: "Ends" }).click()
+    await expect(
+      page.getByRole("button", { name: /\D 4 January 2027/ })
+    ).toBeDisabled()
+    await expect(
+      page.getByRole("button", { name: /\D 5 January 2027/ })
+    ).toBeFocused()
+    await page.keyboard.press("ArrowRight")
+    await page.keyboard.press("Enter")
+    await page.getByLabel("Exact time").fill("0115")
+    await page.getByLabel("Exact time").press("Enter")
+    await expect(page.getByRole("button", { name: "Ends" })).toBeFocused()
+    await expect(
+      page.getByText("Visitors see 15:00 to 18:15 UTC on 5 January 2027.")
+    ).toBeVisible()
+    await page.getByRole("button", { name: "Post Announcement" }).click()
+    await expect(preview).toContainText(
+      "Planned: 15:00 to 18:15 UTC on 5 January 2027"
+    )
+    expect(posted.pop()).toMatchObject({
+      maintenance: {
+        starts: Date.UTC(2027, 0, 5, 15) / 1000,
+        ends: Date.UTC(2027, 0, 5, 18, 15) / 1000,
+      },
+    })
+    await expect(page.getByRole("button", { name: "Add Update" })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "End Maintenance" })
+    ).toHaveCount(0)
   })
 
-  // Once it is fixed it is history.
-  await page.getByRole("button", { name: "Add Update" }).click()
-  await page.getByRole("button", { name: "Fixed" }).click()
-  await page.getByLabel("Message").fill("It works again.")
-  await page.getByRole("button", { name: "Post Update" }).click()
-  await expect(past).toContainText("Fixed: It works again.")
-  await expect(preview).not.toContainText("Payments fail")
-  expect(posted.pop()).toEqual({
-    id: "a1",
-    status: "fixed",
-    text: "It works again.",
-    end: false,
-    mail: false,
-  })
-  await page.getByRole("button", { name: "Delete Payments fail" }).click()
-  await page.getByRole("button", { name: "Delete Announcement" }).click()
-  await expect(past).toHaveCount(0)
+  test("are written in Markdown when Tako Pro can show it", async ({
+    page,
+  }) => {
+    const posted: Record<string, unknown>[] = []
+    let features = ["status-pages", "announcements"]
+    await mockPro(page, { license: true })
+    await page.route("**/api/v1/fugu/pro", (route) =>
+      route.fulfill({
+        json: {
+          installed: true,
+          applying: false,
+          error: "",
+          installationId: "0123456789abcdef0123456789abcdef",
+          status: { ...STATUS, pro: true, licenseId: "l1", features },
+        },
+      })
+    )
+    const update = { status: "investigating", at: 1_798_800_000 }
+    await page.route("**/api/v1/fugu/pro/api/pages", (route) =>
+      route.fulfill({
+        json: {
+          mailError: "",
+          pages: [
+            {
+              id: "p1",
+              name: "Studio North",
+              domain: "status.example.com",
+              services: [],
+              groups: [],
+              announcements: [
+                {
+                  id: "a1",
+                  title: "An old one",
+                  services: [],
+                  updates: [{ ...update, text: "**as it is**" }],
+                },
+              ],
+              hasLogo: false,
+              subscribers: 0,
+            },
+          ],
+        },
+      })
+    )
+    await page.route("**/api/v1/fugu/pro/api/announcement", (route) => {
+      posted.push(route.request().postDataJSON())
+      return route.fulfill({ json: {} })
+    })
+    const open = async () => {
+      await page.goto("/status-pages/p1/announcements")
+      await page.getByRole("button", { name: "New Announcement" }).click()
+      await page.getByLabel("Title").fill("A new server")
+    }
+    const preview = page.getByRole("region", { name: "Preview" })
+    const message = page.getByLabel("Message")
+    const post = page.getByRole("button", { name: "Post Announcement" })
 
-  // Maintenance is planned in UTC, and cannot end before it started.
-  await page.getByRole("button", { name: "New Announcement" }).click()
-  await page.getByRole("button", { name: "Planned maintenance" }).click()
-  await page.getByLabel("Title").fill("A new server")
-  await page.getByLabel("Message").fill("We move.")
-  await page.getByLabel("Starts (UTC)").fill("2099-01-05T22:00")
-  await page.getByLabel("Ends (UTC)").fill("2099-01-05T21:00")
-  await page.getByRole("button", { name: "Post Announcement" }).click()
-  await expect(page.getByText("and an end after it")).toBeVisible()
-  await page.getByLabel("Ends (UTC)").fill("2099-01-05T23:00")
-  await page.getByRole("button", { name: "Post Announcement" }).click()
-  await expect(preview).toContainText(
-    "Planned: 22:00 to 23:00 UTC on 5 January 2099"
-  )
-  expect(posted.pop()).toMatchObject({
-    maintenance: {
-      starts: Date.UTC(2099, 0, 5, 22) / 1000,
-      ends: Date.UTC(2099, 0, 5, 23) / 1000,
-    },
+    // An older Tako Pro shows the signs, and the console says so.
+    await open()
+    await expect(page.getByText("needs a newer Tako Pro")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Bold" })).toHaveCount(0)
+    await message.fill("**We move.**")
+    await expect(preview).toContainText("**We move.**")
+    await post.click()
+    await expect.poll(() => posted.length).toBe(1)
+    expect(posted.pop()).not.toHaveProperty("markdown")
+
+    features = [...features, "announcement-markdown"]
+    await open()
+    await message.fill("We move.")
+    await message.selectText()
+    await page.getByRole("button", { name: "Bold" }).click()
+    await expect(message).toHaveValue("**We move.**")
+    await expect(message).toBeFocused()
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(message).toHaveValue("We move.")
+    await message.selectText()
+    await page.keyboard.press("ControlOrMeta+b")
+    await expect(preview.locator("strong")).toHaveText("We move.")
+    await expect(preview).toContainText("**as it is**")
+    await page.getByRole("button", { name: "Preview" }).click()
+    await expect(message).toBeHidden()
+    await expect(page.locator("form strong")).toHaveText("We move.")
+    await post.click()
+    await expect.poll(() => posted.length).toBe(1)
+    expect(posted.pop()).toMatchObject({
+      text: "**We move.**",
+      markdown: true,
+    })
   })
-  await expect(page.getByRole("button", { name: "Add Update" })).toBeVisible()
-  await expect(
-    page.getByRole("button", { name: "End Maintenance" })
-  ).toHaveCount(0)
 })
 
 /** The page of Fugu without a caught request. */
