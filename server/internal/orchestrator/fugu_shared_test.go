@@ -336,3 +336,27 @@ func TestHowLongASharedBanGoesOn(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedBansLeaveRoomForOwnBans(t *testing.T) {
+	r := newShareRig(t)
+	const addresses = 2600 // for two services of node a, so more than both limits
+	now := time.Now().UnixMilli()
+	r.exec(fmt.Sprintf(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < %d)
+		INSERT INTO fugu_bans (id, service_id, address, since, until)
+		SELECT s.value || i, s.value, '20.0.' || (i / 256) || '.' || (i %% 256) || '/32', %d, %d
+		FROM n, json_each('["shop", "blog"]') s`, addresses, now-1000, now+600_000))
+	r.share(false)
+	r.settle("a")
+	own := r.policies()
+	r.share(true)
+	r.settle("a")
+	r.settle("b")
+	got := r.policies()
+	if n := len(got["docs"].Bans); n != addresses {
+		t.Errorf("the other node got %d", n)
+	}
+	ownCount, count := len(own["shop"].Bans)+len(own["blog"].Bans), len(got["shop"].Bans)+len(got["blog"].Bans)
+	if ownCount == 0 || count-ownCount != fuguMaxShared {
+		t.Errorf("%d bans of its own and %d with the shared ones", ownCount, count)
+	}
+}
