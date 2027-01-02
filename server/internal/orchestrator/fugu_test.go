@@ -1050,7 +1050,7 @@ func TestTheNodeTellsHowOldItsRulesAre(t *testing.T) {
 
 // What a release installs is exactly what was tested, whatever happens to a tag.
 func TestAReleaseNamesItsImagesByDigest(t *testing.T) {
-	pinned := regexp.MustCompile(`:v?[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]{64}$`)
+	pinned := regexp.MustCompile(`:v?[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?@sha256:[0-9a-f]{64}$`)
 	for _, image := range []string{defaultFuguImage, defaultFuguEngineImage, defaultTakoProImage} {
 		if !pinned.MatchString(image) {
 			t.Errorf("%s has no version and digest", image)
