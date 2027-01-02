@@ -48,7 +48,7 @@ jobs:
 
       - name: Check that the Fugu and the Tako Pro of this release are published
         run: |
-          images=$(grep -hoE 'ghcr\.io/gettako/(fugu|tako-pro):[0-9][0-9.]*@sha256:[0-9a-f]{64}' server/internal/orchestrator/fugu.go server/internal/orchestrator/tako_pro.go)
+          images=$(grep -hoE 'ghcr\.io/gettako/(fugu|tako-pro):[0-9][0-9.]*(-rc\.[0-9]+)?@sha256:[0-9a-f]{64}' server/internal/orchestrator/fugu.go server/internal/orchestrator/tako_pro.go)
           [ "$(wc -l <<<"$images")" = 2 ] || { echo "::error::one of them has no version and digest"; exit 1; }
           for image in $images; do
             docker manifest inspect "$image" >/dev/null || { echo "::error::$image is not published"; exit 1; }
